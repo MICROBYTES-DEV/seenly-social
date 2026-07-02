@@ -470,11 +470,17 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           }
           
           const fetchStart = Date.now();
+          // Timeout controller
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 6000); // 6 seconds timeout
+
           // Execute fetch
-          const [reelsPromiseResult, newsRes] = await Promise.all([
+          const [reelsPromiseResult, newsRes, profilesRes] = await Promise.all([
             fetchAndFilterReels(),
-            fetch(`${API_URL}/api/news`)
+            fetch(`${API_URL}/api/news`, { signal: controller.signal }),
+            fetch(`${API_URL}/api/profiles`, { signal: controller.signal })
           ]);
+          clearTimeout(timeoutId);
           
           const fetchTime = Date.now() - fetchStart;
           if (fetchTime < 1000) {
@@ -487,13 +493,30 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             setLoadingProgress(85);
           }
 
-          if (newsRes.ok) {
-            const newsData = await newsRes.json();
-            if (newsData && Array.isArray(newsData.data) && isMounted) {
-              setFeed(newsData.data);
+          if (newsRes.ok && profilesRes.ok) {
+            const [newsData, profilesData] = await Promise.all([newsRes.json(), profilesRes.json()]);
+            
+            if (isMounted) {
+              // Process profiles first so identity is ready
+              const list = Array.isArray(profilesData.data) ? profilesData.data : Array.isArray(profilesData) ? profilesData : [];
+              setAllUsers(list);
+              if (adminId) {
+                const me = list.find(a => a._id === adminId || a.id === adminId);
+                if (me) {
+                  setAdminData(me);
+                  localStorage.setItem('userName', me.name || '');
+                  localStorage.setItem('userHandle', me.username || me.email?.split('@')[0] || '');
+                  localStorage.setItem('userAvatar', me.avatar_url || '');
+                }
+              }
+              
+              // Process feed
+              if (newsData && Array.isArray(newsData.data)) {
+                setFeed(newsData.data);
+              }
             }
           } else {
-             throw new Error("News feed API failed");
+             throw new Error("Core API failed to return 200 OK");
           }
           
           // Final tiny delay before ready
@@ -560,24 +583,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     };
   }, []);
 
-  // Fetch public profiles for all users to map avatars/badges
-  useEffect(() => {
-    fetch(`${API_URL}/api/profiles`)
-      .then(r => r.json())
-      .then(data => {
-        const list = Array.isArray(data.data) ? data.data : Array.isArray(data) ? data : [];
-        setAllUsers(list);
-        if (adminId) {
-          const me = list.find(a => a._id === adminId || a.id === adminId);
-          if (me) {
-            setAdminData(me);
-            localStorage.setItem('userName', me.name || '');
-            localStorage.setItem('userHandle', me.username || me.email?.split('@')[0] || '');
-            localStorage.setItem('userAvatar', me.avatar_url || '');
-          }
-        }
-      }).catch(err => console.error('Profiles fetch failed', err));
-  }, [adminId]);
+  // Fetch public profiles logic is now integrated into loadCoreData for guaranteed synchronization
+
 
   // Sync logic removed to show actual database content
 
