@@ -963,16 +963,18 @@ app.put('/api/admins/:id', requireAuth, async (req, res) => {
     return res.status(403).json({ error: 'Permission denied.' });
   }
 
-  const { name, email, role, status, bio } = req.body || {};
+  const { name, email, role, status, bio, badge_type, is_verified } = req.body || {};
 
-  if (currentUser.role !== 'admin' && currentUser.role !== 'superadmin' && (role || status)) {
-    return res.status(403).json({ error: 'Cannot change role or status.' });
+  if (currentUser.role !== 'admin' && currentUser.role !== 'superadmin' && currentUser.role !== 'developer' && (role || status || badge_type !== undefined || is_verified !== undefined)) {
+    return res.status(403).json({ error: 'Cannot change role, status or verification.' });
   }
 
   if (name) targetUser.name = name;
   if (email) targetUser.email = email;
   if (role) targetUser.role = role;
   if (status) targetUser.status = status;
+  if (badge_type !== undefined) targetUser.badge_type = badge_type;
+  if (is_verified !== undefined) targetUser.is_verified = is_verified;
   if (bio !== undefined) targetUser.bio = bio;
   if (req.body.avatar_url !== undefined) targetUser.avatar_url = req.body.avatar_url;
 
