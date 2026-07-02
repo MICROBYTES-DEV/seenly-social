@@ -13,7 +13,18 @@ const resolveMediaUrl = (url) => {
   return `${API_URL}${url.startsWith('/') ? '' : '/'}${url}`;
 };
 
-export default function XInstaHybridModal({ post, onClose, adminData, onLikeToggle, isLiked, initialLikesCount, onNavigateToProfile }) {
+export default function XInstaHybridModal({ post, onClose, adminData, allUsers = [], onLikeToggle, isLiked, initialLikesCount, onNavigateToProfile }) {
+  const getUserProfile = (userId, fallbackObj = {}) => {
+    if (!userId) return fallbackObj;
+    const user = allUsers.find(u => u.id === userId || u._id === userId);
+    if (!user) return fallbackObj;
+    return {
+      name: user.name || fallbackObj.name,
+      username: user.username || fallbackObj.username,
+      avatar: user.avatar_url || fallbackObj.avatar,
+      badge: user.badge_type || (user.is_verified ? 'blue' : fallbackObj.badge)
+    };
+  };
   const [isSummarizing, setIsSummarizing] = useState(false);
   const [aiSummary, setAiSummary] = useState(null);
   const [isBookmarked, setIsBookmarked] = useState(false);
@@ -36,8 +47,16 @@ export default function XInstaHybridModal({ post, onClose, adminData, onLikeTogg
   if (!post) return null;
 
   const authorId = post.author_id || post.creator_id || 'anonymous';
-  const authorName = post.author_name || 'Preetam Singh';
-  const authorHandle = (typeof post.author_name === 'string' ? post.author_name.trim().toLowerCase().replace(/\s+/g, '') : 'preetam');
+  const fallbackHandle = (typeof post.author_name === 'string' ? post.author_name.trim().toLowerCase().replace(/\s+/g, '') : 'preetam');
+  const profile = getUserProfile(authorId, {
+    name: post.author_name || 'Preetam Singh',
+    username: fallbackHandle,
+    avatar: `https://ui-avatars.com/api/?name=${fallbackHandle}&background=random`,
+    badge: null
+  });
+  
+  const authorName = profile.name;
+  const authorHandle = profile.username;
   
   const baseCount = localLikeCount || 15;
   const replyCount = Math.floor(baseCount * 0.4);
@@ -79,13 +98,13 @@ export default function XInstaHybridModal({ post, onClose, adminData, onLikeTogg
           {/* Header */}
           <div className="px-8 py-6 flex items-center justify-between shrink-0 border-b border-black/5">
              <div className="flex items-center gap-4 cursor-pointer group" onClick={() => { onClose(); if (onNavigateToProfile) onNavigateToProfile(authorId); }}>
-                <img src={`https://ui-avatars.com/api/?name=${authorHandle}&background=random`} alt="Author" className="w-12 h-12 rounded-full object-cover border border-black/10 group-hover:scale-105 transition-transform" />
+                <img src={profile.avatar || `https://ui-avatars.com/api/?name=${authorHandle}&background=random`} alt="Author" className="w-12 h-12 rounded-full object-cover border border-black/10 group-hover:scale-105 transition-transform" />
                 <div className="flex flex-col">
                   <span className="font-bold text-[16px] text-black tracking-tight flex items-center gap-1.5">
                     {authorName}
-                    {((authorId === adminData?.id && adminData?.is_verified) || post.author_is_verified || post.badge_type) && (
+                    {profile.badge && (
                       <VerifiedBadge 
-                        type={post.badge_type || 'blue'}
+                        type={profile.badge}
                         size={16} 
                       />
                     )}

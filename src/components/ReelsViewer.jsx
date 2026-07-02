@@ -96,7 +96,18 @@ const syncYouTubeAudioState = (iframe, shouldMute) => {
 const enableVideoImmersiveMode = () => {};
 const disableVideoImmersiveMode = () => {};
 
-export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0, onClose, onDelete, adminData, onNavigateToProfile }) {
+export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0, onClose, onDelete, adminData, allUsers = [], onNavigateToProfile }) {
+  const getUserProfile = (userId, fallbackObj = {}) => {
+    if (!userId) return fallbackObj;
+    const user = allUsers.find(u => u.id === userId || u._id === userId);
+    if (!user) return fallbackObj;
+    return {
+      name: user.name || fallbackObj.name,
+      username: user.username || fallbackObj.username,
+      avatar: user.avatar_url || fallbackObj.avatar,
+      badge: user.badge_type || (user.is_verified ? 'blue' : fallbackObj.badge)
+    };
+  };
 
     const renderVisualComponent = (type, item, idx) => {
     const config = visualHud.find(v => v.type === type);
@@ -211,18 +222,26 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
               </div>
             </div>
           )}
-          {type === 'creator' && (
-            <div className="flex items-center gap-2 pointer-events-auto group" onClick={(e) => { e.stopPropagation(); const handle = item.creator_handle || item.creator_name || 'user'; if (onNavigateToProfile) onNavigateToProfile(item.creator_id || handle); else window.location.href = `/profile/${handle}`; }}>
+          {type === 'creator' && (() => {
+            const fallbackHandle = item.creator_handle || item.creator_name || 'user';
+            const profile = getUserProfile(item.creator_id, {
+              name: item.creator_name || 'User',
+              username: fallbackHandle,
+              avatar: getViewerAvatar(item.creator_handle, item.creator_name, item.creator_avatar),
+              badge: null
+            });
+            return (
+            <div className="flex items-center gap-2 pointer-events-auto group" onClick={(e) => { e.stopPropagation(); if (onNavigateToProfile) onNavigateToProfile(item.creator_id || profile.username); else window.location.href = `/profile/${profile.username}`; }}>
               <div className="w-[34px] h-[34px] rounded-full overflow-hidden border-[1.5px] border-white/50 shadow-sm cursor-pointer group-active:scale-95 transition-transform">
-                <img src={getViewerAvatar(item.creator_handle, item.creator_name, item.creator_avatar)} alt="Creator" className="w-full h-full object-cover" />
+                <img src={profile.avatar} alt="Creator" className="w-full h-full object-cover" />
               </div>
               <div className="flex flex-col items-start cursor-pointer drop-shadow-md">
                 <div className="flex items-center gap-1.5">
                   <span className="text-white font-semibold text-[15px] leading-tight flex items-center gap-1">
-                    {slugifyText(item.creator_handle || item.creator_name || 'user')}
-                    {((item.creator_is_verified || item.author_is_verified || item.badge_type)) && (
+                    {slugifyText(profile.username)}
+                    {profile.badge && (
                       <VerifiedBadge 
-                        type={item.badge_type || 'blue'} 
+                        type={profile.badge} 
                         size={14} 
                       />
                     )}
@@ -234,7 +253,8 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                 </div>
               </div>
             </div>
-          )}
+            );
+          })()}
           {type === 'caption' && (
             <div className="reel-caption-line max-w-[280px] pointer-events-none mt-1">
               <p className="text-white text-[14px] font-normal leading-tight drop-shadow-sm line-clamp-2">{item.caption || item.title || ''}</p>

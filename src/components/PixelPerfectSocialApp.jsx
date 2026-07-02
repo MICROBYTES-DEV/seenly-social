@@ -178,6 +178,19 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
   const [openMenuFor, setOpenMenuFor] = useState(null);
   const [isBioExpanded, setIsBioExpanded] = useState(false);
 
+  // Dynamic verification lookup
+  const getUserProfile = (userId, fallbackObj = {}) => {
+    if (!userId) return fallbackObj;
+    const user = allUsers.find(u => u.id === userId || u._id === userId);
+    if (!user) return fallbackObj;
+    return {
+      name: user.name || fallbackObj.name,
+      username: user.username || fallbackObj.username,
+      avatar: user.avatar_url || fallbackObj.avatar,
+      badge: user.badge_type || (user.is_verified ? 'blue' : fallbackObj.badge)
+    };
+  };
+
   // Edit Profile Modal states
   const [showEditProfileModal, setShowEditProfileModal] = useState(false);
   const [editName, setEditName] = useState('');
@@ -842,6 +855,14 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               {feed.length > 0 ? (
                 feed.map((post, i) => {
                   const authorId = post.author_id || post.creator_id || 'anonymous';
+                  const fallbackHandle = typeof post.author_name === 'string' ? post.author_name.trim().toLowerCase().replace(/\s+/g, '') : 'user';
+                  const profile = getUserProfile(authorId, {
+                    name: post.author_name || 'User',
+                    username: post.author_handle || post.author_username || fallbackHandle,
+                    avatar: post.author_avatar || post.avatar_url || getRefinedAvatar(post.author_name, post.source),
+                    badge: post.badge_type || null
+                  });
+
                   return (
                     <div 
                       key={post.id || post._id || i}
@@ -872,7 +893,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                           >
                             <div className="w-full h-full rounded-full border border-gray-200 overflow-hidden bg-white">
                               <img 
-                                src={post.author_avatar || post.avatar_url || (post.author_id === adminId ? adminData?.avatar_url : null) || getRefinedAvatar(post.author_name, post.source)} 
+                                src={profile.avatar} 
                                 alt="Avatar"
                                 className="w-full h-full object-cover"
                               />
@@ -887,17 +908,17 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                                 setActiveTab('profile');
                               }}
                             >
-                              {post.author_name || 'User'}
-                              {((post.author_id === adminId && adminData?.is_verified) || post.author_is_verified || post.badge_type) && (
+                              {profile.name}
+                              {profile.badge && (
                                 <VerifiedBadge 
                                   className="ml-1 shrink-0 mt-0.5 shadow-sm rounded-full" 
-                                  type={post.badge_type || 'blue'} 
+                                  type={profile.badge} 
                                   size={15} 
                                 />
                               )}
                             </h3>
                             <span className="text-gray-500 font-medium text-[13px] mt-0.5">
-                              @{(post.author_id === adminId ? (adminData?.username || adminData?.handle) : (post.author_handle || post.author_username)) || (typeof post.author_name === 'string' ? post.author_name.trim().toLowerCase().replace(/\s+/g, '') : 'user')} • {new Date(post.published_at || post.created_at || Date.now()).toLocaleDateString('en-US', { month: 'short', day: 'numeric'})}
+                              @{profile.username} • {new Date(post.published_at || post.created_at || Date.now()).toLocaleDateString('en-US', { month: 'short', day: 'numeric'})}
                             </span>
                           </div>
                         </div>
@@ -1083,6 +1104,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             onClose={() => setActiveTab('home')}
             onDelete={handleDeleteReel}
             adminData={adminData}
+            allUsers={allUsers}
             onNavigateToProfile={(userId) => {
               setSelectedProfileId(userId);
               setActiveTab('profile');
@@ -1923,6 +1945,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           post={activeThreadPost}
           onClose={() => setActiveThreadPost(null)}
           adminData={adminData}
+          allUsers={allUsers}
           onLikeToggle={(postId) => {
             setPostLikes(prev => {
               const current = prev[postId] || { liked: false, count: activeThreadPost.likes || 0 };

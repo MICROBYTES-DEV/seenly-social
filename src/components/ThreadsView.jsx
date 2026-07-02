@@ -12,7 +12,18 @@ const resolveMediaUrl = (url) => {
   return `${API_URL}${url.startsWith('/') ? '' : '/'}${url}`;
 };
 
-export default function ThreadsView({ post, onClose, adminData, onLikeToggle, isLiked, initialLikesCount }) {
+export default function ThreadsView({ post, onClose, adminData, allUsers = [], onLikeToggle, isLiked, initialLikesCount }) {
+  const getUserProfile = (userId, fallbackObj = {}) => {
+    if (!userId) return fallbackObj;
+    const user = allUsers.find(u => u.id === userId || u._id === userId);
+    if (!user) return fallbackObj;
+    return {
+      name: user.name || fallbackObj.name,
+      username: user.username || fallbackObj.username,
+      avatar: user.avatar_url || fallbackObj.avatar,
+      badge: user.badge_type || (user.is_verified ? 'blue' : fallbackObj.badge)
+    };
+  };
   const [localLikeCount, setLocalLikeCount] = useState(initialLikesCount || post.likes || 0);
   const [localIsLiked, setLocalIsLiked] = useState(isLiked);
   const [replyText, setReplyText] = useState('');
@@ -96,8 +107,16 @@ export default function ThreadsView({ post, onClose, adminData, onLikeToggle, is
 
   if (!post) return null;
 
-  const authorName = post.author_name || 'PREETAM SINGH';
-  const authorHandle = (post.author_id === adminData?.id ? (adminData?.username || adminData?.handle) : (post.author_handle || post.author_username)) || (typeof post.author_name === 'string' ? post.author_name.trim().toLowerCase().replace(/\s+/g, '') : 'preetam');
+  const fallbackHandle = (typeof post.author_name === 'string' ? post.author_name.trim().toLowerCase().replace(/\s+/g, '') : 'preetam');
+  const profile = getUserProfile(post.author_id, {
+    name: post.author_name || 'PREETAM SINGH',
+    username: (post.author_id === adminData?.id ? (adminData?.username || adminData?.handle) : (post.author_handle || post.author_username)) || fallbackHandle,
+    avatar: `https://ui-avatars.com/api/?name=${fallbackHandle}&background=random`,
+    badge: null
+  });
+  
+  const authorName = profile.name;
+  const authorHandle = profile.username;
   const imageUrl = resolveMediaUrl(post.cover_image_url || post.image_url);
 
   return (
@@ -123,7 +142,7 @@ export default function ThreadsView({ post, onClose, adminData, onLikeToggle, is
               {/* Left Column: Avatar & Vertical Line */}
               <div className="flex flex-col items-center">
                 <img 
-                  src={`https://ui-avatars.com/api/?name=${authorHandle}&background=random`} 
+                  src={profile.avatar || `https://ui-avatars.com/api/?name=${authorHandle}&background=random`} 
                   alt="Avatar" 
                   className="w-10 h-10 rounded-full object-cover shrink-0 cursor-pointer border border-gray-100"
                 />
@@ -135,9 +154,9 @@ export default function ThreadsView({ post, onClose, adminData, onLikeToggle, is
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1 cursor-pointer">
                     <span className="font-bold text-[15px] text-black leading-none">{authorName}</span>
-                    {((post.author_id === adminData?.id && adminData?.is_verified) || post.author_is_verified || post.badge_type) && (
+                    {profile.badge && (
                       <VerifiedBadge 
-                        type={post.badge_type || 'blue'}
+                        type={profile.badge}
                         size={14} 
                       />
                     )}
@@ -189,13 +208,21 @@ export default function ThreadsView({ post, onClose, adminData, onLikeToggle, is
 
           {/* Connected Child Threads (Replies) */}
           <div className="border-t border-gray-100/50">
-            {threads.map((thread, index) => (
+            {threads.map((thread, index) => {
+              const threadProfile = getUserProfile(thread.author_id, {
+                name: thread.author_name,
+                username: thread.author_name?.toLowerCase().replace(/\s/g, ''),
+                avatar: thread.avatar_url,
+                badge: null
+              });
+              
+              return (
               <div key={thread.id} className="px-4 pt-3 hover:bg-gray-50/50 transition-colors">
                 <div className="flex gap-3">
                   {/* Left Column: Avatar & Line */}
                   <div className="flex flex-col items-center">
                     <img 
-                      src={thread.avatar_url} 
+                      src={threadProfile.avatar || thread.avatar_url} 
                       alt="Avatar" 
                       className="w-10 h-10 rounded-full object-cover shrink-0 cursor-pointer border border-gray-100"
                     />
@@ -209,10 +236,10 @@ export default function ThreadsView({ post, onClose, adminData, onLikeToggle, is
                   <div className="flex-1 pb-3">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-1 cursor-pointer">
-                        <span className="font-bold text-[15px] text-black leading-none">{thread.author_name}</span>
-                        {(thread.is_verified || thread.badge_type) && (
+                        <span className="font-bold text-[15px] text-black leading-none">{threadProfile.name}</span>
+                        {threadProfile.badge && (
                           <VerifiedBadge 
-                            type={thread.badge_type || 'blue'}
+                            type={threadProfile.badge}
                             size={14} 
                           />
                         )}
@@ -243,7 +270,8 @@ export default function ThreadsView({ post, onClose, adminData, onLikeToggle, is
                   </div>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
 
         </div>

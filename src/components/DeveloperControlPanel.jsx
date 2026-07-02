@@ -969,46 +969,9 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
                                     body: JSON.stringify(payload)
                                   }).catch(() => {});
                                   
-                                  // 2. Fetch all reels and posts to force update their badge fields
-                                  const [reelsRes, postsRes] = await Promise.all([
-                                      fetch(`${API_URL}/api/reels`).catch(()=>null),
-                                      fetch(`${API_URL}/api/news`).catch(()=>null)
-                                  ]);
-                                  
-                                  if (reelsRes && reelsRes.ok) {
-                                      const reelsData = await reelsRes.json();
-                                      const myReels = (reelsData.data || []).filter(r => r.creator_id === identity.id || (r.creator && (r.creator.id === identity.id || r.creator._id === identity.id)));
-                                      for (const reel of myReels) {
-                                          const rId = reel._id || reel.id;
-                                          if (rId) {
-                                              await fetch(`${API_URL}/api/reels/${rId}`, {
-                                                  method: 'PUT',
-                                                  headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-                                                  body: JSON.stringify(payload)
-                                              }).catch(()=>{});
-                                          }
-                                      }
-                                  }
-                                  
-                                  if (postsRes && postsRes.ok) {
-                                      const postsData = await postsRes.json();
-                                      const myPosts = (postsData.data || []).filter(p => p.author_id === identity.id || p.creator_id === identity.id || (p.creator && (p.creator.id === identity.id || p.creator._id === identity.id)));
-                                      for (const post of myPosts) {
-                                          const pId = post._id || post.id;
-                                          if (pId) {
-                                              await fetch(`${API_URL}/api/news/${pId}`, {
-                                                  method: 'PUT',
-                                                  headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-                                                  body: JSON.stringify(payload)
-                                              }).catch(()=>{});
-                                          }
-                                      }
-                                  }
-
-                                  console.log(`Live sync: Verified user ${identity.id} as ${newType || 'unverified'} in database across all their posts/reels.`);
+                                  console.log(`Live sync: Verified user ${identity.id} as ${newType || 'unverified'} in database.`);
                                   // Re-fetch from DB to update UI strictly from DB
-                                  // Wait longer to ensure Appwrite cache clears
-                                  setTimeout(loadIdentities, 1500); 
+                                  setTimeout(loadIdentities, 500); 
                                 } catch (err) {
                                   console.error("Live save failed", err);
                                 }
