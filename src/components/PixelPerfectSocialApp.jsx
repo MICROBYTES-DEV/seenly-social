@@ -1742,32 +1742,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               <span className={`text-[9px] font-bold ${activeTab === 'home' ? 'text-[#3A125E]' : 'text-[#3A125E]/60'}`}>Home</span>
             </button>
 
-            {/* Tab 2: Search (Discover) */}
-            <button 
-              onClick={() => setActiveTab('search')}
-              className="flex flex-col items-center justify-center flex-1 h-full relative cursor-pointer gap-[2px]"
-            >
-              <Search 
-                size={20} 
-                className={`transition-colors duration-200 ${activeTab === 'search' ? 'text-[#3A125E]' : 'text-[#3A125E]/60'}`} 
-                strokeWidth={activeTab === 'search' ? 2.5 : 2} 
-              />
-              <span className={`text-[9px] font-bold ${activeTab === 'search' ? 'text-[#3A125E]' : 'text-[#3A125E]/60'}`}>Discover</span>
-            </button>
-
-            {/* Tab 3: Add (TikTok Style) */}
-            <button 
-              onClick={() => setActiveTab('add')}
-              className="flex flex-col items-center justify-center flex-1 h-full relative cursor-pointer"
-            >
-              <div className="magic-add-wrapper">
-                <div className="magic-add-btn">
-                  <PlusSquare size={18} strokeWidth={3} className="text-white z-20" />
-                </div>
-              </div>
-            </button>
-
-            {/* Tab 4: Stories (Inbox) */}
+            {/* Tab 2: Stories (Clips) - Swapped with Discover */}
             <button 
               onClick={() => {
                 setViewingMedia('reel');
@@ -1782,6 +1757,31 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                 strokeWidth={activeTab === 'stories' ? 2.5 : 2} 
               />
               <span className={`text-[9px] font-bold ${activeTab === 'stories' ? 'text-[#3A125E]' : 'text-[#3A125E]/60'}`}>Clips</span>
+            </button>
+
+            {/* Tab 3: Add (TikTok Style) */}
+            <button 
+              onClick={() => setActiveTab('add')}
+              className="flex flex-col items-center justify-center flex-1 h-full relative cursor-pointer"
+            >
+              <div className="magic-add-wrapper">
+                <div className="magic-add-btn">
+                  <PlusSquare size={18} strokeWidth={3} className="text-white z-20" />
+                </div>
+              </div>
+            </button>
+
+            {/* Tab 4: Search (Discover) - Swapped with Clips */}
+            <button 
+              onClick={() => setActiveTab('search')}
+              className="flex flex-col items-center justify-center flex-1 h-full relative cursor-pointer gap-[2px]"
+            >
+              <Search 
+                size={20} 
+                className={`transition-colors duration-200 ${activeTab === 'search' ? 'text-[#3A125E]' : 'text-[#3A125E]/60'}`} 
+                strokeWidth={activeTab === 'search' ? 2.5 : 2} 
+              />
+              <span className={`text-[9px] font-bold ${activeTab === 'search' ? 'text-[#3A125E]' : 'text-[#3A125E]/60'}`}>Discover</span>
             </button>
 
             {/* Tab 5: Profile */}
