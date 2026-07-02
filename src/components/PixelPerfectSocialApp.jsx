@@ -524,9 +524,6 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     };
     
     loadCoreData();
-    
-    return () => { isMounted = false; };
-  }, []);
 
     // Real-time silent update polling every 4 seconds
     const interval = setInterval(() => {
@@ -554,6 +551,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     window.addEventListener('openPyq', handleOpenPyq);
 
     return () => {
+      isMounted = false;
       clearInterval(interval);
       window.removeEventListener('trendingSettingsUpdated', fetchAndFilterReels);
       window.removeEventListener('pyqSettingsUpdated', updatePyqSettings);
