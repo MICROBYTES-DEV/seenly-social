@@ -457,18 +457,30 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             setLoadingProgress(20 + (attempts * 5)); // visual progress
           }
           
-          if (attempts > 1) await new Promise(r => setTimeout(r, 1500 * attempts));
+          if (attempts > 1) {
+            await new Promise(r => setTimeout(r, 1500 * attempts));
+          } else {
+            // Artificial delay to ensure splash screen is visible for terminal animation
+            await new Promise(r => setTimeout(r, 1000));
+          }
 
           if (isMounted) {
             setLoadingStatus("Fetching your feed...");
             setLoadingProgress(60);
           }
           
+          const fetchStart = Date.now();
           // Execute fetch
           const [reelsPromiseResult, newsRes] = await Promise.all([
             fetchAndFilterReels(),
             fetch(`${API_URL}/api/news`)
           ]);
+          
+          const fetchTime = Date.now() - fetchStart;
+          if (fetchTime < 1000) {
+            // Ensure fetching phase visually takes at least 1 second
+            await new Promise(r => setTimeout(r, 1000 - fetchTime));
+          }
 
           if (isMounted) {
             setLoadingStatus("Processing media...");
@@ -483,6 +495,9 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           } else {
              throw new Error("News feed API failed");
           }
+          
+          // Final tiny delay before ready
+          await new Promise(r => setTimeout(r, 600));
           
           if (isMounted) {
             setLoadingProgress(100);
