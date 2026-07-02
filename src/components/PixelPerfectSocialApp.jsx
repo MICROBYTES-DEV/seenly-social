@@ -478,14 +478,14 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     };
   }, []);
 
-  // Fetch admin profile data if logged in
+  // Fetch public profiles for all users to map avatars/badges
   useEffect(() => {
-    if (token && adminId) {
-      fetch(`${API_URL}/api/admins`, { headers: { Authorization: `Bearer ${token}` } })
-        .then(r => r.json())
-        .then(data => {
-          const list = Array.isArray(data.data) ? data.data : Array.isArray(data) ? data : [];
-          setAllUsers(list);
+    fetch(`${API_URL}/api/profiles`)
+      .then(r => r.json())
+      .then(data => {
+        const list = Array.isArray(data.data) ? data.data : Array.isArray(data) ? data : [];
+        setAllUsers(list);
+        if (adminId) {
           const me = list.find(a => a._id === adminId || a.id === adminId);
           if (me) {
             setAdminData(me);
@@ -493,11 +493,9 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             localStorage.setItem('userHandle', me.username || me.email?.split('@')[0] || '');
             localStorage.setItem('userAvatar', me.avatar_url || '');
           }
-        }).catch(err => console.error('Admin fetch failed', err));
-    } else {
-      setAdminData(null);
-    }
-  }, [token, adminId]);
+        }
+      }).catch(err => console.error('Profiles fetch failed', err));
+  }, [adminId]);
 
   // Sync logic removed to show actual database content
 

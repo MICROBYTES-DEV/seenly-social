@@ -204,12 +204,19 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
   const loadIdentities = async () => {
     setIsLoadingIdentities(true);
     try {
-      const [reelsRes, postsRes] = await Promise.all([
+      const [reelsRes, postsRes, adminsRes] = await Promise.all([
         fetch(`${API_URL}/api/reels`),
-        fetch(`${API_URL}/api/posts`)
+        fetch(`${API_URL}/api/posts`),
+        fetch(`${API_URL}/api/admins`)
       ]);
       const reels = reelsRes.ok ? (await reelsRes.json()).data || [] : [];
       const posts = postsRes.ok ? (await postsRes.json()).data || [] : [];
+      const admins = adminsRes.ok ? (await adminsRes.json()).data || [] : [];
+      
+      const adminMap = new Map();
+      admins.forEach(a => {
+        adminMap.set(a.id || a._id, a);
+      });
       
       const idMap = new Map();
       
@@ -218,14 +225,15 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
           const id = item.creator_id || item.author_id || (item.creator && (item.creator.id || item.creator._id));
           if (!id) return;
           if (!idMap.has(id)) {
+            const liveUser = adminMap.get(id) || {};
             idMap.set(id, {
               id,
-              name: item.creator_name || item.author_name || (item.creator && item.creator.name) || 'Unknown',
-              avatar: item.creator_avatar || item.author_avatar || item.source || (item.creator && item.creator.avatar_url) || '',
+              name: liveUser.name || item.creator_name || item.author_name || (item.creator && item.creator.name) || 'Unknown',
+              avatar: liveUser.avatar_url || item.creator_avatar || item.author_avatar || item.source || (item.creator && item.creator.avatar_url) || '',
               reelsCount: 0,
               postsCount: 0,
-              is_verified: item.author_is_verified || item.creator_is_verified || (item.creator && item.creator.is_verified) || false,
-              badge_type: item.badge_type || item.author_badge_type || item.creator_badge_type || (item.creator && item.creator.badge_type) || ''
+              is_verified: liveUser.is_verified || false,
+              badge_type: liveUser.badge_type || ''
             });
           }
         });

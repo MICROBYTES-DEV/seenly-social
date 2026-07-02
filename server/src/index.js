@@ -952,6 +952,26 @@ app.get('/api/admins', requireAuth, async (req, res) => {
   }
 });
 
+// Public profiles endpoint
+app.get('/api/profiles', async (req, res) => {
+  try {
+    const admins = await Admin.find().sort({ created_at: -1 }).lean();
+    const profiles = admins.map(a => ({
+      id: a._id.toString(),
+      name: a.name,
+      username: a.username,
+      avatar_url: a.avatar_url,
+      badge_type: a.badge_type,
+      is_verified: a.is_verified,
+      bio: a.bio
+    }));
+    return res.json({ data: profiles });
+  } catch (error) {
+    console.error('Profiles list error:', error);
+    return res.status(500).json({ error: 'Failed to fetch profiles.' });
+  }
+});
+
 app.put('/api/admins/:id', requireAuth, async (req, res) => {
   const { id } = req.params;
   const currentUser = await Admin.findById(req.adminId);
