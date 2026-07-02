@@ -297,6 +297,24 @@
                     "array": false,
                     "default": null,
                     "format": ""
+                },
+                {
+                    "key": "last_ip",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 45,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "last_device",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 255,
+                    "default": null,
+                    "encrypt": false
                 }
             ],
             "indexes": [
@@ -693,7 +711,7 @@
                     "array": false,
                     "default": null,
                     "min": 0,
-                    "max": 9223372036854775807
+                    "max": 9223372036854776000
                 },
                 {
                     "key": "category",
@@ -774,7 +792,7 @@
                     "array": false,
                     "default": null,
                     "min": 0,
-                    "max": 9223372036854775807
+                    "max": 9223372036854776000
                 },
                 {
                     "key": "comments",
@@ -783,7 +801,7 @@
                     "array": false,
                     "default": null,
                     "min": 0,
-                    "max": 9223372036854775807
+                    "max": 9223372036854776000
                 },
                 {
                     "key": "dedup_key",
@@ -1757,6 +1775,79 @@
                     "required": false,
                     "array": false,
                     "default": null
+                }
+            ],
+            "indexes": []
+        },
+        {
+            "$id": "visit_logs",
+            "$permissions": [],
+            "databaseId": "69d60fe8000c9bd92750",
+            "name": "Visit Logs",
+            "enabled": true,
+            "rowSecurity": false,
+            "columns": [
+                {
+                    "key": "ip_address",
+                    "type": "string",
+                    "required": true,
+                    "array": false,
+                    "size": 45,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "user_id",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 64,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "device_model",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 128,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "browser",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 128,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "os",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 128,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "path",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 1024,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "created_at",
+                    "type": "datetime",
+                    "required": false,
+                    "array": false,
+                    "default": null,
+                    "format": ""
                 }
             ],
             "indexes": []

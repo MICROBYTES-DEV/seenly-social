@@ -777,6 +777,7 @@ export const Pyq = new Model('pyq');
 export const Interaction = new Model('interactions');
 export const Follow = new Model('follows');
 export const MusicTrack = new Model('music_tracks');
+export const VisitLog = new Model('visit_logs');
 
 export const initDb = async () => {
   console.log('🚀 Appwrite DB Wrapper initialized. Overridden successfully!');

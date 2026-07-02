@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import './App.css';
 import PixelPerfectSocialApp from './components/PixelPerfectSocialApp';
+import AnalyticsDashboard from './components/AnalyticsDashboard';
 
 function App() {
+  const [currentRoute, setCurrentRoute] = useState('main');
   const [viewMode, setViewMode] = useState(() => {
     return localStorage.getItem('seen.ly_view_mode') || 'desktop';
   });
@@ -22,6 +24,33 @@ function App() {
       document.body.classList.remove('body-phone-mode');
     };
   }, [viewMode]);
+
+  useEffect(() => {
+    const handleOpenAnalytics = () => setCurrentRoute('analytics');
+    const handleCloseAnalytics = () => setCurrentRoute('main');
+    window.addEventListener('openAnalytics', handleOpenAnalytics);
+    window.addEventListener('closeAnalytics', handleCloseAnalytics);
+    return () => {
+      window.removeEventListener('openAnalytics', handleOpenAnalytics);
+      window.removeEventListener('closeAnalytics', handleCloseAnalytics);
+    };
+  }, []);
+
+  useEffect(() => {
+    // Fire analytics track on first load
+    fetch('/api/analytics/track', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ 
+        path: window.location.pathname,
+        userAgent: navigator.userAgent
+      })
+    }).catch(err => console.error('Tracking error:', err));
+  }, []);
+
+  if (currentRoute === 'analytics') {
+    return <AnalyticsDashboard onClose={() => setCurrentRoute('main')} />;
+  }
 
   return (
     <>

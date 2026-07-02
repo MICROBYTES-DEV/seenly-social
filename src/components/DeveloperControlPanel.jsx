@@ -349,9 +349,9 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
   };
 
   // UI Components
-  const MenuButton = ({ id, icon: Icon, label }) => (
+  const MenuButton = ({ id, icon: Icon, label, onClick }) => (
     <button
-      onClick={() => setActiveMenu(id)}
+      onClick={onClick || (() => setActiveMenu(id))}
       className={`flex items-center gap-3 w-full px-4 py-3 rounded-xl transition-all duration-200 text-sm font-semibold
         ${activeMenu === id 
           ? (id === 'magic' ? 'bg-[#00FFFF] text-black shadow-lg shadow-[#00FFFF]/30 translate-x-1' : 'bg-[#3A125E] text-white shadow-lg shadow-[#3A125E]/30 translate-x-1') 
@@ -384,6 +384,7 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
           <MenuButton id="users" icon={Users} label="User Management" />
           <MenuButton id="ids" icon={Database} label="Database IDs" />
           <div className="pt-4 pb-2 px-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Advanced</div>
+          <MenuButton id="analytics" icon={Activity} label="Advanced Analytics" onClick={() => window.dispatchEvent(new Event('openAnalytics'))} />
           <MenuButton id="magic" icon={Wand2} label="Magic System" />
         </div>
         
@@ -420,6 +421,7 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
           <button onClick={() => setActiveMenu('music')} className={`px-4 py-2 text-xs font-bold rounded-full shrink-0 transition-colors ${activeMenu === 'music' ? 'bg-[#3A125E] text-white shadow-md' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}>Music</button>
           <button onClick={() => setActiveMenu('identities')} className={`px-4 py-2 text-xs font-bold rounded-full shrink-0 transition-colors ${activeMenu === 'identities' ? 'bg-[#3A125E] text-white shadow-md' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}>Identities</button>
           <button onClick={() => setActiveMenu('users')} className={`px-4 py-2 text-xs font-bold rounded-full shrink-0 transition-colors ${activeMenu === 'users' ? 'bg-[#3A125E] text-white shadow-md' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}>Users</button>
+          <button onClick={() => window.dispatchEvent(new Event('openAnalytics'))} className={`px-4 py-2 text-xs font-bold rounded-full shrink-0 transition-colors bg-gray-100 text-gray-500 hover:bg-gray-200`}>Analytics</button>
         </div>
 
         {/* Scrollable Content */}
@@ -482,7 +484,17 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
                 </div>
               </div>
 
-              {/* Quick Deletion Action */}
+              {/* Advanced Analytics Action */}
+              <div className="col-span-1 md:col-span-2 lg:col-span-3 bg-gradient-to-r from-indigo-500 to-purple-600 p-6 rounded-2xl border border-indigo-400 shadow-lg mt-2 flex flex-col md:flex-row items-center justify-between gap-6 relative overflow-hidden group cursor-pointer" onClick={() => window.dispatchEvent(new Event('openAnalytics'))}>
+                <div className="absolute inset-0 bg-white opacity-0 group-hover:opacity-10 transition-opacity"></div>
+                <div className="relative z-10 flex-1">
+                  <h3 className="text-xl font-black text-white mb-2 flex items-center gap-2"><Activity size={24} /> Advanced Analytics Engine</h3>
+                  <p className="text-indigo-100 text-sm max-w-md">View real-time connection logs, unique IPs, device models, and geographic analytics in a full-screen ambient dashboard.</p>
+                </div>
+                <button className="relative z-10 px-6 py-3 bg-white text-indigo-700 font-bold rounded-xl hover:bg-gray-100 transition-colors shadow-lg flex items-center gap-2 whitespace-nowrap shrink-0">
+                  Open Engine <ChevronRight size={18} />
+                </button>
+              </div>
               <div className="col-span-1 md:col-span-2 lg:col-span-3 bg-red-50 p-6 rounded-2xl border border-red-100 shadow-sm mt-4 flex flex-col md:flex-row items-center justify-between gap-6 relative overflow-hidden">
                 <div className="relative z-10 flex-1">
                   <h3 className="text-xl font-black text-red-900 mb-2">Clean Up Developer Data</h3>

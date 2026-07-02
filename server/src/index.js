@@ -1,3 +1,5 @@
+import requestIp from 'request-ip';
+import { UAParser } from 'ua-parser-js';
 import 'dotenv/config';
 import express from 'express';
 import { execSync } from 'child_process';
@@ -13,7 +15,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { initDb, Admin, News, Reel, SiteSettings, Status, UserProfile, ReelComment, SavedReel, Report, AnalyticsEvent, AnalyticsError, DeveloperReport, useOfflineFallback, Pyq, Interaction, Follow, MusicTrack } from './db.js';
+import { initDb, Admin, News, Reel, SiteSettings, Status, UserProfile, ReelComment, SavedReel, Report, AnalyticsEvent, AnalyticsError, DeveloperReport, useOfflineFallback, Pyq, Interaction, Follow, MusicTrack, VisitLog } from './db.js';
 import { storage as appwriteStorage, databases as appwriteDatabases, APPWRITE_DB_ID, ID, Query } from './appwrite.js';
 import { InputFile } from 'node-appwrite/file';
 import { requireAuth, signToken, verifyAndGetAdminId } from './middleware/auth.js';
@@ -78,6 +80,7 @@ const populateCreatorDetails = async (items, idField, nameField, avatarField, ha
 };
 
 const app = express();
+app.use(requestIp.mw());
 export const server = http.createServer(app);
 export const io = new Server(server, { cors: { origin: '*' } });
 
@@ -877,6 +880,59 @@ app.get('/api/auth/check-username', async (req, res) => {
   }
 });
 
+
+app.post('/api/analytics/track', async (req, res) => {
+  try {
+    const ip_address = req.clientIp || '0.0.0.0';
+    let device_model = '';
+    let browser = '';
+    let os = '';
+    const userAgent = req.headers['user-agent'] || req.body.userAgent || '';
+    if (userAgent) {
+      try {
+        const parser = new UAParser(userAgent);
+        const resUA = parser.getResult();
+        device_model = `${resUA.device.vendor || ''} ${resUA.device.model || ''}`.trim() || 'Unknown Device';
+        browser = `${resUA.browser.name || ''} ${resUA.browser.version || ''}`.trim() || 'Unknown Browser';
+        os = `${resUA.os.name || ''} ${resUA.os.version || ''}`.trim() || 'Unknown OS';
+      } catch (e) {}
+    }
+    const path = req.body.path || '/';
+    const user_id = req.body.user_id || '';
+    
+    await VisitLog.create({
+      ip_address,
+      user_id,
+      device_model,
+      browser,
+      os,
+      path,
+      created_at: new Date().toISOString()
+    });
+    
+    return res.status(200).json({ success: true });
+  } catch (err) {
+    console.error('Analytics tracking error:', err);
+    return res.status(500).json({ error: 'Tracking failed' });
+  }
+});
+
+app.get('/api/analytics/logs', requireAuth, async (req, res) => {
+  try {
+    // Only superadmin or admin can view logs
+    const currentUser = await Admin.findById(req.adminId);
+    if (!currentUser || (currentUser.role !== 'superadmin' && currentUser.role !== 'admin')) {
+      return res.status(403).json({ error: 'Permission denied.' });
+    }
+    
+    const logs = await VisitLog.find().sort({ created_at: -1 }).limit(200).lean();
+    return res.json({ data: logs });
+  } catch (err) {
+    console.error('Analytics logs error:', err);
+    return res.status(500).json({ error: 'Failed to fetch logs' });
+  }
+});
+
 app.post('/api/auth/login', async (req, res) => {
   try {
     const { email, password } = req.body || {};
@@ -897,6 +953,14 @@ app.post('/api/auth/login', async (req, res) => {
       return res.status(401).json({ error: 'Invalid credentials.' });
     }
 
+    admin.last_ip = req.clientIp || '';
+    if (req.headers['user-agent']) {
+      try {
+        const parser = new UAParser(req.headers['user-agent']);
+        const resUA = parser.getResult();
+        admin.last_device = `${resUA.device.vendor || ''} ${resUA.device.model || ''} - ${resUA.browser.name || ''}`.trim();
+      } catch (e) {}
+    }
     admin.last_login = new Date();
     await admin.save();
 
