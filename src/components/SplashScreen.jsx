@@ -1,6 +1,31 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+
+const terminalMessages = [
+  "Reticulating splines...",
+  "Warming up the servers...",
+  "Tuning the algorithms...",
+  "Fetching some cool reels...",
+  "Pixel-perfecting the UI...",
+  "Bribing the database...",
+  "Bypassing the mainframe...",
+  "Synthesizing your perfect feed...",
+  "Deploying microbytes...",
+  "Aligning div tags centrally...",
+  "Polishing the verified badges...",
+  "Checking the vibe check protocols...",
+  "Routing through proxy servers..."
+];
 
 const SplashScreen = ({ progress = 0, status = "Loading...", isFadingOut = false }) => {
+  const [flavorText, setFlavorText] = useState(terminalMessages[0]);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setFlavorText(terminalMessages[Math.floor(Math.random() * terminalMessages.length)]);
+    }, 1800);
+    return () => clearInterval(interval);
+  }, []);
+
   return (
     <div 
       className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[#FAF7EE] transition-opacity duration-700 ease-in-out ${isFadingOut ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
@@ -33,9 +58,16 @@ const SplashScreen = ({ progress = 0, status = "Loading...", isFadingOut = false
         </div>
         
         {/* Dynamic Status Text */}
-        <p className="relative z-10 mt-4 font-sans font-semibold text-xs tracking-wide text-[#2B2315]/80 transition-all duration-300">
+        <p className="relative z-10 mt-4 font-sans font-bold text-xs tracking-wide text-[#2B2315]/90 transition-all duration-300">
           {status}
         </p>
+
+        {/* Terminal Flavor Text */}
+        <div className="relative z-10 mt-6 min-h-[20px] font-mono text-[10px] text-[#2B2315]/60 flex items-center justify-center gap-1.5 opacity-80 uppercase tracking-widest">
+           <span className="text-[#9B51E0] font-bold">&gt;_</span>
+           <span className="w-[200px] text-center truncate">{flavorText}</span>
+           <span className="w-1.5 h-3 bg-[#2B2315]/40 animate-pulse"></span>
+        </div>
       </div>
       
       {/* Footer Branding like Meta */}
