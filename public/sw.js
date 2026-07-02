@@ -1,4 +1,4 @@
-const CACHE_NAME = 'seen.ly-cache-v4';
+const CACHE_NAME = 'seen.ly-cache-v5';
 const CORE_ASSETS = ['/', '/manifest.json', '/favicon.ico', '/logo192.png', '/logo512.png'];
 
 self.addEventListener('install', (event) => {

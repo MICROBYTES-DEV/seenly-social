@@ -50,10 +50,14 @@ const SplashScreen = ({ progress = 0, status = "Loading...", isFadingOut = false
         </p>
 
         {/* Loading Bar */}
-        <div className="relative z-10 mt-8 w-64 h-1.5 bg-[#2B2315]/10 rounded-full overflow-hidden shadow-inner">
+        <div className="relative z-10 mt-8 w-64 h-2 bg-[#2B2315]/10 rounded-full overflow-hidden shadow-inner">
           <div 
-            className="h-full bg-gradient-to-r from-[#9B51E0] via-[#D4AF37] to-[#00FFFF] rounded-full transition-all duration-300 ease-out shadow-[0_0_10px_rgba(212,175,55,0.6)]"
-            style={{ width: `${progress}%` }}
+            className="h-full rounded-full transition-all duration-300 ease-out"
+            style={{ 
+              width: `${progress}%`,
+              background: 'linear-gradient(to right, #9B51E0, #D4AF37, #00FFFF)',
+              boxShadow: '0 0 12px rgba(155, 81, 224, 0.4), 0 0 12px rgba(0, 255, 255, 0.4)'
+            }}
           ></div>
         </div>
         
