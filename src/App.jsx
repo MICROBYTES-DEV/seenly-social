@@ -1,11 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import './App.css';
 import PixelPerfectSocialApp from './components/PixelPerfectSocialApp';
-import SplashScreen from './components/SplashScreen';
 
 function App() {
-  const [showSplash, setShowSplash] = useState(true);
-
   const [viewMode, setViewMode] = useState(() => {
     return localStorage.getItem('seen.ly_view_mode') || 'desktop';
   });
@@ -26,14 +23,8 @@ function App() {
     };
   }, [viewMode]);
 
-  const handleSplashComplete = () => {
-    setShowSplash(false);
-    sessionStorage.setItem('seen.ly_splash_shown', 'true');
-  };
-
   return (
     <>
-      {showSplash && <SplashScreen onComplete={handleSplashComplete} />}
       <div className={`app-root-container ${viewMode === 'phone' ? 'use-phone-frame' : 'use-desktop-layout'}`}>
         {viewMode === 'phone' ? (
           <div className="device-wrapper">

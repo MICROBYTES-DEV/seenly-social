@@ -38,6 +38,7 @@ import ThreadsView from './ThreadsView';
 import VerifiedBadge from './VerifiedBadge';
 import PostCaption from './PostCaption';
 import { trimImageWhitespace } from '../utils/imageTrimmer';
+import SplashScreen from './SplashScreen';
 
 // Component to handle auto-cropping images smoothly
 const AutoCroppedImage = ({ src, alt, className, onError }) => {
@@ -143,6 +144,9 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
   const [allReelsFull, setAllReelsFull] = useState([]); // ALL reels for Clips viewer (unlimited scroll)
   const [feed, setFeed] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadingProgress, setLoadingProgress] = useState(0);
+  const [loadingStatus, setLoadingStatus] = useState("Initializing...");
+  const [isFadingOutSplash, setIsFadingOutSplash] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState({ users: [], posts: [], reels: [] });
   const [isSearching, setIsSearching] = useState(false);
@@ -439,22 +443,75 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
 
     window.addEventListener('trendingSettingsUpdated', fetchAndFilterReels);
 
-    Promise.all([
-      // Fetch Reels & Statuses (Trending Filtering)
-      fetchAndFilterReels(),
-
-      // Fetch Posts (News feed)
-      fetch(`${API_URL}/api/news`)
-        .then(res => res.ok ? res.json() : { data: [] })
-        .then(data => {
-          if (data && Array.isArray(data.data)) {
-            setFeed(data.data);
+    let isMounted = true;
+    const loadCoreData = async () => {
+      let attempts = 0;
+      let success = false;
+      const MAX_ATTEMPTS = 5;
+      
+      while (!success && attempts < MAX_ATTEMPTS && isMounted) {
+        try {
+          attempts++;
+          if (isMounted) {
+            setLoadingStatus(`Connecting to Server... ${attempts > 1 ? `(Retry ${attempts})` : ''}`);
+            setLoadingProgress(20 + (attempts * 5)); // visual progress
           }
-        })
-        .catch(err => console.error('Failed to load feed', err))
-    ]).finally(() => {
-      setIsLoading(false);
-    });
+          
+          if (attempts > 1) await new Promise(r => setTimeout(r, 1500 * attempts));
+
+          if (isMounted) {
+            setLoadingStatus("Fetching your feed...");
+            setLoadingProgress(60);
+          }
+          
+          // Execute fetch
+          const [reelsPromiseResult, newsRes] = await Promise.all([
+            fetchAndFilterReels(),
+            fetch(`${API_URL}/api/news`)
+          ]);
+
+          if (isMounted) {
+            setLoadingStatus("Processing media...");
+            setLoadingProgress(85);
+          }
+
+          if (newsRes.ok) {
+            const newsData = await newsRes.json();
+            if (newsData && Array.isArray(newsData.data) && isMounted) {
+              setFeed(newsData.data);
+            }
+          } else {
+             throw new Error("News feed API failed");
+          }
+          
+          if (isMounted) {
+            setLoadingProgress(100);
+            setLoadingStatus("Ready!");
+            success = true;
+            
+            // Allow splash to stay at 100% briefly before fading out
+            setTimeout(() => {
+              if (isMounted) setIsFadingOutSplash(true);
+              setTimeout(() => {
+                if (isMounted) setIsLoading(false);
+              }, 600);
+            }, 500);
+          }
+        } catch (err) {
+          console.error("Data load failed, retrying...", err);
+          if (attempts === MAX_ATTEMPTS && isMounted) {
+            // Force open if all retries fail
+            setIsFadingOutSplash(true);
+            setTimeout(() => setIsLoading(false), 600);
+          }
+        }
+      }
+    };
+    
+    loadCoreData();
+    
+    return () => { isMounted = false; };
+  }, []);
 
     // Real-time silent update polling every 4 seconds
     const interval = setInterval(() => {
@@ -659,8 +716,18 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
   };
 
   return (
-    <div className="relative w-full md:max-w-[420px] mx-auto h-[100dvh] flex flex-col overflow-hidden bg-gray-100 font-sans shadow-2xl border-x border-gray-200 overscroll-none overscroll-y-none">
+    <>
+      {(isLoading || isFadingOutSplash) && (
+        <SplashScreen 
+          progress={loadingProgress} 
+          status={loadingStatus} 
+          isFadingOut={isFadingOutSplash} 
+        />
+      )}
       
+      {(!isLoading || isFadingOutSplash) && (
+        <div className="relative w-full md:max-w-[420px] mx-auto h-[100dvh] flex flex-col overflow-hidden bg-gray-100 font-sans shadow-2xl border-x border-gray-200 overscroll-none overscroll-y-none">
+
       {/* 1. Global Header */}
       {activeTab !== 'stories' && activeTab !== 'add' && (
         <header className="sticky top-0 z-50 bg-white border-b border-gray-200 pr-4 pl-2 py-2 flex justify-between items-center shrink-0">
@@ -1973,6 +2040,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           initialLikesCount={postLikes[activeThreadPost.id || activeThreadPost._id]?.count || activeThreadPost.likes || 0}
         />
       )}
-    </div>
+        </div>
+      )}
+    </>
   );
 }
