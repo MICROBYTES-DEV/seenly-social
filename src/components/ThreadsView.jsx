@@ -15,6 +15,18 @@ const resolveMediaUrl = (url) => {
 export default function ThreadsView({ post, onClose, adminData, allUsers = [], onLikeToggle, isLiked, initialLikesCount }) {
   const getUserProfile = (userId, fallbackObj = {}) => {
     if (!userId) return fallbackObj;
+
+    // 1. If post belongs to the currently logged-in user, prioritize adminData
+    if (adminData && (userId === adminData.id || userId === adminData._id)) {
+      return {
+        name: adminData.name || fallbackObj.name,
+        username: adminData.username || fallbackObj.username,
+        avatar: adminData.avatar_url || fallbackObj.avatar,
+        badge: adminData.badge_type || (adminData.is_verified ? 'blue' : fallbackObj.badge)
+      };
+    }
+
+    // 2. Otherwise use the global allUsers list
     const user = allUsers.find(u => u.id === userId || u._id === userId);
     if (!user) return fallbackObj;
     return {
