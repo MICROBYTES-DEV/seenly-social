@@ -154,7 +154,7 @@ export const StatusRing = ({ children, hasSeen = false, isUploading = false }) =
   );
 };
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000';
+const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 
 // Normalize reel IDs to ensure string format for proper matching
 const normalizeReelData = (reel) => {

@@ -60,7 +60,7 @@ const PYQAssistant = ({ adminData }) => {
         console.warn('Direct Appwrite fetch failed, falling back to backend:', directErr);
       }
 
-      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:4000';
+      const apiUrl = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
       const response = await fetch(apiUrl + '/api/pyq');
       if (!response.ok) {
         const text = await response.text();
@@ -81,7 +81,7 @@ const PYQAssistant = ({ adminData }) => {
     try {
       const token = localStorage.getItem('adminToken') || '';
       if (token) {
-        const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:4000';
+        const apiUrl = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
         const url = apiUrl + `/api/pyq/${docId}` + (fileId ? `?fileId=${fileId}` : '');
         const res = await fetch(url, {
           method: 'DELETE',

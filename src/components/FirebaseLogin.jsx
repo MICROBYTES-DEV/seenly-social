@@ -3,7 +3,7 @@ import { auth, GoogleAuthProvider, isConfigured } from '../firebase';
 import { signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, RecaptchaVerifier, signInWithPhoneNumber } from 'firebase/auth';
 import { LogIn, UserPlus, Mail, Lock, Sparkles, Flame, Fingerprint, Phone, CheckCircle, X } from 'lucide-react';
 
-const API_URL = import.meta.env.VITE_API_URL || '';
+const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 
 export default function FirebaseLogin({ onLoginSuccess, onClose }) {
   const [activeTab, setActiveTab] = useState('phone'); // 'phone' or 'email'

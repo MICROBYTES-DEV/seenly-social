@@ -4,7 +4,7 @@ import { uploadMediaToAppwrite } from '../utils/appwriteClient';
 import { buildCreatorIdentity } from '../utils/creatorIdentity';
 import MusicLibrarySelector from './MusicLibrarySelector';
 
-const API_URL = import.meta.env.VITE_API_URL || '';
+const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 
 const FILTERS = [
   // Classic

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 
-const API_URL = import.meta.env.VITE_API_URL || '';
+const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 
 const getCommentAvatar = (authorName, authorAvatar) => {
   if (authorAvatar && typeof authorAvatar === 'string' && authorAvatar.trim() !== '' && 

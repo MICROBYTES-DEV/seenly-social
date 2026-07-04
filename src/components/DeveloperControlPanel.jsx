@@ -5,7 +5,7 @@ import { Upload, X, Key, Info, Layout, Share2, Video, Database, CheckCircle, Sma
 import DeveloperUserManagement from './DeveloperUserManagement';
 import DeveloperIDList from './DeveloperIDList';
 
-const API_URL = import.meta.env.VITE_API_URL || '';
+const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 
 export default function DeveloperControlPanel({ token: propToken, onComplete }) {
   const token = propToken || localStorage.getItem('adminToken') || '';

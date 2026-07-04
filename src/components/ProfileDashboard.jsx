@@ -3,7 +3,7 @@ import { uploadMediaToAppwrite } from '../utils/appwriteClient';
 import { buildCreatorIdentity, getPreferredCreatorMode } from '../utils/creatorIdentity';
 import SkeletonImage from './SkeletonImage';
 
-const API_URL = import.meta.env.VITE_API_URL || '';
+const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 
 export default function ProfileDashboard({ targetUserId, onBack }) {
   const [token, setToken] = useState(localStorage.getItem('adminToken') || '');

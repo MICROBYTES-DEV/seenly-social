@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Database, Copy, RefreshCw, Check } from 'lucide-react';
 
-const API_URL = import.meta.env.VITE_API_URL || '';
+const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 
 export default function DeveloperIDList({ token }) {
   const [users, setUsers] = useState([]);

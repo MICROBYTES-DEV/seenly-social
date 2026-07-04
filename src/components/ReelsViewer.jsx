@@ -50,7 +50,7 @@ const getEmbedSource = (input) => {
   return { type: 'video', src: input, id: input };
 };
 
-const API_URL = import.meta.env.VITE_API_URL || '';
+const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 
 const resolveMediaUrl = (url) => {
   if (!url || typeof url !== 'string') return '';

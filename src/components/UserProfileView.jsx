@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import SkeletonImage from './SkeletonImage';
 import { getAvatarUrl } from '../utils/avatar';
 
-const API_URL = import.meta.env.VITE_API_URL || '';
+const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 
 const EditIcon = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

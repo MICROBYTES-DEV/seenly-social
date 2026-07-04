@@ -8,7 +8,7 @@ import VerifiedBadge from './VerifiedBadge';
 const resolveMediaUrl = (url) => {
   if (!url || typeof url !== 'string' || url === 'null' || url === 'undefined') return '';
   if (url.startsWith('http') || url.startsWith('//') || url.startsWith('data:')) return url;
-  const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000';
+  const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
   return `${API_URL}${url.startsWith('/') ? '' : '/'}${url}`;
 };
 
