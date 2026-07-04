@@ -1,5 +1,5 @@
 import { initializeApp, getApps, getApp } from "firebase/app";
-import { getAuth, initializeAuth, browserLocalPersistence, GoogleAuthProvider, PhoneAuthProvider } from "firebase/auth";
+import { getAuth, initializeAuth, inMemoryPersistence, GoogleAuthProvider, PhoneAuthProvider } from "firebase/auth";
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyBa-APf7WF-UELWwz7THC9yxx46fvIzHb8",
@@ -18,7 +18,7 @@ if (firebaseConfig.apiKey && firebaseConfig.apiKey !== "YOUR_FIREBASE_API_KEY") 
   try {
     if (getApps().length === 0) {
       app = initializeApp(firebaseConfig);
-      auth = initializeAuth(app, { persistence: browserLocalPersistence });
+      auth = initializeAuth(app, { persistence: inMemoryPersistence });
     } else {
       app = getApp();
       auth = getAuth(app);
@@ -31,3 +31,4 @@ if (firebaseConfig.apiKey && firebaseConfig.apiKey !== "YOUR_FIREBASE_API_KEY") 
 }
 
 export { auth, GoogleAuthProvider, PhoneAuthProvider, isConfigured };
+
