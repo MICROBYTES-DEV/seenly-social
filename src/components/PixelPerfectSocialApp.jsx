@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 
 import ReelsViewer from './ReelsViewer';
-import LoginScreen from './LoginScreen';
+import FirebaseLogin from './FirebaseLogin';
 import CameraUpload from './CameraUpload';
 import DeveloperControlPanel from './DeveloperControlPanel';
 import PYQAssistant from './PYQAssistant';
@@ -1431,13 +1431,24 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         {activeTab === 'profile' && (
           !token || !adminId ? (
             <div className="p-4 pb-24 animate-in fade-in duration-200">
-              <LoginScreen 
-                onLoginSuccess={(newToken, newProfile) => {
-                  localStorage.setItem('adminToken', newToken);
-                  localStorage.setItem('adminId', newProfile.id || newProfile._id);
-                  setToken(newToken);
-                  setAdminId(newProfile.id || newProfile._id);
-                  setAdminData(newProfile);
+              <FirebaseLogin 
+                onLoginSuccess={async (user, appwriteToken, nodeToken, profile) => {
+                  try {
+                    // Create Appwrite Session from the Custom Token
+                    if (appwriteToken) {
+                      const { account } = await import('../appwrite.js');
+                      await account.createSession(user.uid, appwriteToken);
+                    }
+                  } catch (e) {
+                    console.error("Appwrite Session Sync Failed:", e);
+                  }
+                  
+                  // Setup Node.js Backend Token
+                  localStorage.setItem('adminToken', nodeToken);
+                  localStorage.setItem('adminId', user.uid);
+                  setToken(nodeToken);
+                  setAdminId(user.uid);
+                  setAdminData(profile);
                   localStorage.setItem('just_logged_in_admin', 'true');
                   window.location.reload();
                 }}

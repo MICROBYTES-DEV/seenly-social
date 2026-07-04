@@ -16,7 +16,7 @@ import { fileURLToPath } from 'url';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { initDb, Admin, News, Reel, SiteSettings, Status, UserProfile, ReelComment, SavedReel, Report, AnalyticsEvent, AnalyticsError, DeveloperReport, useOfflineFallback, Pyq, Interaction, Follow, MusicTrack, VisitLog } from './db.js';
-import { storage as appwriteStorage, databases as appwriteDatabases, APPWRITE_DB_ID, ID, Query } from './appwrite.js';
+import { storage as appwriteStorage, databases as appwriteDatabases, users as appwriteUsers, APPWRITE_DB_ID, ID, Query } from './appwrite.js';
 import { InputFile } from 'node-appwrite/file';
 import { requireAuth, signToken, verifyAndGetAdminId } from './middleware/auth.js';
 import { slugify } from './utils/slug.js';
@@ -81,7 +81,54 @@ const populateCreatorDetails = async (items, idField, nameField, avatarField, ha
 
 const app = express();
 app.use(requestIp.mw());
-export const server = http.createServer(app);
+export 
+app.post('/api/auth/firebase-sync', async (req, res) => {
+  try {
+    const { uid, email, name, phone, photoURL } = req.body;
+    if (!uid) return res.status(400).json({ error: 'UID is required' });
+
+    let appwriteUser;
+    try {
+      appwriteUser = await appwriteUsers.get(uid);
+    } catch (e) {
+      appwriteUser = await appwriteUsers.create(
+        uid,
+        email || undefined,
+        phone || undefined,
+        undefined,
+        name || 'User'
+      );
+    }
+
+    const tokenObj = await appwriteUsers.createToken(uid);
+    
+    let admin = await Admin.findOne({ id: uid }) || await Admin.findOne({ email: email });
+    if (!admin) {
+      admin = new Admin({
+        id: uid,
+        name: name || 'User',
+        email: email || '',
+        avatar_url: photoURL || '',
+      });
+      await admin.save();
+    }
+
+    const nodeToken = jwt.sign({ id: admin.id || uid, email: email }, process.env.JWT_SECRET || 'supersecret_secret_key_123', { expiresIn: '30d' });
+
+    res.json({
+      success: true,
+      appwriteToken: tokenObj.secret,
+      appwriteUserId: uid,
+      nodeToken: nodeToken,
+      profile: admin
+    });
+  } catch (error) {
+    console.error('Firebase Sync Error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+const server = http.createServer(app);
 export const io = new Server(server, { cors: { origin: '*' } });
 
 io.on('connection', (socket) => { console.log('Client connected:', socket.id); });

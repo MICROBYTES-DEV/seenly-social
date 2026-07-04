@@ -144,7 +144,7 @@ const StatCard = ({ icon, title, value, glow }) => (
   <div className="bg-white/5 border border-white/10 p-5 rounded-2xl flex items-center gap-4 relative overflow-hidden group hover:border-white/20 transition-all">
     <div 
       className="absolute inset-0 opacity-0 group-hover:opacity-10 transition-opacity duration-500" 
-      style={{ background: glow ? \`radial-gradient(circle at right, \${glow}, transparent)\` : 'radial-gradient(circle at right, rgba(255,255,255,0.2), transparent)'}} 
+      style={{ background: glow ? `radial-gradient(circle at right, ${glow}, transparent)` : 'radial-gradient(circle at right, rgba(255,255,255,0.2), transparent)'}} 
     />
     <div className="p-3 bg-black/30 rounded-xl border border-white/5 shadow-inner">
       {icon}
