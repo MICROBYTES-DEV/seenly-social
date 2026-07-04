@@ -2,12 +2,12 @@ import { initializeApp, getApps } from "firebase/app";
 import { getAuth, GoogleAuthProvider, PhoneAuthProvider } from "firebase/auth";
 
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyCCrGKUI4VFHtKxMoPlL2YBEWmiqBnD5ak",
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "yduvanshibalak.firebaseapp.com",
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "yduvanshibalak",
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "yduvanshibalak.firebasestorage.app",
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "627601579485",
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || "1:627601579485:web:7a7f1585953de65c35aa34"
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyBa-APf7WF-UELWwz7THC9yxx46fvIzHb8",
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "seenlysocial.firebaseapp.com",
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "seenlysocial",
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "seenlysocial.firebasestorage.app",
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "1085904681068",
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || "1:1085904681068:web:d51785d0466d1c28808049"
 };
 
 let app = null;
