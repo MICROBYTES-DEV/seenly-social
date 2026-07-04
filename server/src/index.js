@@ -81,7 +81,6 @@ const populateCreatorDetails = async (items, idField, nameField, avatarField, ha
 
 const app = express();
 app.use(requestIp.mw());
-export 
 app.post('/api/auth/firebase-sync', async (req, res) => {
   try {
     const { uid, email, name, phone, photoURL } = req.body;
