@@ -1,5 +1,5 @@
 import { initializeApp, getApps } from "firebase/app";
-import { getAuth, GoogleAuthProvider, PhoneAuthProvider } from "firebase/auth";
+import { getAuth, initializeAuth, browserLocalPersistence, GoogleAuthProvider, PhoneAuthProvider } from "firebase/auth";
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyBa-APf7WF-UELWwz7THC9yxx46fvIzHb8",
@@ -21,10 +21,14 @@ if (firebaseConfig.apiKey && firebaseConfig.apiKey !== "YOUR_FIREBASE_API_KEY") 
   try {
     if (getApps().length === 0) {
       app = initializeApp(firebaseConfig);
+      // Force LocalStorage to prevent IndexedDB crash on some mobile browsers
+      auth = initializeAuth(app, {
+        persistence: browserLocalPersistence
+      });
     } else {
       app = getApps()[0];
+      auth = getAuth(app);
     }
-    auth = getAuth(app);
     isConfigured = true;
     console.log("🔥 Firebase initialized successfully!");
   } catch (error) {
