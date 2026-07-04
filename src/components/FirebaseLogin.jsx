@@ -40,7 +40,7 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
 
   const syncWithBackend = async (user) => {
     try {
-      const res = await fetch(`/api/auth/firebase-sync`, {
+      const res = await fetch(`${API_URL}/api/auth/firebase-sync`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
