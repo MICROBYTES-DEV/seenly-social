@@ -1430,8 +1430,9 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         {/* Profile Tab */}
         {activeTab === 'profile' && (
           !token || !adminId ? (
-            <div className="p-4 pb-24 animate-in fade-in duration-200">
+            <div className="fixed inset-0 z-[100] h-[100dvh] w-[100dvw] bg-black animate-in slide-in-from-bottom-full duration-300">
               <FirebaseLogin 
+                onClose={() => setActiveTab('home')}
                 onLoginSuccess={async (user, appwriteToken, nodeToken, profile) => {
                   try {
                     // Create Appwrite Session from the Custom Token

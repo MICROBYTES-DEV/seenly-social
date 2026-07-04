@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { auth, GoogleAuthProvider, isConfigured } from '../firebase';
 import { signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, RecaptchaVerifier, signInWithPhoneNumber } from 'firebase/auth';
-import { LogIn, UserPlus, Mail, Lock, Sparkles, Flame, Fingerprint, Phone, CheckCircle } from 'lucide-react';
+import { LogIn, UserPlus, Mail, Lock, Sparkles, Flame, Fingerprint, Phone, CheckCircle, X } from 'lucide-react';
 
 const API_URL = import.meta.env.VITE_API_URL || '';
 
-export default function FirebaseLogin({ onLoginSuccess }) {
+export default function FirebaseLogin({ onLoginSuccess, onClose }) {
   const [activeTab, setActiveTab] = useState('phone'); // 'phone' or 'email'
   const [isLogin, setIsLogin] = useState(true);
   
@@ -145,7 +145,17 @@ export default function FirebaseLogin({ onLoginSuccess }) {
   };
 
   return (
-    <div className="relative min-h-screen w-full flex items-center justify-center overflow-hidden bg-[#0a0a0a] font-sans selection:bg-purple-500/30">
+    <div className="relative h-[100dvh] w-full flex items-center justify-center overflow-hidden bg-[#0a0a0a] font-sans selection:bg-purple-500/30">
+      
+      {onClose && (
+        <button 
+          onClick={onClose}
+          className="absolute top-6 left-6 z-50 p-2 rounded-full bg-white/5 hover:bg-white/10 text-white/70 hover:text-white transition-colors"
+        >
+          <X size={24} />
+        </button>
+      )}
+
       {/* Dynamic Background */}
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-indigo-900/40 via-[#0a0a0a] to-[#0a0a0a]"></div>
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_bottom_left,_var(--tw-gradient-stops))] from-purple-900/30 via-transparent to-transparent"></div>
