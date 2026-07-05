@@ -133,7 +133,10 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
   const [activeTab, setActiveTab] = useState(() => {
     if (localStorage.getItem('just_logged_in_admin') === 'true') {
       localStorage.removeItem('just_logged_in_admin');
-      return 'developer';
+      const role = localStorage.getItem('userRole');
+      if (role === 'superadmin' || role === 'developer') {
+        return 'developer';
+      }
     }
     return 'home';
   });
@@ -689,7 +692,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
          method: 'DELETE',
          headers: { 
            Authorization: `Bearer ${token}`,
-           'X-Developer-Secret': 'SEEN.LY_DEV_2026'
+           'X-Developer-Secret': import.meta.env.VITE_DEVELOPER_SECRET
          }
       });
       if (res.ok) {
@@ -1409,7 +1412,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         )}
 
         {/* Developer Control Panel */}
-        {activeTab === 'developer' && (
+        {activeTab === 'developer' && (adminData?.role === 'superadmin' || adminData?.role === 'developer') && (
           <div className="p-4 pb-24 h-full animate-in fade-in duration-200">
             <DeveloperControlPanel token={token} onComplete={handleUploadPanelComplete} />
           </div>
@@ -1446,10 +1449,10 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                   } catch (e) {
                     console.error("Appwrite Session Sync Failed:", e);
                   }
-                  
                   const finalId = profile._id || profile.id || user.uid;
                   localStorage.setItem('adminToken', nodeToken);
                   localStorage.setItem('adminId', finalId);
+                  localStorage.setItem('userRole', profile.role || 'user');
                   setToken(nodeToken);
                   setAdminId(finalId);
                   setAdminData(profile);

@@ -2231,7 +2231,7 @@ app.delete('/api/reels/:id', requireAuth, async (req, res) => {
   try {
     log(`🚀 REEL DELETION START: ${reelId}`);
 
-    const isDeveloperOverride = req.headers['x-developer-secret'] === 'DENCEWANCE_DEV_2026';
+    const isDeveloperOverride = req.headers['x-developer-secret'] === process.env.DEVELOPER_SECRET;
 
     // Permission check
     let currentUser = null;
@@ -3881,7 +3881,7 @@ app.get('/api/music', async (req, res) => {
 app.post('/api/music', memoryUpload.fields([{ name: 'audio', maxCount: 1 }, { name: 'cover', maxCount: 1 }]), async (req, res) => {
   try {
     const secret = req.headers['x-developer-secret'] || req.body.developer_secret;
-    const isSecretValid = secret === process.env.DEVELOPER_SECRET || secret === 'DENCEWANCE_DEV_2026';
+    const isSecretValid = secret === process.env.DEVELOPER_SECRET;
     
     let isAuthorized = false;
     if (isSecretValid) {
@@ -3988,7 +3988,7 @@ app.post('/api/music', memoryUpload.fields([{ name: 'audio', maxCount: 1 }, { na
 app.delete('/api/music/:id', async (req, res) => {
   try {
     const secret = req.headers['x-developer-secret'];
-    const isSecretValid = secret === process.env.DEVELOPER_SECRET || secret === 'DENCEWANCE_DEV_2026';
+    const isSecretValid = secret === process.env.DEVELOPER_SECRET;
     
     let isAuthorized = false;
     if (isSecretValid) {

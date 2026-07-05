@@ -331,7 +331,7 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
       formData.append('artist', musicArtist);
       formData.append('audio', musicFile);
       if (musicCover) formData.append('cover', musicCover);
-      formData.append('developer_secret', 'SEEN.LY_DEV_2026');
+      formData.append('developer_secret', import.meta.env.VITE_DEVELOPER_SECRET);
 
       const res = await fetch(`${API_URL}/api/music`, {
         method: 'POST',
@@ -797,7 +797,7 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
                               method: 'DELETE', 
                               headers: { 
                                 'Authorization': `Bearer ${token}`,
-                                'x-developer-secret': 'SEEN.LY_DEV_2026' 
+                                'x-developer-secret': import.meta.env.VITE_DEVELOPER_SECRET 
                               }
                             });
                             loadMusicTracks();

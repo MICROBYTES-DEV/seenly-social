@@ -184,8 +184,9 @@ export default function ProfileDashboard({ targetUserId, onBack }) {
         localStorage.setItem('userName', data.data.profile.name || '');
         localStorage.setItem('userHandle', data.data.profile.email?.split('@')[0] || '');
         localStorage.setItem('userAvatar', data.data.profile.avatar_url || '');
-        // Flag to redirect admin users to the developer tab on load
-        localStorage.setItem('just_logged_in_admin', 'true');
+          localStorage.setItem('userRole', data.data.profile.role || 'user');
+          // Flag to redirect admin users to the developer tab on load
+          localStorage.setItem('just_logged_in_admin', 'true');
         setToken(data.data.token);
         setAdminId(data.data.profile.id || data.data.profile._id);
         window.location.reload();
@@ -220,7 +221,7 @@ export default function ProfileDashboard({ targetUserId, onBack }) {
         method: 'DELETE',
         headers: { 
           'Authorization': `Bearer ${token}`,
-          'X-Developer-Secret': 'SEEN.LY_DEV_2026'
+          'X-Developer-Secret': import.meta.env.VITE_DEVELOPER_SECRET
         }
       });
       if (res.ok) {
