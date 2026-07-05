@@ -134,7 +134,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     if (localStorage.getItem('just_logged_in_admin') === 'true') {
       localStorage.removeItem('just_logged_in_admin');
       const role = localStorage.getItem('userRole');
-      if (role === 'superadmin' || role === 'developer') {
+      const savedAdminId = localStorage.getItem('adminId');
+      if (role === 'superadmin' || role === 'developer' || savedAdminId === import.meta.env.VITE_SUPERADMIN_ID) {
         return 'developer';
       }
     }
@@ -1412,7 +1413,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         )}
 
         {/* Developer Control Panel */}
-        {activeTab === 'developer' && (adminData?.role === 'superadmin' || adminData?.role === 'developer') && (
+        {activeTab === 'developer' && (adminData?.role === 'superadmin' || adminData?.role === 'developer' || adminId === import.meta.env.VITE_SUPERADMIN_ID) && (
           <div className="p-4 pb-24 h-full animate-in fade-in duration-200">
             <DeveloperControlPanel token={token} onComplete={handleUploadPanelComplete} />
           </div>
@@ -2020,7 +2021,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               )}
 
               {/* Admin developer dashboard route - ONLY if admin token is present and user is superadmin/developer */}
-              {token && adminId && (adminData?.role === 'superadmin' || adminData?.role === 'developer') && (
+              {token && adminId && (adminData?.role === 'superadmin' || adminData?.role === 'developer' || adminId === import.meta.env.VITE_SUPERADMIN_ID) && (
                 <button 
                   onClick={() => {
                     setActiveTab('developer');
