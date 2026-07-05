@@ -131,14 +131,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
   };
 
   const [activeTab, setActiveTab] = useState(() => {
-    if (localStorage.getItem('just_logged_in_admin') === 'true') {
-      localStorage.removeItem('just_logged_in_admin');
-      const role = localStorage.getItem('userRole');
-      const savedAdminId = localStorage.getItem('adminId');
-      if (role === 'superadmin' || role === 'developer') {
-        return 'developer';
-      }
-    }
+    // Clear old login flag if present
+    localStorage.removeItem('just_logged_in_admin');
     return 'home';
   });
   const [activeStoryIndex, setActiveStoryIndex] = useState(0);
@@ -1413,7 +1407,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         )}
 
         {/* Developer Control Panel */}
-        {activeTab === 'developer' && (adminData?.role === 'superadmin' || adminData?.role === 'developer') && (
+        {activeTab === 'developer' && (adminData?.role === 'superadmin' || adminData?.role === 'developer' || localStorage.getItem('userRole') === 'superadmin' || localStorage.getItem('userRole') === 'developer') && (
           <div className="p-4 pb-24 h-full animate-in fade-in duration-200">
             <DeveloperControlPanel token={token} onComplete={handleUploadPanelComplete} />
           </div>
@@ -2021,7 +2015,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               )}
 
               {/* Admin developer dashboard route - ONLY if admin token is present and user is superadmin/developer */}
-              {token && adminId && (adminData?.role === 'superadmin' || adminData?.role === 'developer') && (
+              {token && adminId && (adminData?.role === 'superadmin' || adminData?.role === 'developer' || localStorage.getItem('userRole') === 'superadmin' || localStorage.getItem('userRole') === 'developer') && (
                 <button 
                   onClick={() => {
                     setActiveTab('developer');
