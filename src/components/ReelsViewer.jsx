@@ -96,7 +96,7 @@ const syncYouTubeAudioState = (iframe, shouldMute) => {
 const enableVideoImmersiveMode = () => {};
 const disableVideoImmersiveMode = () => {};
 
-export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0, onClose, onDelete, adminData, allUsers = [], onNavigateToProfile }) {
+export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0, onClose, onDelete, adminData, allUsers = [], onNavigateToProfile, token, adminId, onRequireLogin }) {
   const getUserProfile = (userId, fallbackObj = {}) => {
     if (!userId) return fallbackObj;
 
@@ -148,8 +148,17 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
             <div className="reel-action-item">
               <LikeButton
                 reelId={item._id || item.id}
-                initialLikes={item.likes_count || item.likes || 0}
-                isLikedByMe={!!item.is_liked_by_me}
+                userId={adminId}
+                initialLikes={
+                  likedReels[item._id || item.id]?.count !== undefined 
+                    ? likedReels[item._id || item.id].count 
+                    : (item.likes_count || item.likes || 0)
+                }
+                isLikedByMe={
+                  likedReels[item._id || item.id]?.liked !== undefined 
+                    ? likedReels[item._id || item.id].liked 
+                    : !!item.is_liked_by_me
+                }
                 onLikeToggle={handleLikeReel}
               />
             </div>
@@ -302,10 +311,8 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
   const [followedCreators, setFollowedCreators] = useState({});
 
   const toggleFollowCreator = async (item) => {
-    const adminId = localStorage.getItem('adminId');
-    const token = localStorage.getItem('adminToken');
     if (!adminId || !token) {
-      alert("Please login to follow creators.");
+      onRequireLogin && onRequireLogin();
       return;
     }
     const creatorId = item.creator_id || '69d663c300013ae31bb4';
@@ -483,10 +490,8 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
   }, []);
 
   const handleLikeReel = async (reelId, initialLikes, isLikedByMe) => {
-    const adminId = localStorage.getItem('adminId');
-    const token = localStorage.getItem('adminToken');
     if (!adminId || !token) {
-      alert("Please login to like this post.");
+      onRequireLogin && onRequireLogin();
       return;
     }
     
@@ -514,10 +519,8 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
   };
 
   const handleSaveReel = async (reelId, isSavedByMe) => {
-    const adminId = localStorage.getItem('adminId');
-    const token = localStorage.getItem('adminToken');
     if (!adminId || !token) {
-      alert("Please login to save this post.");
+      onRequireLogin && onRequireLogin();
       return;
     }
 
@@ -1075,7 +1078,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                       >
                         <CommentsSection
                           reelId={selectedReelForComments}
-                          userId={localStorage.getItem('adminId')}
+                          userId={adminId}
                           adminData={adminData}
                           onNavigateToProfile={onNavigateToProfile}
                         />

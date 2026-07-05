@@ -156,6 +156,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
   const [showPyqBubble, setShowPyqBubble] = useState(localStorage.getItem('SHOW_PYQ_BUBBLE') === 'true');
   const [enableSmokeTheme, setEnableSmokeTheme] = useState(localStorage.getItem('ENABLE_SMOKE_THEME') !== 'false');
   const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [showLoginModal, setShowLoginModal] = useState(false);
 
   useEffect(() => {
     const checkMobile = () => {
@@ -1202,6 +1203,9 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             onDelete={handleDeleteReel}
             adminData={adminData}
             allUsers={allUsers}
+            token={token}
+            adminId={adminId}
+            onRequireLogin={() => setShowLoginModal(true)}
             onNavigateToProfile={(userId) => {
               setSelectedProfileId(userId);
               setActiveTab('profile');
@@ -1430,31 +1434,21 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         {/* Profile Tab */}
         {activeTab === 'profile' && (
           !token || !adminId ? (
-            <div className="fixed inset-0 z-[100] h-[100dvh] w-[100dvw] bg-black animate-in slide-in-from-bottom-full duration-300">
-              <FirebaseLogin 
-                onClose={() => setActiveTab('home')}
-                onLoginSuccess={async (user, appwriteToken, nodeToken, profile) => {
-                  try {
-                    // Create Appwrite Session from the Custom Token
-                    if (appwriteToken) {
-                      const { account } = await import('../appwrite.js');
-                      await account.createSession(user.uid, appwriteToken);
-                    }
-                  } catch (e) {
-                    console.error("Appwrite Session Sync Failed:", e);
-                  }
-                  
-                  // Setup Node.js Backend Token
-                  const finalId = profile._id || profile.id || user.uid;
-                  localStorage.setItem('adminToken', nodeToken);
-                  localStorage.setItem('adminId', finalId);
-                  setToken(nodeToken);
-                  setAdminId(finalId);
-                  setAdminData(profile);
-                  localStorage.setItem('just_logged_in_admin', 'true');
-                  window.location.reload();
-                }}
-              />
+            <div className="flex flex-col items-center justify-center h-[70vh] p-6 text-center text-[#2B2315] animate-in fade-in duration-200">
+              <div className="w-16 h-16 bg-[#3A125E]/5 rounded-2xl flex items-center justify-center mb-4 border border-[#3A125E]/10 shadow-sm">
+                <svg viewBox="0 0 24 24" width="26" height="26" stroke="#3A125E" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+              </div>
+              <h3 className="text-[17px] font-serif font-black italic mb-1.5 text-black">Login Required</h3>
+              <p className="text-[12px] text-gray-500 max-w-[220px] leading-relaxed mb-6">Log in to view your profile, upload clips, and connect with fans.</p>
+              <button 
+                onClick={() => setShowLoginModal(true)}
+                className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold text-xs uppercase tracking-wider px-6 py-3.5 rounded-xl shadow-lg hover:shadow-purple-500/20 active:scale-[0.98] transition-all cursor-pointer"
+              >
+                Log In Now
+              </button>
             </div>
           ) : (
             <div className="p-4 pb-24 flex flex-col gap-5 animate-in fade-in duration-200">
@@ -2072,6 +2066,34 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           isLiked={postLikes[activeThreadPost.id || activeThreadPost._id]?.liked || false}
           initialLikesCount={postLikes[activeThreadPost.id || activeThreadPost._id]?.count || activeThreadPost.likes || 0}
         />
+      )}
+      {/* Global Login Modal Overlay */}
+      {showLoginModal && (
+        <div className="fixed inset-0 z-[9999] h-[100dvh] w-[100dvw] bg-black animate-in slide-in-from-bottom-full duration-300">
+          <FirebaseLogin 
+            onClose={() => setShowLoginModal(false)}
+            onLoginSuccess={async (user, appwriteToken, nodeToken, profile) => {
+              try {
+                if (appwriteToken) {
+                  const { account } = await import('../appwrite.js');
+                  await account.createSession(user.uid, appwriteToken);
+                }
+              } catch (e) {
+                console.error("Appwrite Session Sync Failed:", e);
+              }
+              
+              const finalId = profile._id || profile.id || user.uid;
+              localStorage.setItem('adminToken', nodeToken);
+              localStorage.setItem('adminId', finalId);
+              setToken(nodeToken);
+              setAdminId(finalId);
+              setAdminData(profile);
+              localStorage.setItem('just_logged_in_admin', 'true');
+              setShowLoginModal(false);
+              window.location.reload();
+            }}
+          />
+        </div>
       )}
         </div>
       )}

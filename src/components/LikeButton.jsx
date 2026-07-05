@@ -2,31 +2,27 @@ import React, { useState, useEffect } from 'react';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 
-export default function LikeButton({ reelId, userId, initialLikes = 0 }) {
-  const [liked, setLiked] = useState(false);
+export default function LikeButton({ reelId, userId, initialLikes = 0, isLikedByMe = false, onLikeToggle }) {
+  const [liked, setLiked] = useState(isLikedByMe);
   const [likes, setLikes] = useState(initialLikes);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (userId && reelId) {
-      checkLiked();
-    }
-  }, [reelId, userId]);
+    setLiked(isLikedByMe);
+  }, [isLikedByMe]);
 
-  const checkLiked = async () => {
-    try {
-      const res = await fetch(`${API_URL}/api/reels/${reelId}/liked-by/${userId}`);
-      if (res.ok) {
-        const data = await res.json();
-        setLiked(data.liked);
-        setLikes(data.likes);
-      }
-    } catch (err) {
-      console.error('Failed to check like status:', err);
-    }
-  };
+  useEffect(() => {
+    setLikes(initialLikes);
+  }, [initialLikes]);
 
-  const handleLike = async () => {
+  const handleLike = async (e) => {
+    if (e) e.stopPropagation();
+    
+    if (onLikeToggle) {
+      onLikeToggle(reelId, likes, liked);
+      return;
+    }
+
     if (!userId) {
       alert('Please login to like this reel');
       return;
