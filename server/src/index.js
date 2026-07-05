@@ -81,51 +81,8 @@ const populateCreatorDetails = async (items, idField, nameField, avatarField, ha
 
 const app = express();
 app.use(requestIp.mw());
-app.post('/api/auth/firebase-sync', async (req, res) => {
-  try {
-    const { uid, email, name, phone, photoURL } = req.body;
-    if (!uid) return res.status(400).json({ error: 'UID is required' });
 
-    let appwriteUser;
-    try {
-      appwriteUser = await appwriteUsers.get(uid);
-    } catch (e) {
-      appwriteUser = await appwriteUsers.create(
-        uid,
-        email || undefined,
-        phone || undefined,
-        undefined,
-        name || 'User'
-      );
-    }
 
-    const tokenObj = await appwriteUsers.createToken(uid);
-    
-    let admin = await Admin.findOne({ id: uid }) || await Admin.findOne({ email: email });
-    if (!admin) {
-      admin = new Admin({
-        id: uid,
-        name: name || 'User',
-        email: email || '',
-        avatar_url: photoURL || '',
-      });
-      await admin.save();
-    }
-
-    const nodeToken = jwt.sign({ id: admin.id || uid, email: email }, process.env.JWT_SECRET || 'supersecret_secret_key_123', { expiresIn: '30d' });
-
-    res.json({
-      success: true,
-      appwriteToken: tokenObj.secret,
-      appwriteUserId: uid,
-      nodeToken: nodeToken,
-      profile: admin
-    });
-  } catch (error) {
-    console.error('Firebase Sync Error:', error);
-    res.status(500).json({ error: error.message });
-  }
-});
 
 const server = http.createServer(app);
 export const io = new Server(server, { cors: { origin: '*' } });
@@ -335,6 +292,53 @@ app.use((req,res,next)=>{console.log(req.method, req.url); next();});
 app.use('/api/posts', (req, res, next) => {
   req.url = req.originalUrl.replace(/^\/api\/posts/, '/api/news');
   next();
+});
+
+// Firebase Auth Sync - MUST be after express.json() middleware
+app.post('/api/auth/firebase-sync', async (req, res) => {
+  try {
+    const { uid, email, name, phone, photoURL } = req.body;
+    if (!uid) return res.status(400).json({ error: 'UID is required' });
+
+    let appwriteUser;
+    try {
+      appwriteUser = await appwriteUsers.get(uid);
+    } catch (e) {
+      appwriteUser = await appwriteUsers.create(
+        uid,
+        email || undefined,
+        phone || undefined,
+        undefined,
+        name || 'User'
+      );
+    }
+
+    const tokenObj = await appwriteUsers.createToken(uid);
+    
+    let admin = await Admin.findOne({ id: uid }) || await Admin.findOne({ email: email });
+    if (!admin) {
+      admin = new Admin({
+        id: uid,
+        name: name || 'User',
+        email: email || '',
+        avatar_url: photoURL || '',
+      });
+      await admin.save();
+    }
+
+    const nodeToken = jwt.sign({ id: admin.id || uid, email: email }, process.env.JWT_SECRET || 'supersecret_secret_key_123', { expiresIn: '30d' });
+
+    res.json({
+      success: true,
+      appwriteToken: tokenObj.secret,
+      appwriteUserId: uid,
+      nodeToken: nodeToken,
+      profile: admin
+    });
+  } catch (error) {
+    console.error('Firebase Sync Error:', error);
+    res.status(500).json({ error: error.message });
+  }
 });
 
 // FFmpeg Video Processing Endpoint
