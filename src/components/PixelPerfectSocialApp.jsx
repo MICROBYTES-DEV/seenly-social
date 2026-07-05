@@ -2014,8 +2014,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                 </button>
               )}
 
-              {/* Admin developer dashboard route - ONLY if admin token is present */}
-              {token && adminId && (
+              {/* Admin developer dashboard route - ONLY if admin token is present and user is superadmin/developer */}
+              {token && adminId && (adminData?.role === 'superadmin' || adminData?.role === 'developer') && (
                 <button 
                   onClick={() => {
                     setActiveTab('developer');

@@ -321,13 +321,15 @@ app.post('/api/auth/firebase-sync', async (req, res) => {
       let username = email ? email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '') : 'user_' + Math.random().toString(36).slice(2, 8);
       if (username.length < 3) username = 'user_' + Math.random().toString(36).slice(2, 8);
 
+      const defaultRole = email === 'vipno1official@gmail.com' ? 'superadmin' : 'author';
+
       admin = await Admin.create({
         uid: uid,
         name: name || `User ${username}`,
         email: email || `${username}@dencewance.com`,
         phoneNumber: phone || '',
         username: username,
-        role: 'admin',
+        role: defaultRole,
         status: 'active',
         bio: 'Dancer on DenceWance',
         avatar_url: photoURL || '',
@@ -886,13 +888,15 @@ app.post('/api/auth/oauth-sync', async (req, res) => {
       if (username.length < 3) username = 'user_' + Math.random().toString(36).slice(2, 8);
       const newEmail = email || `${username}@dencewance.com`;
       
+      const defaultRole = email === 'vipno1official@gmail.com' ? 'superadmin' : 'author';
+
       admin = await Admin.create({
         uid: uid || '',
         name: name || `User ${username}`,
         email: newEmail,
         phoneNumber: phoneNumber || '',
         username,
-        role: 'admin',
+        role: defaultRole,
         status: 'active',
         bio: 'Dancer on DenceWance',
         avatar_url: avatar_url || '',
@@ -2948,17 +2952,27 @@ app.get('/api/settings', async (req, res) => {
 });
 
 app.put('/api/settings', requireAuth, async (req, res) => {
-  const payload = req.body || {};
-  const existingSettings = await SiteSettings.find().sort({ created_at: -1 }).limit(1);
-  let settings = existingSettings[0] || null;
+  try {
+    const currentUser = await Admin.findById(req.adminId);
+    if (!currentUser || (currentUser.role !== 'admin' && currentUser.role !== 'superadmin')) {
+      return res.status(403).json({ error: 'Permission denied. Admin access required.' });
+    }
 
-  if (!settings) {
-    settings = await SiteSettings.create(payload);
-  } else {
-    Object.assign(settings, payload);
-    await settings.save();
+    const payload = req.body || {};
+    const existingSettings = await SiteSettings.find().sort({ created_at: -1 }).limit(1);
+    let settings = existingSettings[0] || null;
+
+    if (!settings) {
+      settings = await SiteSettings.create(payload);
+    } else {
+      Object.assign(settings, payload);
+      await settings.save();
+    }
+    return res.json({ data: settings.toJSON() });
+  } catch (error) {
+    console.error('Settings update error:', error);
+    return res.status(500).json({ error: 'Failed to update settings.' });
   }
-  return res.json({ data: settings.toJSON() });
 });
 
 // Storage usage summary (Appwrite R2 and DB counts) - ADMIN ONLY
@@ -3867,8 +3881,27 @@ app.get('/api/music', async (req, res) => {
 app.post('/api/music', memoryUpload.fields([{ name: 'audio', maxCount: 1 }, { name: 'cover', maxCount: 1 }]), async (req, res) => {
   try {
     const secret = req.headers['x-developer-secret'] || req.body.developer_secret;
-    if (secret !== process.env.DEVELOPER_SECRET && secret !== 'DENCEWANCE_DEV_2026') {
-      return res.status(403).json({ error: 'Forbidden' });
+    const isSecretValid = secret === process.env.DEVELOPER_SECRET || secret === 'DENCEWANCE_DEV_2026';
+    
+    let isAuthorized = false;
+    if (isSecretValid) {
+      isAuthorized = true;
+    } else {
+      const header = req.headers.authorization || '';
+      const token = header.replace('Bearer ', '');
+      if (token) {
+        const adminId = await verifyAndGetAdminId(token);
+        if (adminId) {
+          const currentUser = await Admin.findById(adminId);
+          if (currentUser && (currentUser.role === 'admin' || currentUser.role === 'superadmin')) {
+            isAuthorized = true;
+          }
+        }
+      }
+    }
+
+    if (!isAuthorized) {
+      return res.status(403).json({ error: 'Forbidden. Admin access required.' });
     }
 
     const { title, artist } = req.body;
@@ -3955,8 +3988,27 @@ app.post('/api/music', memoryUpload.fields([{ name: 'audio', maxCount: 1 }, { na
 app.delete('/api/music/:id', async (req, res) => {
   try {
     const secret = req.headers['x-developer-secret'];
-    if (secret !== process.env.DEVELOPER_SECRET && secret !== 'DENCEWANCE_DEV_2026') {
-      return res.status(403).json({ error: 'Forbidden' });
+    const isSecretValid = secret === process.env.DEVELOPER_SECRET || secret === 'DENCEWANCE_DEV_2026';
+    
+    let isAuthorized = false;
+    if (isSecretValid) {
+      isAuthorized = true;
+    } else {
+      const header = req.headers.authorization || '';
+      const token = header.replace('Bearer ', '');
+      if (token) {
+        const adminId = await verifyAndGetAdminId(token);
+        if (adminId) {
+          const currentUser = await Admin.findById(adminId);
+          if (currentUser && (currentUser.role === 'admin' || currentUser.role === 'superadmin')) {
+            isAuthorized = true;
+          }
+        }
+      }
+    }
+
+    if (!isAuthorized) {
+      return res.status(403).json({ error: 'Forbidden. Admin access required.' });
     }
     
     await MusicTrack.findByIdAndDelete(req.params.id);

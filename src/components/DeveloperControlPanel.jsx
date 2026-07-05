@@ -335,6 +335,9 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
 
       const res = await fetch(`${API_URL}/api/music`, {
         method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        },
         body: formData
       });
       if (!res.ok) throw new Error('Failed to upload music');
@@ -790,7 +793,13 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
                       </div>
                       <button onClick={async () => {
                         if(window.confirm('Are you sure you want to delete this track from the platform library?')) {
-                            await fetch(`${API_URL}/api/music/${track._id || track.id}`, { method: 'DELETE', headers: { 'x-developer-secret': 'SEEN.LY_DEV_2026' }});
+                            await fetch(`${API_URL}/api/music/${track._id || track.id}`, { 
+                              method: 'DELETE', 
+                              headers: { 
+                                'Authorization': `Bearer ${token}`,
+                                'x-developer-secret': 'SEEN.LY_DEV_2026' 
+                              }
+                            });
                             loadMusicTracks();
                         }
                       }} className="w-8 h-8 rounded-full flex items-center justify-center text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100">
