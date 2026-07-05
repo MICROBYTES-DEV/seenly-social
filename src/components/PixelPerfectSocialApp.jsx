@@ -1434,7 +1434,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         {/* Profile Tab */}
         {activeTab === 'profile' && (
           !token || !adminId ? (
-            <div className="fixed inset-0 z-[100] h-[100dvh] w-[100dvw] bg-black animate-in slide-in-from-bottom-full duration-300">
+            <div className="fixed inset-0 z-[100] h-[100dvh] w-[100dvw] bg-black animate-in slide-in-from-bottom-full duration-300 touch-none">
               <FirebaseLogin 
                 onClose={() => setActiveTab('home')}
                 onLoginSuccess={async (user, appwriteToken, nodeToken, profile) => {
@@ -2077,7 +2077,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       )}
       {/* Global Login Modal Overlay */}
       {showLoginModal && (
-        <div className="fixed inset-0 z-[9999] h-[100dvh] w-[100dvw] bg-black animate-in slide-in-from-bottom-full duration-300">
+        <div className="fixed inset-0 z-[9999] h-[100dvh] w-[100dvw] bg-black animate-in slide-in-from-bottom-full duration-300 touch-none">
           <FirebaseLogin 
             onClose={() => setShowLoginModal(false)}
             onLoginSuccess={async (user, appwriteToken, nodeToken, profile) => {

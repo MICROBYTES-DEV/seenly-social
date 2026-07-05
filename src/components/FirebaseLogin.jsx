@@ -166,7 +166,7 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
   };
 
   return (
-    <div className="relative min-h-[100dvh] w-full flex items-center justify-center overflow-y-auto overscroll-none bg-[#0a0a0a] font-sans selection:bg-purple-500/30 py-10 px-4">
+    <div className="relative min-h-[100dvh] w-full flex items-center justify-center overflow-y-auto overscroll-none touch-pan-y bg-[#0a0a0a] font-sans selection:bg-purple-500/30 py-10 px-4">
       
       {onClose && (
         <button 
@@ -191,25 +191,21 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
           to { transform: translateY(-100px) scale(0.2); opacity: 0; }
         }
         @keyframes spin-gradient {
-          100% { transform: rotate(360deg); }
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
         }
         .animated-border {
           position: absolute;
-          inset: 0;
-          border-radius: 1.5rem; /* matches rounded-3xl */
-          padding: 2px;
-          -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-          -webkit-mask-composite: xor;
-          mask-composite: exclude;
+          inset: -2px;
+          border-radius: 1.6rem;
           overflow: hidden;
-          pointer-events: none;
-          z-index: 0;
+          z-index: -1;
         }
         .animated-border::before {
           content: '';
           position: absolute;
           top: -50%; left: -50%; width: 200%; height: 200%;
-          background: conic-gradient(transparent, rgba(155, 81, 224, 0.4), #9B51E0, #00FFFF, transparent 30%);
+          background: conic-gradient(from 0deg, transparent 50%, rgba(155, 81, 224, 0.9), rgba(0, 255, 255, 0.9), transparent 80%);
           animation: spin-gradient 4s linear infinite;
         }
         .glass-panel {
@@ -225,12 +221,12 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
         }
       `}} />
 
-      <div className="relative z-10 w-full max-w-md animate-in zoom-in-95 fade-in duration-500">
+      <div className="relative z-10 w-full max-w-md animate-in zoom-in-95 fade-in duration-500 mx-4">
         
-        {/* Animated ambient border */}
+        {/* Animated ambient border & glow */}
         <div className="animated-border"></div>
 
-        <div className="relative p-6 sm:p-10 glass-panel rounded-3xl w-full h-full">
+        <div className="relative p-6 sm:p-10 glass-panel rounded-[1.5rem] w-full h-full">
         
         <div className="flex justify-center mb-6">
           <div className="flex items-center justify-center p-2 rounded-2xl bg-white shadow-[0_8px_32px_rgba(255,255,255,0.15)]">
