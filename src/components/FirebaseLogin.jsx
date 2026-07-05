@@ -42,16 +42,13 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
   useEffect(() => {
     const originalHtmlBg = document.documentElement.style.backgroundColor;
     const originalBodyBg = document.body.style.backgroundColor;
-    const originalOverscroll = document.body.style.overscrollBehavior;
 
     document.documentElement.style.backgroundColor = '#0a0a0a';
     document.body.style.backgroundColor = '#0a0a0a';
-    document.body.style.overscrollBehavior = 'none';
 
     return () => {
       document.documentElement.style.backgroundColor = originalHtmlBg;
       document.body.style.backgroundColor = originalBodyBg;
-      document.body.style.overscrollBehavior = originalOverscroll;
     };
   }, []);
 
@@ -412,6 +409,7 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
           Continue with Google
         </button>
 
+      </div>
       </div>
     </div>
   );
