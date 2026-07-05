@@ -28,7 +28,7 @@ const SplashScreen = ({ progress = 0, status = "Loading...", isFadingOut = false
 
   return (
     <div 
-      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[#FAF7EE] transition-opacity duration-700 ease-in-out ${isFadingOut ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
+      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[#FAF7EE] touch-none transition-opacity duration-700 ease-in-out ${isFadingOut ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
     >
       <div className="relative flex flex-col items-center justify-center">
         {/* Glowing Background Rings */}

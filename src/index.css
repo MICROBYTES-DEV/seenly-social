@@ -54,6 +54,7 @@ body {
   -webkit-touch-callout: none; /* iOS Safari */
   -webkit-user-select: none; /* Safari */
   user-select: none; /* Non-prefixed version */
+  overscroll-behavior: none; /* Prevent rubber-banding completely on all pages */
 }
 
 img, video {
