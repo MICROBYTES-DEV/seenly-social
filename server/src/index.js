@@ -315,25 +315,53 @@ app.post('/api/auth/firebase-sync', async (req, res) => {
 
     const tokenObj = await appwriteUsers.createToken(uid);
     
-    let admin = await Admin.findOne({ id: uid }) || await Admin.findOne({ email: email });
+    // Check by uid first, then fallback to email
+    let admin = await Admin.findOne({ uid: uid }) || await Admin.findOne({ email: email });
     if (!admin) {
-      admin = new Admin({
-        id: uid,
-        name: name || 'User',
-        email: email || '',
+      let username = email ? email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '') : 'user_' + Math.random().toString(36).slice(2, 8);
+      if (username.length < 3) username = 'user_' + Math.random().toString(36).slice(2, 8);
+
+      admin = await Admin.create({
+        uid: uid,
+        name: name || `User ${username}`,
+        email: email || `${username}@dencewance.com`,
+        phoneNumber: phone || '',
+        username: username,
+        role: 'admin',
+        status: 'active',
+        bio: 'Dancer on DenceWance',
         avatar_url: photoURL || '',
+        password_hash: ''
       });
-      await admin.save();
+    } else {
+      // Link Firebase uid and phone if not set
+      let updated = false;
+      if (uid && admin.uid !== uid) {
+        admin.uid = uid;
+        updated = true;
+      }
+      if (phone && admin.phoneNumber !== phone) {
+        admin.phoneNumber = phone;
+        updated = true;
+      }
+      if (photoURL && !admin.avatar_url) {
+        admin.avatar_url = photoURL;
+        updated = true;
+      }
+      if (updated) {
+        await admin.save();
+      }
     }
 
-    const nodeToken = jwt.sign({ id: admin.id || uid, email: email }, process.env.JWT_SECRET || 'supersecret_secret_key_123', { expiresIn: '30d' });
+    // Use standard signToken helper from middleware/auth.js which signs { adminId }
+    const nodeToken = signToken(admin._id.toString());
 
     res.json({
       success: true,
       appwriteToken: tokenObj.secret,
       appwriteUserId: uid,
       nodeToken: nodeToken,
-      profile: admin
+      profile: admin.toJSON ? admin.toJSON() : admin
     });
   } catch (error) {
     console.error('Firebase Sync Error:', error);

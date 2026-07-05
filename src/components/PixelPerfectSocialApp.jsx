@@ -1445,10 +1445,11 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                   }
                   
                   // Setup Node.js Backend Token
+                  const finalId = profile._id || profile.id || user.uid;
                   localStorage.setItem('adminToken', nodeToken);
-                  localStorage.setItem('adminId', user.uid);
+                  localStorage.setItem('adminId', finalId);
                   setToken(nodeToken);
-                  setAdminId(user.uid);
+                  setAdminId(finalId);
                   setAdminData(profile);
                   localStorage.setItem('just_logged_in_admin', 'true');
                   window.location.reload();
