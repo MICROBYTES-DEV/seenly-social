@@ -2097,6 +2097,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               const finalId = profile._id || profile.id || user.uid;
               localStorage.setItem('adminToken', nodeToken);
               localStorage.setItem('adminId', finalId);
+              localStorage.setItem('userRole', profile.role || 'user');
               setToken(nodeToken);
               setAdminId(finalId);
               setAdminData(profile);
