@@ -203,18 +203,17 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
       <div className="relative z-10 w-full max-w-md p-6 sm:p-10 mx-4 glass-panel rounded-3xl animate-in zoom-in-95 fade-in duration-500">
         
         <div className="flex justify-center mb-6">
-          <div className="flex items-center justify-center p-2.5 rounded-2xl bg-white/5 border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.4)]">
+          <div className="flex items-center justify-center p-2 rounded-2xl bg-white shadow-[0_8px_32px_rgba(255,255,255,0.15)]">
             <img 
               src="/seenly-logo.png" 
               alt="Seen.Ly Logo" 
               className="h-[44px] object-contain" 
-              style={{ filter: 'invert(1)', mixBlendMode: 'screen' }} 
+              style={{ mixBlendMode: 'multiply' }} 
             />
           </div>
         </div>
-
         <div className="text-center mb-6">
-          <h1 className="text-3xl font-serif font-black italic tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-white to-white/60">
+          <h1 className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white to-white/60 tracking-tight">
             Seen.Ly
           </h1>
           <p className="text-gray-400 text-sm mt-2 font-medium">Verify your identity to proceed</p>
