@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { auth, GoogleAuthProvider, isConfigured } from '../firebase';
-import { signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, RecaptchaVerifier, signInWithPhoneNumber } from 'firebase/auth';
+import { getAuth, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, RecaptchaVerifier, signInWithPhoneNumber } from 'firebase/auth';
 import { LogIn, UserPlus, Mail, Lock, Sparkles, Flame, Fingerprint, Phone, CheckCircle, X } from 'lucide-react';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
@@ -70,6 +70,7 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
     if (!isConfigured) return setErrorMsg("Firebase is not configured!");
     setLoading(true);
     try {
+      const auth = getAuth();
       let cred;
       if (isLogin) {
         cred = await signInWithEmailAndPassword(auth, email, password);
@@ -88,6 +89,7 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
     if (!isConfigured) return setErrorMsg("Firebase is not configured!");
     setLoading(true);
     try {
+      const auth = getAuth();
       const provider = new GoogleAuthProvider();
       const cred = await signInWithPopup(auth, provider);
       await syncWithBackend(cred.user);
@@ -99,6 +101,7 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
 
   const setupRecaptcha = () => {
     if (!window.recaptchaVerifier) {
+      const auth = getAuth();
       window.recaptchaVerifier = new RecaptchaVerifier(auth, recaptchaWrapperRef.current, {
         size: 'invisible'
       });
@@ -120,8 +123,9 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
     try {
       setupRecaptcha();
       const appVerifier = window.recaptchaVerifier;
-      const result = await signInWithPhoneNumber(auth, formattedPhone, appVerifier);
-      setConfirmationResult(result);
+      const auth = getAuth();
+      const confirmation = await signInWithPhoneNumber(auth, formattedPhone, appVerifier);
+      setConfirmationResult(confirmation);
       setStep('verify');
     } catch (err) {
       console.error(err);
