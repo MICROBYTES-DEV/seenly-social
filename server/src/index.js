@@ -331,7 +331,7 @@ app.post('/api/auth/firebase-sync', async (req, res) => {
         username: username,
         role: defaultRole,
         status: 'active',
-        bio: 'Dancer on DenceWance',
+        bio: '',
         avatar_url: photoURL || '',
         password_hash: ''
       });
@@ -898,7 +898,7 @@ app.post('/api/auth/oauth-sync', async (req, res) => {
         username,
         role: defaultRole,
         status: 'active',
-        bio: 'Dancer on DenceWance',
+        bio: '',
         avatar_url: avatar_url || '',
         password_hash: ''
       });
@@ -3476,7 +3476,7 @@ app.get('/api/users/:userHandle', async (req, res) => {
           name: reels[0].creator_name || 'User',
           handle: reels[0].creator_handle || handle,
           avatar_url: reels[0].creator_avatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(reels[0].creator_name || handle),
-          bio: `Creator on DenceWance`,
+          bio: '',
           followers: reels[0].followers_count || 0,
           following: reels[0].following_count || 0,
           verified: false
