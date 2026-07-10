@@ -2,8 +2,10 @@ import React, { useState, useEffect } from 'react';
 import './App.css';
 import PixelPerfectSocialApp from './components/PixelPerfectSocialApp';
 import AnalyticsDashboard from './components/AnalyticsDashboard';
+import { useNativeSetup } from './hooks/useNativeSetup';
 
 function App() {
+  useNativeSetup();
   const [currentRoute, setCurrentRoute] = useState('main');
   const [viewMode, setViewMode] = useState(() => {
     return localStorage.getItem('seen.ly_view_mode') || 'desktop';

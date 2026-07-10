@@ -1,0 +1,40 @@
+import { useEffect } from 'react';
+import { App } from '@capacitor/app';
+import { StatusBar, Style } from '@capacitor/status-bar';
+import { SplashScreen } from '@capacitor/splash-screen';
+import { Capacitor } from '@capacitor/core';
+
+export const useNativeSetup = () => {
+  useEffect(() => {
+    // Only run this on native platforms (Android/iOS)
+    if (!Capacitor.isNativePlatform()) return;
+
+    const setupNative = async () => {
+      try {
+        // Set Status Bar style to match the app theme
+        await StatusBar.setStyle({ style: Style.Dark });
+        await StatusBar.setBackgroundColor({ color: '#3A125E' }); // --header-bg
+        
+        // Hide Splash Screen once app has loaded
+        await SplashScreen.hide();
+      } catch (e) {
+        console.warn('Native setup error:', e);
+      }
+    };
+
+    setupNative();
+
+    // Handle Hardware Back Button for Android
+    const backButtonListener = App.addListener('backButton', ({ canGoBack }) => {
+      if (canGoBack) {
+        window.history.back();
+      } else {
+        App.exitApp();
+      }
+    });
+
+    return () => {
+      backButtonListener.then(listener => listener.remove());
+    };
+  }, []);
+};
