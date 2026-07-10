@@ -1,6 +1,6 @@
 {
   "name": "codespaces-react",
-  "version": "1.0.217",
+  "version": "1.0.343",
   "engines": {
     "node": ">=20.0.0"
   },
@@ -11,6 +11,9 @@
     "@aws-sdk/s3-request-presigner": "^3.1043.0",
     "@capacitor/core": "^8.4.1",
     "@google/generative-ai": "^0.24.1",
+    "@mediapipe/camera_utils": "^0.3.1675466862",
+    "@mediapipe/drawing_utils": "^0.3.1675466124",
+    "@mediapipe/face_mesh": "^0.4.1633559619",
     "@tailwindcss/postcss": "^4.2.2",
     "@vitejs/plugin-react": "^4.7.0",
     "appwrite": "^24.2.0",

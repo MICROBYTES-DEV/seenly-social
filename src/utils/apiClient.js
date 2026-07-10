@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000';
+const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 
 export const apiClient = axios.create({
   baseURL: API_URL,

@@ -3,7 +3,7 @@
  * Sends data to backend APIs for admin dashboard
  */
 
-const API_URL = import.meta.env.VITE_API_URL || '';
+const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 const SESSION_ID = `sess_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 const EVENT_QUEUE = [];
 const FLUSH_INTERVAL = 5 * 60 * 1000; // 5 minutes

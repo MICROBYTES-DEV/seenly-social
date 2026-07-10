@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { logAIActivity } from '../utils/analyticsTracker';
 
-const API_URL = import.meta.env.VITE_API_URL || '';
+const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 
 export default function SaveButton({ reelId, userId, tags = '' }) {
   const [saved, setSaved] = useState(false);

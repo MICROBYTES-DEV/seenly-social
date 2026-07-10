@@ -1,3 +1,5 @@
+import requestIp from 'request-ip';
+import { UAParser } from 'ua-parser-js';
 import 'dotenv/config';
 import express from 'express';
 import { execSync } from 'child_process';
@@ -7,20 +9,25 @@ import cors from 'cors';
 import multer from 'multer';
 import multerS3 from 'multer-s3';
 import { cacheRoute, clearCache } from './utils/redis.js';
-import { s3Client, hasR2Config as oldHasR2Config, generatePresignedUrl, listAllR2Files } from './r2.js';
+import { s3Client, hasR2Config as oldHasR2Config, generatePresignedUrl, listAllR2Files, uploadR2Object } from './r2.js';
 const hasR2Config = oldHasR2Config;
 import path from 'path';
 import { fileURLToPath } from 'url';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { initDb, Admin, News, Reel, SiteSettings, Status, UserProfile, ReelComment, SavedReel, Report, AnalyticsEvent, AnalyticsError, DeveloperReport, useOfflineFallback, Pyq, Interaction, Follow } from './db.js';
-import { storage as appwriteStorage, databases as appwriteDatabases, APPWRITE_DB_ID, ID, Query } from './appwrite.js';
+import { initDb, Admin, News, Reel, SiteSettings, Status, UserProfile, ReelComment, SavedReel, Report, AnalyticsEvent, AnalyticsError, DeveloperReport, useOfflineFallback, Pyq, Interaction, Follow, MusicTrack, VisitLog } from './db.js';
+import { storage as appwriteStorage, databases as appwriteDatabases, users as appwriteUsers, APPWRITE_DB_ID, ID, Query } from './appwrite.js';
 import { InputFile } from 'node-appwrite/file';
 import { requireAuth, signToken, verifyAndGetAdminId } from './middleware/auth.js';
 import { slugify } from './utils/slug.js';
 import { getReadingTime } from './utils/readingTime.js';
 import { deleteR2ObjectByKey } from './r2.js';
 import { deleteStoredMedia, deleteMultipleFiles } from './utils/deletion.js';
+import fs from 'fs';
+import ffmpeg from 'fluent-ffmpeg';
+import ffmpegStatic from 'ffmpeg-static';
+
+ffmpeg.setFfmpegPath(ffmpegStatic);
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -73,7 +80,11 @@ const populateCreatorDetails = async (items, idField, nameField, avatarField, ha
 };
 
 const app = express();
-export const server = http.createServer(app);
+app.use(requestIp.mw());
+
+
+
+const server = http.createServer(app);
 export const io = new Server(server, { cors: { origin: '*' } });
 
 io.on('connection', (socket) => { console.log('Client connected:', socket.id); });
@@ -254,20 +265,26 @@ const packetUpload = multer({
   limits: { fileSize: 50 * 1024 * 1024 },
 });
 
+// memoryUpload is used for endpoints that process buffers directly (FFmpeg filtering and Music tracks)
+const memoryUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 200 * 1024 * 1024 },
+});
+
 app.get('/', (req, res) => res.json({status: 'OK', message: 'Backend is running! Open Frontend on Port 3000'}));
 
 app.use(cors({
   origin: true,
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Developer-Secret'],
 }));
 app.use('/uploads', express.static(path.resolve(process.cwd(), 'uploads')));
 app.options('*', cors({
   origin: true,
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Developer-Secret'],
 }));
 app.use(express.json({ limit: '500mb' }));
 app.use(express.urlencoded({ limit: '500mb', extended: true }));
@@ -275,6 +292,223 @@ app.use((req,res,next)=>{console.log(req.method, req.url); next();});
 app.use('/api/posts', (req, res, next) => {
   req.url = req.originalUrl.replace(/^\/api\/posts/, '/api/news');
   next();
+});
+
+// Firebase Auth Sync - MUST be after express.json() middleware
+app.post('/api/auth/firebase-sync', async (req, res) => {
+  try {
+    const { uid, email, name, phone, photoURL } = req.body;
+    if (!uid) return res.status(400).json({ error: 'UID is required' });
+
+    let appwriteUser;
+    try {
+      appwriteUser = await appwriteUsers.get(uid);
+    } catch (e) {
+      appwriteUser = await appwriteUsers.create(
+        uid,
+        email || undefined,
+        phone || undefined,
+        undefined,
+        name || 'User'
+      );
+    }
+
+    const tokenObj = await appwriteUsers.createToken(uid);
+    
+    // Check by uid first, then fallback to email
+    let admin = await Admin.findOne({ uid: uid }) || await Admin.findOne({ email: email });
+    if (!admin) {
+      let username = email ? email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '') : 'user_' + Math.random().toString(36).slice(2, 8);
+      if (username.length < 3) username = 'user_' + Math.random().toString(36).slice(2, 8);
+
+      const defaultRole = email === 'vipno1official@gmail.com' ? 'superadmin' : 'author';
+
+      admin = await Admin.create({
+        uid: uid,
+        name: name || `User ${username}`,
+        email: email || `${username}@dencewance.com`,
+        phoneNumber: phone || '',
+        username: username,
+        role: defaultRole,
+        status: 'active',
+        bio: '',
+        avatar_url: photoURL || '',
+        password_hash: ''
+      });
+    } else {
+      // Link Firebase uid and phone if not set
+      let updated = false;
+      if (uid && admin.uid !== uid) {
+        admin.uid = uid;
+        updated = true;
+      }
+      if (phone && admin.phoneNumber !== phone) {
+        admin.phoneNumber = phone;
+        updated = true;
+      }
+      if (photoURL && !admin.avatar_url) {
+        admin.avatar_url = photoURL;
+        updated = true;
+      }
+      if (updated) {
+        await admin.save();
+      }
+    }
+
+    // Use standard signToken helper from middleware/auth.js which signs { adminId }
+    const nodeToken = signToken(admin._id.toString());
+
+    res.json({
+      success: true,
+      appwriteToken: tokenObj.secret,
+      appwriteUserId: uid,
+      nodeToken: nodeToken,
+      profile: admin.toJSON ? admin.toJSON() : admin
+    });
+  } catch (error) {
+    console.error('Firebase Sync Error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// FFmpeg Video Processing Endpoint
+app.post('/api/reels/process', memoryUpload.single('video'), async (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'No video uploaded' });
+  const filterName = req.body.filter || 'None';
+  if (filterName === 'None' || filterName === 'Normal') {
+    res.setHeader('Content-Type', req.file.mimetype || 'video/mp4');
+    return res.send(req.file.buffer);
+  }
+
+  try {
+    const uploadsDir = path.join(process.cwd(), 'uploads');
+    if (!fs.existsSync(uploadsDir)) {
+      fs.mkdirSync(uploadsDir, { recursive: true });
+    }
+
+    const inputPath = path.join(uploadsDir, `temp-in-${Date.now()}.mp4`);
+    const outputPath = path.join(uploadsDir, `temp-out-${Date.now()}.mp4`);
+    fs.writeFileSync(inputPath, req.file.buffer);
+
+    let vf = '';
+    const normFilter = String(filterName).toLowerCase();
+    
+    if (normFilter === 'b&w' || normFilter === 'noir' || normFilter === 'moon') {
+      vf = 'format=gray,eq=contrast=1.2:brightness=0.02';
+    } else if (normFilter === 'sepia' || normFilter === 'vintage' || normFilter === 'crema' || normFilter === 'reyes') {
+      vf = 'colorchannelmixer=.393:.769:.189:0:.349:.686:.168:0:.272:.534:.131';
+    } else if (normFilter === 'vibrant' || normFilter === 'juno' || normFilter === 'lark' || normFilter === 'ludwig') {
+      vf = 'eq=saturation=1.4:contrast=1.1';
+    } else if (normFilter === 'clarendon') {
+      vf = 'eq=contrast=1.2:saturation=1.3:brightness=0.02';
+    } else if (normFilter === 'gingham') {
+      vf = 'hue=h=-10,eq=brightness=1.05';
+    } else if (normFilter === 'slumber') {
+      vf = 'eq=saturation=0.7:brightness=1.02';
+    } else if (normFilter === 'cinematic') {
+      vf = 'eq=contrast=1.2:saturation=1.1,hue=h=-5';
+    } else if (normFilter === 'moody') {
+      vf = 'eq=brightness=-0.05:contrast=1.3:saturation=0.8';
+    } else if (normFilter === 'warm') {
+      vf = 'eq=contrast=1.05:saturation=1.2,colorchannelmixer=1:0:0:0:0:1:0:0:0:0:0.9:0';
+    } else if (normFilter === 'cyberpunk') {
+      vf = 'eq=contrast=1.3:saturation=1.5,hue=h=30';
+    } else if (normFilter === 'glitch') {
+      vf = 'hue=h=90,eq=saturation=1.8:contrast=1.2';
+    } else if (normFilter === 'dreamy') {
+      vf = 'eq=contrast=1.05:brightness=1.05:saturation=1.2';
+    }
+
+    if (!vf) {
+       res.setHeader('Content-Type', req.file.mimetype || 'video/mp4');
+       fs.unlinkSync(inputPath);
+       return res.send(req.file.buffer);
+    }
+
+    // Add scaling to 720p to dramatically speed up processing
+    vf = `${vf},scale=720:-2`;
+
+    ffmpeg(inputPath)
+      .outputOptions([
+        '-b:v 2500k', // Lower bitrate for faster encode and smaller size
+        '-preset ultrafast',
+        '-threads 4' // Use multiple threads
+      ])
+      .videoFilters(vf)
+      .save(outputPath)
+      .on('end', () => {
+         const outBuffer = fs.readFileSync(outputPath);
+         res.setHeader('Content-Type', 'video/mp4');
+         res.send(outBuffer);
+         try { fs.unlinkSync(inputPath); fs.unlinkSync(outputPath); } catch(e) {}
+      })
+      .on('error', (err) => {
+         console.error('FFmpeg error:', err);
+         res.status(500).json({ error: 'Failed to process video' });
+         try { fs.unlinkSync(inputPath); } catch(e) {}
+      });
+  } catch(e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// Appwrite Reverse Proxy Route
+app.all('/v1/*', async (req, res) => {
+  try {
+    const APPWRITE_ENDPOINT = process.env.APPWRITE_ENDPOINT || 'https://nyc.cloud.appwrite.io/v1';
+    const APPWRITE_PROJECT_ID = process.env.APPWRITE_PROJECT_ID || '69d60fbe002bae1e32d5';
+    // The req.originalUrl includes the query string and starts with /v1/
+    // We just append whatever comes after /v1 to the base endpoint (which already has /v1).
+    // Actually, APPWRITE_ENDPOINT is "https://nyc.cloud.appwrite.io/v1"
+    // So if req.originalUrl is "/v1/account", we want "https://nyc.cloud.appwrite.io/v1/account"
+    // So url = "https://nyc.cloud.appwrite.io" + req.originalUrl
+    const APPWRITE_HOST = APPWRITE_ENDPOINT.replace(/\/v1\/?$/, '');
+    const url = `${APPWRITE_HOST}${req.originalUrl}`;
+    
+    const headers = { ...req.headers };
+    delete headers['host']; // Let fetch set the correct host
+    delete headers['origin'];
+    delete headers['referer'];
+    headers['X-Appwrite-Project'] = APPWRITE_PROJECT_ID;
+
+    // We can't easily proxy multipart/form-data using standard fetch if body is already parsed by multer.
+    // Assuming standard JSON requests for most Appwrite calls (except storage which might go direct or fail).
+    
+    // Fallback logic inside Proxy
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      if (req.headers['content-type'] && req.headers['content-type'].includes('application/json')) {
+        // Safe to proxy JSON
+      }
+    }
+    const options = {
+      method: req.method,
+      headers: headers,
+    };
+
+    if (['POST', 'PUT', 'PATCH'].includes(req.method)) {
+      if (req.is('multipart/form-data')) {
+        return res.status(501).json({ error: 'Multipart uploads through proxy are not supported yet. Please upload directly or use base64.' });
+      }
+      if (req.body && Object.keys(req.body).length > 0) {
+        options.body = JSON.stringify(req.body);
+      }
+    }
+
+    const { default: fetch } = await import('node-fetch');
+    const response = await fetch(url, options);
+    
+    // Pass back headers
+    for (const [key, value] of response.headers.entries()) {
+      res.setHeader(key, value);
+    }
+    
+    // Pipe the response stream directly to res to avoid parsing issues
+    res.status(response.status);
+    response.body.pipe(res);
+  } catch (error) {
+    console.error('Appwrite Proxy error:', error);
+    res.status(500).json({ error: 'Proxy request failed', message: error.message });
+  }
 });
 
 let dbInitialized = false;
@@ -309,6 +543,47 @@ app.get('/api/health', async (req, res) => {
     config,
   });
 });
+// --- DIRECT TEST ROUTES (NO LOGIN REQUIRED) ---
+
+// Test 1: Check if R2 is configured
+app.get('/api/test/r2-status', (req, res) => {
+  res.json({
+    r2_configured: hasR2Config,
+    r2_account_id: process.env.R2_ACCOUNT_ID ? 'SET' : 'MISSING',
+    r2_access_key: process.env.R2_ACCESS_KEY_ID ? 'SET' : 'MISSING',
+    r2_secret_key: process.env.R2_SECRET_ACCESS_KEY ? 'SET' : 'MISSING',
+    r2_bucket: process.env.R2_BUCKET_NAME || 'MISSING',
+    r2_public_url: process.env.R2_PUBLIC_URL || 'MISSING',
+    offline_mode: process.env.OFFLINE_MODE,
+  });
+});
+
+// Test 2: Direct file upload WITHOUT login
+app.post('/api/test/upload', upload.single('file'), (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: 'No file. Send with field name "file"' });
+    }
+    if (hasR2Config && req.file.location) {
+      return res.json({
+        success: true,
+        message: 'Upload to R2 SUCCESSFUL!',
+        url: req.file.location,
+        key: req.file.key,
+        size: req.file.size,
+      });
+    }
+    return res.json({
+      success: false,
+      message: 'R2 NOT configured! File went to memory only.',
+      r2_configured: hasR2Config,
+      file_size: req.file.size,
+    });
+  } catch (err) {
+    console.error('Test upload error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
 
 // --- DEVELOPER DASHBOARD VERSIONS ---
 app.get('/api/admin/versions', requireAuth, async (req, res) => {
@@ -340,6 +615,117 @@ app.get('/api/admin/versions', requireAuth, async (req, res) => {
   } catch (err) {
     console.error('Versions API Error:', err);
     res.status(500).json({ success: false, message: 'Server error fetching versions' });
+  }
+});
+
+// --- DEVELOPER USER MANAGEMENT ---
+app.get('/api/admin/users', requireAuth, async (req, res) => {
+  try {
+    const withTimeout = (promise, ms) => Promise.race([
+      promise,
+      new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout')), ms))
+    ]);
+
+    const currentUser = await withTimeout(Admin.findById(req.adminId), 5000);
+    if (req.adminId !== 'developer_override' && (!currentUser || currentUser.role !== 'superadmin')) {
+      return res.status(403).json({ error: 'Only superadmin can view users.' });
+    }
+    const allUsers = await withTimeout(Admin.find({}), 5000);
+    
+    // Exclude password hashes
+    const sanitizedUsers = allUsers.map(u => {
+      const { password_hash, ...rest } = u.toJSON ? u.toJSON() : u;
+      return rest;
+    });
+    return res.json({ success: true, data: sanitizedUsers });
+  } catch (error) {
+    console.error('Fetch users error:', error);
+    return res.status(500).json({ error: 'Failed to fetch users' });
+  }
+});
+
+app.put('/api/admin/users/:id', requireAuth, async (req, res) => {
+  try {
+    const currentUser = await Admin.findById(req.adminId);
+    if (!currentUser || currentUser.role !== 'superadmin') {
+      return res.status(403).json({ error: 'Only superadmin can modify users.' });
+    }
+    const targetUserId = req.params.id;
+    const updates = req.body || {};
+    
+    // Prevent modifying own superadmin status accidentally, but allow other edits
+    if (targetUserId === req.adminId && updates.role && updates.role !== 'superadmin') {
+      return res.status(400).json({ error: 'Cannot demote yourself.' });
+    }
+
+    const updatedUser = await Admin.findByIdAndUpdate(targetUserId, updates, { new: true });
+    if (!updatedUser) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+    const { password_hash, ...rest } = updatedUser.toJSON ? updatedUser.toJSON() : updatedUser;
+    return res.json({ success: true, data: rest });
+  } catch (error) {
+    console.error('Update user error:', error);
+    return res.status(500).json({ error: 'Failed to update user' });
+  }
+});
+
+app.delete('/api/admin/users/:id', requireAuth, async (req, res) => {
+  try {
+    const currentUser = await Admin.findById(req.adminId);
+    if (!currentUser || currentUser.role !== 'superadmin') {
+      return res.status(403).json({ error: 'Only superadmin can delete users.' });
+    }
+    const targetUserId = req.params.id;
+    if (targetUserId === req.adminId) {
+      return res.status(400).json({ error: 'Cannot delete yourself.' });
+    }
+
+    const userToDelete = await Admin.findById(targetUserId);
+    if (!userToDelete) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    await userToDelete.deleteOne();
+    
+    return res.json({ success: true, message: 'User deleted successfully' });
+  } catch (error) {
+    console.error('Delete user error:', error);
+    return res.status(500).json({ error: 'Failed to delete user' });
+  }
+});
+
+app.post('/api/admin/users/:id/action', requireAuth, async (req, res) => {
+  try {
+    const currentUser = await Admin.findById(req.adminId);
+    if (!currentUser || currentUser.role !== 'superadmin') {
+      return res.status(403).json({ error: 'Only superadmin can perform this action.' });
+    }
+    
+    const targetUserId = req.params.id;
+    const { action, payload } = req.body;
+    
+    const targetUser = await Admin.findById(targetUserId);
+    if (!targetUser) return res.status(404).json({ error: 'User not found' });
+
+    if (action === 'warn') {
+      const warnings = targetUser.warnings || [];
+      warnings.push({
+        message: payload?.message || 'Warning from administrator.',
+        date: new Date().toISOString()
+      });
+      await Admin.findByIdAndUpdate(targetUserId, { warnings });
+      return res.json({ success: true, message: 'Warning sent.' });
+    } else if (action === 'boost') {
+      const currentBoost = Number(targetUser.boost_score) || 0;
+      await Admin.findByIdAndUpdate(targetUserId, { boost_score: currentBoost + 50 });
+      return res.json({ success: true, message: 'User growth boosted by +50 points!' });
+    }
+    
+    return res.status(400).json({ error: 'Unknown action' });
+  } catch (error) {
+    console.error('User action error:', error);
+    return res.status(500).json({ error: 'Failed to perform action' });
   }
 });
 
@@ -502,15 +888,17 @@ app.post('/api/auth/oauth-sync', async (req, res) => {
       if (username.length < 3) username = 'user_' + Math.random().toString(36).slice(2, 8);
       const newEmail = email || `${username}@dencewance.com`;
       
+      const defaultRole = email === 'vipno1official@gmail.com' ? 'superadmin' : 'author';
+
       admin = await Admin.create({
         uid: uid || '',
         name: name || `User ${username}`,
         email: newEmail,
         phoneNumber: phoneNumber || '',
         username,
-        role: 'author',
+        role: defaultRole,
         status: 'active',
-        bio: 'Dancer on DenceWance',
+        bio: '',
         avatar_url: avatar_url || '',
         password_hash: ''
       });
@@ -574,6 +962,59 @@ app.get('/api/auth/check-username', async (req, res) => {
   }
 });
 
+
+app.post('/api/analytics/track', async (req, res) => {
+  try {
+    const ip_address = req.clientIp || '0.0.0.0';
+    let device_model = '';
+    let browser = '';
+    let os = '';
+    const userAgent = req.headers['user-agent'] || req.body.userAgent || '';
+    if (userAgent) {
+      try {
+        const parser = new UAParser(userAgent);
+        const resUA = parser.getResult();
+        device_model = `${resUA.device.vendor || ''} ${resUA.device.model || ''}`.trim() || 'Unknown Device';
+        browser = `${resUA.browser.name || ''} ${resUA.browser.version || ''}`.trim() || 'Unknown Browser';
+        os = `${resUA.os.name || ''} ${resUA.os.version || ''}`.trim() || 'Unknown OS';
+      } catch (e) {}
+    }
+    const path = req.body.path || '/';
+    const user_id = req.body.user_id || '';
+    
+    await VisitLog.create({
+      ip_address,
+      user_id,
+      device_model,
+      browser,
+      os,
+      path,
+      created_at: new Date().toISOString()
+    });
+    
+    return res.status(200).json({ success: true });
+  } catch (err) {
+    console.error('Analytics tracking error:', err);
+    return res.status(500).json({ error: 'Tracking failed' });
+  }
+});
+
+app.get('/api/analytics/logs', requireAuth, async (req, res) => {
+  try {
+    // Only superadmin or admin can view logs
+    const currentUser = await Admin.findById(req.adminId);
+    if (!currentUser || (currentUser.role !== 'superadmin' && currentUser.role !== 'admin')) {
+      return res.status(403).json({ error: 'Permission denied.' });
+    }
+    
+    const logs = await VisitLog.find().sort({ created_at: -1 }).limit(200).lean();
+    return res.json({ data: logs });
+  } catch (err) {
+    console.error('Analytics logs error:', err);
+    return res.status(500).json({ error: 'Failed to fetch logs' });
+  }
+});
+
 app.post('/api/auth/login', async (req, res) => {
   try {
     const { email, password } = req.body || {};
@@ -594,6 +1035,14 @@ app.post('/api/auth/login', async (req, res) => {
       return res.status(401).json({ error: 'Invalid credentials.' });
     }
 
+    admin.last_ip = req.clientIp || '';
+    if (req.headers['user-agent']) {
+      try {
+        const parser = new UAParser(req.headers['user-agent']);
+        const resUA = parser.getResult();
+        admin.last_device = `${resUA.device.vendor || ''} ${resUA.device.model || ''} - ${resUA.browser.name || ''}`.trim();
+      } catch (e) {}
+    }
     admin.last_login = new Date();
     await admin.save();
 
@@ -649,6 +1098,26 @@ app.get('/api/admins', requireAuth, async (req, res) => {
   }
 });
 
+// Public profiles endpoint
+app.get('/api/profiles', async (req, res) => {
+  try {
+    const admins = await Admin.find().sort({ created_at: -1 }).lean();
+    const profiles = admins.map(a => ({
+      id: a._id.toString(),
+      name: a.name,
+      username: a.username,
+      avatar_url: a.avatar_url,
+      badge_type: a.badge_type,
+      is_verified: a.is_verified,
+      bio: a.bio
+    }));
+    return res.json({ data: profiles });
+  } catch (error) {
+    console.error('Profiles list error:', error);
+    return res.status(500).json({ error: 'Failed to fetch profiles.' });
+  }
+});
+
 app.put('/api/admins/:id', requireAuth, async (req, res) => {
   const { id } = req.params;
   const currentUser = await Admin.findById(req.adminId);
@@ -660,16 +1129,18 @@ app.put('/api/admins/:id', requireAuth, async (req, res) => {
     return res.status(403).json({ error: 'Permission denied.' });
   }
 
-  const { name, email, role, status, bio } = req.body || {};
+  const { name, email, role, status, bio, badge_type, is_verified } = req.body || {};
 
-  if (currentUser.role !== 'admin' && currentUser.role !== 'superadmin' && (role || status)) {
-    return res.status(403).json({ error: 'Cannot change role or status.' });
+  if (currentUser.role !== 'admin' && currentUser.role !== 'superadmin' && currentUser.role !== 'developer' && (role || status || badge_type !== undefined || is_verified !== undefined)) {
+    return res.status(403).json({ error: 'Cannot change role, status or verification.' });
   }
 
   if (name) targetUser.name = name;
   if (email) targetUser.email = email;
   if (role) targetUser.role = role;
   if (status) targetUser.status = status;
+  if (badge_type !== undefined) targetUser.badge_type = badge_type;
+  if (is_verified !== undefined) targetUser.is_verified = is_verified;
   if (bio !== undefined) targetUser.bio = bio;
   if (req.body.avatar_url !== undefined) targetUser.avatar_url = req.body.avatar_url;
 
@@ -778,15 +1249,19 @@ async function syncProfileUpdatesToDbContent(adminId, updates) {
 
 app.put('/api/profile', requireAuth, async (req, res) => {
   try {
-    const { name, email, bio, avatar_url, username } = req.body || {};
+    const { name, email, bio, avatar_url, username, tags } = req.body || {};
     const updates = {};
     if (typeof name === 'string') updates.name = name;
     if (typeof email === 'string') updates.email = email;
     if (typeof bio === 'string') updates.bio = bio;
+    if (Array.isArray(tags)) updates.tags = tags;
     if (typeof avatar_url === 'string') updates.avatar_url = avatar_url;
     if (typeof username === 'string') {
-      if (/^[a-z0-9_]{3,20}$/.test(username)) {
-        updates.username = username;
+      const cleanUsername = username.trim().toLowerCase();
+      if (/^[a-z0-9_]{3,20}$/.test(cleanUsername)) {
+        updates.username = cleanUsername;
+      } else if (cleanUsername.length > 0) {
+        return res.status(400).json({ error: 'Invalid username format. Use only letters, numbers, and underscores.' });
       }
     }
     const admin = await Admin.findByIdAndUpdate(
@@ -1756,10 +2231,19 @@ app.delete('/api/reels/:id', requireAuth, async (req, res) => {
   try {
     log(`🚀 REEL DELETION START: ${reelId}`);
 
+    const isDeveloperOverride = req.headers['x-developer-secret'] === process.env.DEVELOPER_SECRET;
+
     // Permission check
-    let currentUser = await Admin.findById(req.adminId);
+    let currentUser = null;
+    if (!isDeveloperOverride) {
+      try {
+        currentUser = await Admin.findById(req.adminId);
+      } catch (err) {
+        log(`Warning: Admin.findById failed for id ${req.adminId} - ${err.message}`);
+      }
+    }
     if (!currentUser) {
-      currentUser = { _id: req.adminId, role: 'author' };
+      currentUser = { _id: req.adminId, role: isDeveloperOverride ? 'developer' : 'admin' };
     }
 
     const reel = await Reel.findById(reelId);
@@ -1769,12 +2253,12 @@ app.delete('/api/reels/:id', requireAuth, async (req, res) => {
 
     const reelOwnerId = String(reel.creator_id || reel.creatorId || reel.uploaderId || '').trim();
     const reelOwnerHandle = String(reel.creator_handle || '').trim().toLowerCase();
-    const currentUserId = String(currentUser._id || '').trim();
+    const currentUserId = String(currentUser._id || req.adminId || '').trim();
     const currentUserHandle = String(currentUser.handle || currentUser.username || currentUser.name || '').trim().toLowerCase();
     const ownsReel = reelOwnerId && reelOwnerId === currentUserId;
     const matchesLegacyIdentity = !reelOwnerId && (reelOwnerHandle && reelOwnerHandle === currentUserHandle);
 
-    if (currentUser.role !== 'admin' && currentUser.role !== 'superadmin' && currentUser.role !== 'developer' && !ownsReel && !matchesLegacyIdentity) {
+    if (!isDeveloperOverride && currentUser.role !== 'admin' && currentUser.role !== 'superadmin' && currentUser.role !== 'developer' && !ownsReel && !matchesLegacyIdentity) {
       return res.status(403).json({ error: 'Permission denied to delete this reel.' });
     }
 
@@ -2080,8 +2564,11 @@ app.put('/api/news/:id', requireAuth, async (req, res) => {
 app.delete('/api/news/:id', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
-    const currentUser = await Admin.findById(req.adminId);
-    if (!currentUser) return res.status(404).json({ error: 'User not found.' });
+    let currentUser = await Admin.findById(req.adminId);
+    if (!currentUser) {
+      // Fallback for appwrite users without Admin records
+      currentUser = { _id: req.adminId, role: 'admin' };
+    }
     
     // Check ownership
     const news = await News.findById(id);
@@ -2465,17 +2952,27 @@ app.get('/api/settings', async (req, res) => {
 });
 
 app.put('/api/settings', requireAuth, async (req, res) => {
-  const payload = req.body || {};
-  const existingSettings = await SiteSettings.find().sort({ created_at: -1 }).limit(1);
-  let settings = existingSettings[0] || null;
+  try {
+    const currentUser = await Admin.findById(req.adminId);
+    if (!currentUser || (currentUser.role !== 'admin' && currentUser.role !== 'superadmin')) {
+      return res.status(403).json({ error: 'Permission denied. Admin access required.' });
+    }
 
-  if (!settings) {
-    settings = await SiteSettings.create(payload);
-  } else {
-    Object.assign(settings, payload);
-    await settings.save();
+    const payload = req.body || {};
+    const existingSettings = await SiteSettings.find().sort({ created_at: -1 }).limit(1);
+    let settings = existingSettings[0] || null;
+
+    if (!settings) {
+      settings = await SiteSettings.create(payload);
+    } else {
+      Object.assign(settings, payload);
+      await settings.save();
+    }
+    return res.json({ data: settings.toJSON() });
+  } catch (error) {
+    console.error('Settings update error:', error);
+    return res.status(500).json({ error: 'Failed to update settings.' });
   }
-  return res.json({ data: settings.toJSON() });
 });
 
 // Storage usage summary (Appwrite R2 and DB counts) - ADMIN ONLY
@@ -2776,17 +3273,27 @@ app.post('/api/reels/:id/comments', async (req, res) => {
       return res.status(400).json({ error: 'Comment text is required.' });
     }
 
-    const newComment = await ReelComment.create({
+    const payload = {
       reel_id: req.params.id,
       user_id: user_id || '60c72b2f9b1d8e4b88a91b2c', // Fallback objectId for test
       author_name: author_name || 'Anonymous',
       author_handle: author_handle || '@anonymous',
-      author_avatar: author_avatar || '',
       text: text.trim()
-    });
+    };
     
+    if (author_avatar && typeof author_avatar === 'string' && author_avatar.trim() !== '') {
+      payload.author_avatar = author_avatar.trim();
+    }
+
+    const newComment = await ReelComment.create(payload);
+    
+    if (!newComment) {
+      return res.status(500).json({ error: 'Database failed to save the comment. Please try again later.' });
+    }
+
     res.status(201).json(newComment);
   } catch (error) {
+    console.error('Error posting comment:', error);
     res.status(500).json({ error: error.message });
   }
 });
@@ -2969,7 +3476,7 @@ app.get('/api/users/:userHandle', async (req, res) => {
           name: reels[0].creator_name || 'User',
           handle: reels[0].creator_handle || handle,
           avatar_url: reels[0].creator_avatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(reels[0].creator_name || handle),
-          bio: `Creator on DenceWance`,
+          bio: '',
           followers: reels[0].followers_count || 0,
           following: reels[0].following_count || 0,
           verified: false
@@ -3357,6 +3864,158 @@ app.post('/api/developer-reports', async (req, res) => {
   } catch (err) {
     console.error('Developer report create error:', err);
     return res.status(500).json({ error: 'Failed to create developer report.' });
+  }
+});
+
+// ─── MUSIC LIBRARY ───
+app.get('/api/music', async (req, res) => {
+  try {
+    const tracks = await MusicTrack.find({ is_active: true }).sort({ created_at: -1 });
+    return res.json({ success: true, data: tracks });
+  } catch (err) {
+    console.error('Music fetch error:', err);
+    return res.status(500).json({ error: 'Failed to fetch music.' });
+  }
+});
+
+app.post('/api/music', memoryUpload.fields([{ name: 'audio', maxCount: 1 }, { name: 'cover', maxCount: 1 }]), async (req, res) => {
+  try {
+    const secret = req.headers['x-developer-secret'] || req.body.developer_secret;
+    const isSecretValid = secret === process.env.DEVELOPER_SECRET;
+    
+    let isAuthorized = false;
+    if (isSecretValid) {
+      isAuthorized = true;
+    } else {
+      const header = req.headers.authorization || '';
+      const token = header.replace('Bearer ', '');
+      if (token) {
+        const adminId = await verifyAndGetAdminId(token);
+        if (adminId) {
+          const currentUser = await Admin.findById(adminId);
+          if (currentUser && (currentUser.role === 'admin' || currentUser.role === 'superadmin')) {
+            isAuthorized = true;
+          }
+        }
+      }
+    }
+
+    if (!isAuthorized) {
+      return res.status(403).json({ error: 'Forbidden. Admin access required.' });
+    }
+
+    const { title, artist } = req.body;
+    if (!title || !req.files || !req.files['audio']) {
+      return res.status(400).json({ error: 'Title and audio file are required.' });
+    }
+
+    // Upload audio
+    let audioUrl = '';
+    const audioFile = req.files['audio'][0];
+    
+    if (useOfflineFallback) {
+      const uploadsDir = path.resolve(process.cwd(), 'uploads');
+      if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
+      
+      const safeName = `audio-${Date.now()}-${audioFile.originalname.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
+      const fallbackPath = path.join(uploadsDir, safeName);
+      fs.writeFileSync(fallbackPath, audioFile.buffer);
+      audioUrl = `${process.env.API_BASE_URL || 'http://localhost:4000'}/uploads/${safeName}`;
+    } else if (hasR2Config) {
+      try {
+        const timestamp = Date.now();
+        const ext = audioFile.originalname ? audioFile.originalname.split('.').pop() : 'mp3';
+        const key = `users/music/${timestamp}-${Math.round(Math.random() * 1e9)}.${ext}`;
+        audioUrl = await uploadR2Object(key, audioFile.buffer, audioFile.mimetype || 'audio/mpeg');
+      } catch (uploadErr) {
+        console.warn('Music R2 upload failed, falling back to Appwrite:', uploadErr?.message || uploadErr);
+      }
+    }
+
+    if (!audioUrl) {
+      const audioInput = InputFile.fromBuffer(audioFile.buffer, audioFile.originalname || 'audio.mp3');
+      const audioAppwrite = await appwriteStorage.createFile(APPWRITE_BUCKET_ID, ID.unique(), audioInput);
+      audioUrl = buildAppwriteFileViewUrl(APPWRITE_BUCKET_ID, audioAppwrite.$id);
+    }
+
+    // Upload cover if exists
+    let coverUrl = '';
+    if (req.files['cover']) {
+      const coverFile = req.files['cover'][0];
+      if (useOfflineFallback) {
+        const uploadsDir = path.resolve(process.cwd(), 'uploads');
+        if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
+        
+        const safeName = `cover-${Date.now()}-${coverFile.originalname.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
+        const fallbackPath = path.join(uploadsDir, safeName);
+        fs.writeFileSync(fallbackPath, coverFile.buffer);
+        coverUrl = `${process.env.API_BASE_URL || 'http://localhost:4000'}/uploads/${safeName}`;
+      } else if (hasR2Config) {
+        try {
+          const timestamp = Date.now();
+          const ext = coverFile.originalname ? coverFile.originalname.split('.').pop() : 'jpg';
+          const key = `users/music/covers/${timestamp}-${Math.round(Math.random() * 1e9)}.${ext}`;
+          coverUrl = await uploadR2Object(key, coverFile.buffer, coverFile.mimetype || 'image/jpeg');
+        } catch (uploadErr) {
+          console.warn('Cover R2 upload failed, falling back to Appwrite:', uploadErr?.message || uploadErr);
+        }
+      }
+
+      if (!coverUrl) {
+        const coverInput = InputFile.fromBuffer(coverFile.buffer, coverFile.originalname || 'cover.jpg');
+        const coverAppwrite = await appwriteStorage.createFile(APPWRITE_BUCKET_ID, ID.unique(), coverInput);
+        coverUrl = buildAppwriteFileViewUrl(APPWRITE_BUCKET_ID, coverAppwrite.$id);
+      }
+    }
+
+    const track = await MusicTrack.create({
+      title,
+      artist: artist || 'Unknown',
+      audio_url: audioUrl,
+      cover_image_url: coverUrl,
+      duration: 0,
+      is_active: true,
+      created_at: new Date().toISOString()
+    });
+
+    return res.json({ success: true, data: track });
+  } catch (err) {
+    console.error('Music create error:', err);
+    return res.status(500).json({ error: 'Failed to create music track.' });
+  }
+});
+
+app.delete('/api/music/:id', async (req, res) => {
+  try {
+    const secret = req.headers['x-developer-secret'];
+    const isSecretValid = secret === process.env.DEVELOPER_SECRET;
+    
+    let isAuthorized = false;
+    if (isSecretValid) {
+      isAuthorized = true;
+    } else {
+      const header = req.headers.authorization || '';
+      const token = header.replace('Bearer ', '');
+      if (token) {
+        const adminId = await verifyAndGetAdminId(token);
+        if (adminId) {
+          const currentUser = await Admin.findById(adminId);
+          if (currentUser && (currentUser.role === 'admin' || currentUser.role === 'superadmin')) {
+            isAuthorized = true;
+          }
+        }
+      }
+    }
+
+    if (!isAuthorized) {
+      return res.status(403).json({ error: 'Forbidden. Admin access required.' });
+    }
+    
+    await MusicTrack.findByIdAndDelete(req.params.id);
+    return res.json({ success: true });
+  } catch (err) {
+    console.error('Music delete error:', err);
+    return res.status(500).json({ error: 'Failed to delete music track.' });
   }
 });
 

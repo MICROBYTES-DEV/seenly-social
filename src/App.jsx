@@ -1,15 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import './App.css';
 import PixelPerfectSocialApp from './components/PixelPerfectSocialApp';
+import AnalyticsDashboard from './components/AnalyticsDashboard';
 
 function App() {
+  const [currentRoute, setCurrentRoute] = useState('main');
   const [viewMode, setViewMode] = useState(() => {
-    return localStorage.getItem('dencewance_view_mode') || 'desktop';
+    return localStorage.getItem('seen.ly_view_mode') || 'desktop';
   });
 
   const handleToggleViewMode = (mode) => {
     setViewMode(mode);
-    localStorage.setItem('dencewance_view_mode', mode);
+    localStorage.setItem('seen.ly_view_mode', mode);
   };
 
   useEffect(() => {
@@ -23,24 +25,53 @@ function App() {
     };
   }, [viewMode]);
 
+  useEffect(() => {
+    const handleOpenAnalytics = () => setCurrentRoute('analytics');
+    const handleCloseAnalytics = () => setCurrentRoute('main');
+    window.addEventListener('openAnalytics', handleOpenAnalytics);
+    window.addEventListener('closeAnalytics', handleCloseAnalytics);
+    return () => {
+      window.removeEventListener('openAnalytics', handleOpenAnalytics);
+      window.removeEventListener('closeAnalytics', handleCloseAnalytics);
+    };
+  }, []);
+
+  useEffect(() => {
+    // Fire analytics track on first load
+    fetch('/api/analytics/track', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ 
+        path: window.location.pathname,
+        userAgent: navigator.userAgent
+      })
+    }).catch(err => console.error('Tracking error:', err));
+  }, []);
+
+  if (currentRoute === 'analytics') {
+    return <AnalyticsDashboard onClose={() => setCurrentRoute('main')} />;
+  }
+
   return (
-    <div className={`app-root-container ${viewMode === 'phone' ? 'use-phone-frame' : 'use-desktop-layout'}`}>
-      {viewMode === 'phone' ? (
-        <div className="device-wrapper">
-          <div className="device-ambient-glow" />
-          <div className="phone-frame">
-            <div className="phone-notch" />
-            <div className="phone-screen">
-              <PixelPerfectSocialApp viewMode={viewMode} setViewMode={handleToggleViewMode} />
+    <>
+      <div className={`app-root-container ${viewMode === 'phone' ? 'use-phone-frame' : 'use-desktop-layout'}`}>
+        {viewMode === 'phone' ? (
+          <div className="device-wrapper">
+            <div className="device-ambient-glow" />
+            <div className="phone-frame">
+              <div className="phone-notch" />
+              <div className="phone-screen">
+                <PixelPerfectSocialApp viewMode={viewMode} setViewMode={handleToggleViewMode} />
+              </div>
+              <div className="phone-home-indicator" />
+              <div className="phone-reflection" />
             </div>
-            <div className="phone-home-indicator" />
-            <div className="phone-reflection" />
           </div>
-        </div>
-      ) : (
-        <PixelPerfectSocialApp viewMode={viewMode} setViewMode={handleToggleViewMode} />
-      )}
-    </div>
+        ) : (
+          <PixelPerfectSocialApp viewMode={viewMode} setViewMode={handleToggleViewMode} />
+        )}
+      </div>
+    </>
   );
 }
 

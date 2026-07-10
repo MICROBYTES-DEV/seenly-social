@@ -4,7 +4,7 @@
 @tailwind utilities;
 
 :root {
-  /* DenceWance New Design System */
+  /* Seen.Ly New Design System */
   --bg: #F4ECD8; /* Cream/Light Beige */
   --bg-gradient-end: #FFFFFF;
   --bg-card: #FFFFFF;
@@ -49,6 +49,43 @@
   box-sizing: border-box;
 }
 
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden; /* Lock body scrolling to prevent rubber-banding */
+  overscroll-behavior: none;
+}
+body {
+  opacity: 0;
+  animation: fadeIn 0.4s ease-in forwards;
+  animation-delay: 0.2s; /* Give CDN a tiny bit of time */
+  -webkit-touch-callout: none; /* iOS Safari */
+  -webkit-user-select: none; /* Safari */
+  user-select: none; /* Non-prefixed version */
+}
+
+img, video {
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+  user-drag: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Allow text selection on specific text elements */
+p, span, h1, h2, h3, h4, h5, h6, input, textarea, .allow-select {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* Ensure buttons and links are not selectable */
+button, a {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 /* Scrollbar Hide Utility */
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
@@ -80,26 +117,20 @@ html {
   font-size: 16px;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  overflow-x: hidden;
 }
 
 body {
-  margin: 0;
-  padding: 0;
   font-family: var(--font-primary);
-  background: linear-gradient(to bottom, var(--bg), var(--bg-gradient-end));
+  background: #000; /* Use black as safe fallback instead of gradient for rubber-banding */
   color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  text-size-adjust: 100%;
-  overflow-x: hidden;
-  min-height: 100vh;
-  position: relative;
 }
 
 #root {
   width: 100%;
-  overflow-x: hidden;
+  height: 100%;
+  overflow: hidden;
 }
 
 a {
@@ -115,4 +146,57 @@ textarea {
 
 code {
   font-family: var(--font-mono);
+}
+
+@keyframes spin-gradient {
+  0% { --angle: 0deg; }
+  100% { --angle: 360deg; }
+}
+
+@property --angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.magic-add-wrapper {
+  position: relative;
+  width: 42px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+}
+
+.magic-add-btn {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  background: rgba(10, 10, 10, 0.7); /* glass transparent dark black */
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+/* The spinning gradient border and glow */
+.magic-add-wrapper::before,
+.magic-add-wrapper::after {
+  content: '';
+  position: absolute;
+  inset: -1.5px; /* thin border */
+  border-radius: 11px;
+  background: conic-gradient(from var(--angle), #00FFFF, #9B51E0, #3A125E, #9B51E0, #00FFFF);
+  animation: spin-gradient 3s linear infinite;
+  z-index: 0;
+}
+
+/* Glow effect that spreads around */
+.magic-add-wrapper::before {
+  filter: blur(8px);
+  opacity: 0.8;
 }

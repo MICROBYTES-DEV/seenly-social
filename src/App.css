@@ -123,7 +123,9 @@ body.standalone-mode .main-content {
 }
 
 body.standalone-mode .mobile-nav {
-  bottom: calc(env(safe-area-inset-bottom) + 10px);
+  bottom: 0;
+  padding-bottom: env(safe-area-inset-bottom);
+  height: calc(48px + env(safe-area-inset-bottom));
 }
 
 body.standalone-mode .live-stats-bar {
@@ -3243,23 +3245,25 @@ body.standalone-mode .reel-top-overlay {
   /* MOBILE BOTTOM NAVIGATION */
   .mobile-nav {
     position: fixed;
-    bottom: 12px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: min(94vw, 480px);
-    min-height: 74px;
-    padding: 8px;
+    bottom: 0;
+    left: 0;
+    width: 100vw;
+    height: 48px;
+    padding: 0;
     background: var(--mobile-nav-bg);
     backdrop-filter: blur(24px);
     -webkit-backdrop-filter: blur(24px);
-    border: 1px solid var(--mobile-nav-border);
+    border-top: 1px solid var(--mobile-nav-border);
+    border-bottom: none;
+    border-left: none;
+    border-right: none;
     display: flex;
-    justify-content: space-between;
+    justify-content: space-around;
     align-items: stretch;
-    gap: 4px;
+    gap: 0;
     z-index: 950;
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.24);
-    border-radius: 28px;
+    box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.05);
+    border-radius: 0;
   }
 
   .mobile-nav-item {
@@ -3268,43 +3272,43 @@ body.standalone-mode .reel-top-overlay {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 5px;
-    padding: 6px 4px;
+    gap: 2px;
+    padding: 0;
     margin: 0;
-    border-radius: 18px;
+    border-radius: 0;
     border: none;
     background: transparent;
     color: var(--text-muted);
-    font-size: 10px;
+    font-size: 9px;
     cursor: pointer;
     text-align: center;
-    transition: all 0.22s ease;
+    transition: all 0.1s;
   }
 
   .mobile-nav-item.active {
     color: var(--mobile-nav-active-text);
-    background: var(--mobile-nav-active-bg);
-    border: 1px solid rgba(245, 158, 11, 0.24);
-    transform: translateY(-2px);
+    background: transparent;
+    border: none;
+    transform: none;
   }
 
   .mobile-nav-item:hover {
-    background: var(--nav-chip-bg);
+    background: transparent;
     color: var(--text-primary);
   }
 
   .mobile-nav-icon-wrap {
-    width: 34px;
-    height: 34px;
-    border-radius: 12px;
+    width: 24px;
+    height: 24px;
+    border-radius: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: var(--bg-subtle);
+    background: transparent;
   }
 
   .mobile-nav-item.active .mobile-nav-icon-wrap {
-    background: var(--bg-glow-2);
+    background: transparent;
   }
 
   .mobile-nav-icon {
@@ -4523,6 +4527,10 @@ body.standalone-mode .reel-top-overlay {
   scrollbar-width: none;
   background: #000;
   z-index: 901 !important;
+  -webkit-overflow-scrolling: touch;
+  will-change: scroll-position;
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
 }
 .reels-container::-webkit-scrollbar {
   display: none;
@@ -4539,6 +4547,9 @@ body.standalone-mode .reel-top-overlay {
   display: flex;
   align-items: center;
   justify-content: center;
+  contain: layout style paint;
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
 }
 
 /* Comments bottom sheet inside the reel frame */
@@ -4550,7 +4561,7 @@ body.standalone-mode .reel-top-overlay {
   height: 65% !important;
   width: 100% !important;
   background: rgba(13, 17, 28, 0.98) !important;
-  backdrop-filter: blur(12px) !important;
+  /* backdrop-filter removed for video playback performance */
   border-top: 1.5px solid rgba(0, 255, 255, 0.2) !important;
   border-radius: 20px 20px 0 0 !important;
   z-index: 100 !important;
@@ -4597,6 +4608,8 @@ body.standalone-mode .reel-top-overlay {
   background: #000;
   cursor: pointer;
   z-index: 1;
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
 }
 
 .detail-video-container,
@@ -4619,6 +4632,11 @@ body.standalone-mode .reel-top-overlay {
   object-fit: cover;
   background-color: #000;
   display: block;
+  will-change: transform;
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
 .reel-youtube-logo-mask {

@@ -1,35 +1,37 @@
-import { initializeApp, getApps } from "firebase/app";
-import { getAuth, GoogleAuthProvider, PhoneAuthProvider } from "firebase/auth";
+import { initializeApp, getApps, getApp } from "firebase/app";
+import { getAuth, initializeAuth, inMemoryPersistence, browserPopupRedirectResolver, GoogleAuthProvider, PhoneAuthProvider } from "firebase/auth";
 
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "",
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "",
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "",
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "",
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "",
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || ""
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyBa-APf7WF-UELWwz7THC9yxx46fvIzHb8",
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "seenlysocial.firebaseapp.com",
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "seenlysocial",
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "seenlysocial.firebasestorage.app",
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "1085904681068",
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || "1:1085904681068:web:d51785d0466d1c28808049"
 };
 
-let app = null;
-let auth = null;
+let app;
+let auth;
 let isConfigured = false;
 
-// Only initialize if we have the API key configured
 if (firebaseConfig.apiKey && firebaseConfig.apiKey !== "YOUR_FIREBASE_API_KEY") {
   try {
     if (getApps().length === 0) {
       app = initializeApp(firebaseConfig);
+      auth = initializeAuth(app, { 
+        persistence: inMemoryPersistence,
+        popupRedirectResolver: browserPopupRedirectResolver
+      });
     } else {
-      app = getApps()[0];
+      app = getApp();
+      auth = getAuth(app);
     }
-    auth = getAuth(app);
     isConfigured = true;
     console.log("🔥 Firebase initialized successfully!");
   } catch (error) {
-    console.error("🔥 Firebase initialization failed:", error);
+    console.error("🔥 Firebase init error:", error);
   }
-} else {
-  console.log("🔥 Firebase: API Key not found. Falling back to Auth Simulator Mode.");
 }
 
 export { auth, GoogleAuthProvider, PhoneAuthProvider, isConfigured };
+

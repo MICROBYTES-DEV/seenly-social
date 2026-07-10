@@ -11,7 +11,7 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="DenceWance" />
+    <meta name="apple-mobile-web-app-title" content="Seen.Ly" />
     <meta
       name="description"
       content="Web site created using @vitejs/plugin-react"
@@ -25,7 +25,7 @@
     <script>
       (function () {
         try {
-          var raw = localStorage.getItem('dencewance_site_settings_cache');
+          var raw = localStorage.getItem('seen.ly_site_settings_cache');
           if (raw) {
             var parsed = JSON.parse(raw);
             if (parsed) {
@@ -47,9 +47,28 @@
     <title>Loading...</title>
     <!-- Tesseract.js for OCR -->
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-  <script src="https://cdn.tailwindcss.com"></script>
+    <!-- MediaPipe FaceMesh & Utils -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      /* Anti-FOUC: Hide root until React and Tailwind load */
+      #root:empty {
+        display: none;
+      }
+      body {
+        opacity: 0;
+        animation: fadeIn 0.4s ease-in forwards;
+        animation-delay: 0.2s; /* Give CDN a tiny bit of time */
+      }
+      @keyframes fadeIn {
+        to { opacity: 1; }
+      }
+    </style>
   </head>
-  <body>
+  <body><script>window.onerror = function(msg, url, lineNo, columnNo, error) { var d = document.createElement("div"); d.style.cssText = "position:fixed;top:0;left:0;width:100%;background:red;color:white;z-index:999999;padding:20px;white-space:pre-wrap;font-family:monospace;"; d.innerText = "ERROR: " + msg + "\n" + (error && error.stack ? error.stack : ""); document.body.appendChild(d); return false; };</script>
     <noscript>You need to enable JavaScript to run this app.</noscript>
     <div id="root"></div>
     <!--
@@ -57,7 +76,7 @@
       If you open it directly in the browser, you will see an empty page.
 
       You can add webfonts, meta tags, or analytics to this file.
-      The build step will place the bundled scripts into the <body> tag.
+      The build step will place the bundled scripts into the <body><script>window.onerror = function(msg, url, lineNo, columnNo, error) { var d = document.createElement("div"); d.style.cssText = "position:fixed;top:0;left:0;width:100%;background:red;color:white;z-index:999999;padding:20px;white-space:pre-wrap;font-family:monospace;"; d.innerText = "ERROR: " + msg + "\n" + (error && error.stack ? error.stack : ""); document.body.appendChild(d); return false; };</script> tag.
 
       To begin the development, run `npm start` or `yarn start`.
       To create a production bundle, use `npm run build` or `yarn build`.
