@@ -3,11 +3,14 @@ import './App.css';
 import PixelPerfectSocialApp from './components/PixelPerfectSocialApp';
 import AnalyticsDashboard from './components/AnalyticsDashboard';
 import { useNativeSetup } from './hooks/useNativeSetup';
+import { Capacitor } from '@capacitor/core';
 
 function App() {
   useNativeSetup();
   const [currentRoute, setCurrentRoute] = useState('main');
   const [viewMode, setViewMode] = useState(() => {
+    if (Capacitor.isNativePlatform()) return 'phone';
+    if (window.innerWidth <= 768) return 'phone';
     return localStorage.getItem('seen.ly_view_mode') || 'desktop';
   });
 
@@ -54,10 +57,12 @@ function App() {
     return <AnalyticsDashboard onClose={() => setCurrentRoute('main')} />;
   }
 
+  const isRealMobile = Capacitor.isNativePlatform() || window.innerWidth <= 768;
+
   return (
     <>
       <div className={`app-root-container ${viewMode === 'phone' ? 'use-phone-frame' : 'use-desktop-layout'}`}>
-        {viewMode === 'phone' ? (
+        {viewMode === 'phone' && !isRealMobile ? (
           <div className="device-wrapper">
             <div className="device-ambient-glow" />
             <div className="phone-frame">
