@@ -1,12 +1,12 @@
 *, *::before, *::after { box-sizing: border-box; }
 :root {
-  --primary-color: #FFD700;
-  --primary-hover: #F5B000;
-  --accent-color: #3A125E;
-  --text-light: #F4ECD8;
-  --text-muted: #A190B5;
+  --primary-color: #ec4899;
+  --primary-hover: #d946ef;
+  --accent-color: #8b5cf6;
+  --text-light: #f8fafc;
+  --text-muted: #e2e8f0;
   --glass-bg: rgba(15, 7, 28, 0.6);
-  --glass-border: rgba(255, 215, 0, 0.15);
+  --glass-border: rgba(236, 72, 153, 0.25);
   --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.6);
 }
 
@@ -21,7 +21,7 @@
 html, body {
   margin: 0; padding: 0; 
   color: var(--text-light); overflow-x: hidden; width: 100%; max-width: 100vw;
-  background: linear-gradient(-45deg, #07030A, #1A0B2E, #0A0410, #07030A);
+  background: linear-gradient(-45deg, #ec4899, #3b82f6, #10b981, #8b5cf6);
   background-size: 400% 400%;
   animation: gradientBG 20s ease infinite;
 }
@@ -31,7 +31,7 @@ html, body {
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
   border: 1px solid var(--glass-border);
-  border-top: 1px solid rgba(255, 215, 0, 0.3);
+  border-top: 1px solid rgba(236, 72, 153, 0.25);
   border-radius: 24px;
   box-shadow: var(--glass-shadow);
 }
@@ -42,21 +42,21 @@ a:hover { color: var(--primary-color); }
 /* Buttons */
 .btn-primary, .btn-download {
   background: linear-gradient(135deg, var(--accent-color) 0%, #1A0B2E 100%);
-  color: var(--text-light); border: 1px solid rgba(255, 215, 0, 0.3); border-radius: 99px;
+  color: var(--text-light); border: 1px solid rgba(236, 72, 153, 0.25); border-radius: 99px;
   font-weight: 600; cursor: pointer; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 10px 25px rgba(58, 18, 94, 0.6), inset 0 2px 4px rgba(255,215,0,0.15);
+  box-shadow: 0 10px 25px rgba(58, 18, 94, 0.6), inset 0 2px 4px rgba(236, 72, 153, 0.25);
   display: inline-flex; align-items: center; gap: 0.5rem;
 }
 .btn-primary { padding: 0.8rem 2rem; }
-.btn-primary:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 15px 35px rgba(255, 215, 0, 0.3), inset 0 2px 4px rgba(255,215,0,0.3); }
+.btn-primary:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 15px 35px rgba(236, 72, 153, 0.25), inset 0 2px 4px rgba(236, 72, 153, 0.25); }
 .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
 
 .btn-download { 
   font-size: 1.1rem; padding: 1.25rem 3rem;
   gap: 0.75rem; background: linear-gradient(135deg, var(--primary-color) 0%, #D97706 100%);
-  color: #07030A; border: none; box-shadow: 0 10px 25px rgba(255, 215, 0, 0.4), inset 0 2px 4px rgba(255,255,255,0.6);
+  color: #07030A; border: none; box-shadow: 0 10px 25px rgba(236, 72, 153, 0.25), inset 0 2px 4px rgba(255,255,255,0.6);
 }
-.btn-download:hover:not(:disabled) { transform: translateY(-3px) scale(1.02); box-shadow: 0 15px 35px rgba(255, 215, 0, 0.6), inset 0 2px 4px rgba(255,255,255,0.8); }
+.btn-download:hover:not(:disabled) { transform: translateY(-3px) scale(1.02); box-shadow: 0 15px 35px rgba(236, 72, 153, 0.25), inset 0 2px 4px rgba(255,255,255,0.8); }
 
 /* Forms & Inputs */
 .input-label {
@@ -68,7 +68,7 @@ a:hover { color: var(--primary-color); }
   color: var(--text-light); font-size: 1rem; transition: all 0.2s ease;
   backdrop-filter: blur(8px);
 }
-.input-field:focus { outline: none; border-color: var(--primary-color); background: rgba(30, 15, 50, 0.9); box-shadow: 0 0 0 3px rgba(255, 215, 0, 0.2); }
+.input-field:focus { outline: none; border-color: var(--primary-color); background: rgba(30, 15, 50, 0.9); box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.25); }
 .input-field::placeholder { color: var(--text-muted); }
 
 /* Dropzones */
@@ -92,11 +92,11 @@ a:hover { color: var(--primary-color); }
   50% { transform: translateY(-20px); }
   100% { transform: translateY(0px); }
 }
-.glow-orb { position: absolute; width: 400px; height: 400px; background: rgba(255, 215, 0, 0.15); border-radius: 50%; filter: blur(80px); z-index: 0; pointer-events: none; animation: float 8s ease-in-out infinite; }
-.hero-card { background: linear-gradient(145deg, rgba(26, 11, 46, 0.7) 0%, rgba(10, 4, 16, 0.8) 100%); backdrop-filter: blur(24px); border: 1px solid var(--glass-border); border-top: 1px solid rgba(255, 215, 0, 0.3); border-radius: 32px; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.8), inset 0 2px 20px rgba(255,215,0,0.05); }
+.glow-orb { position: absolute; width: 400px; height: 400px; background: rgba(236, 72, 153, 0.25); border-radius: 50%; filter: blur(80px); z-index: 0; pointer-events: none; animation: float 8s ease-in-out infinite; }
+.hero-card { background: linear-gradient(145deg, rgba(26, 11, 46, 0.7) 0%, rgba(10, 4, 16, 0.8) 100%); backdrop-filter: blur(24px); border: 1px solid var(--glass-border); border-top: 1px solid rgba(236, 72, 153, 0.25); border-radius: 32px; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.8), inset 0 2px 20px rgba(236, 72, 153, 0.25); }
 
-.feature-card { background: rgba(15, 7, 28, 0.6); backdrop-filter: blur(16px); border: 1px solid var(--glass-border); border-top: 1px solid rgba(255, 215, 0, 0.2); border-radius: 24px; padding: 2.5rem; transition: all 0.3s ease; box-shadow: inset 0 1px 10px rgba(255,215,0,0.02); color: var(--text-light); }
-.feature-card:hover { transform: translateY(-5px); background: rgba(26, 11, 46, 0.8); border-color: var(--primary-color); box-shadow: 0 10px 30px rgba(255, 215, 0, 0.15), inset 0 2px 15px rgba(255,215,0,0.1); }
+.feature-card { background: rgba(15, 7, 28, 0.6); backdrop-filter: blur(16px); border: 1px solid var(--glass-border); border-top: 1px solid rgba(236, 72, 153, 0.25); border-radius: 24px; padding: 2.5rem; transition: all 0.3s ease; box-shadow: inset 0 1px 10px rgba(236, 72, 153, 0.25); color: var(--text-light); }
+.feature-card:hover { transform: translateY(-5px); background: rgba(26, 11, 46, 0.8); border-color: var(--primary-color); box-shadow: 0 10px 30px rgba(236, 72, 153, 0.25), inset 0 2px 15px rgba(236, 72, 153, 0.25); }
 .feature-icon { width: 60px; height: 60px; border-radius: 16px; display: flex; align-items: center; justify-content: center; margin-bottom: 1.5rem; }
 
 .changelog-box { background: rgba(0,0,0,0.5); border: 1px solid var(--glass-border); padding: 1.5rem; border-radius: 16px; width: 100%; text-align: left; }
