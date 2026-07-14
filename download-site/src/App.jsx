@@ -51,27 +51,26 @@ function AppContent() {
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-      <nav className="glass-nav" style={{ padding: '1rem 2rem', position: 'sticky', top: 0, zIndex: 50 }}>
+      <nav className="glass-nav" style={{ padding: '1rem', position: 'sticky', top: 0, zIndex: 50 }}>
         {/* Hidden input for mobile keyboard trigger */}
         <input 
           ref={hiddenInputRef} 
           type="number" 
           style={{ position: 'absolute', opacity: 0, pointerEvents: 'none', width: '1px', height: '1px', left: '-9999px' }} 
         />
-        <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           
           {/* Logo with Secret Tap logic */}
           <Link 
             to="/" 
             onClick={handleLogoTap}
-            style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontWeight: 'bold', fontSize: '1.25rem', userSelect: 'none' }}
+            style={{ display: 'flex', alignItems: 'center', color: 'white', textDecoration: 'none' }}
           >
             <img
               src="/logo.png"
               alt="Seenly"
-              style={{ height: '36px', objectFit: 'contain', filter: 'drop-shadow(0 1px 2px rgba(255,255,255,0.1))' }}
+              style={{ height: '36px', borderRadius: '10px', objectFit: 'contain', filter: 'drop-shadow(0 1px 2px rgba(255,255,255,0.1))' }}
             />
-            Seenly
           </Link>
 
           <div style={{ display: 'flex', gap: '2rem', fontSize: '0.9rem' }}>
