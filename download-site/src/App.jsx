@@ -3,7 +3,7 @@ import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
 import Home from './pages/Home';
 import PrivacyPolicy from './pages/PrivacyPolicy';
 import TermsOfService from './pages/TermsOfService';
-import { Shield } from 'lucide-react';
+import DevUpload from './pages/DevUpload';
 
 function App() {
   return (
@@ -12,10 +12,12 @@ function App() {
         {/* Navigation */}
         <nav className="glass-nav" style={{ position: 'sticky', top: 0, zIndex: 50, padding: '1rem 2rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', maxWidth: '1200px', margin: '0 auto' }}>
-            <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '1.5rem', fontWeight: 'bold' }}>
-              <div style={{ width: 36, height: 36, background: 'var(--primary-color)', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Shield size={20} color="white" />
-              </div>
+            <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontSize: '1.5rem', fontWeight: 'bold' }}>
+              <img
+                src="/logo.png"
+                alt="Seenly"
+                style={{ width: 36, height: 36, borderRadius: '10px', objectFit: 'cover' }}
+              />
               Seenly
             </Link>
             <div style={{ display: 'flex', gap: '1.5rem', fontSize: '0.9rem' }}>
@@ -31,6 +33,7 @@ function App() {
             <Route path="/" element={<Home />} />
             <Route path="/privacy" element={<PrivacyPolicy />} />
             <Route path="/terms" element={<TermsOfService />} />
+            <Route path="/dev/upload" element={<DevUpload />} />
           </Routes>
         </main>
 

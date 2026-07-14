@@ -1,22 +1,99 @@
-import React, { useState } from 'react';
-import { Download, Star, Zap, ShieldCheck, Smartphone, Monitor } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Download, Star, Zap, ShieldCheck, Smartphone, Monitor, Clock, FileDown } from 'lucide-react';
+import { storage, databases, Query, BUCKET_ID, DB_ID, COLLECTION_ID } from '../appwrite';
 
 export default function Home() {
-  const [downloads] = useState(14528); // Mock download count
+  const [downloads] = useState(14528);
+  const [latestRelease, setLatestRelease] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchLatestRelease();
+  }, []);
+
+  const fetchLatestRelease = async () => {
+    try {
+      const res = await databases.listDocuments(DB_ID, COLLECTION_ID, [
+        Query.orderDesc('$createdAt'),
+        Query.limit(1),
+      ]);
+      if (res.documents.length > 0) {
+        setLatestRelease(res.documents[0]);
+      }
+    } catch (err) {
+      console.log('No releases found yet or collection not set up:', err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDownload = () => {
+    if (latestRelease) {
+      const url = storage.getFileDownload(BUCKET_ID, latestRelease.fileId);
+      window.open(url, '_blank');
+    }
+  };
+
+  const formatFileSize = (bytes) => {
+    if (!bytes) return '';
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  };
 
   return (
     <div style={{ padding: '0 1.5rem' }}>
       {/* Hero Section */}
       <section style={{ maxWidth: '1200px', margin: '4rem auto', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
+        
+        {/* Logo */}
+        <img
+          src="/logo.png"
+          alt="Seenly Logo"
+          style={{
+            width: '100px',
+            height: '100px',
+            borderRadius: '24px',
+            marginBottom: '1.5rem',
+            boxShadow: '0 8px 32px rgba(14, 165, 233, 0.3)',
+            border: '2px solid rgba(255,255,255,0.15)',
+          }}
+        />
+        
         <h1 style={{ marginBottom: '1.5rem' }}>Experience the Ultimate Social Network</h1>
         <p style={{ fontSize: '1.25rem', color: 'var(--text-muted)', maxWidth: '600px', marginBottom: '3rem', lineHeight: '1.6' }}>
           Connect, share clips, and interact with the world through a pixel-perfect interface designed for speed and beauty.
         </p>
         
         <div className="glass-panel" style={{ padding: '2.5rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1.5rem', width: '100%', maxWidth: '500px' }}>
-          <button className="btn-primary" style={{ fontSize: '1.25rem', padding: '1rem 3rem' }}>
-            <Download size={24} /> Download APK Now
-          </button>
+          
+          {/* Dynamic download button */}
+          {latestRelease ? (
+            <>
+              <button className="btn-primary" onClick={handleDownload} style={{ fontSize: '1.25rem', padding: '1rem 3rem' }}>
+                <Download size={24} /> Download {latestRelease.fileName}
+              </button>
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '1rem', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                  <ShieldCheck size={14} /> v{latestRelease.version}
+                </span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                  <FileDown size={14} /> {formatFileSize(latestRelease.fileSize)}
+                </span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                  <Clock size={14} /> {new Date(latestRelease.uploadedAt || latestRelease.$createdAt).toLocaleDateString()}
+                </span>
+              </div>
+              {latestRelease.changelog && (
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', background: 'rgba(0,0,0,0.2)', padding: '0.75rem 1rem', borderRadius: '8px', width: '100%', textAlign: 'left' }}>
+                  <strong style={{ color: 'white' }}>What's New:</strong> {latestRelease.changelog}
+                </p>
+              )}
+            </>
+          ) : (
+            <button className="btn-primary" style={{ fontSize: '1.25rem', padding: '1rem 3rem', opacity: loading ? 0.5 : 1 }}>
+              <Download size={24} /> {loading ? 'Loading...' : 'Download APK'}
+            </button>
+          )}
           
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
             <div style={{ display: 'flex', color: '#fbbf24' }}>
