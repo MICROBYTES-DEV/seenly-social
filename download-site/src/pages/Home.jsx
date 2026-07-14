@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Download, Zap, ShieldCheck, Monitor, Clock, FileDown, TrendingUp, Sparkles, Star, MessageSquare } from 'lucide-react';
+import { Download, Zap, ShieldCheck, Monitor, Clock, FileDown, TrendingUp, Sparkles, Star, MessageSquare, Info } from 'lucide-react';
 import { storage, databases, Query, ID, BUCKET_ID, DB_ID, COLLECTION_ID, REVIEWS_COLLECTION_ID, CONTENT_COLLECTION_ID } from '../appwrite';
 
 export default function Home() {
@@ -8,11 +8,13 @@ export default function Home() {
   const [isDownloading, setIsDownloading] = useState(false);
   
   // CMS State
-  const [siteLayout, setSiteLayout] = useState({
-    heroTitle: "Experience Seenly",
-    heroSubtitle: "Connect, share clips, and interact with the world through a pixel-perfect interface designed for speed and breathtaking beauty.",
-    buttonText: "Download APK Now",
-    features: [
+    const [siteLayout, setSiteLayout] = useState({
+      heroTitle: "Experience Seenly",
+      heroSubtitle: "Connect, share clips, and interact with the world through a pixel-perfect interface designed for speed and breathtaking beauty.",
+      buttonText: "Download APK Now",
+      publisherName: "MicrobyteS",
+      aboutText: "Seenly is the most advanced social platform, delivering lightning-fast connections and unparalleled multimedia experiences to everyone.",
+      features: [
         { title: "Lightning Fast", desc: "Native GPU rendering ensures perfectly smooth scrolling and instant, buffer-free video playback across all devices." },
         { title: "Cross-Platform UI", desc: "A beautifully adaptive, fluid interface that scales flawlessly, looking stunning on mobile screens and PC monitors alike." },
         { title: "Privacy Focused", desc: "Built with strict data protection protocols, ensuring your media, interactions, and personal information stay completely yours." }
@@ -131,9 +133,19 @@ export default function Home() {
         <h1 style={{ marginBottom: '1.5rem', fontSize: 'clamp(2.5rem, 5vw, 4rem)' }}>
           {siteLayout.heroTitle}
         </h1>
-        <p style={{ fontSize: '1.25rem', color: 'var(--text-muted)', maxWidth: '600px', marginBottom: '3.5rem', lineHeight: '1.6', fontWeight: '300' }}>
+        <p style={{ fontSize: '1.25rem', color: 'var(--text-muted)', maxWidth: '600px', marginBottom: '2rem', lineHeight: '1.6', fontWeight: '300' }}>
           {siteLayout.heroSubtitle}
         </p>
+
+        {/* Publisher Info */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '3.5rem', color: '#94a3b8', fontSize: '1.1rem' }}>
+          <span>By <strong>{siteLayout.publisherName || 'MicrobyteS'}</strong></span>
+          {(siteLayout.aboutText || '') && (
+            <div className="tooltip-container" style={{ position: 'relative', display: 'flex', alignItems: 'center', cursor: 'help' }} title={siteLayout.aboutText}>
+              <Info size={18} color="#38bdf8" />
+            </div>
+          )}
+        </div>
         
         <div className="hero-card" style={{ padding: '3rem', width: '100%', maxWidth: '550px' }}>
           {latestRelease ? (

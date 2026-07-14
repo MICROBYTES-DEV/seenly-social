@@ -27,6 +27,8 @@ export default function DevUpload() {
     heroTitle: "Experience Seenly",
     heroSubtitle: "Connect, share clips, and interact with the world through a pixel-perfect interface designed for speed and breathtaking beauty.",
     buttonText: "Download APK Now",
+    publisherName: "MicrobyteS",
+    aboutText: "Seenly is the most advanced social platform, delivering lightning-fast connections and unparalleled multimedia experiences to everyone.",
     features: [
         { title: "Lightning Fast", desc: "Native GPU rendering ensures perfectly smooth scrolling and instant, buffer-free video playback across all devices." },
         { title: "Cross-Platform UI", desc: "A beautifully adaptive, fluid interface that scales flawlessly, looking stunning on mobile screens and PC monitors alike." },
@@ -347,6 +349,14 @@ export default function DevUpload() {
                 <div>
                   <label className="input-label">Download Button Text</label>
                   <input type="text" value={siteLayout.buttonText} onChange={(e) => setSiteLayout({...siteLayout, buttonText: e.target.value})} className="input-field" />
+                </div>
+                <div>
+                  <label className="input-label">Publisher Name</label>
+                  <input type="text" value={siteLayout.publisherName || ''} onChange={(e) => setSiteLayout({...siteLayout, publisherName: e.target.value})} className="input-field" placeholder="MicrobyteS" />
+                </div>
+                <div>
+                  <label className="input-label">About App / Publisher</label>
+                  <textarea value={siteLayout.aboutText || ''} onChange={(e) => setSiteLayout({...siteLayout, aboutText: e.target.value})} className="input-field" rows={3} placeholder="Seenly is the most advanced social platform..." />
                 </div>
 
                 <h3 style={{ color: 'white', marginTop: '1rem', fontSize: '1.1rem', borderBottom: '1px solid var(--glass-border)', paddingBottom: '0.5rem' }}>Feature Cards</h3>
