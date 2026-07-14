@@ -88,6 +88,7 @@ export default function DevUpload() {
           version: version.trim() || '1.0.0',
           changelog: changelog.trim(),
           fileSize: file.size,
+          downloads: 0,
           uploadedAt: new Date().toISOString(),
         }
       );
