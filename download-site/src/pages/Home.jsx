@@ -68,24 +68,25 @@ export default function Home() {
       {/* Hero Section */}
       <section style={{ maxWidth: '1200px', margin: '4rem auto', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', position: 'relative', zIndex: 10 }}>
         
-        {/* Sleek Logo Presentation */}
+        {/* Sleek App Icon Presentation (Dynamic or Default) */}
         <div style={{ 
-          background: 'rgba(255,255,255,0.03)', 
-          padding: '1.5rem', 
-          borderRadius: '32px', 
-          boxShadow: '0 0 40px rgba(14, 165, 233, 0.2)',
-          border: '1px solid rgba(255,255,255,0.05)',
-          marginBottom: '2rem'
+          background: 'rgba(255,255,255,0.02)', 
+          padding: '1.25rem', 
+          borderRadius: '40px', 
+          boxShadow: '0 20px 50px rgba(14, 165, 233, 0.25), inset 0 2px 4px rgba(255,255,255,0.05)',
+          border: '1px solid rgba(255,255,255,0.1)',
+          marginBottom: '2rem',
+          position: 'relative'
         }}>
           <img
-            src="/logo.png"
-            alt="Seenly Logo"
+            src={latestRelease?.iconId ? storage.getFileView(BUCKET_ID, latestRelease.iconId) : "/logo.png"}
+            alt="App Icon"
             style={{
               width: '120px',
               height: '120px',
-              borderRadius: '24px',
-              objectFit: 'contain',
-              mixBlendMode: 'screen', /* Removes black/white artifacting if present */
+              borderRadius: '28px', // Squircle-like for app icon
+              objectFit: 'cover',
+              boxShadow: '0 10px 25px rgba(0,0,0,0.5)',
             }}
           />
         </div>

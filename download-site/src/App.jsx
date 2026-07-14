@@ -16,7 +16,7 @@ function App() {
               <img
                 src="/logo.png"
                 alt="Seenly"
-                style={{ width: 36, height: 36, borderRadius: '10px', objectFit: 'cover' }}
+                style={{ width: 36, height: 36, borderRadius: '50%', objectFit: 'cover', border: '1px solid rgba(255,255,255,0.1)' }}
               />
               Seenly
             </Link>
