@@ -147,7 +147,7 @@ export default function Home() {
           )}
         </div>
         
-        <div className="hero-card" style={{ padding: '3rem', width: '100%', maxWidth: '550px' }}>
+        <div className="hero-card" style={{ padding: 'clamp(1.5rem, 5vw, 3rem)', width: '100%', maxWidth: '550px' }}>
           {latestRelease ? (
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2rem' }}>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
@@ -227,13 +227,13 @@ export default function Home() {
       </section>
 
       {/* Reviews Section */}
-      <section style={{ maxWidth: '1200px', margin: '6rem auto 4rem', position: 'relative', zIndex: 10, background: 'rgba(15, 23, 42, 0.4)', borderRadius: '32px', border: '1px solid var(--glass-border)', padding: '4rem' }}>
+      <section style={{ maxWidth: '1200px', margin: '6rem auto 4rem', position: 'relative', zIndex: 10, background: 'rgba(15, 23, 42, 0.4)', borderRadius: '32px', border: '1px solid var(--glass-border)', padding: 'clamp(1.5rem, 5vw, 4rem)' }}>
         <h2 style={{ fontSize: '2.5rem', marginBottom: '1rem', fontWeight: '700', textAlign: 'center' }}>Community Feedback</h2>
         <p style={{ color: 'var(--text-muted)', textAlign: 'center', marginBottom: '3rem' }}>See what others are saying or leave your own anonymous review.</p>
         
         <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '3rem', maxWidth: '800px', margin: '0 auto' }}>
           {/* Submit Review */}
-          <div className="glass-panel" style={{ padding: '2rem' }}>
+          <div className="glass-panel" style={{ padding: 'clamp(1rem, 3vw, 2rem)' }}>
             <h3 style={{ fontSize: '1.2rem', marginBottom: '1rem', color: '#f8fafc', display: 'flex', alignItems: 'center', gap: '0.5rem' }}><MessageSquare size={20}/> Write a Review</h3>
             <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
               {[1,2,3,4,5].map(star => (
@@ -258,8 +258,8 @@ export default function Home() {
           {/* Review List */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
             {reviews.map(review => (
-              <div key={review.$id} style={{ background: 'rgba(0,0,0,0.2)', padding: '1.5rem', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
+              <div key={review.$id} style={{ background: 'rgba(0,0,0,0.2)', padding: 'clamp(1rem, 3vw, 1.5rem)', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                   <div style={{ display: 'flex', gap: '0.2rem', color: '#fbbf24' }}>
                     {[...Array(5)].map((_, i) => <Star key={i} size={16} fill={i < review.rating ? '#fbbf24' : 'none'} />)}
                   </div>
