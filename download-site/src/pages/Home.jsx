@@ -117,7 +117,7 @@ export default function Home() {
         {/* Dynamic App Icon */}
         <div style={{ background: 'rgba(255,255,255,0.02)', padding: '1.25rem', borderRadius: '40px', boxShadow: '0 20px 50px rgba(14, 165, 233, 0.25), inset 0 2px 4px rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', marginBottom: '2rem' }}>
           <img
-            src={latestRelease?.iconId ? storage.getFileView(BUCKET_ID, latestRelease.iconId) : "/logo.png"}
+            src={latestRelease?.iconId ? storage.getFileView(BUCKET_ID, latestRelease.iconId) : "/brown-logo.jpg"}
             alt="App Icon"
             style={{ width: '120px', height: '120px', borderRadius: '28px', objectFit: 'cover', boxShadow: '0 10px 25px rgba(0,0,0,0.5)' }}
           />
