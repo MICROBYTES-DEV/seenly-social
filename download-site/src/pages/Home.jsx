@@ -118,7 +118,7 @@ export default function Home() {
       <section style={{ maxWidth: '1200px', margin: '4rem auto', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', position: 'relative', zIndex: 10 }}>
         
         {/* Dynamic App Icon */}
-        <div style={{ background: 'rgba(255,255,255,0.02)', padding: '1.25rem', borderRadius: '40px', boxShadow: '0 20px 50px rgba(14, 165, 233, 0.25), inset 0 2px 4px rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', marginBottom: '2rem' }}>
+        <div style={{ background: 'rgba(255,255,255,0.6)', padding: '1.25rem', borderRadius: '40px', boxShadow: '0 20px 50px rgba(14, 165, 233, 0.25), inset 0 2px 4px rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', marginBottom: '2rem' }}>
           <img
             src={latestRelease?.iconId ? storage.getFileView(BUCKET_ID, latestRelease.iconId) : "/brown-logo.jpg"}
             alt="App Icon"
@@ -152,7 +152,7 @@ export default function Home() {
           {latestRelease ? (
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2rem' }}>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
-                <span style={{ fontSize: '1.1rem', fontWeight: '500', color: '#e2e8f0' }}>Latest Release: {latestRelease.fileName}</span>
+                <span style={{ fontSize: '1.1rem', fontWeight: '500', color: 'var(--text-light)' }}>Latest Release: {latestRelease.fileName}</span>
                 <div style={{ display: 'flex', gap: '1.5rem', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}><ShieldCheck size={16} color="#22c55e" /> v{latestRelease.version}</span>
                   <span style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}><FileDown size={16} /> {formatFileSize(latestRelease.fileSize)}</span>
@@ -167,12 +167,12 @@ export default function Home() {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem', width: '100%', borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '2rem' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
                   <TrendingUp size={24} color="#38bdf8" />
-                  <span style={{ fontSize: '1.5rem', fontWeight: '700', color: '#f8fafc' }}>{(latestRelease.downloads || 0).toLocaleString()}</span>
+                  <span style={{ fontSize: '1.5rem', fontWeight: '700', color: 'var(--text-light)' }}>{(latestRelease.downloads || 0).toLocaleString()}</span>
                   <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '1px' }}>Downloads</span>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
                   <Clock size={24} color="#a78bfa" />
-                  <span style={{ fontSize: '1.1rem', fontWeight: '600', color: '#f8fafc', marginTop: '0.2rem' }}>
+                  <span style={{ fontSize: '1.1rem', fontWeight: '600', color: 'var(--text-light)', marginTop: '0.2rem' }}>
                     {new Date(latestRelease.uploadedAt || latestRelease.$createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
                   </span>
                   <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '1px', marginTop: '0.1rem' }}>Updated</span>
@@ -182,7 +182,7 @@ export default function Home() {
               {latestRelease.changelog && (
                 <div className="changelog-box">
                   <span style={{ color: '#38bdf8', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: '700', display: 'block', marginBottom: '0.5rem' }}>What's New</span>
-                  <p style={{ color: '#cbd5e1', fontSize: '0.9rem', margin: 0, lineHeight: '1.5' }}>{latestRelease.changelog}</p>
+                  <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', margin: 0, lineHeight: '1.5' }}>{latestRelease.changelog}</p>
                 </div>
               )}
             </div>
@@ -220,7 +220,7 @@ export default function Home() {
               <div className="feature-icon" style={{ background: featureColors[idx%3].bg, color: featureColors[idx%3].fg }}>
                 {featureIcons[idx%3] || <Sparkles size={28}/>}
               </div>
-              <h3 style={{ fontSize: '1.35rem', marginBottom: '1rem', color: '#f8fafc' }}>{feat.title}</h3>
+              <h3 style={{ fontSize: '1.35rem', marginBottom: '1rem', color: 'var(--text-light)' }}>{feat.title}</h3>
               <p style={{ color: 'var(--text-muted)', lineHeight: '1.7', fontSize: '0.95rem' }}>{feat.desc}</p>
             </div>
           ))}
@@ -228,14 +228,14 @@ export default function Home() {
       </section>
 
       {/* Reviews Section */}
-      <section style={{ maxWidth: '1200px', margin: '6rem auto 4rem', position: 'relative', zIndex: 10, background: 'rgba(15, 23, 42, 0.4)', borderRadius: '32px', border: '1px solid var(--glass-border)', padding: 'clamp(1.5rem, 5vw, 4rem)' }}>
+      <section style={{ maxWidth: '1200px', margin: '6rem auto 4rem', position: 'relative', zIndex: 10, background: 'rgba(255, 255, 255, 0.4)', borderRadius: '32px', border: '1px solid var(--glass-border)', padding: 'clamp(1.5rem, 5vw, 4rem)' }}>
         <h2 style={{ fontSize: '2.5rem', marginBottom: '1rem', fontWeight: '700', textAlign: 'center' }}>Community Feedback</h2>
         <p style={{ color: 'var(--text-muted)', textAlign: 'center', marginBottom: '3rem' }}>See what others are saying or leave your own anonymous review.</p>
         
         <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '3rem', maxWidth: '800px', margin: '0 auto' }}>
           {/* Submit Review */}
           <div className="glass-panel" style={{ padding: 'clamp(1rem, 3vw, 2rem)' }}>
-            <h3 style={{ fontSize: '1.2rem', marginBottom: '1rem', color: '#f8fafc', display: 'flex', alignItems: 'center', gap: '0.5rem' }}><MessageSquare size={20}/> Write a Review</h3>
+            <h3 style={{ fontSize: '1.2rem', marginBottom: '1rem', color: 'var(--text-light)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}><MessageSquare size={20}/> Write a Review</h3>
             <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
               {[1,2,3,4,5].map(star => (
                 <button key={star} onClick={() => setReviewRating(star)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: star <= reviewRating ? '#fbbf24' : '#475569' }}>
@@ -259,14 +259,14 @@ export default function Home() {
           {/* Review List */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
             {reviews.map(review => (
-              <div key={review.$id} style={{ background: 'rgba(0,0,0,0.2)', padding: 'clamp(1rem, 3vw, 1.5rem)', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)' }}>
+              <div key={review.$id} style={{ background: 'rgba(255, 255, 255, 0.5)', padding: 'clamp(1rem, 3vw, 1.5rem)', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                   <div style={{ display: 'flex', gap: '0.2rem', color: '#fbbf24' }}>
                     {[...Array(5)].map((_, i) => <Star key={i} size={16} fill={i < review.rating ? '#fbbf24' : 'none'} />)}
                   </div>
                   <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{new Date(review.createdAt).toLocaleDateString()} • v{review.appVersion}</span>
                 </div>
-                <p style={{ color: 'white', lineHeight: '1.6', fontSize: '1rem', margin: '0 0 1rem 0' }}>"{review.text}"</p>
+                <p style={{ color: 'var(--text-light)', lineHeight: '1.6', fontSize: '1rem', margin: '0 0 1rem 0' }}>"{review.text}"</p>
                 
                 {review.reply && (
                   <div style={{ background: 'rgba(34, 197, 94, 0.05)', borderLeft: '3px solid #22c55e', padding: '1rem', borderRadius: '0 8px 8px 0' }}>
@@ -274,7 +274,7 @@ export default function Home() {
                       <ShieldCheck size={16} color="#22c55e" />
                       <span style={{ color: '#22c55e', fontSize: '0.8rem', fontWeight: '700', textTransform: 'uppercase' }}>Developer Response</span>
                     </div>
-                    <p style={{ color: '#e2e8f0', margin: 0, fontSize: '0.95rem', lineHeight: '1.5' }}>{review.reply}</p>
+                    <p style={{ color: 'var(--text-light)', margin: 0, fontSize: '0.95rem', lineHeight: '1.5' }}>{review.reply}</p>
                   </div>
                 )}
               </div>

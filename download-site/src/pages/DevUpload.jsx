@@ -227,7 +227,7 @@ export default function DevUpload() {
       <div className="glass-panel" style={{ overflow: 'hidden' }}>
         
         {/* TABS HEADER */}
-        <div style={{ display: 'flex', borderBottom: '1px solid var(--glass-border)', background: 'rgba(0,0,0,0.2)' }}>
+        <div style={{ display: 'flex', borderBottom: '1px solid var(--glass-border)', background: 'rgba(255, 255, 255, 0.5)' }}>
           <button onClick={() => setActiveTab('release')} style={{ flex: 1, padding: '1.25rem', border: 'none', background: activeTab === 'release' ? 'rgba(14, 165, 233, 0.15)' : 'transparent', color: activeTab === 'release' ? 'var(--primary-color)' : 'var(--text-muted)', fontSize: '1.1rem', fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', transition: 'all 0.2s', borderBottom: activeTab === 'release' ? '2px solid var(--primary-color)' : '2px solid transparent' }}>
             <Package size={20} /> Release APK
           </button>
@@ -244,7 +244,7 @@ export default function DevUpload() {
           {/* ================= TAB 1: RELEASE APK ================= */}
           {activeTab === 'release' && (
             <div className="fade-in">
-              <h2 style={{ marginBottom: '1.5rem', color: 'white' }}>Publish New Update</h2>
+              <h2 style={{ marginBottom: '1.5rem', color: 'var(--text-light)' }}>Publish New Update</h2>
               
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '1.5rem', marginBottom: '1.5rem' }}>
                 {/* Icon Dropzone */}
@@ -271,7 +271,7 @@ export default function DevUpload() {
                     {apkFile ? (
                       <div style={{ position: 'relative' }}>
                         <FileCheck size={40} color="#22c55e" style={{ marginBottom: '0.5rem' }} />
-                        <p style={{ color: 'white', fontWeight: '600', fontSize: '1rem', margin: 0 }}>{apkFile.name}</p>
+                        <p style={{ color: 'var(--text-light)', fontWeight: '600', fontSize: '1rem', margin: 0 }}>{apkFile.name}</p>
                         <button onClick={(e) => { e.stopPropagation(); removeApk(); }} className="close-btn"><X size={16} /></button>
                       </div>
                     ) : (
@@ -299,7 +299,7 @@ export default function DevUpload() {
                     </div>
                   ))}
                   {screenshotFiles.length > 0 && screenshotFiles.length < 5 && (
-                    <div style={{ width: '80px', height: '140px', borderRadius: '12px', border: '2px dashed var(--glass-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.2)' }}>
+                    <div style={{ width: '80px', height: '140px', borderRadius: '12px', border: '2px dashed var(--glass-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255, 255, 255, 0.5)' }}>
                       <Upload size={24} color="var(--text-muted)" />
                     </div>
                   )}
@@ -334,7 +334,7 @@ export default function DevUpload() {
           {/* ================= TAB 2: SITE CUSTOMIZER ================= */}
           {activeTab === 'content' && (
             <div className="fade-in">
-              <h2 style={{ marginBottom: '1.5rem', color: 'white', display: 'flex', alignItems: 'center', gap: '0.5rem' }}><Edit3 size={24} color="var(--primary-color)" /> Edit Site Content</h2>
+              <h2 style={{ marginBottom: '1.5rem', color: 'var(--text-light)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}><Edit3 size={24} color="var(--primary-color)" /> Edit Site Content</h2>
               <p style={{ color: 'var(--text-muted)', marginBottom: '2rem' }}>Any changes saved here will immediately update the public download site.</p>
               
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', marginBottom: '2rem' }}>
@@ -359,7 +359,7 @@ export default function DevUpload() {
                   <textarea value={siteLayout.aboutText || ''} onChange={(e) => setSiteLayout({...siteLayout, aboutText: e.target.value})} className="input-field" rows={3} placeholder="Seenly is the most advanced social platform..." />
                 </div>
 
-                <h3 style={{ color: 'white', marginTop: '1rem', fontSize: '1.1rem', borderBottom: '1px solid var(--glass-border)', paddingBottom: '0.5rem' }}>Feature Cards</h3>
+                <h3 style={{ color: 'var(--text-light)', marginTop: '1rem', fontSize: '1.1rem', borderBottom: '1px solid var(--glass-border)', paddingBottom: '0.5rem' }}>Feature Cards</h3>
                 {siteLayout.features.map((feat, idx) => (
                   <div key={idx} style={{ background: 'rgba(0,0,0,0.15)', padding: '1.5rem', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)' }}>
                     <label className="input-label">Feature {idx + 1} Title</label>
@@ -381,7 +381,7 @@ export default function DevUpload() {
           {/* ================= TAB 3: REVIEWS MANAGER ================= */}
           {activeTab === 'reviews' && (
             <div className="fade-in">
-              <h2 style={{ marginBottom: '1.5rem', color: 'white', display: 'flex', alignItems: 'center', gap: '0.5rem' }}><MessageSquare size={24} color="#a78bfa" /> Manage Reviews</h2>
+              <h2 style={{ marginBottom: '1.5rem', color: 'var(--text-light)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}><MessageSquare size={24} color="#a78bfa" /> Manage Reviews</h2>
               
               {reviews.length === 0 ? (
                 <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '3rem 0' }}>No reviews yet.</p>
@@ -393,12 +393,12 @@ export default function DevUpload() {
                         <span style={{ color: '#fbbf24', fontSize: '1.1rem' }}>{"★".repeat(review.rating)}{"☆".repeat(5-review.rating)}</span>
                         <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>{new Date(review.createdAt).toLocaleDateString()}</span>
                       </div>
-                      <p style={{ color: 'white', fontSize: '1rem', margin: '0 0 1rem 0', lineHeight: '1.5' }}>"{review.text}"</p>
+                      <p style={{ color: 'var(--text-light)', fontSize: '1rem', margin: '0 0 1rem 0', lineHeight: '1.5' }}>"{review.text}"</p>
                       
                       {review.reply ? (
                         <div style={{ background: 'rgba(34, 197, 94, 0.1)', borderLeft: '3px solid #22c55e', padding: '1rem', borderRadius: '0 8px 8px 0', marginTop: '1rem' }}>
                           <span style={{ display: 'block', color: '#22c55e', fontSize: '0.8rem', fontWeight: '700', marginBottom: '0.25rem', textTransform: 'uppercase' }}>Developer Response</span>
-                          <p style={{ color: '#e2e8f0', margin: 0, fontSize: '0.9rem' }}>{review.reply}</p>
+                          <p style={{ color: 'var(--text-light)', margin: 0, fontSize: '0.9rem' }}>{review.reply}</p>
                         </div>
                       ) : (
                         <div style={{ marginTop: '1rem', display: 'flex', gap: '0.5rem' }}>
