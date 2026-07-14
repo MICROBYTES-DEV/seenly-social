@@ -109,9 +109,10 @@ export default function Home() {
   const featureColors = [{bg: 'rgba(14, 165, 233, 0.1)', fg: '#38bdf8'}, {bg: 'rgba(167, 139, 250, 0.1)', fg: '#a78bfa'}, {bg: 'rgba(34, 197, 94, 0.1)', fg: '#4ade80'}];
 
   return (
-    <div style={{ padding: '0 1.5rem', overflow: 'hidden' }}>
-      <div className="glow-orb" style={{ top: '10%', left: '20%' }}></div>
-      <div className="glow-orb" style={{ top: '40%', right: '10%', background: 'rgba(139, 92, 246, 0.4)' }}></div>
+    <div style={{ position: 'relative', width: '100%', overflow: 'hidden' }}>
+      <div style={{ padding: '0 1rem' }}>
+        <div className="glow-orb" style={{ top: '10%', left: '10%', transform: 'translate(-50%, 0)' }}></div>
+        <div className="glow-orb" style={{ top: '40%', right: '10%', background: 'rgba(139, 92, 246, 0.4)', transform: 'translate(50%, 0)' }}></div>
 
       {/* Hero Section */}
       <section style={{ maxWidth: '1200px', margin: '4rem auto', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', position: 'relative', zIndex: 10 }}>
@@ -281,7 +282,7 @@ export default function Home() {
           </div>
         </div>
       </section>
-
+      </div>
     </div>
   );
 }
