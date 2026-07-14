@@ -266,7 +266,7 @@ export default function Home() {
                   </div>
                   <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{new Date(review.createdAt).toLocaleDateString()} • v{review.appVersion}</span>
                 </div>
-                <p style={{ color: 'var(--text-light)', lineHeight: '1.6', fontSize: '1rem', margin: '0 0 1rem 0' }}>"{review.text}"</p>
+                <p style={{ color: 'white', lineHeight: '1.6', fontSize: '1rem', margin: '0 0 1rem 0' }}>"{review.text}"</p>
                 
                 {review.reply && (
                   <div style={{ background: 'rgba(34, 197, 94, 0.05)', borderLeft: '3px solid #22c55e', padding: '1rem', borderRadius: '0 8px 8px 0' }}>

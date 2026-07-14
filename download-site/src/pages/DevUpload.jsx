@@ -244,7 +244,7 @@ export default function DevUpload() {
           {/* ================= TAB 1: RELEASE APK ================= */}
           {activeTab === 'release' && (
             <div className="fade-in">
-              <h2 style={{ marginBottom: '1.5rem', color: 'var(--text-light)' }}>Publish New Update</h2>
+              <h2 style={{ marginBottom: '1.5rem', color: 'white' }}>Publish New Update</h2>
               
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '1.5rem', marginBottom: '1.5rem' }}>
                 {/* Icon Dropzone */}
