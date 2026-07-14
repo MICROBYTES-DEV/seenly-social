@@ -69,7 +69,7 @@ async function setup() {
             console.log("Creating collection...");
             await databases.createCollection(DB_ID, reviewsCollectionId, 'Seenly Reviews');
             await databases.createStringAttribute(DB_ID, reviewsCollectionId, 'text', 5000, true);
-            await databases.createIntegerAttribute(DB_ID, reviewsCollectionId, 'rating', true, 5, 1, 5);
+            await databases.createIntegerAttribute(DB_ID, reviewsCollectionId, 'rating', true, 1, 5);
             await databases.createStringAttribute(DB_ID, reviewsCollectionId, 'reply', 5000, false);
             await databases.createStringAttribute(DB_ID, reviewsCollectionId, 'appVersion', 50, false);
             await databases.createDatetimeAttribute(DB_ID, reviewsCollectionId, 'createdAt', true);
