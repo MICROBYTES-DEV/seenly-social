@@ -36,6 +36,7 @@ body {
 a { color: var(--text-light); text-decoration: none; transition: color 0.2s ease; }
 a:hover { color: var(--primary-color); }
 
+/* Buttons */
 .btn-primary {
   background: linear-gradient(135deg, #0ea5e9, #3b82f6);
   color: white; padding: 0.75rem 1.5rem; border-radius: 9999px;
@@ -104,11 +105,162 @@ a:hover { color: var(--primary-color); }
 .slider-container::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); border-radius: 4px; }
 .slider-container::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
 
-/* Typography */
-h1, h2, h3 { font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; }
-@media (max-width: 768px) { h1 { font-size: 2.25rem; } }
+
+/* ====================================================
+   SECRET LOGIN PAGE - SILVER & GREY LEATHER AESTHETIC 
+==================================================== */
+.login-container {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #121212;
+  /* Dark grey leather texture illusion */
+  background-image: 
+    radial-gradient(circle at center, #2a2a2a 0%, #0d0d0d 100%),
+    url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.02'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 9999;
+}
+
+.login-box {
+  width: 100%;
+  max-width: 380px;
+  background: linear-gradient(135deg, #2b2b2b 0%, #1e1e1e 100%);
+  padding: 3rem 2.5rem;
+  border-radius: 12px;
+  border: 1px solid #4a4a4a; /* Subtle silver/grey border */
+  box-shadow: 
+    0 25px 50px -12px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(255,255,255,0.1), /* Top silver highlight */
+    inset 0 -1px 0 rgba(0,0,0,0.5); /* Bottom dark shadow */
+  position: relative;
+}
+
+.login-close-btn {
+  position: absolute;
+  top: 1.5rem;
+  right: 1.5rem;
+  background: transparent;
+  border: none;
+  color: #6b7280;
+  cursor: pointer;
+  transition: color 0.3s;
+}
+.login-close-btn:hover { color: #d1d5db; }
+
+.login-header {
+  text-align: center;
+  margin-bottom: 2.5rem;
+}
+
+.shield-icon {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 1rem;
+  background: linear-gradient(135deg, #e5e7eb 0%, #9ca3af 100%); /* Silver gradient */
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #1e1e1e;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+}
+
+.login-header h2 {
+  color: #e5e7eb; /* Silver text */
+  font-size: 1.25rem;
+  font-weight: 500;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin: 0;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.input-group {
+  position: relative;
+}
+
+.leather-input {
+  width: 100%;
+  padding: 1rem 1.25rem;
+  background: #181818; /* Deep dark grey */
+  border: 1px solid #333;
+  border-bottom: 2px solid #555; /* Metallic accent */
+  border-radius: 6px;
+  color: #e5e7eb;
+  font-size: 0.95rem;
+  outline: none;
+  transition: all 0.3s ease;
+  letter-spacing: 1px;
+}
+.leather-input::placeholder {
+  color: #6b7280;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 1px;
+}
+.leather-input:focus {
+  background: #1e1e1e;
+  border-bottom-color: #9ca3af; /* Silver focus */
+  box-shadow: inset 0 2px 4px rgba(0,0,0,0.5);
+}
+
+.leather-btn {
+  margin-top: 1rem;
+  width: 100%;
+  padding: 1rem;
+  background: linear-gradient(to bottom, #4a4a4a, #2b2b2b); /* Metallic grey button */
+  border: 1px solid #555;
+  border-radius: 6px;
+  color: #e5e7eb;
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.75rem;
+  box-shadow: 
+    0 4px 6px rgba(0,0,0,0.3),
+    inset 0 1px 0 rgba(255,255,255,0.1);
+  transition: all 0.2s;
+}
+.leather-btn:hover:not(:disabled) {
+  background: linear-gradient(to bottom, #555, #333);
+}
+.leather-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: inset 0 2px 4px rgba(0,0,0,0.5);
+}
+.leather-btn:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.login-error {
+  background: rgba(239, 68, 68, 0.1);
+  border-left: 2px solid #ef4444;
+  color: #ef4444;
+  padding: 0.75rem 1rem;
+  font-size: 0.85rem;
+  border-radius: 0 4px 4px 0;
+}
 
 /* Animations */
+h1, h2, h3 { font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; }
+@media (max-width: 768px) { h1 { font-size: 2.25rem; } }
 @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 .spin { animation: spin 1s linear infinite; }
 @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.7; transform: scale(0.95); } }
