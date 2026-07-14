@@ -159,27 +159,36 @@ export default function Home() {
                 </div>
               </div>
 
-              <button className="btn-download" onClick={handleDownload} disabled={isDownloading}>
-                <Download size={24} className={isDownloading ? "pulse-anim" : ""} /> 
-                {isDownloading ? 'Downloading...' : siteLayout.buttonText}
-              </button>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', width: '100%', marginTop: '1rem' }}>
+                <button className="btn-download" onClick={handleDownload} disabled={isDownloading}>
+                  <Download size={24} className={isDownloading ? "pulse-anim" : ""} /> 
+                  {isDownloading ? 'Downloading...' : siteLayout.buttonText + ' (Server 1)'}
+                </button>
+                
+                <a href="https://github.com/YADAV-IN/dencewance/raw/main/app-release.apk" target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none', width: '100%' }}>
+                  <button className="btn-download" style={{ background: 'rgba(255, 255, 255, 0.1)', border: '1px solid rgba(255, 255, 255, 0.2)', color: 'white', backdropFilter: 'blur(10px)', width: '100%' }}>
+                    <Zap size={24} /> 
+                    Download (Server 2 - Fast)
+                  </button>
+                </a>
+              </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem', width: '100%', borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '2rem' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
                   <TrendingUp size={24} color="#38bdf8" />
-                  <span style={{ fontSize: '1.5rem', fontWeight: '700', color: 'var(--text-light)' }}>{(latestRelease.downloads || 0).toLocaleString()}</span>
+                  <span style={{ fontSize: '1.5rem', fontWeight: '700', color: 'var(--text-light)' }}>{(latestRelease?.downloads || 0).toLocaleString()}</span>
                   <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '1px' }}>Downloads</span>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
                   <Clock size={24} color="#a78bfa" />
                   <span style={{ fontSize: '1.1rem', fontWeight: '600', color: 'var(--text-light)', marginTop: '0.2rem' }}>
-                    {new Date(latestRelease.uploadedAt || latestRelease.$createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
+                    {latestRelease ? new Date(latestRelease.uploadedAt || latestRelease.$createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : 'Today'}
                   </span>
                   <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '1px', marginTop: '0.1rem' }}>Updated</span>
                 </div>
               </div>
 
-              {latestRelease.changelog && (
+              {latestRelease?.changelog && (
                 <div className="changelog-box">
                   <span style={{ color: '#38bdf8', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: '700', display: 'block', marginBottom: '0.5rem' }}>What's New</span>
                   <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', margin: 0, lineHeight: '1.5' }}>{latestRelease.changelog}</p>
@@ -187,9 +196,26 @@ export default function Home() {
               )}
             </div>
           ) : (
-            <div style={{ padding: '3rem 0' }}>
-              <div className="spin" style={{ display: 'inline-block', marginBottom: '1rem', color: 'var(--primary-color)' }}><Zap size={32} /></div>
-              <p style={{ color: 'var(--text-muted)' }}>{loading ? 'Fetching latest release...' : 'No releases available yet.'}</p>
+            <div style={{ padding: '3rem 0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1.5rem' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
+                <span style={{ fontSize: '1.1rem', fontWeight: '500', color: 'var(--text-light)' }}>Latest Release: v1.0.0</span>
+              </div>
+              
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', width: '100%', marginTop: '1rem' }}>
+                <a href="https://github.com/YADAV-IN/dencewance/raw/main/app-release.apk" target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none', width: '100%' }}>
+                  <button className="btn-download" style={{ width: '100%' }}>
+                    <Download size={24} /> 
+                    {siteLayout.buttonText} (Server 1)
+                  </button>
+                </a>
+                
+                <a href="https://github.com/YADAV-IN/dencewance/raw/main/app-release.apk" target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none', width: '100%' }}>
+                  <button className="btn-download" style={{ background: 'rgba(255, 255, 255, 0.1)', border: '1px solid rgba(255, 255, 255, 0.2)', color: 'white', backdropFilter: 'blur(10px)', width: '100%' }}>
+                    <Zap size={24} /> 
+                    Download (Server 2 - Fast)
+                  </button>
+                </a>
+              </div>
             </div>
           )}
         </div>
