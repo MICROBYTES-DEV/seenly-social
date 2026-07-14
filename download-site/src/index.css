@@ -62,14 +62,14 @@ a:hover { color: var(--primary-color); }
 .input-label {
   display: block; font-size: 0.9rem; font-weight: 600; color: var(--text-light); margin-bottom: 0.5rem;
 }
-.glass-input {
+.input-field {
   width: 100%; padding: 0.875rem 1.25rem; border-radius: 12px;
   background: rgba(15, 7, 28, 0.8); border: 1px solid var(--glass-border);
   color: var(--text-light); font-size: 1rem; transition: all 0.2s ease;
   backdrop-filter: blur(8px);
 }
-.glass-input:focus { outline: none; border-color: var(--primary-color); background: rgba(30, 15, 50, 0.9); box-shadow: 0 0 0 3px rgba(255, 215, 0, 0.2); }
-.glass-input::placeholder { color: var(--text-muted); }
+.input-field:focus { outline: none; border-color: var(--primary-color); background: rgba(30, 15, 50, 0.9); box-shadow: 0 0 0 3px rgba(255, 215, 0, 0.2); }
+.input-field::placeholder { color: var(--text-muted); }
 
 /* Dropzones */
 .dropzone {
