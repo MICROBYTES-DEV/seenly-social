@@ -3,15 +3,13 @@ import './App.css';
 import PixelPerfectSocialApp from './components/PixelPerfectSocialApp';
 import AnalyticsDashboard from './components/AnalyticsDashboard';
 import { useNativeSetup } from './hooks/useNativeSetup';
-import { Capacitor } from '@capacitor/core';
 
 function App() {
   useNativeSetup();
   const [currentRoute, setCurrentRoute] = useState('main');
   const [viewMode, setViewMode] = useState(() => {
-    if (Capacitor.isNativePlatform()) return 'phone';
     if (window.innerWidth <= 768) return 'phone';
-    return localStorage.getItem('seen.ly_view_mode') || 'desktop';
+    return localStorage.getItem('seen.ly_view_mode') || 'phone';
   });
 
   const handleToggleViewMode = (mode) => {

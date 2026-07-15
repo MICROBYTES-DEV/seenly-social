@@ -745,7 +745,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       )}
       
       {(!isLoading || isFadingOutSplash) && (
-        <div className="relative w-full md:max-w-[420px] mx-auto h-[100dvh] flex flex-col overflow-hidden bg-gray-100 font-sans shadow-2xl border-x border-gray-200 overscroll-none overscroll-y-none">
+        <div className="relative w-full md:max-w-[420px] mx-auto h-[100dvh] flex flex-col overflow-hidden bg-gray-100 font-sans md:shadow-2xl md:border-x md:border-gray-200 overscroll-none overscroll-y-none">
 
       {/* 1. Global Header */}
       {activeTab !== 'stories' && activeTab !== 'add' && (
