@@ -6,7 +6,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 44px;
+  bottom: 0px;
   z-index: 3;
   padding: 24px 20px 18px 20px;
   color: #fff;
@@ -18,7 +18,7 @@
 .reel-actions-col {
   position: absolute;
   right: 12px;
-  bottom: 74px;
+  bottom: 24px;
   display: flex;
   flex-direction: column;
   gap: 16px;
