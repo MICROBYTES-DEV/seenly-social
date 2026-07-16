@@ -92,8 +92,8 @@
   flex-direction: column;
   height: 100%;
   position: relative;
-  background-color: transparent;
-  background-image: none;
+  background-color: #021a0b;
+  background-image: radial-gradient(circle at 20% 30%, #157336 0%, #0c5324 40%, #021a0b 100%);
   color: var(--text-main);
   font-family: 'Lora', serif;
   overflow: hidden;
