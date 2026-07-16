@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import './App.css';
 import PixelPerfectSocialApp from './components/PixelPerfectSocialApp';
 import AnalyticsDashboard from './components/AnalyticsDashboard';
+import HoliSmoke from './components/HoliSmoke';
 import { useNativeSetup } from './hooks/useNativeSetup';
 
 function App() {
@@ -67,10 +68,11 @@ function App() {
     return <AnalyticsDashboard onClose={() => setCurrentRoute('main')} />;
   }
 
-  const isRealMobile = Capacitor.isNativePlatform() || window.innerWidth <= 768;
+  const isRealMobile = (window.Capacitor && window.Capacitor.isNativePlatform()) || window.innerWidth <= 768;
 
   return (
     <>
+      <HoliSmoke />
       <div className={`app-root-container ${viewMode === 'phone' ? 'use-phone-frame' : 'use-desktop-layout'}`}>
         {viewMode === 'phone' && !isRealMobile ? (
           <div className="device-wrapper">
