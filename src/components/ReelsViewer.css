@@ -137,7 +137,19 @@
   filter: drop-shadow(0 0 8px rgba(255, 215, 0, 0.6));
 }
 
-.reel-video-el { width: 100%; height: 100%; object-fit: cover; object-position: center; background-color: #000; }
+.reel-video-blur-bg {
+  position: absolute;
+  inset: -10%;
+  width: 120%;
+  height: 120%;
+  background-size: cover;
+  background-position: center;
+  filter: blur(25px);
+  opacity: 0.6;
+  z-index: 0;
+}
+
+.reel-video-el { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: contain; object-position: center; background-color: transparent; }
 
 .reels-container { width: 100%; overflow-x: hidden; -ms-overflow-style: none; scrollbar-width: none; background-color: #000; }
 .reels-container::-webkit-scrollbar { display: none; }
