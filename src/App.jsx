@@ -39,6 +39,35 @@ function App() {
     };
   }, []);
 
+  // Adaptive Ambient Multicolour "Smokie" Browser Tab Effect
+  useEffect(() => {
+    const ambientColors = [
+      '#070b19', // Deep Smokey Blue
+      '#12081a', // Deep Smokey Purple
+      '#1a0812', // Deep Smokey Red
+      '#081a1a', // Deep Smokey Cyan
+      '#0f1423', // Muted Navy
+      '#1a0b1f'  // Smokey Magenta
+    ];
+    let currentIndex = 0;
+    
+    let metaThemeColor = document.querySelector('meta[name="theme-color"]');
+    if (!metaThemeColor) {
+      metaThemeColor = document.createElement('meta');
+      metaThemeColor.name = 'theme-color';
+      document.head.appendChild(metaThemeColor);
+    }
+
+    metaThemeColor.setAttribute('content', ambientColors[0]);
+
+    const intervalId = setInterval(() => {
+      currentIndex = (currentIndex + 1) % ambientColors.length;
+      metaThemeColor.setAttribute('content', ambientColors[currentIndex]);
+    }, 3500);
+
+    return () => clearInterval(intervalId);
+  }, []);
+
   useEffect(() => {
     // Fire analytics track on first load
     fetch('/api/analytics/track', {
