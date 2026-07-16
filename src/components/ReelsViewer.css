@@ -6,7 +6,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 50px;
+  bottom: 44px;
   z-index: 3;
   padding: 24px 20px 18px 20px;
   color: #fff;
@@ -149,7 +149,7 @@
   z-index: 0;
 }
 
-.reel-video-el { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: contain; object-position: center; background-color: transparent; }
+.reel-video-el { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: contain; object-position: center; background-color: transparent; box-sizing: border-box; padding-top: 60px; padding-bottom: 44px; }
 
 .reels-container { width: 100%; overflow-x: hidden; -ms-overflow-style: none; scrollbar-width: none; background-color: #000; }
 .reels-container::-webkit-scrollbar { display: none; }
@@ -160,7 +160,7 @@
   bottom: 0;
   left: 0;
   right: 0;
-  height: 50px;
+  height: 44px;
   background-color: #000000;
   border-top: 1px solid #222222;
   display: flex;
