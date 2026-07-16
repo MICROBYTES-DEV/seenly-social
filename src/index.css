@@ -201,3 +201,6 @@ code {
   filter: blur(8px);
   opacity: 0.8;
 }
+
+body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+

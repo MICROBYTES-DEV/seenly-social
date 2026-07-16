@@ -133,11 +133,21 @@
   align-items: center;
   height: 64px;
   padding: 0 15px;
-  background: var(--header-bg);
-  border-bottom: 1px solid var(--header-border);
-  box-shadow: 0 4px 15px rgba(58, 18, 94, 0.1);
-  
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(200, 230, 255, 0.05) 50%, rgba(255, 200, 230, 0.05) 100%);
+  backdrop-filter: blur(25px) saturate(200%);
+  -webkit-backdrop-filter: blur(25px) saturate(200%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.2);
   z-index: 50;
+  transition: all 0.3s ease;
+}
+
+.historical-theme.mode-desktop .top-nav-bar {
+  background: linear-gradient(135deg, rgba(10, 15, 30, 0.4) 0%, rgba(0, 50, 100, 0.2) 50%, rgba(50, 0, 50, 0.2) 100%) !important;
+  backdrop-filter: blur(35px) saturate(250%) !important;
+  -webkit-backdrop-filter: blur(35px) saturate(250%) !important;
+  border-bottom: 1px solid rgba(0, 240, 255, 0.15) !important;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
 }
 
 .brand-container {
@@ -1030,13 +1040,7 @@
   z-index: 1; /* Elevate above background grid */
 }
 
-/* Glass header for desktop */
-.historical-theme.mode-desktop .top-nav-bar {
-  background: rgba(8, 10, 20, 0.8) !important;
-  border-bottom: 1px solid rgba(0, 240, 255, 0.1) !important;
-  
-  box-shadow: 0 4px 25px rgba(0,0,0,0.4) !important;
-}
+/* Glass header for desktop is now handled at the top with the main rule */
 
 .historical-theme.mode-desktop .brand-container .logo-text {
   font-family: 'Outfit', sans-serif !important;
