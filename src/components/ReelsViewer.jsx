@@ -737,7 +737,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
 
   return (
     <div style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, overflow: 'hidden', backgroundColor: '#000' }}>
-      <div className="reels-container" ref={reelsContainerRef} style={{ width: '100%', height: 'calc(100% - 44px)', overflowY: isHUDEditMode ? 'hidden' : 'auto', background: '#000' }}>
+      <div className="reels-container" ref={reelsContainerRef} style={{ width: '100%', height: 'calc(100% - 38px)', overflowY: isHUDEditMode ? 'hidden' : 'auto', background: '#000' }}>
         {reelItems.length === 0 && (
           <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100dvh', background: '#000', padding: '20px', zIndex: 999 }}>
             <div style={{ width: '100%', height: '80%', background: '#222', borderRadius: '12px', animation: 'skeleton-pulse 1.5s infinite ease-in-out' }}></div>
@@ -1238,12 +1238,10 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
       <nav className="clips-black-navbar">
         <button onClick={() => { if (typeof setActiveTab === 'function') setActiveTab('home'); else if (onClose) onClose(); }} className="clips-nav-btn">
           <Home size={22} strokeWidth={2.5} />
-          <span>Home</span>
         </button>
 
         <button className="clips-nav-btn active">
           <Film size={22} strokeWidth={3} />
-          <span>Clips</span>
         </button>
 
         <button onClick={() => { if (typeof setActiveTab === 'function') setActiveTab('add'); }} className="flex flex-col items-center justify-center flex-1 h-full relative cursor-pointer">
@@ -1256,12 +1254,10 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
 
         <button onClick={() => { if (typeof setActiveTab === 'function') setActiveTab('search'); }} className="clips-nav-btn">
           <Search size={22} strokeWidth={2.5} />
-          <span>Search</span>
         </button>
 
         <button onClick={() => { if (typeof setActiveTab === 'function') setActiveTab('profile'); }} className="clips-nav-btn">
           <User size={22} strokeWidth={2.5} />
-          <span>Profile</span>
         </button>
       </nav>
     </div>

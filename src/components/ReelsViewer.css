@@ -6,7 +6,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 44px;
+  bottom: 38px;
   z-index: 3;
   padding: 24px 20px 18px 20px;
   color: #fff;
@@ -160,7 +160,7 @@
   bottom: 0;
   left: 0;
   right: 0;
-  height: 44px;
+  height: 38px;
   background-color: #000000;
   border-top: 1px solid #222222;
   display: flex;
