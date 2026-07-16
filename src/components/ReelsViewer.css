@@ -149,7 +149,7 @@
   z-index: 0;
 }
 
-.reel-video-el { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: contain; object-position: center 35%; background-color: transparent; }
+.reel-video-el { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: contain; object-position: center top; background-color: transparent; }
 
 .reels-container { width: 100%; overflow-x: hidden; -ms-overflow-style: none; scrollbar-width: none; background-color: #000; }
 .reels-container::-webkit-scrollbar { display: none; }
