@@ -58,7 +58,7 @@ const HoliSmoke = () => {
         this.wobbleFreq = 0.005 + Math.random() * 0.01;
         
         // Opacity - BRIGHT and visible
-        this.alpha = 0.4 + Math.random() * 0.35;
+        this.alpha = 0.8 + Math.random() * 0.2;
         
         // Vertical drift
         this.driftY = (Math.random() - 0.5) * 0.3;
@@ -114,11 +114,11 @@ const HoliSmoke = () => {
       time++;
       
       // Clear with dark translucent overlay for trailing smoke effect
-      ctx.fillStyle = 'rgba(5, 8, 18, 0.12)';
+      ctx.fillStyle = 'rgba(5, 8, 18, 0.05)';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // Use 'screen' blend for vivid color mixing like real holi powder
-      ctx.globalCompositeOperation = 'screen';
+      // Use 'lighter' blend for vivid color mixing like real glowing powder
+      ctx.globalCompositeOperation = 'lighter';
 
       for (let i = 0; i < blobs.length; i++) {
         blobs[i].update();
