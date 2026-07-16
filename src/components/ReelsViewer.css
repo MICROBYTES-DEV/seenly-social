@@ -6,7 +6,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0px;
+  bottom: 44px;
   z-index: 3;
   padding: 24px 20px 18px 20px;
   color: #fff;
@@ -18,7 +18,7 @@
 .reel-actions-col {
   position: absolute;
   right: 12px;
-  bottom: 24px;
+  bottom: 74px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -156,9 +156,11 @@
 
 /* Simple Black Bottom Navbar Overlay */
 .clips-black-navbar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
   height: 38px;
-  width: 100%;
-  flex-shrink: 0;
   background-color: #000000;
   border-top: 1px solid #222222;
   display: flex;
