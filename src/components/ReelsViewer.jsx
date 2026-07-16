@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Heart, Share2, MoreVertical, Volume2, VolumeX, Settings, MessageSquare, Bookmark } from 'lucide-react';
+import { Heart, Share2, MoreVertical, Volume2, VolumeX, Settings, MessageSquare, Bookmark, Home, Film, PlusSquare, Search, User } from 'lucide-react';
 
 import './ReelsViewer.css';
 import { translations as tAll } from '../translations';
@@ -96,7 +96,7 @@ const syncYouTubeAudioState = (iframe, shouldMute) => {
 const enableVideoImmersiveMode = () => {};
 const disableVideoImmersiveMode = () => {};
 
-export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0, onClose, onDelete, adminData, allUsers = [], onNavigateToProfile, token, adminId, onRequireLogin }) {
+export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0, onClose, onDelete, adminData, allUsers = [], onNavigateToProfile, token, adminId, onRequireLogin, setActiveTab }) {
   const getUserProfile = (userId, fallbackObj = {}) => {
     if (!userId) return fallbackObj;
 
@@ -736,7 +736,8 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
   };
 
   return (
-<div className="reels-container" ref={reelsContainerRef} style={{ overflowY: isHUDEditMode ? 'hidden' : 'auto' }}>
+<div className="fixed inset-0 bg-black z-[100] w-full h-[100dvh] flex flex-col">
+<div className="reels-container" ref={reelsContainerRef} style={{ overflowY: isHUDEditMode ? 'hidden' : 'auto', height: 'calc(100dvh - 50px)', flex: 1 }}>
               {reelItems.length === 0 && (
                 <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100dvh', background: '#000', padding: '20px', zIndex: 999 }}>
                   <div style={{ width: '100%', height: '80%', background: '#222', borderRadius: '12px', animation: 'skeleton-pulse 1.5s infinite ease-in-out' }}></div>
@@ -1266,5 +1267,33 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                 </div>
               )}
             </div>
+
+            {/* Simple Black Bottom Navbar */}
+            <nav className="clips-black-navbar">
+              <button onClick={() => { if (typeof setActiveTab === 'function') setActiveTab('home'); else if (onClose) onClose(); }} className="clips-nav-btn">
+                <Home size={22} strokeWidth={2.5} />
+                <span>Home</span>
+              </button>
+
+              <button className="clips-nav-btn active">
+                <Film size={22} strokeWidth={3} />
+                <span>Clips</span>
+              </button>
+
+              <button onClick={() => { if (typeof setActiveTab === 'function') setActiveTab('add'); }} className="clips-nav-add-btn">
+                <PlusSquare size={24} strokeWidth={2.5} className="text-white" />
+              </button>
+
+              <button onClick={() => { if (typeof setActiveTab === 'function') setActiveTab('search'); }} className="clips-nav-btn">
+                <Search size={22} strokeWidth={2.5} />
+                <span>Search</span>
+              </button>
+
+              <button onClick={() => { if (typeof setActiveTab === 'function') setActiveTab('profile'); }} className="clips-nav-btn">
+                <User size={22} strokeWidth={2.5} />
+                <span>Profile</span>
+              </button>
+            </nav>
+</div>
   );
 }

@@ -1208,6 +1208,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               setSelectedProfileId(userId);
               setActiveTab('profile');
             }}
+            setActiveTab={setActiveTab}
           />
         )}
 
