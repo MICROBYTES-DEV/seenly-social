@@ -15,7 +15,7 @@ const REEL_PRELOAD_AHEAD = 2;
 const DEFAULT_VISUAL_HUD = [
   { id: 'creatorProfile', type: 'creator', x: 4, y: 78, visible: true },
   { id: 'captionText', type: 'caption', x: 4, y: 85, visible: true },
-  { id: 'musicTicker', type: 'music', x: 4, y: 92, visible: true },
+  { id: 'musicTicker', type: 'music', x: 4, y: 92, visible: false },
   { id: 'likeBtn', type: 'like', x: 100, y: 55, visible: true },
   { id: 'commentBtn', type: 'comment', x: 100, y: 65, visible: true },
   { id: 'shareBtn', type: 'share', x: 100, y: 75, visible: true },
@@ -737,7 +737,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
 
   return (
     <div style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, overflow: 'hidden', backgroundColor: '#000' }}>
-      <div className="reels-container" ref={reelsContainerRef} style={{ width: '100%', height: '100%', overflowY: isHUDEditMode ? 'hidden' : 'auto', background: '#000' }}>
+      <div className="reels-container" ref={reelsContainerRef} style={{ width: '100%', height: 'calc(100% - 50px)', overflowY: isHUDEditMode ? 'hidden' : 'auto', background: '#000' }}>
         {reelItems.length === 0 && (
           <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100dvh', background: '#000', padding: '20px', zIndex: 999 }}>
             <div style={{ width: '100%', height: '80%', background: '#222', borderRadius: '12px', animation: 'skeleton-pulse 1.5s infinite ease-in-out' }}></div>
@@ -958,26 +958,11 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
 
               <div className="reel-top-overlay" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
-                  <button 
-                    className="reel-back-btn" 
-                    onClick={(e) => { e.preventDefault(); if (onClose) { onClose(); } else navigateTo('/'); }}
-                    style={{
-                      background: 'transparent',
-                      boxShadow: 'none',
-                      backdropFilter: 'none',
-                      fontSize: '28px',
-                      textShadow: 'none',
-                      padding: 0,
-                      marginLeft: '-12px'
-                    }}
-                  >
-                    ←
-                  </button>
                   <div className="reel-watermark-logo" style={{
                     display: 'flex', 
                     alignItems: 'center', 
                     gap: '4px', 
-                    marginLeft: '-5px',
+                    marginLeft: '5px',
                     padding: '4px 10px 4px 6px',
                     borderRadius: '20px'
                   }}>
