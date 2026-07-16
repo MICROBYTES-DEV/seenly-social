@@ -23,8 +23,8 @@
   "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
   "display": "standalone",
   "orientation": "portrait",
-  "theme_color": "#061224",
-  "background_color": "#061224",
+  "theme_color": "#0C5324",
+  "background_color": "#0C5324",
   "description": "Seen.Ly short video stories and news",
   "shortcuts": [
     {
