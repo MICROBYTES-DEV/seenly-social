@@ -773,9 +773,17 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
               key={item.id}
               className={`reel-frame${isActive ? ' reel-active' : ''}`}
               data-reel-idx={idx}
+              style={{
+                width: '100%',
+                height: '100%',
+                flexShrink: 0,
+                position: 'relative',
+                scrollSnapAlign: 'start',
+              }}
             >
               <div
                 className="reel-video-wrap"
+                style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, zIndex: 1 }}
                 onPointerDown={(e) => {
                   if (isHUDEditMode && isActive) return;
 
