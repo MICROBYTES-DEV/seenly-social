@@ -17,16 +17,14 @@ const HoliSmoke = () => {
     window.addEventListener('resize', resize);
     resize();
 
-    // Vibrant Holi colors - Sky Blue, Red, Pink, Green, Yellow, Purple (Baigni)
+    // Website Signature Colors - Purple, Gold, Cyan, Amber
     const smokeColors = [
-      { r: 0, g: 180, b: 255 },    // Sky Blue
-      { r: 255, g: 30, b: 30 },     // Red
-      { r: 255, g: 50, b: 150 },    // Pink
-      { r: 0, g: 220, b: 80 },      // Green
-      { r: 255, g: 220, b: 0 },     // Yellow
-      { r: 160, g: 32, b: 240 },    // Purple (Baigni)
-      { r: 255, g: 100, b: 0 },     // Orange
-      { r: 0, g: 255, b: 200 },     // Cyan-Teal
+      { r: 58, g: 18, b: 94 },    // Dark Purple (Brand Primary)
+      { r: 255, g: 215, b: 0 },   // Bright Gold (Brand Accent)
+      { r: 245, g: 158, b: 11 },  // Amber/Gold
+      { r: 0, g: 240, b: 255 },   // Neon Cyan
+      { r: 160, g: 32, b: 240 },  // Bright Purple
+      { r: 255, g: 88, b: 12 },   // Vibrant Orange
     ];
 
     // Create smoke blobs - large fluid blobs that flow left to right
@@ -41,8 +39,8 @@ const HoliSmoke = () => {
         this.g = col.g;
         this.b = col.b;
         
-        // Size - large blobs for fluid smoke feel
-        this.radius = 60 + Math.random() * 140;
+        // Size - MUCH larger blobs for bright fluid smoke feel
+        this.radius = 120 + Math.random() * 250;
         
         // Start position - from left side
         this.x = init ? Math.random() * canvas.width : -this.radius * 1.5;
@@ -94,10 +92,10 @@ const HoliSmoke = () => {
           this.x, this.y, 0,
           this.x, this.y, this.currentRadius
         );
-        // Bright vivid center, fading out smoothly
+        // Extremely bright solid center, then smooth fade
         grad.addColorStop(0, `rgba(${this.r}, ${this.g}, ${this.b}, ${this.alpha})`);
-        grad.addColorStop(0.3, `rgba(${this.r}, ${this.g}, ${this.b}, ${this.alpha * 0.7})`);
-        grad.addColorStop(0.6, `rgba(${this.r}, ${this.g}, ${this.b}, ${this.alpha * 0.3})`);
+        grad.addColorStop(0.4, `rgba(${this.r}, ${this.g}, ${this.b}, ${this.alpha * 0.85})`);
+        grad.addColorStop(0.7, `rgba(${this.r}, ${this.g}, ${this.b}, ${this.alpha * 0.4})`);
         grad.addColorStop(1, `rgba(${this.r}, ${this.g}, ${this.b}, 0)`);
         
         ctx.fillStyle = grad;
@@ -107,14 +105,14 @@ const HoliSmoke = () => {
       }
     }
 
-    // Many blobs for dense fluid smoke
-    const blobs = Array.from({ length: 55 }, () => new SmokeBlob(true));
+    // MORE blobs for denser, brighter smoke
+    const blobs = Array.from({ length: 85 }, () => new SmokeBlob(true));
 
     const animate = () => {
       time++;
       
-      // Clear with dark translucent overlay for trailing smoke effect
-      ctx.fillStyle = 'rgba(5, 8, 18, 0.05)';
+      // Clear with very light translucent overlay to prevent dimming
+      ctx.fillStyle = 'rgba(5, 8, 18, 0.02)';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
       // Use 'lighter' blend for vivid color mixing like real glowing powder
