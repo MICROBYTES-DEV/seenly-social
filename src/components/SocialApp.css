@@ -92,8 +92,8 @@
   flex-direction: column;
   height: 100%;
   position: relative;
-  background-color: var(--bg-color);
-  background-image: var(--bg-gradient);
+  background-color: transparent;
+  background-image: none;
   color: var(--text-main);
   font-family: 'Lora', serif;
   overflow: hidden;
