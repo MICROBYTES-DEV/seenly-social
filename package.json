@@ -1,6 +1,6 @@
 {
   "name": "codespaces-react",
-  "version": "1.0.416",
+  "version": "1.0.417",
   "engines": {
     "node": ">=22.0.0"
   },

@@ -39,15 +39,16 @@ function App() {
     };
   }, []);
 
-  // Adaptive Ambient Multicolour "Smokie" Browser Tab Effect
+  // Adaptive Ambient Multicolour "Smokie" Browser Tab Effect (Brighter & Sync with App)
   useEffect(() => {
+    // Brighter, more vibrant neon ambient colors
     const ambientColors = [
-      '#070b19', // Deep Smokey Blue
-      '#12081a', // Deep Smokey Purple
-      '#1a0812', // Deep Smokey Red
-      '#081a1a', // Deep Smokey Cyan
-      '#0f1423', // Muted Navy
-      '#1a0b1f'  // Smokey Magenta
+      '#00f0ff', // Vibrant Cyan
+      '#8a2be2', // Bright Purple
+      '#ff007a', // Neon Pink
+      '#ff9900', // Bright Orange/Gold
+      '#00ff66', // Neon Green
+      '#ff0055'  // Vibrant Magenta
     ];
     let currentIndex = 0;
     
@@ -58,12 +59,19 @@ function App() {
       document.head.appendChild(metaThemeColor);
     }
 
-    metaThemeColor.setAttribute('content', ambientColors[0]);
+    const updateColor = (color) => {
+      // 1. Update browser tab
+      metaThemeColor.setAttribute('content', color);
+      // 2. Sync with CSS variable for the app's top-nav-bar glow
+      document.documentElement.style.setProperty('--ambient-glow', color);
+    };
+
+    updateColor(ambientColors[0]);
 
     const intervalId = setInterval(() => {
       currentIndex = (currentIndex + 1) % ambientColors.length;
-      metaThemeColor.setAttribute('content', ambientColors[currentIndex]);
-    }, 3500);
+      updateColor(ambientColors[currentIndex]);
+    }, 3000); // slightly faster transitions
 
     return () => clearInterval(intervalId);
   }, []);
