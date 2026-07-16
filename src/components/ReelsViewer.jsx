@@ -12,7 +12,7 @@ import { trackEvent, sendContentReport, sendDeveloperReport } from '../utils/ana
 const REEL_KEEP_BEHIND = 1; 
 const REEL_PRELOAD_AHEAD = 2;
 
-export const DEFAULT_VISUAL_HUD = [
+const DEFAULT_VISUAL_HUD = [
   { id: 'creatorProfile', type: 'creator', x: 4, y: 78, visible: true },
   { id: 'captionText', type: 'caption', x: 4, y: 85, visible: true },
   { id: 'musicTicker', type: 'music', x: 4, y: 92, visible: true },
@@ -736,564 +736,547 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
   };
 
   return (
-<div className="fixed inset-0 bg-black z-[100] w-full h-[100dvh] flex flex-col">
-<div className="reels-container" ref={reelsContainerRef} style={{ overflowY: isHUDEditMode ? 'hidden' : 'auto', height: 'calc(100dvh - 50px)', flex: 1 }}>
-              {reelItems.length === 0 && (
-                <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100dvh', background: '#000', padding: '20px', zIndex: 999 }}>
-                  <div style={{ width: '100%', height: '80%', background: '#222', borderRadius: '12px', animation: 'skeleton-pulse 1.5s infinite ease-in-out' }}></div>
-                  <div style={{ display: 'flex', marginTop: '16px', gap: '12px', alignItems: 'center' }}>
-                    <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: '#222', animation: 'skeleton-pulse 1.5s infinite ease-in-out' }}></div>
-                    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                      <div style={{ width: '60%', height: '14px', background: '#222', borderRadius: '4px', animation: 'skeleton-pulse 1.5s infinite ease-in-out' }}></div>
-                      <div style={{ width: '40%', height: '14px', background: '#222', borderRadius: '4px', animation: 'skeleton-pulse 1.5s infinite ease-in-out' }}></div>
-                    </div>
-                  </div>
-                  <style>{`
-                    @keyframes skeleton-pulse {
-                      0% { opacity: 1; }
-                      50% { opacity: 0.4; }
-                      100% { opacity: 1; }
+    <div style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, overflow: 'hidden', backgroundColor: '#000' }}>
+      <div className="reels-container" ref={reelsContainerRef} style={{ width: '100%', height: '100%', overflowY: isHUDEditMode ? 'hidden' : 'auto', background: '#000' }}>
+        {reelItems.length === 0 && (
+          <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100dvh', background: '#000', padding: '20px', zIndex: 999 }}>
+            <div style={{ width: '100%', height: '80%', background: '#222', borderRadius: '12px', animation: 'skeleton-pulse 1.5s infinite ease-in-out' }}></div>
+            <div style={{ display: 'flex', marginTop: '16px', gap: '12px', alignItems: 'center' }}>
+              <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: '#222', animation: 'skeleton-pulse 1.5s infinite ease-in-out' }}></div>
+              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <div style={{ width: '60%', height: '14px', background: '#222', borderRadius: '4px', animation: 'skeleton-pulse 1.5s infinite ease-in-out' }}></div>
+                <div style={{ width: '40%', height: '14px', background: '#222', borderRadius: '4px', animation: 'skeleton-pulse 1.5s infinite ease-in-out' }}></div>
+              </div>
+            </div>
+            <style>{`
+              @keyframes skeleton-pulse {
+                0% { opacity: 1; }
+                50% { opacity: 0.4; }
+                100% { opacity: 1; }
+              }
+            `}</style>
+          </div>
+        )}
+        {reelItems.map((item, idx) => {
+          const embed = getEmbedSource(item.video_url);
+          const isYouTube = embed.type === 'youtube';
+          const isInstagram = embed.type === 'instagram';
+          const isActive = activeReelIndex === idx;
+          const isPaused = reelPaused.has(idx);
+          const creatorInitial = (typeof item.creator_name === 'string' ? item.creator_name : 'A').charAt(0).toUpperCase();
+          const creatorAvatar = item.creator_avatar || '';
+          const shouldWarm = embed.type === 'video'
+            && idx >= activeReelIndex - REEL_KEEP_BEHIND
+            && idx <= activeReelIndex + REEL_PRELOAD_AHEAD;
+          return (
+            <div
+              key={item.id}
+              className={`reel-frame${isActive ? ' reel-active' : ''}`}
+              data-reel-idx={idx}
+            >
+              <div
+                className="reel-video-wrap"
+                onPointerDown={(e) => {
+                  if (isHUDEditMode && isActive) return;
+
+                  const currentTarget = e.currentTarget;
+                  const v = reelVideoRefs.current[idx];
+                  const y = reelYouTubeRefs.current[idx];
+                  
+                  let touchStartX = e.clientX;
+                  let touchStartY = e.clientY;
+                  let touchStartTime = Date.now();
+
+                  const handlePointerUp = (upEvent) => {
+                    window.removeEventListener('pointerup', handlePointerUp);
+                    
+                    let touchEndX = upEvent.clientX;
+                    let touchEndY = upEvent.clientY;
+                    let touchEndTime = Date.now();
+                    let duration = touchEndTime - touchStartTime;
+                    let dx = touchEndX - touchStartX;
+                    let dy = touchEndY - touchStartY;
+                    
+                    let gesture = 'singleTap';
+                    if (duration < 300 && Math.abs(dx) < 20 && Math.abs(dy) < 20) {
+                      const lastTap = window.lastVideoTapTime || 0;
+                      if (touchEndTime - lastTap < 300) {
+                        gesture = 'doubleTap';
+                        window.lastVideoTapTime = 0;
+                      } else {
+                        window.lastVideoTapTime = touchEndTime;
+                        setTimeout(() => {
+                          if (window.lastVideoTapTime === touchEndTime) {
+                            processGesture('singleTap');
+                          }
+                        }, 300);
+                        return;
+                      }
+                    } else if (duration < 500) {
+                      if (Math.abs(dx) > Math.abs(dy)) {
+                        if (dx > 50) gesture = 'swipeRight';
+                        else if (dx < -50) gesture = 'swipeLeft';
+                      } else {
+                        if (dy > 50) gesture = 'swipeDown';
+                        else if (dy < -50) gesture = 'swipeUp';
+                      }
                     }
-                  `}</style>
-                </div>
-              )}
-              {reelItems.map((item, idx) => {
-                const embed = getEmbedSource(item.video_url);
-                const isYouTube = embed.type === 'youtube';
-                const isInstagram = embed.type === 'instagram';
-                const isActive = activeReelIndex === idx;
-                const isPaused = reelPaused.has(idx);
-                const creatorInitial = (typeof item.creator_name === 'string' ? item.creator_name : 'A').charAt(0).toUpperCase();
-                const creatorAvatar = item.creator_avatar || '';
-                const shouldWarm = embed.type === 'video'
-                  && idx >= activeReelIndex - REEL_KEEP_BEHIND
-                  && idx <= activeReelIndex + REEL_PRELOAD_AHEAD;
-                return (
-                  <div
-                    key={item.id}
-                    className={`reel-frame${isActive ? ' reel-active' : ''}`}
-                    data-reel-idx={idx}
-                  >
-                    {/* Video layer — gesture detection overlay */}
-                    <div
-                      className="reel-video-wrap"
-                      onPointerDown={(e) => {
-                        if (isHUDEditMode && isActive) return; // Disable standard gestures in edit mode
 
-                        const currentTarget = e.currentTarget;
-                        const v = reelVideoRefs.current[idx];
-                        const y = reelYouTubeRefs.current[idx];
-                        
-                        // Ignore if we clicked a button inside (though there shouldn't be any here)
-                        
-                        let touchStartX = e.clientX;
-                        let touchStartY = e.clientY;
-                        let touchStartTime = Date.now();
+                    processGesture(gesture);
+                    
+                    function processGesture(detectedGesture) {
+                      let action = 'none';
+                      if (detectedGesture === 'singleTap') action = 'play_pause';
+                      else if (detectedGesture === 'doubleTap') action = 'like';
+                      else if (detectedGesture === 'swipeLeft') action = 'profile';
 
-                        const handlePointerUp = (upEvent) => {
-                          window.removeEventListener('pointerup', handlePointerUp);
-                          
-                          let touchEndX = upEvent.clientX;
-                          let touchEndY = upEvent.clientY;
-                          let touchEndTime = Date.now();
-                          let duration = touchEndTime - touchStartTime;
-                          let dx = touchEndX - touchStartX;
-                          let dy = touchEndY - touchStartY;
-                          
-                          // Determine gesture
-                          let gesture = 'singleTap';
-                          if (duration < 300 && Math.abs(dx) < 20 && Math.abs(dy) < 20) {
-                            const lastTap = window.lastVideoTapTime || 0;
-                            if (touchEndTime - lastTap < 300) {
-                              gesture = 'doubleTap';
-                              window.lastVideoTapTime = 0;
-                            } else {
-                              window.lastVideoTapTime = touchEndTime;
-                              setTimeout(() => {
-                                if (window.lastVideoTapTime === touchEndTime) {
-                                  processGesture('singleTap');
-                                }
-                              }, 300);
-                              return;
-                            }
-                          } else if (duration < 500) {
-                            if (Math.abs(dx) > Math.abs(dy)) {
-                              if (dx > 50) gesture = 'swipeRight';
-                              else if (dx < -50) gesture = 'swipeLeft';
-                            } else {
-                              if (dy > 50) gesture = 'swipeDown';
-                              else if (dy < -50) gesture = 'swipeUp';
-                            }
-                          }
-
-                          processGesture(gesture);
-                          
-                          function processGesture(detectedGesture) {
-                            let action = 'none';
-                            if (detectedGesture === 'singleTap') action = 'play_pause';
-                            else if (detectedGesture === 'doubleTap') action = 'like';
-                            else if (detectedGesture === 'swipeLeft') action = 'profile';
-
-                            if (action !== 'none') {
-                              executeGesture(action, item, v, y, idx, isYouTube, isPaused);
-                            }
-                          }
-                        };
-                        
-                        window.addEventListener('pointerup', handlePointerUp);
-                      }}
-                    >
-                      {isHUDEditMode && isActive && (
-                        <div className="absolute inset-0 z-50 pointer-events-none border-4 border-dashed border-[#FF2D55]/50 flex flex-col justify-between">
-                          {/* Top Toolbar */}
-                          <div className="p-2 sm:p-4 bg-black/80 backdrop-blur-md pointer-events-auto border-b border-white/20 flex flex-col gap-3">
-                            <div className="flex justify-between items-center">
-                              <span className="text-white font-black italic tracking-wider text-sm">VISUAL HUD EDITOR</span>
-                              <div className="flex gap-2">
-                                <button onClick={(e) => { e.stopPropagation(); clearVisualHUD(); }} className="px-3 py-1.5 bg-gray-500/30 hover:bg-gray-500/50 text-white rounded font-bold text-xs cursor-pointer">Clear All</button>
-                                <button onClick={(e) => { e.stopPropagation(); resetVisualHUD(); }} className="px-3 py-1.5 bg-gray-500/30 hover:bg-gray-500/50 text-white rounded font-bold text-xs cursor-pointer">Reset</button>
-                                <button onClick={(e) => { e.stopPropagation(); handleVisualHUDSave(); }} className="px-3 py-1.5 bg-[#FF2D55] hover:bg-[#ff1a47] text-white rounded font-bold text-xs shadow-[0_0_10px_rgba(255,45,85,0.5)] cursor-pointer">Save & Exit</button>
-                              </div>
-                            </div>
-                            
-                            {/* Icon Bar (Toolbox) */}
-                            <div className="flex gap-2 overflow-x-auto pb-1 hide-scrollbar">
-                              {Object.entries(HUD_COMPONENTS_MAP).map(([type, config]) => {
-                                const isVisible = visualHud.find(v => v.type === type)?.visible;
-                              
-  return (
-                                  <button
-                                    key={type}
-                                    onClick={(e) => { e.stopPropagation(); toggleVisualItemVisibility(type); }}
-                                    className={`flex-shrink-0 flex items-center gap-1 px-3 py-1.5 rounded-full border ${isVisible ? 'border-[#FF2D55] bg-[#FF2D55]/20 text-[#FF2D55]' : 'border-white/20 bg-white/10 text-white/50 hover:bg-white/20 hover:text-white'}`}
-                                  >
-                                    <span className="text-sm">{config.icon}</span>
-                                    <span className="text-[10px] font-bold uppercase">{config.label}</span>
-                                  </button>
-                                );
-                              })}
-                            </div>
-                            <div className="text-[9px] text-white/50 text-center font-bold">DRAG ITEMS TO MOVE THEM AROUND THE SCREEN</div>
-                          </div>
-                        </div>
-                      )}
-                      
-                      {isYouTube ? (
-                        (isActive || shouldWarm) ? (
-                          <>
-                          <iframe
-                            ref={(el) => {
-                              if (el) reelYouTubeRefs.current[idx] = el;
-                            }}
-                            onLoad={(event) => {
-                              const iframeEl = event.currentTarget;
-                              const shouldMute = isActive ? reelsMuted : true;
-                              syncYouTubePlaybackState(iframeEl, {
-                                shouldMute,
-                                shouldPlay: isActive && !isPaused,
-                              });
-                            }}
-                            src={`${embed.src}?autoplay=${isActive ? 1 : 0}&mute=${isActive ? (reelsMuted ? 1 : 0) : 1}&loop=1&playlist=${embed.id}&controls=0&modestbranding=1&rel=0&playsinline=1&iv_load_policy=3&fs=0&disablekb=1&vq=hd720&enablejsapi=1&origin=${window.location.origin}`}
-                            title={item.title}
-                            frameBorder="0"
-                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                            allowFullScreen
-                            className="reel-iframe"
-                          />
-                          <div className="reel-youtube-logo-mask" aria-hidden="true">
-                            <span>{siteSettings.site_name || 'Website'}</span>
-                          </div>
-                          </>
-                        ) : (
-                          <div
-                            className="reel-cover-fallback"
-                            style={{ backgroundImage: `url(https://img.youtube.com/vi/${embed.id}/hqdefault.jpg)` }}
-                          />
-                        )
-                      ) : isInstagram ? (
-                        (isActive || shouldWarm) ? (
-                          <iframe
-                            src={`${embed.src}?autoplay=${isActive ? 1 : 0}`}
-                            title={item.title}
-                            frameBorder="0"
-                            allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
-                            allowFullScreen
-                            className="reel-iframe"
-                          />
-                        ) : (
-                          <div
-                            className="reel-cover-fallback"
-                            style={{ backgroundImage: `url(${resolveMediaUrl(item.cover_image_url)})` }}
-                          />
-                        )
-                      ) : embed.type === 'video' && item.video_url ? (
-                        (isActive || shouldWarm) ? (
-                          <video
-                            ref={(el) => { if (el) reelVideoRefs.current[idx] = el; }}
-                            src={resolveMediaUrl(item.video_url)}
-                            className="reel-video-el"
-                            loop
-                            playsInline
-                            muted={reelsMuted}
-                            autoPlay={isActive && !isPaused}
-                            preload={idx === activeReelIndex + 1 || isActive ? 'auto' : 'metadata'}
-                            poster={item.cover_image_url ? resolveMediaUrl(item.cover_image_url) : undefined}
-                            onLoadedMetadata={(event) => {
-                              event.currentTarget.volume = 1;
-                            }}
-                          />
-                        ) : (
-                          <div
-                            className="reel-cover-fallback"
-                            style={{ backgroundImage: `url(${resolveMediaUrl(item.cover_image_url)})` }}
-                          />
-                        )
-                      ) : (
-                        <div
-                          className="reel-cover-fallback"
-                          style={{ backgroundImage: `url(${resolveMediaUrl(item.cover_image_url)})` }}
-                        />
-                      )}
-                      {isPaused && (
-                        <div className="reel-pause-indicator">
-                          <svg viewBox="0 0 24 24" fill="white" width="64" height="64">
-                            <path d="M8 5v14l11-7z" />
-                          </svg>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Gradient overlay (non-interactive) */}
-
-                    {/* Watermark & Back Navigation */}
-                    <div className="reel-top-overlay" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
-                        <button 
-                          className="reel-back-btn" 
-                          onClick={(e) => { e.preventDefault(); if (onClose) { onClose(); } else navigateTo('/'); }}
-                          style={{
-                            background: 'transparent',
-                            boxShadow: 'none',
-                            backdropFilter: 'none',
-                            fontSize: '28px',
-                            textShadow: 'none',
-                            padding: 0,
-                            marginLeft: '-12px'
-                          }}
-                        >
-                          ←
-                        </button>
-                        <div className="reel-watermark-logo" style={{
-                          display: 'flex', 
-                          alignItems: 'center', 
-                          gap: '4px', 
-                          marginLeft: '-5px',
-                          padding: '4px 10px 4px 6px',
-                          borderRadius: '20px'
-                        }}>
-                          <span style={{ 
-                            fontFamily: "'Dancing Script', cursive", 
-                            fontWeight: '700', 
-                            fontSize: '25px', 
-                            color: '#FFFFFF',
-                            textShadow: '0 2px 8px rgba(0, 0, 0, 0.65)',
-                            pointerEvents: 'none',
-                            letterSpacing: '1px'
-                          }}>Clips</span>
+                      if (action !== 'none') {
+                        executeGesture(action, item, v, y, idx, isYouTube, isPaused);
+                      }
+                    }
+                  };
+                  
+                  window.addEventListener('pointerup', handlePointerUp);
+                }}
+              >
+                {isHUDEditMode && isActive && (
+                  <div className="absolute inset-0 z-50 pointer-events-none border-4 border-dashed border-[#FF2D55]/50 flex flex-col justify-between">
+                    <div className="p-2 sm:p-4 bg-black/80 backdrop-blur-md pointer-events-auto border-b border-white/20 flex flex-col gap-3">
+                      <div className="flex justify-between items-center">
+                        <span className="text-white font-black italic tracking-wider text-sm">VISUAL HUD EDITOR</span>
+                        <div className="flex gap-2">
+                          <button onClick={(e) => { e.stopPropagation(); clearVisualHUD(); }} className="px-3 py-1.5 bg-gray-500/30 hover:bg-gray-500/50 text-white rounded font-bold text-xs cursor-pointer">Clear All</button>
+                          <button onClick={(e) => { e.stopPropagation(); resetVisualHUD(); }} className="px-3 py-1.5 bg-gray-500/30 hover:bg-gray-500/50 text-white rounded font-bold text-xs cursor-pointer">Reset</button>
+                          <button onClick={(e) => { e.stopPropagation(); handleVisualHUDSave(); }} className="px-3 py-1.5 bg-[#FF2D55] hover:bg-[#ff1a47] text-white rounded font-bold text-xs shadow-[0_0_10px_rgba(255,45,85,0.5)] cursor-pointer">Save & Exit</button>
                         </div>
                       </div>
                       
-                      {/* Top right Settings cog dropdown */}
-                      <div style={{ display: 'flex', gap: '8px', alignItems: 'center', pointerEvents: 'auto', position: 'relative' }}>
+                      <div className="flex gap-2 overflow-x-auto pb-1 hide-scrollbar">
+                        {Object.entries(HUD_COMPONENTS_MAP).map(([type, config]) => {
+                          const isVisible = visualHud.find(v => v.type === type)?.visible;
+                          return (
+                            <button
+                              key={type}
+                              onClick={(e) => { e.stopPropagation(); toggleVisualItemVisibility(type); }}
+                              className={`flex-shrink-0 flex items-center gap-1 px-3 py-1.5 rounded-full border ${isVisible ? 'border-[#FF2D55] bg-[#FF2D55]/20 text-[#FF2D55]' : 'border-white/20 bg-white/10 text-white/50 hover:bg-white/20 hover:text-white'}`}
+                            >
+                              <span className="text-sm">{config.icon}</span>
+                              <span className="text-[10px] font-bold uppercase">{config.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <div className="text-[9px] text-white/50 text-center font-bold">DRAG ITEMS TO MOVE THEM AROUND THE SCREEN</div>
+                    </div>
+                  </div>
+                )}
+                
+                {isYouTube ? (
+                  (isActive || shouldWarm) ? (
+                    <>
+                    <iframe
+                      ref={(el) => {
+                        if (el) reelYouTubeRefs.current[idx] = el;
+                      }}
+                      onLoad={(event) => {
+                        const iframeEl = event.currentTarget;
+                        const shouldMute = isActive ? reelsMuted : true;
+                        syncYouTubePlaybackState(iframeEl, {
+                          shouldMute,
+                          shouldPlay: isActive && !isPaused,
+                        });
+                      }}
+                      src={`${embed.src}?autoplay=${isActive ? 1 : 0}&mute=${isActive ? (reelsMuted ? 1 : 0) : 1}&loop=1&playlist=${embed.id}&controls=0&modestbranding=1&rel=0&playsinline=1&iv_load_policy=3&fs=0&disablekb=1&vq=hd720&enablejsapi=1&origin=${window.location.origin}`}
+                      title={item.title}
+                      frameBorder="0"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                      className="reel-iframe"
+                    />
+                    <div className="reel-youtube-logo-mask" aria-hidden="true">
+                      <span>{siteSettings.site_name || 'Website'}</span>
+                    </div>
+                    </>
+                  ) : (
+                    <div
+                      className="reel-cover-fallback"
+                      style={{ backgroundImage: `url(https://img.youtube.com/vi/${embed.id}/hqdefault.jpg)` }}
+                    />
+                  )
+                ) : isInstagram ? (
+                  (isActive || shouldWarm) ? (
+                    <iframe
+                      src={`${embed.src}?autoplay=${isActive ? 1 : 0}`}
+                      title={item.title}
+                      frameBorder="0"
+                      allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
+                      allowFullScreen
+                      className="reel-iframe"
+                    />
+                  ) : (
+                    <div
+                      className="reel-cover-fallback"
+                      style={{ backgroundImage: `url(${resolveMediaUrl(item.cover_image_url)})` }}
+                    />
+                  )
+                ) : embed.type === 'video' && item.video_url ? (
+                  (isActive || shouldWarm) ? (
+                    <video
+                      ref={(el) => { if (el) reelVideoRefs.current[idx] = el; }}
+                      src={resolveMediaUrl(item.video_url)}
+                      className="reel-video-el"
+                      loop
+                      playsInline
+                      muted={reelsMuted}
+                      autoPlay={isActive && !isPaused}
+                      preload={idx === activeReelIndex + 1 || isActive ? 'auto' : 'metadata'}
+                      poster={item.cover_image_url ? resolveMediaUrl(item.cover_image_url) : undefined}
+                      onLoadedMetadata={(event) => {
+                        event.currentTarget.volume = 1;
+                      }}
+                    />
+                  ) : (
+                    <div
+                      className="reel-cover-fallback"
+                      style={{ backgroundImage: `url(${resolveMediaUrl(item.cover_image_url)})` }}
+                    />
+                  )
+                ) : (
+                  <div
+                    className="reel-cover-fallback"
+                    style={{ backgroundImage: `url(${resolveMediaUrl(item.cover_image_url)})` }}
+                  />
+                )}
+                {isPaused && (
+                  <div className="reel-pause-indicator">
+                    <svg viewBox="0 0 24 24" fill="white" width="64" height="64">
+                      <path d="M8 5v14l11-7z" />
+                    </svg>
+                  </div>
+                )}
+              </div>
+
+              <div className="reel-top-overlay" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
+                  <button 
+                    className="reel-back-btn" 
+                    onClick={(e) => { e.preventDefault(); if (onClose) { onClose(); } else navigateTo('/'); }}
+                    style={{
+                      background: 'transparent',
+                      boxShadow: 'none',
+                      backdropFilter: 'none',
+                      fontSize: '28px',
+                      textShadow: 'none',
+                      padding: 0,
+                      marginLeft: '-12px'
+                    }}
+                  >
+                    ←
+                  </button>
+                  <div className="reel-watermark-logo" style={{
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    gap: '4px', 
+                    marginLeft: '-5px',
+                    padding: '4px 10px 4px 6px',
+                    borderRadius: '20px'
+                  }}>
+                    <span style={{ 
+                      fontFamily: "'Dancing Script', cursive", 
+                      fontWeight: '700', 
+                      fontSize: '25px', 
+                      color: '#FFFFFF',
+                      textShadow: '0 2px 8px rgba(0, 0, 0, 0.65)',
+                      pointerEvents: 'none',
+                      letterSpacing: '1px'
+                    }}>Clips</span>
+                  </div>
+                </div>
+                
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', pointerEvents: 'auto', position: 'relative' }}>
+                  <button 
+                    className="w-9 h-9 rounded-full bg-black/35 text-white flex items-center justify-center border border-white/10  cursor-pointer hover:bg-black/60 transition-colors"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setActiveDropdownIndex(activeDropdownIndex === idx ? null : idx);
+                    }}
+                  >
+                    <Settings size={18} />
+                  </button>
+                  
+                  {activeDropdownIndex === idx && (
+                    <div className="absolute right-0 top-11 bg-black/85 border border-white/15 rounded-xl p-1.5 shadow-2xl z-[150] min-w-[130px]  animate-in fade-in slide-in-from-top-2 duration-150" onClick={(e) => e.stopPropagation()}>
+                        {((adminData?.role === 'admin' || adminData?.role === 'superadmin') || (item.creator_id && item.creator_id === localStorage.getItem('adminId')) || (adminData && (item.creator_id === adminData.id || item.creator_id === adminData._id || (item.creator_name && item.creator_name === adminData.name)))) && onDelete && (
                         <button 
-                          className="w-9 h-9 rounded-full bg-black/35 text-white flex items-center justify-center border border-white/10  cursor-pointer hover:bg-black/60 transition-colors"
+                          className="w-full text-left px-3 py-2 text-xs font-bold text-red-400 hover:bg-red-950/40 rounded-lg flex items-center gap-2 cursor-pointer transition-colors"
                           onClick={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
-                            setActiveDropdownIndex(activeDropdownIndex === idx ? null : idx);
+                            setActiveDropdownIndex(null);
+                            onDelete(item.id || item._id);
                           }}
                         >
-                          <Settings size={18} />
+                          🗑️ Delete Clip
                         </button>
-                        
-                        {activeDropdownIndex === idx && (
-                          <div className="absolute right-0 top-11 bg-black/85 border border-white/15 rounded-xl p-1.5 shadow-2xl z-[150] min-w-[130px]  animate-in fade-in slide-in-from-top-2 duration-150" onClick={(e) => e.stopPropagation()}>
-                             {((adminData?.role === 'admin' || adminData?.role === 'superadmin') || (item.creator_id && item.creator_id === localStorage.getItem('adminId')) || (adminData && (item.creator_id === adminData.id || item.creator_id === adminData._id || (item.creator_name && item.creator_name === adminData.name)))) && onDelete && (
-                              <button 
-                                className="w-full text-left px-3 py-2 text-xs font-bold text-red-400 hover:bg-red-950/40 rounded-lg flex items-center gap-2 cursor-pointer transition-colors"
-                                onClick={(e) => {
-                                  e.preventDefault();
-                                  e.stopPropagation();
-                                  setActiveDropdownIndex(null);
-                                  onDelete(item.id || item._id);
-                                }}
-                              >
-                                🗑️ Delete Clip
-                              </button>
-                            )}
-                            <button 
-                              className="w-full text-left px-3 py-2 text-xs font-bold text-white hover:bg-white/10 rounded-lg flex items-center gap-2 cursor-pointer transition-colors mt-1"
-                              onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                setActiveDropdownIndex(null);
-                                setIsHUDEditMode(true);
-                              }}
-                            >
-                              👆 Edit Gesture HUD
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Visual HUD Render Engine */}
-                    {Math.abs(idx - activeReelIndex) <= 2 && visualHud.map(v => renderVisualComponent(v.type, item, idx))}
-
-                    {/* Reel counter (top-right) */}
-                    {/* Reel counter removed */}
-
-                    {/* Desktop nav arrows */}
-                    {idx > 0 && (
-                      <button
-                        className="reel-nav-btn reel-nav-up"
-                        onClick={() => {
-                          reelsContainerRef.current?.querySelector(`[data-reel-idx="${idx - 1}"]`)?.scrollIntoView({ behavior: 'smooth' });
+                      )}
+                      <button 
+                        className="w-full text-left px-3 py-2 text-xs font-bold text-white hover:bg-white/10 rounded-lg flex items-center gap-2 cursor-pointer transition-colors mt-1"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setActiveDropdownIndex(null);
+                          setIsHUDEditMode(true);
                         }}
-                      >↑</button>
-                    )}
-                    {idx < reelItems.length - 1 && (
-                      <button
-                        className="reel-nav-btn reel-nav-down"
-                        onClick={() => {
-                          reelsContainerRef.current?.querySelector(`[data-reel-idx="${idx + 1}"]`)?.scrollIntoView({ behavior: 'smooth' });
-                        }}
-                      >↓</button>
-                    )}
-
-                    {/* Comments Panel inside the reel frame */}
-                    {showComments && selectedReelForComments === item._id && (
-                      <div
-                        className="reel-comments-sheet"
-                        onClick={(e) => e.stopPropagation()}
                       >
-                        <CommentsSection
-                          reelId={selectedReelForComments}
-                          userId={adminId}
-                          adminData={adminData}
-                          onNavigateToProfile={onNavigateToProfile}
+                        👆 Edit Gesture HUD
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {Math.abs(idx - activeReelIndex) <= 2 && visualHud.map(v => renderVisualComponent(v.type, item, idx))}
+
+              {idx > 0 && (
+                <button
+                  className="reel-nav-btn reel-nav-up"
+                  onClick={() => {
+                    reelsContainerRef.current?.querySelector(`[data-reel-idx="${idx - 1}"]`)?.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                >↑</button>
+              )}
+              {idx < reelItems.length - 1 && (
+                <button
+                  className="reel-nav-btn reel-nav-down"
+                  onClick={() => {
+                    reelsContainerRef.current?.querySelector(`[data-reel-idx="${idx + 1}"]`)?.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                >↓</button>
+              )}
+
+              {showComments && selectedReelForComments === item._id && (
+                <div
+                  className="reel-comments-sheet"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <CommentsSection
+                    reelId={selectedReelForComments}
+                    userId={adminId}
+                    adminData={adminData}
+                    onNavigateToProfile={onNavigateToProfile}
+                  />
+                  <button
+                    onClick={(e) => { e.stopPropagation(); setShowComments(false); }}
+                    className="reel-comments-close-btn"
+                    aria-label="Close comments"
+                  >
+                    ✕
+                  </button>
+                </div>
+              )}
+
+              {showReportSheet && reportReelId === item._id && (
+                <div
+                  className="reel-comments-sheet"
+                  onClick={(e) => e.stopPropagation()}
+                  style={{ zIndex: 110 }}
+                >
+                  <div style={{ padding: '20px', flex: 1, overflowY: 'auto' }}>
+                    <h3 style={{ fontFamily: 'Montserrat, sans-serif', fontWeight: 700, fontSize: '18px', marginBottom: '16px', color: '#fff' }}>
+                      {reportSuccess ? '✅ Report Submitted!' : '🚩 Report this Clip'}
+                    </h3>
+                    {reportSuccess ? (
+                      <p style={{ color: '#a3a3a3', fontSize: '14px' }}>Thank you for reporting. Our team will review this clip.</p>
+                    ) : (
+                      <>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '16px' }}>
+                          {['Inappropriate Content', 'Spam', 'Copyright Violation', 'Misinformation', 'Harassment', 'Other'].map(reason => (
+                            <button
+                              key={reason}
+                              onClick={() => setReportReason(reason)}
+                              style={{
+                                padding: '12px 16px',
+                                borderRadius: '12px',
+                                border: reportReason === reason ? '1.5px solid #00FFFF' : '1px solid rgba(255,255,255,0.1)',
+                                background: reportReason === reason ? 'rgba(0, 255, 255, 0.1)' : 'rgba(255,255,255,0.05)',
+                                color: '#fff',
+                                textAlign: 'left',
+                                cursor: 'pointer',
+                                fontFamily: 'Montserrat, sans-serif',
+                                fontSize: '13px',
+                                fontWeight: reportReason === reason ? 600 : 400,
+                                transition: 'all 0.2s',
+                              }}
+                            >{reason}</button>
+                          ))}
+                        </div>
+                        <textarea
+                          placeholder="Additional details (optional)..."
+                          value={reportDetails}
+                          onChange={(e) => setReportDetails(e.target.value)}
+                          style={{
+                            width: '100%',
+                            minHeight: '60px',
+                            padding: '12px',
+                            borderRadius: '12px',
+                            border: '1px solid rgba(255,255,255,0.1)',
+                            background: 'rgba(255,255,255,0.05)',
+                            color: '#fff',
+                            fontSize: '13px',
+                            fontFamily: 'Montserrat, sans-serif',
+                            resize: 'vertical',
+                            outline: 'none',
+                            marginBottom: '12px',
+                          }}
                         />
                         <button
-                          onClick={(e) => { e.stopPropagation(); setShowComments(false); }}
-                          className="reel-comments-close-btn"
-                          aria-label="Close comments"
+                          disabled={!reportReason || reportSubmitting}
+                          onClick={async () => {
+                            setReportSubmitting(true);
+                            trackEvent('report_submit', item._id);
+                            await sendContentReport(item._id, 'clip', reportReason, reportDetails);
+                            setReportSubmitting(false);
+                            setReportSuccess(true);
+                            setTimeout(() => setShowReportSheet(false), 2000);
+                          }}
+                          style={{
+                            width: '100%',
+                            padding: '14px',
+                            borderRadius: '14px',
+                            border: 'none',
+                            background: reportReason ? 'linear-gradient(135deg, #ef4444, #dc2626)' : 'rgba(255,255,255,0.1)',
+                            color: '#fff',
+                            fontWeight: 700,
+                            fontSize: '14px',
+                            fontFamily: 'Montserrat, sans-serif',
+                            cursor: reportReason ? 'pointer' : 'not-allowed',
+                            opacity: reportReason ? 1 : 0.5,
+                            transition: 'all 0.2s',
+                          }}
                         >
-                          ✕
+                          {reportSubmitting ? 'Submitting...' : 'Submit Report'}
                         </button>
-                      </div>
+                      </>
                     )}
-
-                    {/* Report Sheet inside the reel frame */}
-                    {showReportSheet && reportReelId === item._id && (
-                      <div
-                        className="reel-comments-sheet"
-                        onClick={(e) => e.stopPropagation()}
-                        style={{ zIndex: 110 }}
-                      >
-                        <div style={{ padding: '20px', flex: 1, overflowY: 'auto' }}>
-                          <h3 style={{ fontFamily: 'Montserrat, sans-serif', fontWeight: 700, fontSize: '18px', marginBottom: '16px', color: '#fff' }}>
-                            {reportSuccess ? '✅ Report Submitted!' : '🚩 Report this Clip'}
-                          </h3>
-                          {reportSuccess ? (
-                            <p style={{ color: '#a3a3a3', fontSize: '14px' }}>Thank you for reporting. Our team will review this clip.</p>
-                          ) : (
-                            <>
-                              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '16px' }}>
-                                {['Inappropriate Content', 'Spam', 'Copyright Violation', 'Misinformation', 'Harassment', 'Other'].map(reason => (
-                                  <button
-                                    key={reason}
-                                    onClick={() => setReportReason(reason)}
-                                    style={{
-                                      padding: '12px 16px',
-                                      borderRadius: '12px',
-                                      border: reportReason === reason ? '1.5px solid #00FFFF' : '1px solid rgba(255,255,255,0.1)',
-                                      background: reportReason === reason ? 'rgba(0, 255, 255, 0.1)' : 'rgba(255,255,255,0.05)',
-                                      color: '#fff',
-                                      textAlign: 'left',
-                                      cursor: 'pointer',
-                                      fontFamily: 'Montserrat, sans-serif',
-                                      fontSize: '13px',
-                                      fontWeight: reportReason === reason ? 600 : 400,
-                                      transition: 'all 0.2s',
-                                    }}
-                                  >{reason}</button>
-                                ))}
-                              </div>
-                              <textarea
-                                placeholder="Additional details (optional)..."
-                                value={reportDetails}
-                                onChange={(e) => setReportDetails(e.target.value)}
-                                style={{
-                                  width: '100%',
-                                  minHeight: '60px',
-                                  padding: '12px',
-                                  borderRadius: '12px',
-                                  border: '1px solid rgba(255,255,255,0.1)',
-                                  background: 'rgba(255,255,255,0.05)',
-                                  color: '#fff',
-                                  fontSize: '13px',
-                                  fontFamily: 'Montserrat, sans-serif',
-                                  resize: 'vertical',
-                                  outline: 'none',
-                                  marginBottom: '12px',
-                                }}
-                              />
-                              <button
-                                disabled={!reportReason || reportSubmitting}
-                                onClick={async () => {
-                                  setReportSubmitting(true);
-                                  trackEvent('report_submit', item._id);
-                                  await sendContentReport(item._id, 'clip', reportReason, reportDetails);
-                                  setReportSubmitting(false);
-                                  setReportSuccess(true);
-                                  setTimeout(() => setShowReportSheet(false), 2000);
-                                }}
-                                style={{
-                                  width: '100%',
-                                  padding: '14px',
-                                  borderRadius: '14px',
-                                  border: 'none',
-                                  background: reportReason ? 'linear-gradient(135deg, #ef4444, #dc2626)' : 'rgba(255,255,255,0.1)',
-                                  color: '#fff',
-                                  fontWeight: 700,
-                                  fontSize: '14px',
-                                  fontFamily: 'Montserrat, sans-serif',
-                                  cursor: reportReason ? 'pointer' : 'not-allowed',
-                                  opacity: reportReason ? 1 : 0.5,
-                                  transition: 'all 0.2s',
-                                }}
-                              >
-                                {reportSubmitting ? 'Submitting...' : 'Submit Report'}
-                              </button>
-                            </>
-                          )}
-                        </div>
-                        <button
-                          onClick={(e) => { e.stopPropagation(); setShowReportSheet(false); }}
-                          className="reel-comments-close-btn"
-                          aria-label="Close report"
-                        >✕</button>
-                      </div>
-                    )}                  </div>
-                );
-              })}
-
-              {/* User Profile Modal */}
-              {selectedUserId && (
-                <UserProfileView
-                  userId={selectedUserId}
-                  onClose={() => setSelectedUserId(null)}
-                />
-              )}
-
-              <style>{`
-                @keyframes slideInRight {
-                  from { transform: translateX(100%); }
-                  to { transform: translateX(0); }
-                }
-              `}</style>
-
-              {/* Floating Upload Button (FAB) */}
-              {adminToken && (
-                <div className="reel-creator-mode-switch">
-                  <button
-                    className={`reel-mode-btn ${reelCreatorMode === 'auto' ? 'active' : ''}`}
-                    onClick={() => setReelCreatorMode('auto')}
-                    title="Auto creator IDs"
-                  >
-                    Auto IDs
-                  </button>
-                  <button
-                    className={`reel-mode-btn ${reelCreatorMode === 'official' ? 'active' : ''}`}
-                    onClick={() => setReelCreatorMode('official')}
-                    title="Seen.Ly demo ID"
-                  >
-                    Demo ID
-                  </button>
-                </div>
-              )}
-
-              {adminToken && (
-                <button
-                  className="reel-upload-fab"
-                  onClick={() => reelUploadInputRef.current?.click()}
-                  title="Upload New Clip"
-                >
-                  <span className="reel-upload-fab-icon">＋</span>
-                  <span className="reel-upload-fab-label">Upload</span>
-                </button>
-              )}
-              <input
-                ref={reelUploadInputRef}
-                type="file"
-                accept="video/*"
-                style={{ display: 'none' }}
-                onChange={handleReelFileUpload}
-              />
-
-              {/* Upload progress toast */}
-              {videoUploadState.state === 'loading' && (
-                <div className="reel-upload-toast">
-                  <div className="reel-upload-toast-header">
-                    <span className="reel-upload-toast-label">📤 Uploading clip...</span>
-                    <strong className="reel-upload-toast-pct">{reelUploadProgress}%</strong>
                   </div>
-                  <div className="reel-upload-progress-track">
-                    <div
-                      className="reel-upload-progress-fill"
-                      style={{ width: `${reelUploadProgress}%` }}
-                    />
-                  </div>
-                </div>
-              )}
-              {videoUploadState.state === 'online' && (
-                <div className="reel-upload-toast reel-upload-toast-success">
-                  <span>✅ {videoUploadState.message}</span>
-                </div>
-              )}
-              {videoUploadState.state === 'error' && (
-                <div className="reel-upload-toast reel-upload-toast-error">
-                  <span>❌ {videoUploadState.message}</span>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); setShowReportSheet(false); }}
+                    className="reel-comments-close-btn"
+                    aria-label="Close report"
+                  >✕</button>
                 </div>
               )}
             </div>
+          );
+        })}
 
-            {/* Simple Black Bottom Navbar */}
-            <nav className="clips-black-navbar">
-              <button onClick={() => { if (typeof setActiveTab === 'function') setActiveTab('home'); else if (onClose) onClose(); }} className="clips-nav-btn">
-                <Home size={22} strokeWidth={2.5} />
-                <span>Home</span>
-              </button>
+        {selectedUserId && (
+          <UserProfileView
+            userId={selectedUserId}
+            onClose={() => setSelectedUserId(null)}
+          />
+        )}
 
-              <button className="clips-nav-btn active">
-                <Film size={22} strokeWidth={3} />
-                <span>Clips</span>
-              </button>
+        <style>{`
+          @keyframes slideInRight {
+            from { transform: translateX(100%); }
+            to { transform: translateX(0); }
+          }
+        `}</style>
 
-              <button onClick={() => { if (typeof setActiveTab === 'function') setActiveTab('add'); }} className="clips-nav-add-btn">
-                <PlusSquare size={24} strokeWidth={2.5} className="text-white" />
-              </button>
+        {adminToken && (
+          <div className="reel-creator-mode-switch">
+            <button
+              className={`reel-mode-btn ${reelCreatorMode === 'auto' ? 'active' : ''}`}
+              onClick={() => setReelCreatorMode('auto')}
+              title="Auto creator IDs"
+            >
+              Auto IDs
+            </button>
+            <button
+              className={`reel-mode-btn ${reelCreatorMode === 'official' ? 'active' : ''}`}
+              onClick={() => setReelCreatorMode('official')}
+              title="Seen.Ly demo ID"
+            >
+              Demo ID
+            </button>
+          </div>
+        )}
 
-              <button onClick={() => { if (typeof setActiveTab === 'function') setActiveTab('search'); }} className="clips-nav-btn">
-                <Search size={22} strokeWidth={2.5} />
-                <span>Search</span>
-              </button>
+        {adminToken && (
+          <button
+            className="reel-upload-fab"
+            onClick={() => reelUploadInputRef.current?.click()}
+            title="Upload New Clip"
+          >
+            <span className="reel-upload-fab-icon">＋</span>
+            <span className="reel-upload-fab-label">Upload</span>
+          </button>
+        )}
+        <input
+          ref={reelUploadInputRef}
+          type="file"
+          accept="video/*"
+          style={{ display: 'none' }}
+          onChange={handleReelFileUpload}
+        />
 
-              <button onClick={() => { if (typeof setActiveTab === 'function') setActiveTab('profile'); }} className="clips-nav-btn">
-                <User size={22} strokeWidth={2.5} />
-                <span>Profile</span>
-              </button>
-            </nav>
-</div>
+        {videoUploadState.state === 'loading' && (
+          <div className="reel-upload-toast">
+            <div className="reel-upload-toast-header">
+              <span className="reel-upload-toast-label">📤 Uploading clip...</span>
+              <strong className="reel-upload-toast-pct">{reelUploadProgress}%</strong>
+            </div>
+            <div className="reel-upload-progress-track">
+              <div
+                className="reel-upload-progress-fill"
+                style={{ width: `${reelUploadProgress}%` }}
+              />
+            </div>
+          </div>
+        )}
+        {videoUploadState.state === 'online' && (
+          <div className="reel-upload-toast reel-upload-toast-success">
+            <span>✅ {videoUploadState.message}</span>
+          </div>
+        )}
+        {videoUploadState.state === 'error' && (
+          <div className="reel-upload-toast reel-upload-toast-error">
+            <span>❌ {videoUploadState.message}</span>
+          </div>
+        )}
+      </div>
+
+      <nav className="clips-black-navbar">
+        <button onClick={() => { if (typeof setActiveTab === 'function') setActiveTab('home'); else if (onClose) onClose(); }} className="clips-nav-btn">
+          <Home size={22} strokeWidth={2.5} />
+          <span>Home</span>
+        </button>
+
+        <button className="clips-nav-btn active">
+          <Film size={22} strokeWidth={3} />
+          <span>Clips</span>
+        </button>
+
+        <button onClick={() => { if (typeof setActiveTab === 'function') setActiveTab('add'); }} className="flex flex-col items-center justify-center flex-1 h-full relative cursor-pointer">
+          <div className="magic-add-wrapper">
+            <div className="magic-add-btn">
+              <PlusSquare size={18} strokeWidth={3} className="text-white z-20" />
+            </div>
+          </div>
+        </button>
+
+        <button onClick={() => { if (typeof setActiveTab === 'function') setActiveTab('search'); }} className="clips-nav-btn">
+          <Search size={22} strokeWidth={2.5} />
+          <span>Search</span>
+        </button>
+
+        <button onClick={() => { if (typeof setActiveTab === 'function') setActiveTab('profile'); }} className="clips-nav-btn">
+          <User size={22} strokeWidth={2.5} />
+          <span>Profile</span>
+        </button>
+      </nav>
+    </div>
   );
 }
