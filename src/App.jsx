@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import './App.css';
 import PixelPerfectSocialApp from './components/PixelPerfectSocialApp';
 import AnalyticsDashboard from './components/AnalyticsDashboard';
-import HoliSmoke from './components/HoliSmoke';
+import GlossyGreenFlow from './components/GlossyGreenFlow';
 import { useNativeSetup } from './hooks/useNativeSetup';
 
 function App() {
@@ -80,8 +80,8 @@ function App() {
 
   return (
     <>
-      <HoliSmoke />
-      <div className={`app-root-container ${viewMode === 'phone' ? 'use-phone-frame' : 'use-desktop-layout'}`}>
+      <GlossyGreenFlow />
+      <div style={{ position: 'relative', zIndex: 1 }} className={`app-root-container ${viewMode === 'phone' ? 'use-phone-frame' : 'use-desktop-layout'}`}>
         {viewMode === 'phone' && !isRealMobile ? (
           <div className="device-wrapper">
             <div className="device-ambient-glow" />
