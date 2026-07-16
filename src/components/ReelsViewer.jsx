@@ -972,45 +972,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                 </div>
                 
                 <div style={{ display: 'flex', gap: '8px', alignItems: 'center', pointerEvents: 'auto', position: 'relative' }}>
-                  <button 
-                    className="w-9 h-9 rounded-full bg-black/35 text-white flex items-center justify-center border border-white/10  cursor-pointer hover:bg-black/60 transition-colors"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setActiveDropdownIndex(activeDropdownIndex === idx ? null : idx);
-                    }}
-                  >
-                    <Settings size={18} />
-                  </button>
-                  
-                  {activeDropdownIndex === idx && (
-                    <div className="absolute right-0 top-11 bg-black/85 border border-white/15 rounded-xl p-1.5 shadow-2xl z-[150] min-w-[130px]  animate-in fade-in slide-in-from-top-2 duration-150" onClick={(e) => e.stopPropagation()}>
-                        {((adminData?.role === 'admin' || adminData?.role === 'superadmin') || (item.creator_id && item.creator_id === localStorage.getItem('adminId')) || (adminData && (item.creator_id === adminData.id || item.creator_id === adminData._id || (item.creator_name && item.creator_name === adminData.name)))) && onDelete && (
-                        <button 
-                          className="w-full text-left px-3 py-2 text-xs font-bold text-red-400 hover:bg-red-950/40 rounded-lg flex items-center gap-2 cursor-pointer transition-colors"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            setActiveDropdownIndex(null);
-                            onDelete(item.id || item._id);
-                          }}
-                        >
-                          🗑️ Delete Clip
-                        </button>
-                      )}
-                      <button 
-                        className="w-full text-left px-3 py-2 text-xs font-bold text-white hover:bg-white/10 rounded-lg flex items-center gap-2 cursor-pointer transition-colors mt-1"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          setActiveDropdownIndex(null);
-                          setIsHUDEditMode(true);
-                        }}
-                      >
-                        👆 Edit Gesture HUD
-                      </button>
-                    </div>
-                  )}
+                  {/* Top-right settings icon permanently removed */}
                 </div>
               </div>
 
