@@ -10,12 +10,20 @@ function App() {
   const [currentRoute, setCurrentRoute] = useState('main');
   const [viewMode, setViewMode] = useState(() => {
     if (window.innerWidth <= 768) return 'phone';
-    return localStorage.getItem('seen.ly_view_mode') || 'phone';
+    try {
+      return localStorage.getItem('seen.ly_view_mode') || 'phone';
+    } catch (e) {
+      return 'phone';
+    }
   });
 
   const handleToggleViewMode = (mode) => {
     setViewMode(mode);
-    localStorage.setItem('seen.ly_view_mode', mode);
+    try {
+      localStorage.setItem('seen.ly_view_mode', mode);
+    } catch (e) {
+      // Ignore in incognito
+    }
   };
 
   useEffect(() => {
