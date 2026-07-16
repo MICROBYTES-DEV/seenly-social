@@ -684,7 +684,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
       const idx = Number(idxStr);
       if (!videoEl || Number.isNaN(idx)) return;
       const distance = idx - activeReelIndex;
-      videoEl.preload = distance >= 0 && distance <= REEL_PRELOAD_AHEAD ? 'auto' : 'metadata';
+      videoEl.preload = distance >= 0 && distance <= REEL_PRELOAD_AHEAD ? 'auto' : 'none';
     });
   }, [activeReelIndex, currentPageKey, reels.length]);
 
@@ -929,7 +929,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                       playsInline
                       muted={reelsMuted}
                       autoPlay={isActive && !isPaused}
-                      preload={idx === activeReelIndex + 1 || isActive ? 'auto' : 'metadata'}
+                      preload={idx === activeReelIndex + 1 || isActive ? 'auto' : 'none'}
                       poster={item.cover_image_url ? resolveMediaUrl(item.cover_image_url) : undefined}
                       onLoadedMetadata={(event) => {
                         event.currentTarget.volume = 1;
@@ -962,7 +962,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                     display: 'flex', 
                     alignItems: 'center', 
                     gap: '4px', 
-                    marginLeft: '5px',
+                    marginLeft: '-10px',
                     padding: '4px 10px 4px 6px',
                     borderRadius: '20px'
                   }}>
