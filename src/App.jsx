@@ -39,41 +39,16 @@ function App() {
     };
   }, []);
 
-  // Adaptive Ambient Multicolour "Smokie" Browser Tab Effect (Brighter & Sync with App)
+  // Ambient "Smokie" Browser Tab Effect
   useEffect(() => {
-    // Brighter, more vibrant neon ambient colors
-    const ambientColors = [
-      '#00f0ff', // Vibrant Cyan
-      '#8a2be2', // Bright Purple
-      '#ff007a', // Neon Pink
-      '#ff9900', // Bright Orange/Gold
-      '#00ff66', // Neon Green
-      '#ff0055'  // Vibrant Magenta
-    ];
-    let currentIndex = 0;
-    
     let metaThemeColor = document.querySelector('meta[name="theme-color"]');
     if (!metaThemeColor) {
       metaThemeColor = document.createElement('meta');
       metaThemeColor.name = 'theme-color';
       document.head.appendChild(metaThemeColor);
     }
-
-    const updateColor = (color) => {
-      // 1. Update browser tab
-      metaThemeColor.setAttribute('content', color);
-      // 2. Sync with CSS variable for the app's top-nav-bar glow
-      document.documentElement.style.setProperty('--ambient-glow', color);
-    };
-
-    updateColor(ambientColors[0]);
-
-    const intervalId = setInterval(() => {
-      currentIndex = (currentIndex + 1) % ambientColors.length;
-      updateColor(ambientColors[currentIndex]);
-    }, 3000); // slightly faster transitions
-
-    return () => clearInterval(intervalId);
+    // Deep, dark ambient color for the browser tab to match the smoky glassmorphism
+    metaThemeColor.setAttribute('content', '#0b1021');
   }, []);
 
   useEffect(() => {
