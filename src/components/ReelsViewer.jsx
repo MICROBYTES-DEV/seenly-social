@@ -366,10 +366,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
 
   const [isBuffering, setIsBuffering] = useState({});
   
-  // BLOB CACHE ENGINE
-  const blobUrlsRef = useRef({});
-  const fetchingBlobsRef = useRef(new Set());
-  const [, setBlobTrigger] = useState(0);
+  const [isBuffering, setIsBuffering] = useState({});
 
   const [activeReelIndex, setActiveReelIndex] = useState(() => {
     if (initialIndex > 0) return initialIndex;
@@ -379,53 +376,6 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
     } catch(e) {}
     return initialIndex || 0;
   });
-
-  useEffect(() => {
-    if (!fallbackData || fallbackData.length === 0) return;
-
-    const indicesToKeep = new Set([
-      activeReelIndex - 1,
-      activeReelIndex,
-      activeReelIndex + 1,
-      activeReelIndex + 2
-    ]);
-
-    let changed = false;
-    Object.keys(blobUrlsRef.current).map(Number).forEach(idx => {
-      if (!indicesToKeep.has(idx)) {
-        URL.revokeObjectURL(blobUrlsRef.current[idx]);
-        delete blobUrlsRef.current[idx];
-        fetchingBlobsRef.current.delete(idx);
-        changed = true;
-      }
-    });
-
-    const indicesToFetch = [activeReelIndex, activeReelIndex + 1, activeReelIndex + 2]
-      .filter(i => i >= 0 && i < fallbackData.length);
-
-    indicesToFetch.forEach(idx => {
-      if (blobUrlsRef.current[idx] || fetchingBlobsRef.current.has(idx)) return;
-      
-      const item = fallbackData[idx];
-      if (!item || !item.video_url || getEmbedSource(item.video_url).type !== 'video') return;
-      const url = resolveMediaUrl(item.video_url);
-      
-      fetchingBlobsRef.current.add(idx);
-      
-      fetch(url)
-        .then(res => res.blob())
-        .then(blob => {
-          blobUrlsRef.current[idx] = URL.createObjectURL(blob);
-          setBlobTrigger(prev => prev + 1);
-        })
-        .catch(err => {
-          console.error("Blob fetch failed for idx", idx, err);
-          fetchingBlobsRef.current.delete(idx);
-        });
-    });
-
-    if (changed) setBlobTrigger(prev => prev + 1);
-  }, [activeReelIndex, fallbackData]);
 
   useEffect(() => {
     try {
@@ -1015,62 +965,27 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                   )
                 ) : embed.type === 'video' && item.video_url ? (
                   (isActive || shouldWarm) ? (
-                    <>
-                      {blobUrlsRef.current[idx] ? (
-                        <video
-                          ref={(el) => { 
-                            if (el) {
-                              reelVideoRefs.current[idx] = el;
-                              // Keyframe-Locked Sync Safeguard
-                              if (!el.dataset.syncAttached) {
-                                el.dataset.syncAttached = 'true';
-                                let lastTime = el.currentTime;
-                                let lastPlayTime = performance.now();
-                                el.addEventListener('timeupdate', () => {
-                                  const now = performance.now();
-                                  const expectedDrift = (now - lastPlayTime) / 1000;
-                                  const actualDrift = el.currentTime - lastTime;
-                                  if (!el.paused && actualDrift === 0 && expectedDrift > 0.5) {
-                                    el.pause();
-                                    el.play().catch(()=>{});
-                                  }
-                                  lastTime = el.currentTime;
-                                  lastPlayTime = now;
-                                });
-                              }
-                            }
-                          }}
-                          src={blobUrlsRef.current[idx]}
-                          className="reel-video-el"
-                          loop
-                          playsInline
-                          webkit-playsinline="true"
-                          x5-video-player-type="h5"
-                          x5-video-player-fullscreen="true"
-                          muted={reelsMuted}
-                          preload="auto"
-                          poster={item.cover_image_url ? resolveMediaUrl(item.cover_image_url) : undefined}
-                          autoPlay={isActive}
-                          onLoadedMetadata={(event) => {
-                            event.currentTarget.volume = 1;
-                          }}
-                          onWaiting={() => setIsBuffering(prev => ({...prev, [idx]: true}))}
-                          onPlaying={() => setIsBuffering(prev => ({...prev, [idx]: false}))}
-                          onCanPlay={() => setIsBuffering(prev => ({...prev, [idx]: false}))}
-                          onError={() => setIsBuffering(prev => ({...prev, [idx]: false}))}
-                        />
-                      ) : (
-                        <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/90 z-20 pointer-events-none">
-                          <div className="w-12 h-12 border-4 border-white/10 border-t-[#00FF88] rounded-full animate-spin"></div>
-                          <span className="text-[#00FF88] text-[10px] font-bold mt-3 uppercase tracking-widest drop-shadow-md">Syncing Chunks...</span>
-                        </div>
-                      )}
-                      {isBuffering[idx] && blobUrlsRef.current[idx] && (
-                        <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none bg-black/20">
-                          <div className="w-12 h-12 border-4 border-white/20 border-t-[#FF2D55] rounded-full animate-spin shadow-lg drop-shadow-md"></div>
-                        </div>
-                      )}
-                    </>
+                    <video
+                      ref={(el) => { if (el) reelVideoRefs.current[idx] = el; }}
+                      src={resolveMediaUrl(item.video_url)}
+                      className="reel-video-el"
+                      loop
+                      playsInline
+                      webkit-playsinline="true"
+                      x5-video-player-type="h5"
+                      x5-video-player-fullscreen="true"
+                      muted={reelsMuted}
+                      preload={(isActive || shouldWarm) ? 'auto' : 'metadata'}
+                      poster={item.cover_image_url ? resolveMediaUrl(item.cover_image_url) : undefined}
+                      autoPlay={isActive}
+                      onLoadedMetadata={(event) => {
+                        event.currentTarget.volume = 1;
+                      }}
+                      onWaiting={() => setIsBuffering(prev => ({...prev, [idx]: true}))}
+                      onPlaying={() => setIsBuffering(prev => ({...prev, [idx]: false}))}
+                      onCanPlay={() => setIsBuffering(prev => ({...prev, [idx]: false}))}
+                      onError={() => setIsBuffering(prev => ({...prev, [idx]: false}))}
+                    />
                   ) : (
                     <div
                       className="reel-cover-fallback"
