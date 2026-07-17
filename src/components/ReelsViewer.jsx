@@ -10,7 +10,7 @@ import VerifiedBadge from './VerifiedBadge';
 import { trackEvent, sendContentReport, sendDeveloperReport } from '../utils/analyticsTracker';
 
 const REEL_KEEP_BEHIND = 1; 
-const REEL_PRELOAD_AHEAD = 2;
+const REEL_PRELOAD_AHEAD = 3;
 
 const DEFAULT_VISUAL_HUD = [
   { id: 'creatorProfile', type: 'creator', x: 4, y: 78, visible: true },
@@ -678,15 +678,22 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
   }, [reelsMuted, currentPageKey, activeReelIndex]);
 
   useEffect(() => {
-    if (currentPageKey !== 'videos') return;
-
-    Object.entries(reelVideoRefs.current).forEach(([idxStr, videoEl]) => {
-      const idx = Number(idxStr);
-      if (!videoEl || Number.isNaN(idx)) return;
-      const distance = idx - activeReelIndex;
-      videoEl.preload = distance >= 0 && distance <= REEL_PRELOAD_AHEAD ? 'auto' : 'none';
-    });
-  }, [activeReelIndex, currentPageKey, reels.length]);
+      if (currentPageKey !== 'videos') return;
+  
+      Object.entries(reelVideoRefs.current).forEach(([idxStr, videoEl]) => {
+        const idx = Number(idxStr);
+        if (!videoEl || Number.isNaN(idx)) return;
+        const distance = idx - activeReelIndex;
+        const shouldBePreloaded = distance >= -REEL_KEEP_BEHIND && distance <= REEL_PRELOAD_AHEAD;
+        
+        videoEl.preload = shouldBePreloaded ? 'auto' : 'none';
+        
+        // Force mobile browsers to start fetching chunks for the active window
+        if (shouldBePreloaded && videoEl.readyState === 0) {
+          videoEl.load();
+        }
+      });
+    }, [activeReelIndex, currentPageKey, reels.length]);
 
 
   const executeGesture = (action, item, videoRef, ytRef, idx, isYouTube, isPaused) => {
