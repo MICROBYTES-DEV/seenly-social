@@ -10,7 +10,7 @@ import VerifiedBadge from './VerifiedBadge';
 import { trackEvent, sendContentReport, sendDeveloperReport } from '../utils/analyticsTracker';
 
 const REEL_KEEP_BEHIND = 1; 
-const REEL_PRELOAD_AHEAD = 3;
+const REEL_PRELOAD_AHEAD = 1;
 
 const DEFAULT_VISUAL_HUD = [
   { id: 'creatorProfile', type: 'creator', x: 4, y: 78, visible: true },
