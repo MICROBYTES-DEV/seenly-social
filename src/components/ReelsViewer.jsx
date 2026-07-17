@@ -210,37 +210,19 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
           )}
           {type === 'settings' && (
             <div className="reel-action-item drop-shadow-sm">
-              <div className="relative">
-                <button className="reel-action-btn hover:scale-105 active:scale-95 transition-transform" onClick={(e) => { e.stopPropagation(); setActiveDropdownIndex(activeDropdownIndex === idx ? null : idx); }}>
-                  <span className="reel-action-icon">
-                    <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                      <line x1="3" y1="6" x2="21" y2="6"></line>
-                      <line x1="3" y1="12" x2="10" y2="12"></line>
-                      <line x1="3" y1="18" x2="7" y2="18"></line>
-                      <g transform="translate(10.4, 9.4) scale(0.55)" strokeWidth="2.72">
-                        <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path>
-                        <circle cx="12" cy="12" r="3"></circle>
-                      </g>
-                    </svg>
-                  </span>
-                </button>
-                {activeDropdownIndex === idx && !isHUDEditMode && (
-                  <div className="absolute right-full mr-2 bottom-0 w-48 bg-black/80 backdrop-blur-md border border-white/10 rounded-xl p-2 shadow-2xl z-[60] flex flex-col gap-1">
-                    <button className="w-full text-left px-3 py-2 text-xs font-bold text-white hover:bg-white/10 rounded-lg flex items-center gap-2 cursor-pointer transition-colors" onClick={(e) => { e.stopPropagation(); toggleReelsMute(); setActiveDropdownIndex(null); }}>
-                      {reelsMuted ? '🔊 Unmute Audio' : '🔇 Mute Audio'}
-                    </button>
-                    <button className="w-full text-left px-3 py-2 text-xs font-bold text-white hover:bg-white/10 rounded-lg flex items-center gap-2 cursor-pointer transition-colors mt-1" onClick={(e) => { e.stopPropagation(); trackEvent('report_open', item._id); setReportReelId(item._id); setShowReportSheet(true); setReportSuccess(false); setReportReason(''); setReportDetails(''); setActiveDropdownIndex(null); }}>
-                      🚩 Report Clip
-                    </button>
-                    <button className="w-full text-left px-3 py-2 text-xs font-bold text-white hover:bg-white/10 rounded-lg flex items-center gap-2 cursor-pointer transition-colors mt-1" onClick={(e) => { e.stopPropagation(); trackEvent('dev_report', item._id); sendDeveloperReport('user_feedback', `Clip ${item._id} issue reported by user`, { video_id: item._id }); alert('Bug report sent to developer!'); setActiveDropdownIndex(null); }}>
-                      🐛 Report Bug
-                    </button>
-                    <button className="w-full text-left px-3 py-2 text-xs font-bold text-white hover:bg-white/10 rounded-lg flex items-center gap-2 cursor-pointer transition-colors mt-1" onClick={(e) => { e.stopPropagation(); setActiveDropdownIndex(null); setIsHUDEditMode(true); }}>
-                      👆 Edit HUD Layout
-                    </button>
-                  </div>
-                )}
-              </div>
+              <button className="reel-action-btn hover:scale-105 active:scale-95 transition-transform" onClick={(e) => { e.stopPropagation(); setShowSettingsSheet(true); }}>
+                <span className="reel-action-icon">
+                  <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="12" x2="10" y2="12"></line>
+                    <line x1="3" y1="18" x2="7" y2="18"></line>
+                    <g transform="translate(10.4, 9.4) scale(0.55)" strokeWidth="2.72">
+                      <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path>
+                      <circle cx="12" cy="12" r="3"></circle>
+                    </g>
+                  </svg>
+                </span>
+              </button>
             </div>
           )}
           {type === 'creator' && (() => {
@@ -268,7 +250,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                     )}
                   </span>
                   <span className="w-1 h-1 bg-white rounded-full opacity-60"></span>
-                  <button className="text-white font-semibold text-[12px] bg-transparent border border-white/40 px-2 py-[2px] rounded-md hover:bg-white/20 transition-colors backdrop-blur-sm">
+                  <button className="text-white font-semibold text-[12px] bg-black/40 border border-white/40 px-2 py-[2px] rounded-md hover:bg-white/20 transition-colors">
                     Follow
                   </button>
                 </div>
@@ -282,7 +264,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
             </div>
           )}
           {type === 'music' && (
-            <div className="reel-music-line flex items-center gap-1.5 mt-1.5 pointer-events-none bg-black/20 backdrop-blur-md px-2.5 py-1 rounded-full w-max">
+            <div className="reel-music-line flex items-center gap-1.5 mt-1.5 pointer-events-none bg-black/50 px-2.5 py-1 rounded-full w-max">
               <svg viewBox="0 0 24 24" fill="currentColor" className="w-3.5 h-3.5 text-white"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
               <span className="text-white text-[13px] font-medium drop-shadow-sm flex items-center gap-1 truncate max-w-[150px]">{item.music_title || 'Original audio'}</span>
             </div>
@@ -382,7 +364,21 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
   const reelItems = reels;
   const currentPageKey = 'videos';
 
-  const [activeReelIndex, setActiveReelIndex] = useState(initialIndex);
+  const [activeReelIndex, setActiveReelIndex] = useState(() => {
+    if (initialIndex > 0) return initialIndex;
+    try {
+      const saved = sessionStorage.getItem('seen.ly_last_reel_idx');
+      if (saved !== null) return parseInt(saved, 10);
+    } catch(e) {}
+    return initialIndex || 0;
+  });
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('seen.ly_last_reel_idx', activeReelIndex.toString());
+    } catch(e) {}
+  }, [activeReelIndex]);
+
   const [reelsMuted, setReelsMuted] = useState(false); // Changed to false by default as requested
   const [likedTracking, setLikedTracking] = useState({}); // Track local likes
   const [likedReels, setLikedReels] = useState({}); // { [reelId]: { liked: boolean, count: number } }
@@ -561,6 +557,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
   const [reportSubmitting, setReportSubmitting] = useState(false);
   const [reportSuccess, setReportSuccess] = useState(false);
   const [activeDropdownIndex, setActiveDropdownIndex] = useState(null);
+  const [showSettingsSheet, setShowSettingsSheet] = useState(false);
 
 
   const reelsContainerRef = useRef(null);
@@ -619,13 +616,13 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          if (entry.isIntersecting && entry.intersectionRatio >= 0.5) {
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
             const idx = parseInt(entry.target.dataset.reelIdx, 10);
             if (!isNaN(idx)) setActiveReelIndex(idx);
           }
         });
       },
-      { root: container, threshold: 0.5 }
+      { root: container, threshold: 0.6 }
     );
     frames.forEach((f) => observer.observe(f));
     return () => observer.disconnect();
@@ -642,9 +639,19 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
       const isActive = idx === activeReelIndex;
       videoEl.muted = isActive ? reelsMuted : true;
       if (isActive && !reelPaused.has(idx)) {
-        videoEl.play().catch(() => {});
+        if (videoEl.paused) {
+          const playPromise = videoEl.play();
+          if (playPromise !== undefined) {
+            playPromise.catch(e => {
+              if (e.name !== 'AbortError') {
+                console.warn("Auto-play prevented:", e);
+              }
+            });
+          }
+        }
       } else if (!isActive) {
-        videoEl.pause();
+        if (!videoEl.paused) videoEl.pause();
+        try { videoEl.currentTime = 0; } catch(e) {}
       }
     });
 
@@ -678,22 +685,22 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
   }, [reelsMuted, currentPageKey, activeReelIndex]);
 
   useEffect(() => {
-      if (currentPageKey !== 'videos') return;
-  
-      Object.entries(reelVideoRefs.current).forEach(([idxStr, videoEl]) => {
-        const idx = Number(idxStr);
-        if (!videoEl || Number.isNaN(idx)) return;
-        const distance = idx - activeReelIndex;
-        const shouldBePreloaded = distance >= -REEL_KEEP_BEHIND && distance <= REEL_PRELOAD_AHEAD;
-        
-        videoEl.preload = shouldBePreloaded ? 'auto' : 'none';
-        
-        // Force mobile browsers to start fetching chunks for the active window
-        if (shouldBePreloaded && videoEl.readyState === 0) {
-          videoEl.load();
-        }
-      });
-    }, [activeReelIndex, currentPageKey, reels.length]);
+    if (currentPageKey !== 'videos') return;
+
+    Object.entries(reelVideoRefs.current).forEach(([idxStr, videoEl]) => {
+      const idx = Number(idxStr);
+      if (!videoEl || Number.isNaN(idx)) return;
+      const distance = idx - activeReelIndex;
+      const shouldBePreloaded = distance >= -REEL_KEEP_BEHIND && distance <= REEL_PRELOAD_AHEAD;
+      
+      videoEl.preload = shouldBePreloaded ? 'auto' : 'none';
+      
+      // Force mobile browsers to start fetching chunks for the active window
+      if (shouldBePreloaded && videoEl.readyState === 0) {
+        videoEl.load();
+      }
+    });
+  }, [activeReelIndex, currentPageKey, reels.length]);
 
 
   const executeGesture = (action, item, videoRef, ytRef, idx, isYouTube, isPaused) => {
@@ -775,9 +782,39 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
           const shouldWarm = embed.type === 'video'
             && idx >= activeReelIndex - REEL_KEEP_BEHIND
             && idx <= activeReelIndex + REEL_PRELOAD_AHEAD;
+          const isNearActive = idx >= activeReelIndex - REEL_KEEP_BEHIND && idx <= activeReelIndex + REEL_PRELOAD_AHEAD;
+
+          if (!isNearActive) {
+            return (
+              <div
+                key={item.id || idx}
+                className="reel-frame"
+                data-reel-idx={idx}
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  flexShrink: 0,
+                  position: 'relative',
+                  scrollSnapAlign: 'start',
+                  backgroundColor: '#000'
+                }}
+              >
+                {item.cover_image_url && (
+                  <div
+                    style={{
+                      position: 'absolute', top: 0, bottom: 0, left: 0, right: 0,
+                      backgroundImage: `url(${resolveMediaUrl(item.cover_image_url)})`,
+                      backgroundSize: 'cover', backgroundPosition: 'center', opacity: 0.3
+                    }}
+                  />
+                )}
+              </div>
+            );
+          }
+
           return (
             <div
-              key={item.id}
+              key={item.id || idx}
               className={`reel-frame${isActive ? ' reel-active' : ''}`}
               data-reel-idx={idx}
               style={{
@@ -936,20 +973,29 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                   )
                 ) : embed.type === 'video' && item.video_url ? (
                   (isActive || shouldWarm) ? (
+                    <>
                       <video
                         ref={(el) => { if (el) reelVideoRefs.current[idx] = el; }}
                         src={resolveMediaUrl(item.video_url)}
                         className="reel-video-el"
                         loop
                         playsInline
+                        webkit-playsinline="true"
+                        x5-video-player-type="h5"
+                        x5-video-player-fullscreen="true"
                         muted={reelsMuted}
-                        autoPlay={isActive && !isPaused}
                         preload={shouldWarm ? 'auto' : 'none'}
                         poster={item.cover_image_url ? resolveMediaUrl(item.cover_image_url) : undefined}
+                        autoPlay={isActive}
                         onLoadedMetadata={(event) => {
                           event.currentTarget.volume = 1;
+                          // Force load on mobile to bypass preload restrictions
+                          if (shouldWarm && !isActive) {
+                            event.currentTarget.load();
+                          }
                         }}
                       />
+                    </>
                   ) : (
                     <div
                       className="reel-cover-fallback"
@@ -993,49 +1039,11 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                 </div>
                 
                 <div style={{ display: 'flex', gap: '8px', alignItems: 'center', pointerEvents: 'auto', position: 'relative' }}>
-                  <button 
-                    className="w-9 h-9 rounded-full bg-black/35 text-white flex items-center justify-center border border-white/10  cursor-pointer hover:bg-black/60 transition-colors"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setActiveDropdownIndex(activeDropdownIndex === idx ? null : idx);
-                    }}
-                  >
-                    <Settings size={18} />
-                  </button>
-                  
-                  {activeDropdownIndex === idx && (
-                    <div className="absolute right-0 top-11 bg-black/85 border border-white/15 rounded-xl p-1.5 shadow-2xl z-[150] min-w-[130px]  animate-in fade-in slide-in-from-top-2 duration-150" onClick={(e) => e.stopPropagation()}>
-                        {((adminData?.role === 'admin' || adminData?.role === 'superadmin') || (item.creator_id && item.creator_id === localStorage.getItem('adminId')) || (adminData && (item.creator_id === adminData.id || item.creator_id === adminData._id || (item.creator_name && item.creator_name === adminData.name)))) && onDelete && (
-                        <button 
-                          className="w-full text-left px-3 py-2 text-xs font-bold text-red-400 hover:bg-red-950/40 rounded-lg flex items-center gap-2 cursor-pointer transition-colors"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            setActiveDropdownIndex(null);
-                            onDelete(item.id || item._id);
-                          }}
-                        >
-                          🗑️ Delete Clip
-                        </button>
-                      )}
-                      <button 
-                        className="w-full text-left px-3 py-2 text-xs font-bold text-white hover:bg-white/10 rounded-lg flex items-center gap-2 cursor-pointer transition-colors mt-1"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          setActiveDropdownIndex(null);
-                          setIsHUDEditMode(true);
-                        }}
-                      >
-                        👆 Edit Gesture HUD
-                      </button>
-                    </div>
-                  )}
+                  {/* Top-right settings icon permanently removed */}
                 </div>
               </div>
 
-              {Math.abs(idx - activeReelIndex) <= 2 && visualHud.map(v => renderVisualComponent(v.type, item, idx))}
+              {isNearActive && visualHud.map(v => renderVisualComponent(v.type, item, idx))}
 
               {idx > 0 && (
                 <button
@@ -1272,6 +1280,110 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
           <User size={22} strokeWidth={2.5} />
         </button>
       </nav>
+
+      {/* Settings Bottom Sheet */}
+      {showSettingsSheet && (
+        <div 
+          className="fixed inset-0 z-[9999] flex flex-col justify-end pointer-events-auto"
+          style={{ backgroundColor: 'rgba(0,0,0,0.6)' }}
+          onClick={() => setShowSettingsSheet(false)}
+        >
+          <div 
+            className="bg-[#111111] w-full max-w-md mx-auto rounded-t-3xl overflow-hidden shadow-[0_-10px_40px_rgba(0,0,0,0.5)] transform transition-transform duration-300 translate-y-0 relative border-t border-white/10"
+            onClick={(e) => e.stopPropagation()}
+            style={{ paddingBottom: 'calc(max(env(safe-area-inset-bottom), 20px))' }}
+          >
+            {/* Magnetic Pull Bar */}
+            <div className="w-full flex justify-center py-3">
+              <div className="w-12 h-1.5 bg-white/20 rounded-full"></div>
+            </div>
+            
+            <div className="px-5 pb-2">
+              <h3 className="text-white text-lg font-bold mb-4">Clip Settings</h3>
+              
+              <div className="flex flex-col gap-2">
+                {(() => {
+                  const item = reelItems[activeReelIndex];
+                  if (!item) return null;
+                  
+                  const canDelete = ((adminData?.role === 'admin' || adminData?.role === 'superadmin') || (item.creator_id && item.creator_id === localStorage.getItem('adminId')) || (adminData && (item.creator_id === adminData.id || item.creator_id === adminData._id || (item.creator_name && item.creator_name === adminData.name))));
+                  
+                  return (
+                    <>
+                      {canDelete && onDelete && (
+                        <button 
+                          className="w-full text-left px-4 py-3.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 font-semibold rounded-xl flex items-center gap-3 transition-colors"
+                          onClick={() => {
+                            setShowSettingsSheet(false);
+                            onDelete(item.id || item._id);
+                          }}
+                        >
+                          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2M10 11v6M14 11v6"/></svg>
+                          Delete Clip
+                        </button>
+                      )}
+                      
+                      <button 
+                        className="w-full text-left px-4 py-3.5 bg-white/5 hover:bg-white/10 text-white font-semibold rounded-xl flex items-center gap-3 transition-colors"
+                        onClick={() => {
+                          toggleReelsMute();
+                          setShowSettingsSheet(false);
+                        }}
+                      >
+                        {reelsMuted ? (
+                          <><Volume2 size={20} /> Unmute Audio</>
+                        ) : (
+                          <><VolumeX size={20} /> Mute Audio</>
+                        )}
+                      </button>
+                      
+                      <button 
+                        className="w-full text-left px-4 py-3.5 bg-white/5 hover:bg-white/10 text-white font-semibold rounded-xl flex items-center gap-3 transition-colors"
+                        onClick={() => {
+                          setShowSettingsSheet(false);
+                          setIsHUDEditMode(true);
+                        }}
+                      >
+                        <Settings size={20} />
+                        Edit HUD Layout
+                      </button>
+                      
+                      <button 
+                        className="w-full text-left px-4 py-3.5 bg-white/5 hover:bg-white/10 text-white font-semibold rounded-xl flex items-center gap-3 transition-colors"
+                        onClick={() => {
+                          trackEvent('report_open', item._id); 
+                          setReportReelId(item._id); 
+                          setShowSettingsSheet(false);
+                          setShowReportSheet(true); 
+                          setReportSuccess(false); 
+                          setReportReason(''); 
+                          setReportDetails('');
+                        }}
+                      >
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7"/></svg>
+                        Report Clip
+                      </button>
+                      
+                      <button 
+                        className="w-full text-left px-4 py-3.5 bg-white/5 hover:bg-white/10 text-white font-semibold rounded-xl flex items-center gap-3 transition-colors"
+                        onClick={() => {
+                          trackEvent('dev_report', item._id); 
+                          sendDeveloperReport('user_feedback', `Clip ${item._id} issue reported by user`, { video_id: item._id }); 
+                          alert('Bug report sent to developer!'); 
+                          setShowSettingsSheet(false);
+                        }}
+                      >
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 14.66V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5.34"></path><polygon points="18 2 22 6 12 16 8 16 8 12 18 2"></polygon></svg>
+                        Report Bug
+                      </button>
+                    </>
+                  );
+                })()}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
