@@ -250,7 +250,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                     )}
                   </span>
                   <span className="w-1 h-1 bg-white rounded-full opacity-60"></span>
-                  <button className="text-white font-semibold text-[12px] bg-transparent border border-white/40 px-2 py-[2px] rounded-md hover:bg-white/20 transition-colors backdrop-blur-sm">
+                  <button className="text-white font-semibold text-[12px] bg-black/40 border border-white/40 px-2 py-[2px] rounded-md hover:bg-white/20 transition-colors">
                     Follow
                   </button>
                 </div>
@@ -264,7 +264,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
             </div>
           )}
           {type === 'music' && (
-            <div className="reel-music-line flex items-center gap-1.5 mt-1.5 pointer-events-none bg-black/20 backdrop-blur-md px-2.5 py-1 rounded-full w-max">
+            <div className="reel-music-line flex items-center gap-1.5 mt-1.5 pointer-events-none bg-black/50 px-2.5 py-1 rounded-full w-max">
               <svg viewBox="0 0 24 24" fill="currentColor" className="w-3.5 h-3.5 text-white"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
               <span className="text-white text-[13px] font-medium drop-shadow-sm flex items-center gap-1 truncate max-w-[150px]">{item.music_title || 'Original audio'}</span>
             </div>
@@ -963,7 +963,6 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                 ) : embed.type === 'video' && item.video_url ? (
                   (isActive || shouldWarm) ? (
                     <>
-                      {item.cover_image_url && <div className="reel-video-blur-bg" style={{ backgroundImage: `url(${resolveMediaUrl(item.cover_image_url)})` }}></div>}
                       <video
                         ref={(el) => { if (el) reelVideoRefs.current[idx] = el; }}
                         src={resolveMediaUrl(item.video_url)}
