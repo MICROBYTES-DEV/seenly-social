@@ -690,10 +690,8 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
     Object.entries(reelVideoRefs.current).forEach(([idxStr, videoEl]) => {
       const idx = Number(idxStr);
       if (!videoEl || Number.isNaN(idx)) return;
-      const distance = idx - activeReelIndex;
-      const shouldBePreloaded = distance >= -REEL_KEEP_BEHIND && distance <= REEL_PRELOAD_AHEAD;
-      
-      videoEl.preload = shouldBePreloaded ? 'auto' : 'none';
+      const isActive = idx === activeReelIndex;
+      videoEl.preload = isActive ? 'auto' : 'none';
     });
   }, [activeReelIndex, currentPageKey, reels.length]);
 
@@ -979,7 +977,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                         x5-video-player-type="h5"
                         x5-video-player-fullscreen="true"
                         muted={reelsMuted}
-                        preload={shouldWarm ? 'auto' : 'none'}
+                        preload={isActive ? 'auto' : 'none'}
                         poster={item.cover_image_url ? resolveMediaUrl(item.cover_image_url) : undefined}
                         autoPlay={isActive}
                         onLoadedMetadata={(event) => {
