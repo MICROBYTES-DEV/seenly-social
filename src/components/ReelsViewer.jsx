@@ -364,6 +364,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
   const reelItems = reels;
   const currentPageKey = 'videos';
 
+  const [isBuffering, setIsBuffering] = useState({});
   const [activeReelIndex, setActiveReelIndex] = useState(() => {
     if (initialIndex > 0) return initialIndex;
     try {
@@ -639,15 +640,17 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
       const isActive = idx === activeReelIndex;
       videoEl.muted = isActive ? reelsMuted : true;
       if (isActive && !reelPaused.has(idx)) {
-        const playPromise = videoEl.play();
-        if (playPromise !== undefined) {
-          playPromise.catch(e => {
-            if (e.name !== 'AbortError') console.warn("Auto-play prevented:", e);
-          });
+        if (videoEl.paused) {
+          const playPromise = videoEl.play();
+          if (playPromise !== undefined) {
+            playPromise.catch(e => {
+              if (e.name !== 'AbortError') console.warn("Auto-play prevented:", e);
+            });
+          }
         }
       } else if (!isActive) {
-        videoEl.pause();
-        if (videoEl.currentTime > 0) videoEl.currentTime = 0; // Reset video to start
+        if (!videoEl.paused) videoEl.pause();
+        try { videoEl.currentTime = 0; } catch(e) {}
       }
     });
 
@@ -973,7 +976,14 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                         onLoadedMetadata={(event) => {
                           event.currentTarget.volume = 1;
                         }}
+                        onWaiting={() => setIsBuffering(prev => ({...prev, [idx]: true}))}
+                        onPlaying={() => setIsBuffering(prev => ({...prev, [idx]: false}))}
                       />
+                      {isBuffering[idx] && (
+                        <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none bg-black/20">
+                          <div className="w-12 h-12 border-4 border-white/20 border-t-[#FF2D55] rounded-full animate-spin shadow-lg drop-shadow-md"></div>
+                        </div>
+                      )}
                     </>
                   ) : (
                     <div
