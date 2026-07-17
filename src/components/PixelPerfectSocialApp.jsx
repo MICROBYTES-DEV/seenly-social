@@ -405,13 +405,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           if (data && Array.isArray(data.data)) {
             let allReels = data.data.map(normalizeReelData);
             const limit = Number(localStorage.getItem('TRENDING_REELS_LIMIT')) || 12;
-            const hours = Number(localStorage.getItem('TRENDING_REELS_HOURS')) || 24;
-            const timeThreshold = Date.now() - (hours * 60 * 60 * 1000);
-            
-            allReels = allReels.filter(reel => {
-              const reelTime = new Date(reel.created_at || reel.timestamp || 0).getTime();
-              return !reelTime || isNaN(reelTime) || reelTime >= timeThreshold;
-            });
+            // Removed 24h filter so main page is never empty if there are older reels
             allReels.sort((a, b) => (b.likes || 0) - (a.likes || 0));
             setReelsFeed(allReels.slice(0, limit)); // Trending limited for main page
             
