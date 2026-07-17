@@ -9,8 +9,8 @@ import LikeButton from './LikeButton';
 import VerifiedBadge from './VerifiedBadge';
 import { trackEvent, sendContentReport, sendDeveloperReport } from '../utils/analyticsTracker';
 
-const REEL_KEEP_BEHIND = 0; 
-const REEL_PRELOAD_AHEAD = 0;
+const REEL_KEEP_BEHIND = 1; 
+const REEL_PRELOAD_AHEAD = 2;
 
 const DEFAULT_VISUAL_HUD = [
   { id: 'creatorProfile', type: 'creator', x: 4, y: 78, visible: true },
@@ -973,7 +973,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                         x5-video-player-type="h5"
                         x5-video-player-fullscreen="true"
                         muted={reelsMuted}
-                        preload={isActive ? 'auto' : 'metadata'}
+                        preload={(isActive || shouldWarm) ? 'auto' : 'metadata'}
                         poster={item.cover_image_url ? resolveMediaUrl(item.cover_image_url) : undefined}
                         autoPlay={isActive}
                         onLoadedMetadata={(event) => {
