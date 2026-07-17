@@ -963,27 +963,52 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                   )
                 ) : embed.type === 'video' && item.video_url ? (
                   (isActive || shouldWarm) ? (
-                    <video
-                      ref={(el) => { if (el) reelVideoRefs.current[idx] = el; }}
-                      src={resolveMediaUrl(item.video_url)}
-                      className="reel-video-el"
-                      loop
-                      playsInline
-                      webkit-playsinline="true"
-                      x5-video-player-type="h5"
-                      x5-video-player-fullscreen="true"
-                      muted={reelsMuted}
-                      preload={(isActive || shouldWarm) ? 'auto' : 'metadata'}
-                      poster={item.cover_image_url ? resolveMediaUrl(item.cover_image_url) : undefined}
-                      autoPlay={isActive}
-                      onLoadedMetadata={(event) => {
-                        event.currentTarget.volume = 1;
-                      }}
-                      onWaiting={() => setIsBuffering(prev => ({...prev, [idx]: true}))}
-                      onPlaying={() => setIsBuffering(prev => ({...prev, [idx]: false}))}
-                      onCanPlay={() => setIsBuffering(prev => ({...prev, [idx]: false}))}
-                      onError={() => setIsBuffering(prev => ({...prev, [idx]: false}))}
-                    />
+                    <>
+                      <video
+                        ref={(el) => { if (el) reelVideoRefs.current[idx] = el; }}
+                        src={resolveMediaUrl(item.video_url)}
+                        className="reel-video-el"
+                        loop
+                        playsInline
+                        webkit-playsinline="true"
+                        x5-video-player-type="h5"
+                        x5-video-player-fullscreen="true"
+                        muted={reelsMuted}
+                        preload={(isActive || shouldWarm) ? 'auto' : 'metadata'}
+                        poster={item.cover_image_url ? resolveMediaUrl(item.cover_image_url) : undefined}
+                        autoPlay={isActive}
+                        onLoadedMetadata={(event) => {
+                          event.currentTarget.volume = 1;
+                          // Force load on mobile to bypass preload restrictions
+                          if (shouldWarm && !isActive) {
+                            event.currentTarget.load();
+                          }
+                        }}
+                        onWaiting={(e) => {
+                          setIsBuffering(prev => ({...prev, [idx]: true}));
+                          // Force pause to lock A/V sync and prevent audio drift on slow networks
+                          if (!e.currentTarget.paused) {
+                            e.currentTarget.pause();
+                            e.currentTarget.dataset.wasForcedPaused = 'true';
+                          }
+                        }}
+                        onPlaying={() => setIsBuffering(prev => ({...prev, [idx]: false}))}
+                        onCanPlay={(e) => {
+                          setIsBuffering(prev => ({...prev, [idx]: false}));
+                          // Resume playback if we forced it to pause during starvation
+                          if (isActive && e.currentTarget.dataset.wasForcedPaused === 'true') {
+                            e.currentTarget.dataset.wasForcedPaused = 'false';
+                            e.currentTarget.play().catch(()=>{});
+                          }
+                        }}
+                        onError={() => setIsBuffering(prev => ({...prev, [idx]: false}))}
+                      />
+                      {isBuffering[idx] && (
+                        <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none bg-black/20">
+                          <div className="w-12 h-12 border-4 border-white/20 border-t-[#FF2D55] rounded-full animate-spin shadow-lg drop-shadow-md"></div>
+                        </div>
+                      )}
+                    </>
                   ) : (
                     <div
                       className="reel-cover-fallback"
