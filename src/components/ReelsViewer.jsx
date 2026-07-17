@@ -690,9 +690,44 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
     Object.entries(reelVideoRefs.current).forEach(([idxStr, videoEl]) => {
       const idx = Number(idxStr);
       if (!videoEl || Number.isNaN(idx)) return;
-      const isActive = idx === activeReelIndex;
-      videoEl.preload = isActive ? 'auto' : 'none';
+      
+      if (idx === activeReelIndex) {
+        videoEl.preload = 'auto';
+        
+        const handleCanPlay = () => {
+          const nextVideoEl = reelVideoRefs.current[activeReelIndex + 1];
+          if (nextVideoEl) nextVideoEl.preload = 'auto';
+          const prevVideoEl = reelVideoRefs.current[activeReelIndex - 1];
+          if (prevVideoEl) prevVideoEl.preload = 'auto';
+        };
+        
+        videoEl.addEventListener('canplaythrough', handleCanPlay);
+        videoEl.addEventListener('playing', handleCanPlay);
+        
+        if (videoEl.readyState >= 3) {
+          handleCanPlay();
+        }
+        
+        videoEl._cleanupPreload = () => {
+          videoEl.removeEventListener('canplaythrough', handleCanPlay);
+          videoEl.removeEventListener('playing', handleCanPlay);
+        };
+      } else {
+        const distance = Math.abs(idx - activeReelIndex);
+        if (distance > 1) {
+           videoEl.preload = 'none';
+        }
+      }
     });
+
+    return () => {
+      Object.values(reelVideoRefs.current).forEach(videoEl => {
+        if (videoEl && videoEl._cleanupPreload) {
+          videoEl._cleanupPreload();
+          delete videoEl._cleanupPreload;
+        }
+      });
+    };
   }, [activeReelIndex, currentPageKey, reels.length]);
 
 
