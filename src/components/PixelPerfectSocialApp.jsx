@@ -471,7 +471,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           const fetchStart = Date.now();
           // Timeout controller
           const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 6000); // 6 seconds timeout
+          const timeoutId = setTimeout(() => controller.abort(), 60000); // 60 seconds timeout
+
 
           // Execute fetch
           const [reelsPromiseResult, newsRes, profilesRes] = await Promise.all([
