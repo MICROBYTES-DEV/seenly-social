@@ -9,8 +9,8 @@ import LikeButton from './LikeButton';
 import VerifiedBadge from './VerifiedBadge';
 import { trackEvent, sendContentReport, sendDeveloperReport } from '../utils/analyticsTracker';
 
-const REEL_KEEP_BEHIND = 1; 
-const REEL_PRELOAD_AHEAD = 1;
+const REEL_KEEP_BEHIND = 2; 
+const REEL_PRELOAD_AHEAD = 2;
 
 const DEFAULT_VISUAL_HUD = [
   { id: 'creatorProfile', type: 'creator', x: 4, y: 78, visible: true },
@@ -691,43 +691,14 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
       const idx = Number(idxStr);
       if (!videoEl || Number.isNaN(idx)) return;
       
-      if (idx === activeReelIndex) {
+      const distance = idx - activeReelIndex;
+      // Preload unconditionally if within range
+      if (distance >= -REEL_KEEP_BEHIND && distance <= REEL_PRELOAD_AHEAD) {
         videoEl.preload = 'auto';
-        
-        const handleCanPlay = () => {
-          const nextVideoEl = reelVideoRefs.current[activeReelIndex + 1];
-          if (nextVideoEl) nextVideoEl.preload = 'auto';
-          const prevVideoEl = reelVideoRefs.current[activeReelIndex - 1];
-          if (prevVideoEl) prevVideoEl.preload = 'auto';
-        };
-        
-        videoEl.addEventListener('canplaythrough', handleCanPlay);
-        videoEl.addEventListener('playing', handleCanPlay);
-        
-        if (videoEl.readyState >= 3) {
-          handleCanPlay();
-        }
-        
-        videoEl._cleanupPreload = () => {
-          videoEl.removeEventListener('canplaythrough', handleCanPlay);
-          videoEl.removeEventListener('playing', handleCanPlay);
-        };
       } else {
-        const distance = Math.abs(idx - activeReelIndex);
-        if (distance > 1) {
-           videoEl.preload = 'none';
-        }
+        videoEl.preload = 'none';
       }
     });
-
-    return () => {
-      Object.values(reelVideoRefs.current).forEach(videoEl => {
-        if (videoEl && videoEl._cleanupPreload) {
-          videoEl._cleanupPreload();
-          delete videoEl._cleanupPreload;
-        }
-      });
-    };
   }, [activeReelIndex, currentPageKey, reels.length]);
 
 
