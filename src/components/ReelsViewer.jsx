@@ -365,8 +365,6 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
   const currentPageKey = 'videos';
 
   const [isBuffering, setIsBuffering] = useState({});
-  
-  const [isBuffering, setIsBuffering] = useState({});
 
   const [activeReelIndex, setActiveReelIndex] = useState(() => {
     if (initialIndex > 0) return initialIndex;
