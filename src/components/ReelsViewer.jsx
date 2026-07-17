@@ -936,8 +936,6 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                   )
                 ) : embed.type === 'video' && item.video_url ? (
                   (isActive || shouldWarm) ? (
-                    <>
-                      {item.cover_image_url && <div className="reel-video-blur-bg" style={{ backgroundImage: `url(${resolveMediaUrl(item.cover_image_url)})` }}></div>}
                       <video
                         ref={(el) => { if (el) reelVideoRefs.current[idx] = el; }}
                         src={resolveMediaUrl(item.video_url)}
@@ -946,13 +944,12 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                         playsInline
                         muted={reelsMuted}
                         autoPlay={isActive && !isPaused}
-                        preload={idx === activeReelIndex + 1 || isActive ? 'auto' : 'none'}
+                        preload={shouldWarm ? 'auto' : 'none'}
                         poster={item.cover_image_url ? resolveMediaUrl(item.cover_image_url) : undefined}
                         onLoadedMetadata={(event) => {
                           event.currentTarget.volume = 1;
                         }}
                       />
-                    </>
                   ) : (
                     <div
                       className="reel-cover-fallback"

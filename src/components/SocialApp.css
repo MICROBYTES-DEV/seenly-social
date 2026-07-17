@@ -92,7 +92,7 @@
   flex-direction: column;
   height: 100%;
   position: relative;
-  background-color: transparent;
+  background-color: #021a0b;
   background-image: none;
   color: var(--text-main);
   font-family: 'Lora', serif;
