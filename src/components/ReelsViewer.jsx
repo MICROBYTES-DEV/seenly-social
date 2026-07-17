@@ -9,8 +9,8 @@ import LikeButton from './LikeButton';
 import VerifiedBadge from './VerifiedBadge';
 import { trackEvent, sendContentReport, sendDeveloperReport } from '../utils/analyticsTracker';
 
-const REEL_KEEP_BEHIND = 1; 
-const REEL_PRELOAD_AHEAD = 2;
+const REEL_KEEP_BEHIND = 0; 
+const REEL_PRELOAD_AHEAD = 1;
 
 const DEFAULT_VISUAL_HUD = [
   { id: 'creatorProfile', type: 'creator', x: 4, y: 78, visible: true },
@@ -364,7 +364,21 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
   const reelItems = reels;
   const currentPageKey = 'videos';
 
-  const [activeReelIndex, setActiveReelIndex] = useState(initialIndex);
+  const [activeReelIndex, setActiveReelIndex] = useState(() => {
+    if (initialIndex > 0) return initialIndex;
+    try {
+      const saved = sessionStorage.getItem('seen.ly_last_reel_idx');
+      if (saved !== null) return parseInt(saved, 10);
+    } catch(e) {}
+    return initialIndex || 0;
+  });
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('seen.ly_last_reel_idx', activeReelIndex.toString());
+    } catch(e) {}
+  }, [activeReelIndex]);
+
   const [reelsMuted, setReelsMuted] = useState(false); // Changed to false by default as requested
   const [likedTracking, setLikedTracking] = useState({}); // Track local likes
   const [likedReels, setLikedReels] = useState({}); // { [reelId]: { liked: boolean, count: number } }
@@ -920,9 +934,11 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                         className="reel-video-el"
                         loop
                         playsInline
+                        webkit-playsinline="true"
+                        x5-video-player-type="h5"
+                        x5-video-player-fullscreen="true"
                         muted={reelsMuted}
-                        autoPlay={isActive && !isPaused}
-                        preload={idx === activeReelIndex + 1 || isActive ? 'auto' : 'none'}
+                        preload={isActive ? 'auto' : 'metadata'}
                         poster={item.cover_image_url ? resolveMediaUrl(item.cover_image_url) : undefined}
                         onLoadedMetadata={(event) => {
                           event.currentTarget.volume = 1;
