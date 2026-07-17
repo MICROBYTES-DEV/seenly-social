@@ -9,8 +9,8 @@ import LikeButton from './LikeButton';
 import VerifiedBadge from './VerifiedBadge';
 import { trackEvent, sendContentReport, sendDeveloperReport } from '../utils/analyticsTracker';
 
-const REEL_KEEP_BEHIND = 0; 
-const REEL_PRELOAD_AHEAD = 1;
+const REEL_KEEP_BEHIND = 1; 
+const REEL_PRELOAD_AHEAD = 2;
 
 const DEFAULT_VISUAL_HUD = [
   { id: 'creatorProfile', type: 'creator', x: 4, y: 78, visible: true },
@@ -765,9 +765,39 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
           const shouldWarm = embed.type === 'video'
             && idx >= activeReelIndex - REEL_KEEP_BEHIND
             && idx <= activeReelIndex + REEL_PRELOAD_AHEAD;
+          const isNearActive = Math.abs(idx - activeReelIndex) <= 2;
+
+          if (!isNearActive) {
+            return (
+              <div
+                key={item.id || idx}
+                className="reel-frame"
+                data-reel-idx={idx}
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  flexShrink: 0,
+                  position: 'relative',
+                  scrollSnapAlign: 'start',
+                  backgroundColor: '#000'
+                }}
+              >
+                {item.cover_image_url && (
+                  <div
+                    style={{
+                      position: 'absolute', top: 0, bottom: 0, left: 0, right: 0,
+                      backgroundImage: `url(${resolveMediaUrl(item.cover_image_url)})`,
+                      backgroundSize: 'cover', backgroundPosition: 'center', opacity: 0.3
+                    }}
+                  />
+                )}
+              </div>
+            );
+          }
+
           return (
             <div
-              key={item.id}
+              key={item.id || idx}
               className={`reel-frame${isActive ? ' reel-active' : ''}`}
               data-reel-idx={idx}
               style={{
