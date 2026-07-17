@@ -9,7 +9,7 @@ import LikeButton from './LikeButton';
 import VerifiedBadge from './VerifiedBadge';
 import { trackEvent, sendContentReport, sendDeveloperReport } from '../utils/analyticsTracker';
 
-const REEL_KEEP_BEHIND = 2; 
+const REEL_KEEP_BEHIND = 4; 
 const REEL_PRELOAD_AHEAD = 2;
 
 const DEFAULT_VISUAL_HUD = [
@@ -685,20 +685,8 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
   }, [reelsMuted, currentPageKey, activeReelIndex]);
 
   useEffect(() => {
-    if (currentPageKey !== 'videos') return;
-
-    Object.entries(reelVideoRefs.current).forEach(([idxStr, videoEl]) => {
-      const idx = Number(idxStr);
-      if (!videoEl || Number.isNaN(idx)) return;
-      
-      const distance = idx - activeReelIndex;
-      // Preload unconditionally if within range
-      if (distance >= -REEL_KEEP_BEHIND && distance <= REEL_PRELOAD_AHEAD) {
-        videoEl.preload = 'auto';
-      } else {
-        videoEl.preload = 'none';
-      }
-    });
+    // Left intentionally empty because preload is handled natively by JSX
+    // This avoids prop fighting that crashes mobile decoders
   }, [activeReelIndex, currentPageKey, reels.length]);
 
 
@@ -983,7 +971,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                         x5-video-player-type="h5"
                         x5-video-player-fullscreen="true"
                         muted={reelsMuted}
-                        preload={isActive ? 'auto' : 'none'}
+                        preload={isNearActive ? 'auto' : 'none'}
                         poster={item.cover_image_url ? resolveMediaUrl(item.cover_image_url) : undefined}
                         autoPlay={isActive}
                         onLoadedMetadata={(event) => {
@@ -1038,7 +1026,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                 </div>
               </div>
 
-              {isNearActive && visualHud.map(v => renderVisualComponent(v.type, item, idx))}
+              {isActive && visualHud.map(v => renderVisualComponent(v.type, item, idx))}
 
               {idx > 0 && (
                 <button
