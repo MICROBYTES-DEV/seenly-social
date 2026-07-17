@@ -117,7 +117,6 @@
   width: 500px;
   height: 500px;
   background: radial-gradient(circle, rgba(0, 240, 255, 0.06) 0%, rgba(245, 158, 11, 0.03) 50%, transparent 100%);
-  filter: blur(80px);
   pointer-events: none;
   z-index: 0;
   top: -100px;
