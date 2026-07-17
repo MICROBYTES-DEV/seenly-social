@@ -644,7 +644,10 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
           const playPromise = videoEl.play();
           if (playPromise !== undefined) {
             playPromise.catch(e => {
-              if (e.name !== 'AbortError') console.warn("Auto-play prevented:", e);
+              if (e.name !== 'AbortError') {
+                console.warn("Auto-play prevented:", e);
+                setIsBuffering(prev => ({...prev, [idx]: false}));
+              }
             });
           }
         }
@@ -973,11 +976,14 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                         muted={reelsMuted}
                         preload={isActive ? 'auto' : 'metadata'}
                         poster={item.cover_image_url ? resolveMediaUrl(item.cover_image_url) : undefined}
+                        autoPlay={isActive}
                         onLoadedMetadata={(event) => {
                           event.currentTarget.volume = 1;
                         }}
                         onWaiting={() => setIsBuffering(prev => ({...prev, [idx]: true}))}
                         onPlaying={() => setIsBuffering(prev => ({...prev, [idx]: false}))}
+                        onCanPlay={() => setIsBuffering(prev => ({...prev, [idx]: false}))}
+                        onError={() => setIsBuffering(prev => ({...prev, [idx]: false}))}
                       />
                       {isBuffering[idx] && (
                         <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none bg-black/20">
