@@ -626,7 +626,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
     );
     frames.forEach((f) => observer.observe(f));
     return () => observer.disconnect();
-  }, [currentPageKey, reels.length]);
+  }, [currentPageKey, fallbackData.length]);
 
   // Sync play/pause strictly to activeReelIndex (using refs for performance)
   useEffect(() => {
@@ -743,7 +743,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
         }
       });
     };
-  }, [activeReelIndex, currentPageKey, reels.length]);
+  }, [activeReelIndex, currentPageKey, fallbackData.length]);
 
 
   const executeGesture = (action, item, videoRef, ytRef, idx, isYouTube, isPaused) => {
