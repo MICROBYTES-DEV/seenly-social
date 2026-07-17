@@ -694,11 +694,6 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
       const shouldBePreloaded = distance >= -REEL_KEEP_BEHIND && distance <= REEL_PRELOAD_AHEAD;
       
       videoEl.preload = shouldBePreloaded ? 'auto' : 'none';
-      
-      // Force mobile browsers to start fetching chunks for the active window
-      if (shouldBePreloaded && videoEl.readyState === 0) {
-        videoEl.load();
-      }
     });
   }, [activeReelIndex, currentPageKey, reels.length]);
 
@@ -989,10 +984,6 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                         autoPlay={isActive}
                         onLoadedMetadata={(event) => {
                           event.currentTarget.volume = 1;
-                          // Force load on mobile to bypass preload restrictions
-                          if (shouldWarm && !isActive) {
-                            event.currentTarget.load();
-                          }
                         }}
                       />
                     </>
