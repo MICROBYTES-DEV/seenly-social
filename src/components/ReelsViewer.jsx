@@ -685,8 +685,64 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
   }, [reelsMuted, currentPageKey, activeReelIndex]);
 
   useEffect(() => {
-    // Left intentionally empty because preload is handled natively by JSX
-    // This avoids prop fighting that crashes mobile decoders
+    if (currentPageKey !== 'videos') return;
+
+    // Strict Sequential Preload Logic (Requested by user)
+    Object.entries(reelVideoRefs.current).forEach(([idxStr, videoEl]) => {
+      const idx = Number(idxStr);
+      if (!videoEl || Number.isNaN(idx)) return;
+      
+      // Clear previous listeners
+      if (videoEl._cleanupPreload) {
+        videoEl._cleanupPreload();
+        delete videoEl._cleanupPreload;
+      }
+
+      if (idx === activeReelIndex) {
+        // 1. ACTIVE VIDEO gets unconditional priority
+        videoEl.preload = 'auto';
+        
+        // 2. Next video ONLY starts loading when active video is safe to play
+        const handleCanPlay = () => {
+          const nextVideo1 = reelVideoRefs.current[activeReelIndex + 1];
+          const nextVideo2 = reelVideoRefs.current[activeReelIndex + 2];
+          
+          if (nextVideo1) nextVideo1.preload = 'auto';
+          // User asked for "backend 3 au 4th ko load kr", so we trigger the second one too, 
+          // but ONLY after the current one is buffered.
+          if (nextVideo2) nextVideo2.preload = 'auto';
+        };
+        
+        // If it's already buffered enough, trigger next immediately
+        if (videoEl.readyState >= 3) {
+          handleCanPlay();
+        } else {
+          videoEl.addEventListener('canplaythrough', handleCanPlay);
+          videoEl.addEventListener('playing', handleCanPlay);
+          videoEl._cleanupPreload = () => {
+            videoEl.removeEventListener('canplaythrough', handleCanPlay);
+            videoEl.removeEventListener('playing', handleCanPlay);
+          };
+        }
+      } else {
+        // Stop all other videos from stealing bandwidth
+        const distance = idx - activeReelIndex;
+        // Don't set preload='none' for next videos if they were triggered by handleCanPlay
+        // Just leave them alone, but definitely kill behind videos
+        if (distance <= -1 || distance > 2) {
+          videoEl.preload = 'none';
+        }
+      }
+    });
+
+    return () => {
+      Object.values(reelVideoRefs.current).forEach(videoEl => {
+        if (videoEl && videoEl._cleanupPreload) {
+          videoEl._cleanupPreload();
+          delete videoEl._cleanupPreload;
+        }
+      });
+    };
   }, [activeReelIndex, currentPageKey, reels.length]);
 
 
@@ -971,7 +1027,6 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                         x5-video-player-type="h5"
                         x5-video-player-fullscreen="true"
                         muted={reelsMuted}
-                        preload={isNearActive ? 'auto' : 'none'}
                         poster={item.cover_image_url ? resolveMediaUrl(item.cover_image_url) : undefined}
                         autoPlay={isActive}
                         onLoadedMetadata={(event) => {
