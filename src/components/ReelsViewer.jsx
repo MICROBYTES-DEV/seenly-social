@@ -371,6 +371,15 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
   const fetchingBlobsRef = useRef(new Set());
   const [, setBlobTrigger] = useState(0);
 
+  const [activeReelIndex, setActiveReelIndex] = useState(() => {
+    if (initialIndex > 0) return initialIndex;
+    try {
+      const saved = sessionStorage.getItem('seen.ly_last_reel_idx');
+      if (saved !== null) return parseInt(saved, 10);
+    } catch(e) {}
+    return initialIndex || 0;
+  });
+
   useEffect(() => {
     if (!fallbackData || fallbackData.length === 0) return;
 
@@ -406,7 +415,6 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
       fetch(url)
         .then(res => res.blob())
         .then(blob => {
-          if (idx < activeReelIndex - 1 || idx > activeReelIndex + 3) return;
           blobUrlsRef.current[idx] = URL.createObjectURL(blob);
           setBlobTrigger(prev => prev + 1);
         })
@@ -418,15 +426,6 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
 
     if (changed) setBlobTrigger(prev => prev + 1);
   }, [activeReelIndex, fallbackData]);
-
-  const [activeReelIndex, setActiveReelIndex] = useState(() => {
-    if (initialIndex > 0) return initialIndex;
-    try {
-      const saved = sessionStorage.getItem('seen.ly_last_reel_idx');
-      if (saved !== null) return parseInt(saved, 10);
-    } catch(e) {}
-    return initialIndex || 0;
-  });
 
   useEffect(() => {
     try {
