@@ -29,6 +29,7 @@ import FirebaseLogin from './FirebaseLogin';
 import CameraUpload from './CameraUpload';
 import DeveloperControlPanel from './DeveloperControlPanel';
 import PYQAssistant from './PYQAssistant';
+import ChatMessenger from './ChatMessenger';
 import StorageManager from './StorageManager';
 import SkeletonImage from './SkeletonImage';
 import { uploadMediaToAppwrite } from '../utils/appwriteClient';
@@ -743,7 +744,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         <div className="relative w-full md:max-w-[420px] mx-auto h-[100dvh] flex flex-col overflow-hidden bg-gray-100 font-sans md:shadow-2xl md:border-x md:border-gray-200 overscroll-none overscroll-y-none">
 
       {/* 1. Global Header */}
-      {activeTab !== 'stories' && activeTab !== 'add' && (
+      {activeTab !== 'stories' && activeTab !== 'add' && activeTab !== 'messages' && (
         <header className="sticky top-0 z-50 bg-white border-b border-gray-200 pr-4 pl-2 py-2 flex justify-between items-center shrink-0">
           <div className="flex items-center cursor-pointer select-none" onClick={() => setActiveTab('home')}>
               <img src="/seenly-logo.png" alt="Seen.Ly Logo" className="h-[36px] object-contain drop-shadow-sm" style={{ mixBlendMode: 'multiply' }} />
@@ -1418,10 +1419,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
 
         {/* Messages */}
         {activeTab === 'messages' && (
-          <div className="p-5 pb-24 h-full text-center flex flex-col justify-center items-center text-gray-500 font-medium">
-             <MessageSquare size={36} className="text-gray-300 mb-2" />
-             <h3 className="font-bold text-[#3A125E] text-sm">Inbox Scrolls</h3>
-             <p className="text-xs text-gray-400 mt-1 max-w-[200px] leading-relaxed">No new scrolls from archives. Post dance routines to gain fans.</p>
+          <div className="absolute inset-0 z-[100] h-full w-full bg-[#0a0510] animate-in slide-in-from-right-full duration-300">
+            <ChatMessenger onClose={() => setActiveTab('home')} />
           </div>
         )}
 
@@ -1736,7 +1735,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       </main>
 
       {/* 3. Bottom Navigation Bar */}
-      {activeTab !== 'stories' && activeTab !== 'add' && (
+      {activeTab !== 'stories' && activeTab !== 'add' && activeTab !== 'messages' && (
         <nav className="absolute bottom-0 left-0 right-0 bg-[#F4ECD8] border-t border-gray-200/50 z-50 shrink-0 flex flex-col pb-[env(safe-area-inset-bottom)]">
           <div className="flex justify-around items-center h-[48px] px-1">
             
