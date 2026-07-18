@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { 
   Send, Paperclip, Smile, Search, MoreVertical, Phone, Video, 
-  Check, CheckCheck, ArrowLeft, Mic, Menu, Lock, Unlock
+  Check, CheckCheck, ArrowLeft, Mic, Menu, Lock, Unlock, Plus, Camera
 } from 'lucide-react';
 import GlobalEmojiPicker from './GlobalEmojiPicker';
 import { generateKeyPair, exportPublicKey, importPublicKey, deriveSharedSecret, encryptMessage, decryptMessage } from './cryptoHelper';
