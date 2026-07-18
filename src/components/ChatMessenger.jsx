@@ -389,7 +389,7 @@ export default function ChatMessenger({ onClose }) {
             </div>
 
             {/* Messages Area */}
-            <div className="flex-1 overflow-y-auto px-4 py-6 pb-24 space-y-5 custom-scrollbar bg-transparent relative z-10">
+            <div className="flex-1 overflow-y-auto px-4 py-6 space-y-5 custom-scrollbar bg-transparent relative z-10">
               {activeChatMessages.map((msg, idx) => (
                 <div key={msg.id || idx} className={`flex ${msg.sender === 'me' ? 'justify-end' : 'justify-start'}`}>
                   <div className={`max-w-[75%] rounded-[24px] px-4 py-3 relative ${
@@ -415,7 +415,7 @@ export default function ChatMessenger({ onClose }) {
             </div>
 
             {/* Input Area (Claymorphic) */}
-            <div className="absolute bottom-0 left-0 right-0 p-4 bg-white/40 backdrop-blur-xl border-t border-white/50 z-20">
+            <div className="w-full shrink-0 p-4 bg-white/40 backdrop-blur-xl border-t border-white/50 z-20 relative">
               
               {showEmojiPicker && (
                 <div className="absolute bottom-[80px] left-4 mb-2 z-50">
