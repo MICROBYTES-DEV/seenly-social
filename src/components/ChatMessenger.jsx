@@ -12,17 +12,6 @@ export default function ChatMessenger({ onClose }) {
   const [messageText, setMessageText] = useState('');
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [messages, setMessages] = useState({
-    1: [
-      { id: 1, text: "Hey! Did you check out the new WebRTC update? 🚀", sender: "other", time: "09:41 AM", status: "read" },
-      { id: 2, text: "Yes! The full-frame video and glassmorphism looks absolutely insane! 🔥", sender: "me", time: "09:42 AM", status: "read" },
-      { id: 3, text: "Wait till you see the E2EE encryption in action. It's fully secure. 🔒", sender: "other", time: "09:45 AM", status: "read" },
-      { id: 4, text: "Let's test the voice call feature now!", sender: "me", time: "09:46 AM", status: "delivered" }
-    ],
-    2: [
-      { id: 1, text: "Are we still on for the meeting today?", sender: "other", time: "Yesterday", status: "read" }
-    ]
-  });
   const [e2eActive, setE2eActive] = useState(false);
   const [groupE2eEnabled, setGroupE2eEnabled] = useState(true);
   const [showVideoCall, setShowVideoCall] = useState(false);
