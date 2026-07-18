@@ -158,6 +158,31 @@ export default function ChatMessenger({ onClose }) {
     return () => window.removeEventListener('end-call', handleEndCall);
   }, []);
 
+  // Hardware Back Button Integration
+  useEffect(() => {
+    const handlePopState = (e) => {
+      if (activeChat) {
+        setActiveChat(null);
+      } else {
+        onClose();
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [activeChat, onClose]);
+
+  useEffect(() => {
+    // Push state when chat messenger opens
+    window.history.pushState({ modal: 'messenger' }, '');
+  }, []);
+
+  useEffect(() => {
+    // Push state when active chat opens
+    if (activeChat) {
+      window.history.pushState({ modal: 'active_chat' }, '');
+    }
+  }, [activeChat]);
+
   const handleTyping = (text) => {
     setMessageText(text);
     if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
@@ -262,13 +287,8 @@ export default function ChatMessenger({ onClose }) {
           /* --- CHAT LIST VIEW --- */
           <div className="flex flex-col h-full w-full bg-white/40 backdrop-blur-xl animate-in slide-in-from-left-4 duration-300">
             {/* Header */}
-            <div className="px-5 py-2 flex items-center justify-between z-20 sticky top-0 bg-transparent">
-              <div className="flex items-center gap-3">
-                <button onClick={onClose} className="p-2.5 rounded-2xl bg-white shadow-[inset_2px_2px_5px_rgba(0,0,0,0.05),_5px_5px_15px_rgba(0,0,0,0.05),_-5px_-5px_15px_rgba(255,255,255,1)] text-gray-600 hover:text-indigo-600 transition-colors">
-                  <ArrowLeft size={20} />
-                </button>
-                <h1 className="text-2xl font-black tracking-tight text-gray-800">Messages</h1>
-              </div>
+            <div className="px-5 py-4 flex items-center justify-between z-20 sticky top-0 bg-transparent">
+              <h1 className="text-2xl font-black tracking-tight text-gray-800">Messages</h1>
               <div className="w-10 h-10 rounded-full p-0.5 bg-gradient-to-tr from-indigo-500 to-purple-500 shadow-lg cursor-pointer">
                 <img src="https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=100&auto=format&fit=crop&q=80" alt="My Profile" className="w-full h-full rounded-full border-2 border-white object-cover" />
               </div>
@@ -282,7 +302,7 @@ export default function ChatMessenger({ onClose }) {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   type="text" 
-                  placeholder="Search chats..."
+                  placeholder="Search by name or @username..."
                   className="w-full bg-transparent border-none focus:outline-none focus:ring-0 text-sm font-medium text-gray-700 placeholder-gray-400 ml-3"
                 />
               </div>
@@ -342,20 +362,14 @@ export default function ChatMessenger({ onClose }) {
             ></div>
 
             {/* Chat Header */}
-            <div className="px-4 py-2 bg-white/80 backdrop-blur-md border-b border-gray-200/50 shadow-sm flex items-center justify-between z-20 sticky top-0">
+            <div className="px-4 py-3 bg-white/80 backdrop-blur-md border-b border-gray-200/50 shadow-sm flex items-center justify-between z-20 sticky top-0">
               <div className="flex items-center gap-3">
-                <button 
-                  onClick={() => setActiveChat(null)}
-                  className="p-2.5 rounded-2xl bg-white shadow-[inset_2px_2px_5px_rgba(0,0,0,0.05),_5px_5px_15px_rgba(0,0,0,0.05),_-5px_-5px_15px_rgba(255,255,255,1)] text-gray-600 hover:text-indigo-600 transition-colors"
-                >
-                  <ArrowLeft size={20} />
-                </button>
                 <div className="flex items-center gap-3">
                   <img src={activeChatData?.avatar} alt={activeChatData?.name} className="w-10 h-10 rounded-full object-cover shadow-sm" />
                   <div className="flex flex-col">
                     <span className="text-[15px] font-bold text-gray-800 leading-tight truncate max-w-[140px]">{activeChatData?.name}</span>
                     <span className="text-[11px] font-medium text-gray-500 leading-tight flex items-center gap-1">
-                      <span className="text-gray-400">{activeChatData?.username}</span>
+                      <span className="text-gray-400">@{activeChatData?.username?.replace('@', '')}</span>
                       <span>•</span>
                       <span className={activeChatData?.isTyping ? 'text-indigo-500 font-semibold' : 'text-green-500 font-semibold'}>
                         {activeChatData?.isTyping ? 'Typing...' : 'Active Now'}
