@@ -262,7 +262,7 @@ export default function ChatMessenger({ onClose }) {
           /* --- CHAT LIST VIEW --- */
           <div className="flex flex-col h-full w-full bg-white/40 backdrop-blur-xl animate-in slide-in-from-left-4 duration-300">
             {/* Header */}
-            <div className="px-5 pt-12 pb-4 flex items-center justify-between z-20 sticky top-0 bg-white/30 backdrop-blur-md">
+            <div className="px-5 pt-8 pb-2 flex items-center justify-between z-20 sticky top-0 bg-transparent">
               <div className="flex items-center gap-3">
                 <button onClick={onClose} className="p-2.5 rounded-2xl bg-white shadow-[inset_2px_2px_5px_rgba(0,0,0,0.05),_5px_5px_15px_rgba(0,0,0,0.05),_-5px_-5px_15px_rgba(255,255,255,1)] text-gray-600 hover:text-indigo-600 transition-colors">
                   <ArrowLeft size={20} />
@@ -342,7 +342,7 @@ export default function ChatMessenger({ onClose }) {
             ></div>
 
             {/* Chat Header */}
-            <div className="px-4 pt-10 pb-4 bg-white/60 backdrop-blur-xl border-b border-white/40 flex items-center justify-between z-20 shadow-sm sticky top-0">
+            <div className="px-4 pt-8 pb-2 bg-transparent flex items-center justify-between z-20 sticky top-0">
               <div className="flex items-center gap-3">
                 <button 
                   onClick={() => setActiveChat(null)}
