@@ -354,8 +354,12 @@ export default function ChatMessenger({ onClose }) {
                   <img src={activeChatData?.avatar} alt={activeChatData?.name} className="w-10 h-10 rounded-full object-cover shadow-sm" />
                   <div className="flex flex-col">
                     <span className="text-[15px] font-bold text-gray-800 leading-tight truncate max-w-[140px]">{activeChatData?.name}</span>
-                    <span className="text-[11px] font-semibold text-indigo-500 leading-tight">
-                      {activeChatData?.isTyping ? 'Typing...' : 'Active Now'}
+                    <span className="text-[11px] font-medium text-gray-500 leading-tight flex items-center gap-1">
+                      <span className="text-gray-400">{activeChatData?.username}</span>
+                      <span>•</span>
+                      <span className={activeChatData?.isTyping ? 'text-indigo-500 font-semibold' : 'text-green-500 font-semibold'}>
+                        {activeChatData?.isTyping ? 'Typing...' : 'Active Now'}
+                      </span>
                     </span>
                   </div>
                 </div>
