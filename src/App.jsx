@@ -39,8 +39,10 @@ function App() {
   useEffect(() => {
     const handleOpenAnalytics = () => setCurrentRoute('analytics');
     const handleCloseAnalytics = () => setCurrentRoute('main');
+
     window.addEventListener('openAnalytics', handleOpenAnalytics);
     window.addEventListener('closeAnalytics', handleCloseAnalytics);
+
     return () => {
       window.removeEventListener('openAnalytics', handleOpenAnalytics);
       window.removeEventListener('closeAnalytics', handleCloseAnalytics);
