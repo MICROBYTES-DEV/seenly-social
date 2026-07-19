@@ -503,6 +503,13 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                   localStorage.setItem('userName', me.name || '');
                   localStorage.setItem('userHandle', me.username || me.email?.split('@')[0] || '');
                   localStorage.setItem('userAvatar', me.avatar_url || '');
+                } else {
+                  // User no longer exists in DB (e.g. wiped). Clear stale tokens.
+                  localStorage.removeItem('adminToken');
+                  localStorage.removeItem('adminId');
+                  localStorage.removeItem('userRole');
+                  setToken(null);
+                  setAdminId(null);
                 }
               }
               
@@ -1415,7 +1422,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         )}
 
         {/* Developer Control Panel */}
-        {activeTab === 'developer' && (adminData?.role === 'superadmin' || adminData?.role === 'developer' || localStorage.getItem('userRole') === 'superadmin' || localStorage.getItem('userRole') === 'developer') && (
+        {activeTab === 'developer' && (adminData?.role === 'superadmin' || adminData?.role === 'developer') && (
           <div className="p-4 pb-24 h-full animate-in fade-in duration-200">
             <DeveloperControlPanel token={token} onComplete={handleUploadPanelComplete} />
           </div>
@@ -2021,7 +2028,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               )}
 
               {/* Admin developer dashboard route - ONLY if admin token is present and user is superadmin/developer */}
-              {token && adminId && (adminData?.role === 'superadmin' || adminData?.role === 'developer' || localStorage.getItem('userRole') === 'superadmin' || localStorage.getItem('userRole') === 'developer') && (
+              {token && adminId && (adminData?.role === 'superadmin' || adminData?.role === 'developer') && (
                 <button 
                   onClick={() => {
                     setActiveTab('developer');
