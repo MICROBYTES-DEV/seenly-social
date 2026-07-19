@@ -40,6 +40,7 @@ import VerifiedBadge from './VerifiedBadge';
 import PostCaption from './PostCaption';
 import { trimImageWhitespace } from '../utils/imageTrimmer';
 import SplashScreen from './SplashScreen';
+import OnboardingSetupModal from './OnboardingSetupModal';
 
 // Component to handle auto-cropping images smoothly
 const AutoCroppedImage = ({ src, alt, className, onError }) => {
@@ -737,6 +738,16 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           progress={loadingProgress} 
           status={loadingStatus} 
           isFadingOut={isFadingOutSplash} 
+        />
+      )}
+
+      {adminData?.requires_setup && (
+        <OnboardingSetupModal 
+          adminData={adminData} 
+          token={token} 
+          onComplete={() => {
+            setAdminData(prev => ({ ...prev, requires_setup: false }));
+          }} 
         />
       )}
       

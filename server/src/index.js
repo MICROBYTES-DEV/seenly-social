@@ -900,7 +900,8 @@ app.post('/api/auth/oauth-sync', async (req, res) => {
         status: 'active',
         bio: '',
         avatar_url: avatar_url || '',
-        password_hash: ''
+        password_hash: '',
+        requires_setup: true
       });
     } else {
       let updated = false;
@@ -1251,6 +1252,7 @@ app.put('/api/profile', requireAuth, async (req, res) => {
   try {
     const { name, email, bio, avatar_url, username, tags } = req.body || {};
     const updates = {};
+    if (typeof req.body?.requires_setup === 'boolean') updates.requires_setup = req.body.requires_setup;
     if (typeof name === 'string') updates.name = name;
     if (typeof email === 'string') updates.email = email;
     if (typeof bio === 'string') updates.bio = bio;
@@ -1662,20 +1664,16 @@ function makeStableCreatorId(prefix = 'creator', seedInput = '') {
 }
 
 function resolveCreatorIdentity({ payload = {}, currentUser = null, fallbackSeed = '' } = {}) {
-  const mode = (payload.creator_mode || (currentUser ? 'official' : 'anonymous') || 'auto').toLowerCase();
   const incomingCreatorId = String(payload.creator_id || payload.creatorId || payload.uploaderId || payload.uploader_id || '').trim();
-  const fallbackIdSeed = fallbackSeed || payload.title || payload.video_url || payload.slug || 'reel';
-  const officialCreatorId = incomingCreatorId || currentUser?._id?.toString() || makeStableCreatorId('official', fallbackIdSeed);
-  const developerCreatorId = incomingCreatorId || readEnv('DEVELOPER_CREATOR_ID') || makeStableCreatorId('dev', fallbackIdSeed);
-  const anonymousCreatorId = incomingCreatorId || makeStableCreatorId('anon', fallbackIdSeed);
+  const developerCreatorId = incomingCreatorId || readEnv('DEVELOPER_CREATOR_ID') || 'dev_master';
 
   const creatorCommon = {
     creator_avatar: payload.creator_avatar || currentUser?.avatar_url || '',
-    follower_count: Number(payload.follower_count) > 0 ? Number(payload.follower_count) : 0,
+    follower_count: Number(payload.follower_count) > 0 ? Number(payload.follower_count) : (Number(currentUser?.followers) > 0 ? Number(currentUser.followers) : 0),
     is_demo_creator: false,
   };
 
-  if (mode === 'developer') {
+  if (payload.creator_mode === 'developer') {
     return {
       creator_mode: 'developer',
       is_official_creator: false,
@@ -1686,72 +1684,14 @@ function resolveCreatorIdentity({ payload = {}, currentUser = null, fallbackSeed
     };
   }
 
-  if (mode === 'anonymous') {
-    return {
-      creator_mode: 'anonymous',
-      is_official_creator: false,
-      creator_id: anonymousCreatorId,
-      creator_name: payload.custom_author_name || payload.creator_name || 'Anonymous Creator',
-      creator_handle: payload.creator_handle || slugify((payload.custom_author_name || payload.creator_name || 'anonymous creator').toLowerCase()),
-      ...creatorCommon,
-    };
-  }
-
-  if (mode === 'official' || !payload.creator_mode) {
-    return {
-      creator_mode: 'official',
-      is_official_creator: true,
-      creator_id: officialCreatorId,
-      creator_name: payload.custom_author_name || payload.creator_name || currentUser?.name || 'Dencewance Demo',
-      creator_handle: payload.creator_handle || slugify((payload.custom_author_name || currentUser?.name || 'dencewance-demo').toLowerCase()),
-      creator_avatar: payload.creator_avatar || currentUser?.avatar_url || '',
-      follower_count: Number(payload.follower_count) > 0
-        ? Number(payload.follower_count)
-        : (Number(currentUser?.followers) > 0 ? Number(currentUser.followers) : 12500),
-      is_demo_creator: false,
-    };
-  }
-  
-  if (mode === 'male') {
-    const name = payload.custom_author_name || 'Dencewance Boy';
-    return {
-      creator_mode: 'male',
-      is_official_creator: false,
-      creator_id: incomingCreatorId || makeStableCreatorId('male', fallbackIdSeed),
-      is_demo_creator: false,
-      creator_name: name,
-      creator_handle: slugify((name).toLowerCase()),
-      creator_avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=random`,
-      follower_count: Math.floor(Math.random() * 5000) + 100,
-    };
-  }
-
-  if (mode === 'female') {
-    const name = payload.custom_author_name || 'Dencewance Girl';
-    return {
-      creator_mode: 'female',
-      is_official_creator: false,
-      creator_id: incomingCreatorId || makeStableCreatorId('female', fallbackIdSeed),
-      is_demo_creator: false,
-      creator_name: name,
-      creator_handle: slugify((name).toLowerCase()),
-      creator_avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=random`,
-      follower_count: Math.floor(Math.random() * 15000) + 1000,
-    };
-  }
-
-  const autoProfile = pickAutoCreatorProfile(fallbackSeed || payload.title || payload.video_url);
+  // Strictly enforce real user identity
   return {
-    creator_mode: 'auto',
-    is_official_creator: false,
-    creator_id: incomingCreatorId || makeStableCreatorId('auto', fallbackIdSeed),
-    is_demo_creator: false,
-    creator_name: payload.creator_name || autoProfile.name,
-    creator_handle: payload.creator_handle || autoProfile.handle,
-    creator_avatar: payload.creator_avatar || '',
-    follower_count: Number(payload.follower_count) > 0
-      ? Number(payload.follower_count)
-      : autoProfile.follower_count,
+    creator_mode: 'official',
+    is_official_creator: true,
+    creator_id: currentUser?._id?.toString() || incomingCreatorId || '',
+    creator_name: currentUser?.name || payload.creator_name || 'Unknown User',
+    creator_handle: currentUser?.username || payload.creator_handle || 'user',
+    ...creatorCommon,
   };
 }
 
