@@ -33,7 +33,7 @@ services:
       - key: PORT
         value: "3001"
       - key: NODE_VERSION
-        value: "20.10.0"
+        value: "22.11.0"
 
   - type: web
     name: alok-frontend
@@ -53,7 +53,7 @@ services:
           name: alok-backend
           envVarKey: RENDER_EXTERNAL_URL
       - key: NODE_VERSION
-        value: "20.10.0"
+        value: "22.11.0"
 
   - type: web
     name: seenly-download
@@ -64,7 +64,7 @@ services:
     autoDeploy: true
     envVars:
       - key: NODE_VERSION
-        value: "20.10.0"
+        value: "22.11.0"
 
   - type: web
     name: dencewance-go
