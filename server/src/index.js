@@ -4,7 +4,7 @@ import 'dotenv/config';
 import express from 'express';
 import { execSync } from 'child_process';
 import http from 'http';
-import { Server } from 'socket.io';
+import http from 'http';
 import cors from 'cors';
 import multer from 'multer';
 import multerS3 from 'multer-s3';
@@ -85,9 +85,8 @@ app.use(requestIp.mw());
 
 
 const server = http.createServer(app);
-export const io = new Server(server, { cors: { origin: '*' } });
-
-io.on('connection', (socket) => { console.log('Client connected:', socket.id); });
+// WebSocket handling has been migrated to the dedicated Golang service.
+// The Node.js server now acts purely as a REST API and delegates real-time broadcasting to Go.
 app.get('/', (req, res) => res.json({ message: 'API is working! Open the frontend on Port 3000 to see the website.' }));
 app.get('/', (req, res) => res.json({ message: 'API is working! Open the frontend on Port 3000 to see the website.' }));
 app.get('/', (req, res) => res.json({ message: 'API is working! Open the frontend on Port 3000 to see the website.' }));
@@ -2127,8 +2126,16 @@ app.post('/api/reels/test-create', async (req, res) => {
     const responseData = reel.toJSON();
     responseData.id = responseData.id || responseData._id?.toString();
     
-    // Broadcast new reel via WebSocket
-    io.emit('new_reel', responseData);
+    // Broadcast new reel via Golang WebSocket Microservice
+    try {
+      await fetch('http://localhost:8081/internal/broadcast', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(responseData)
+      });
+    } catch (wsErr) {
+      console.log('Golang WebSocket service offline, skipping broadcast');
+    }
     
     return res.status(201).json({ data: responseData });
   } catch (error) {

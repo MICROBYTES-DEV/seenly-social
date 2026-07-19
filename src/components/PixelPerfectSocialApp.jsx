@@ -574,21 +574,45 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     };
       loadCoreData();
 
-    // CONNECT TO WEBSOCKET FOR REAL-TIME REELS (Replaces HTTP Polling)
-    const socket = io(API_URL);
-    socket.on('connect', () => console.log('WebSocket connected for real-time reels'));
-    socket.on('new_reel', (newReel) => {
-      console.log('New reel received via WebSocket!', newReel);
-      // Append to the front of the cache array without causing a full unmount
-      setAllReelsFull(prev => {
-        // Prevent duplicates
-        if (prev.some(r => r.id === newReel.id)) return prev;
-        return [newReel, ...prev];
-      });
-    });
+    // CONNECT TO GOLANG WEBSOCKET FOR REAL-TIME REELS
+    const wsUrl = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' 
+      ? 'ws://localhost:8081/ws/reels' 
+      : `wss://${window.location.hostname.replace('react', 'go-server')}/ws/reels`;
+      
+    // Note: Since we are using standard WebSockets in Go instead of Socket.io, 
+    // we need to use the native WebSocket API.
+    let socket;
+    try {
+      socket = new WebSocket(wsUrl);
+      
+      socket.onopen = () => console.log('Golang WebSocket connected for real-time reels');
+      
+      socket.onmessage = (event) => {
+        try {
+          const payload = JSON.parse(event.data);
+          
+          if (payload.type === 'initial_reels') {
+             console.log('Received initial reels from Golang:', payload.data.length);
+             // We can optionally use this instead of the REST API!
+          } else if (payload.type === 'new_reel') {
+            const newReel = payload.data;
+            console.log('New reel received via Golang WebSocket!', newReel);
+            setAllReelsFull(prev => {
+              if (prev.some(r => r.id === newReel.id)) return prev;
+              return [newReel, ...prev];
+            });
+          }
+        } catch (err) {
+          console.error('Error parsing Golang WS message:', err);
+        }
+      };
+      
+    } catch (e) {
+      console.error('WebSocket connection failed:', e);
+    }
 
     return () => {
-      socket.disconnect();
+      if (socket) socket.close();
     };
 
     const updatePyqSettings = () => {
