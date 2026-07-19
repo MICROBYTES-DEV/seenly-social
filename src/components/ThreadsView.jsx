@@ -12,7 +12,7 @@ const resolveMediaUrl = (url) => {
   return `${API_URL}${url.startsWith('/') ? '' : '/'}${url}`;
 };
 
-export default function ThreadsView({ post, onClose, adminData, allUsers = [], onLikeToggle, isLiked, initialLikesCount }) {
+export default function ThreadsView({ post, onClose, adminData, allUsers = [], onLikeToggle, isLiked, initialLikesCount, requireValidProfile }) {
   const getUserProfile = (userId, fallbackObj = {}) => {
     if (!userId) return fallbackObj;
 
@@ -46,25 +46,25 @@ export default function ThreadsView({ post, onClose, adminData, allUsers = [], o
     e.preventDefault();
     if (!replyText.trim()) return;
     
-    const newThread = {
-      id: Date.now().toString(),
-      author_name: adminData?.name || 'You',
-      author_handle: adminData?.username || adminData?.name?.toLowerCase().replace(/\s/g, '') || 'user',
-      avatar_url: adminData?.avatar_url || `https://ui-avatars.com/api/?name=${adminData?.name || 'U'}&background=random`,
-      is_verified: adminData?.is_verified || false,
-      content: replyText,
-      time: 'Just now',
-      likes: 0,
-      replies: 0,
-      isLiked: false
-    };
+    if (requireValidProfile) {
+      requireValidProfile(() => {
+        const newThread = {
+          id: Date.now().toString(),
+          author_name: adminData?.name || 'You',
+          author_handle: adminData?.username || adminData?.name?.toLowerCase().replace(/\s/g, '') || 'user',
+          avatar_url: adminData?.avatar_url || `https://ui-avatars.com/api/?name=${adminData?.name || 'U'}&background=random`,
+          is_verified: adminData?.is_verified || false,
+          content: replyText,
+          time: 'Just now',
+          likes: 0,
+          replies: 0,
+          isLiked: false
+        };
 
-    setThreads([newThread, ...threads]);
-    setReplyText('');
-    
-    // In a real app with real-time support:
-    // emitSocketEvent('new_thread', { postId: post.id, ...newThread });
-    // appwrite.databases.createDocument(...)
+        setThreads([newThread, ...threads]);
+        setReplyText('');
+      });
+    }
   };
 
   useEffect(() => {
@@ -111,10 +111,14 @@ export default function ThreadsView({ post, onClose, adminData, allUsers = [], o
 
   const handleLike = (e) => {
     e.stopPropagation();
-    const newLikedState = !localIsLiked;
-    setLocalIsLiked(newLikedState);
-    setLocalLikeCount(prev => newLikedState ? prev + 1 : Math.max(0, prev - 1));
-    if (onLikeToggle) onLikeToggle(post.id || post._id);
+    if (requireValidProfile) {
+      requireValidProfile(() => {
+        const newLikedState = !localIsLiked;
+        setLocalIsLiked(newLikedState);
+        setLocalLikeCount(prev => newLikedState ? prev + 1 : Math.max(0, prev - 1));
+        if (onLikeToggle) onLikeToggle(post.id || post._id);
+      });
+    }
   };
 
   if (!post) return null;

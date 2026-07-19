@@ -158,6 +158,29 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
 
+  const requireValidProfile = (actionCallback) => {
+    if (!token || !adminId) {
+      setActiveTab('profile'); // Forces FirebaseLogin since token is missing
+      return;
+    }
+    if (!adminData) {
+      alert("Still connecting to profile data... please wait a second.");
+      return;
+    }
+    
+    // Check if profile is fully set up. Require name and a valid username.
+    const isSetup = !adminData.requires_setup && adminData.username && adminData.name && adminData.username.length >= 3;
+    
+    if (!isSetup) {
+      setAdminData(prev => ({ ...prev, requires_setup: true }));
+      return;
+    }
+    
+    if (typeof actionCallback === 'function') {
+      actionCallback();
+    }
+  };
+
   useEffect(() => {
     const checkMobile = () => {
       const userAgent = navigator.userAgent || navigator.vendor || window.opera;
@@ -769,7 +792,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             </div>
 
           <div className="flex items-center gap-[12px]">
-            <div className="relative cursor-pointer w-9 h-9 rounded-full bg-[#FAF7EE] flex items-center justify-center border border-[#2B2315]/30 hover:bg-black/5 transition-colors shrink-0" onClick={() => setActiveTab('messages')}>
+            <div className="relative cursor-pointer w-9 h-9 rounded-full bg-[#FAF7EE] flex items-center justify-center border border-[#2B2315]/30 hover:bg-black/5 transition-colors shrink-0" onClick={() => requireValidProfile(() => setActiveTab('messages'))}>
               <MessageSquare size={16} className="text-[#2B2315]" />
               <span className="absolute -top-1 -right-1 bg-[#FFD700] text-[#3A125E] text-[9px] font-extrabold w-4.5 h-4.5 rounded-full flex items-center justify-center border border-[#FAF7EE]">1</span>
             </div>
@@ -1076,16 +1099,18 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                               <button 
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  setPostLikes(prev => {
-                                    const current = prev[postId] || { liked: false, count: post.likes || 0 };
-                                    const nextLiked = !current.liked;
-                                    return {
-                                      ...prev,
-                                      [postId]: {
-                                        liked: nextLiked,
-                                        count: nextLiked ? current.count + 1 : Math.max(0, current.count - 1)
-                                      }
-                                    };
+                                  requireValidProfile(() => {
+                                    setPostLikes(prev => {
+                                      const current = prev[postId] || { liked: false, count: post.likes || 0 };
+                                      const nextLiked = !current.liked;
+                                      return {
+                                        ...prev,
+                                        [postId]: {
+                                          liked: nextLiked,
+                                          count: nextLiked ? current.count + 1 : Math.max(0, current.count - 1)
+                                        }
+                                      };
+                                    });
                                   });
                                 }}
                                 className={`transition-colors cursor-pointer ${postLikeState.liked ? 'text-red-500' : 'text-gray-500 hover:text-red-500'}`}
@@ -1094,10 +1119,10 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                               </button>
                             );
                           })()}
-                          <button onClick={(e) => e.stopPropagation()} className="text-gray-500 hover:text-blue-500 transition-colors cursor-pointer">
+                          <button onClick={(e) => { e.stopPropagation(); requireValidProfile(() => {}); }} className="text-gray-500 hover:text-blue-500 transition-colors cursor-pointer">
                             <MessageSquare size={21} strokeWidth={2} />
                           </button>
-                          <button onClick={(e) => e.stopPropagation()} className="text-gray-500 hover:text-[#9B51E0] transition-colors cursor-pointer -rotate-12 mt-[-2px]">
+                          <button onClick={(e) => { e.stopPropagation(); requireValidProfile(() => {}); }} className="text-gray-500 hover:text-[#9B51E0] transition-colors cursor-pointer -rotate-12 mt-[-2px]">
                             <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                               <line x1="22" y1="2" x2="11" y2="13"></line>
                               <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
@@ -1110,7 +1135,9 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                           <button 
                             onClick={(e) => {
                               e.stopPropagation();
-                              setActiveThreadPost(post);
+                              requireValidProfile(() => {
+                                setActiveThreadPost(post);
+                              });
                             }}
                             className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 hover:text-black transition-all group"
                           >
@@ -1131,10 +1158,12 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                               <button 
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  setSavedPosts(prev => ({
-                                    ...prev,
-                                    [postId]: !prev[postId]
-                                  }));
+                                  requireValidProfile(() => {
+                                    setSavedPosts(prev => ({
+                                      ...prev,
+                                      [postId]: !prev[postId]
+                                    }));
+                                  });
                                 }}
                                 className={`transition-colors cursor-pointer ${isSaved ? 'text-yellow-600' : 'text-gray-500 hover:opacity-75'}`}
                               >
@@ -1217,7 +1246,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             allUsers={allUsers}
             token={token}
             adminId={adminId}
-            onRequireLogin={() => setShowLoginModal(true)}
+            requireValidProfile={requireValidProfile}
             onNavigateToProfile={(userId) => {
               setSelectedProfileId(userId);
               setActiveTab('profile');
@@ -1792,7 +1821,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
 
             {/* Tab 3: Add (TikTok Style) */}
             <button 
-              onClick={() => setActiveTab('add')}
+              onClick={() => requireValidProfile(() => setActiveTab('add'))}
               className="flex flex-col items-center justify-center flex-1 h-full relative cursor-pointer"
             >
               <div className="magic-add-wrapper">
@@ -2031,8 +2060,10 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               {token && adminId && (adminData?.role === 'superadmin' || adminData?.role === 'developer') && (
                 <button 
                   onClick={() => {
-                    setActiveTab('developer');
-                    setShowSettingsModal(false);
+                    requireValidProfile(() => {
+                      setActiveTab('developer');
+                      setShowSettingsModal(false);
+                    });
                   }}
                   className="w-full text-left bg-gradient-to-r from-purple-500/10 to-indigo-500/10 hover:from-purple-500/25 hover:to-indigo-500/25 p-3 rounded-xl border border-purple-500/20 text-xs font-extrabold uppercase tracking-wide text-purple-950 flex items-center justify-between"
                 >
@@ -2069,6 +2100,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           onClose={() => setActiveThreadPost(null)}
           adminData={adminData}
           allUsers={allUsers}
+          requireValidProfile={requireValidProfile}
           onLikeToggle={(postId) => {
             setPostLikes(prev => {
               const current = prev[postId] || { liked: false, count: activeThreadPost.likes || 0 };
