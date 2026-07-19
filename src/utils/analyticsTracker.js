@@ -25,8 +25,11 @@ export function trackEvent(action, target = '', meta = {}) {
   }
 }
 
+let isFlushing = false;
+
 async function flushEvents() {
-  if (EVENT_QUEUE.length === 0) return;
+  if (isFlushing || EVENT_QUEUE.length === 0) return;
+  isFlushing = true;
   const events = EVENT_QUEUE.splice(0, EVENT_QUEUE.length);
   try {
     await fetch(`${API_URL}/api/analytics/events`, {
@@ -35,14 +38,31 @@ async function flushEvents() {
       body: JSON.stringify({ events }),
     });
   } catch (e) {
-    // Put events back if flush fails
+    // Put events back if flush fails, but limit queue size to 100
     EVENT_QUEUE.unshift(...events);
+    if (EVENT_QUEUE.length > 100) {
+      EVENT_QUEUE.splice(100);
+    }
+  } finally {
+    isFlushing = false;
   }
 }
 
+let errorCount = 0;
+const MAX_ERRORS = 10;
+
 // ─── Error Tracking ───
 export function trackError(errorMessage, stackTrace = '', extra = {}) {
+  // Prevent infinite feedback loop by ignoring analytics request errors and limiting count
+  if (errorCount >= MAX_ERRORS) return;
+  
+  const msg = String(errorMessage || '');
+  if (msg.includes('analytics') || msg.includes('reports') || msg.includes('Failed to fetch') || msg.includes('NetworkError')) {
+    return;
+  }
+
   try {
+    errorCount++;
     fetch(`${API_URL}/api/analytics/errors`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
