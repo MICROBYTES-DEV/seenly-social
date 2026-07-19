@@ -41,6 +41,7 @@ import PostCaption from './PostCaption';
 import { trimImageWhitespace } from '../utils/imageTrimmer';
 import SplashScreen from './SplashScreen';
 import OnboardingSetupModal from './OnboardingSetupModal';
+import { io } from 'socket.io-client';
 
 // Component to handle auto-cropping images smoothly
 const AutoCroppedImage = ({ src, alt, className, onError }) => {
@@ -571,20 +572,24 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         }
       }
     };
-    
-    loadCoreData();
+      loadCoreData();
 
-    // Real-time silent update polling every 90 seconds to prevent server overload
-    const interval = setInterval(() => {
-      fetchAndFilterReels();
-      fetch(`${API_URL}/api/news`)
-        .then(res => res.ok ? res.json() : { data: [] })
-        .then(data => {
-          if (data && Array.isArray(data.data)) {
-            setFeed(data.data);
-          }
-        });
-    }, 90000);
+    // CONNECT TO WEBSOCKET FOR REAL-TIME REELS (Replaces HTTP Polling)
+    const socket = io(API_URL);
+    socket.on('connect', () => console.log('WebSocket connected for real-time reels'));
+    socket.on('new_reel', (newReel) => {
+      console.log('New reel received via WebSocket!', newReel);
+      // Append to the front of the cache array without causing a full unmount
+      setAllReelsFull(prev => {
+        // Prevent duplicates
+        if (prev.some(r => r.id === newReel.id)) return prev;
+        return [newReel, ...prev];
+      });
+    });
+
+    return () => {
+      socket.disconnect();
+    };
 
     const updatePyqSettings = () => {
       setShowPyqBubble(localStorage.getItem('SHOW_PYQ_BUBBLE') === 'true');
@@ -1467,7 +1472,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         {/* Messages */}
         {activeTab === 'messages' && (
           <div className="absolute inset-0 z-[100] h-full w-full bg-[#0a0510] animate-in slide-in-from-right-full duration-300">
-            <ChatMessenger onClose={() => setActiveTab('home')} />
+            <ChatMessenger onClose={() => setActiveTab('home')} adminData={adminData} />
           </div>
         )}
 

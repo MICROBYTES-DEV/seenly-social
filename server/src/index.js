@@ -2126,6 +2126,10 @@ app.post('/api/reels/test-create', async (req, res) => {
     await clearCache('reels');
     const responseData = reel.toJSON();
     responseData.id = responseData.id || responseData._id?.toString();
+    
+    // Broadcast new reel via WebSocket
+    io.emit('new_reel', responseData);
+    
     return res.status(201).json({ data: responseData });
   } catch (error) {
     console.error('Test create reel error:', error);

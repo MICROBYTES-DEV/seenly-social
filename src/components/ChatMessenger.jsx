@@ -8,7 +8,7 @@ import { generateKeyPair, exportPublicKey, importPublicKey, deriveSharedSecret, 
 import './WebRTCVideoCall.js';
 import { supabase } from '../supabase';
 
-export default function ChatMessenger({ onClose }) {
+export default function ChatMessenger({ onClose, adminData }) {
   const [activeChat, setActiveChat] = useState(null); 
   const [messageText, setMessageText] = useState('');
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
@@ -32,9 +32,9 @@ export default function ChatMessenger({ onClose }) {
     const syncProfile = async () => {
       const adminId = localStorage.getItem('adminId') || myUserId.current;
       const userName = localStorage.getItem('userName') || 'Guest User';
-      let userHandle = localStorage.getItem('userHandle') || `user_${adminId.substring(0, 8)}`;
+      let userHandle = adminData?.username || adminData?.email?.split('@')[0] || `user_${adminId.substring(0, 8)}`;
       userHandle = userHandle.replace('@', '').toLowerCase();
-      const userAvatar = localStorage.getItem('userAvatar') || '';
+      const userAvatar = adminData?.avatar_url || '';
 
       const { error } = await supabase.from('profiles').upsert({
         id: adminId,
@@ -421,7 +421,7 @@ export default function ChatMessenger({ onClose }) {
             <div className="px-5 py-4 flex items-center justify-between z-20 sticky top-0 bg-transparent">
               <h1 className="text-2xl font-black tracking-tight text-gray-800">Messages</h1>
               <div className="w-10 h-10 rounded-full p-0.5 bg-gradient-to-tr from-indigo-500 to-purple-500 shadow-lg cursor-pointer">
-                <img src={localStorage.getItem('userAvatar') || "https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=100&auto=format&fit=crop&q=80"} alt="My Profile" className="w-full h-full rounded-full border-2 border-white object-cover" />
+                <img src={adminData?.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(adminData?.name || adminData?.username || 'U')}&background=random`} alt="My Profile" className="w-full h-full rounded-full border-2 border-white object-cover" />
               </div>
             </div>
 
