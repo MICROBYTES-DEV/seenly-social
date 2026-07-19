@@ -1,6 +1,6 @@
 {
   "name": "codespaces-react",
-  "version": "1.0.461",
+  "version": "1.0.468",
   "engines": {
     "node": ">=22.0.0"
   },
@@ -20,6 +20,7 @@
     "@mediapipe/camera_utils": "^0.3.1675466862",
     "@mediapipe/drawing_utils": "^0.3.1675466124",
     "@mediapipe/face_mesh": "^0.4.1633559619",
+    "@supabase/supabase-js": "^2.110.7",
     "@tailwindcss/postcss": "4.0.0",
     "@vitejs/plugin-react": "^4.7.0",
     "appwrite": "^24.2.0",
@@ -76,6 +77,7 @@
     ]
   },
   "devDependencies": {
-    "@capacitor/cli": "^8.4.1"
+    "@capacitor/cli": "^8.4.1",
+    "supabase": "^2.109.1"
   }
 }
