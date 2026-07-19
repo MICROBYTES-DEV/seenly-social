@@ -543,7 +543,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     
     loadCoreData();
 
-    // Real-time silent update polling every 4 seconds
+    // Real-time silent update polling every 90 seconds to prevent server overload
     const interval = setInterval(() => {
       fetchAndFilterReels();
       fetch(`${API_URL}/api/news`)
@@ -553,7 +553,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             setFeed(data.data);
           }
         });
-    }, 4000);
+    }, 90000);
 
     const updatePyqSettings = () => {
       setShowPyqBubble(localStorage.getItem('SHOW_PYQ_BUBBLE') === 'true');

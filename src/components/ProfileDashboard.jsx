@@ -48,10 +48,10 @@ export default function ProfileDashboard({ targetUserId, onBack }) {
 
   useEffect(() => {
     loadProfileData();
-    // Silent real-time update polling (every 4 seconds)
+    // Silent real-time update polling (every 90 seconds)
     const interval = setInterval(() => {
       loadProfileData();
-    }, 4000);
+    }, 90000);
     return () => clearInterval(interval);
   }, [token, targetUserId]);
 
