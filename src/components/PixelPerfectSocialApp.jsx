@@ -599,7 +599,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             console.log('New reel received via Golang WebSocket!', newReel);
             setAllReelsFull(prev => {
               if (prev.some(r => r.id === newReel.id)) return prev;
-              return [newReel, ...prev];
+              return [...prev, newReel]; // Append to the BOTTOM so the active video doesn't shift and stutter
             });
           }
         } catch (err) {

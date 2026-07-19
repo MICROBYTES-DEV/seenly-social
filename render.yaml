@@ -65,3 +65,19 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "20.10.0"
+
+  - type: web
+    name: dencewance-go
+    env: go
+    rootDir: go-server
+    buildCommand: go mod tidy && go build -o main .
+    startCommand: ./main
+    plan: free
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: "8081"
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_ANON_KEY
+        sync: false
