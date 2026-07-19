@@ -6,147 +6,272 @@ import {
 import GlobalEmojiPicker from './GlobalEmojiPicker';
 import { generateKeyPair, exportPublicKey, importPublicKey, deriveSharedSecret, encryptMessage, decryptMessage } from './cryptoHelper';
 import './WebRTCVideoCall.js';
+import { supabase } from '../supabase';
 
 export default function ChatMessenger({ onClose }) {
   const [activeChat, setActiveChat] = useState(null); 
   const [messageText, setMessageText] = useState('');
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState([]);
+  const [chats, setChats] = useState([]);
+  const [messages, setMessages] = useState({});
   const [e2eActive, setE2eActive] = useState(false);
   const [groupE2eEnabled, setGroupE2eEnabled] = useState(true);
   const [showVideoCall, setShowVideoCall] = useState(false);
   const [callType, setCallType] = useState('video');
-
-  const [chats, setChats] = useState([
-    {
-      id: 1,
-      name: "Preetam Singh Yadav",
-      username: "preet_yadav",
-      avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=80",
-      status: "online",
-      lastMessage: "Bhai, naya ultra-premium UI kaisa lag raha hai?",
-      time: "10:42 AM",
-      unread: 2,
-      isTyping: false
-    }
-  ]);
-
-  const [messages, setMessages] = useState({
-    1: [
-      { id: 1, text: "Bhai, backend pe offline data JSON set kar diya h.", sender: "me", time: "10:30 AM", status: "read" },
-      { id: 2, text: "Sahi h. UI me thoda claymorphism daalna with floating objects.", sender: "them", time: "10:35 AM", status: "read" },
-    ]
-  });
+  const [typingUsers, setTypingUsers] = useState({});
 
   const chatEndRef = useRef(null);
-  const socketRef = useRef(null);
-  const typingTimeoutRef = useRef(null);
   const myKeyRef = useRef(null);
   const sharedKeyRef = useRef(null);
-  const myUserId = useRef(Math.random().toString(36).substring(7));
+  const myUserId = useRef(localStorage.getItem('adminId') || Math.random().toString(36).substring(7));
 
-  // Initialize Golang WebSocket Pipeline & E2EE Keys
+  // Sync user profile with Supabase on mount
   useEffect(() => {
-    // 1. Generate E2EE Keys for this session
-    generateKeyPair().then(keyPair => {
-      myKeyRef.current = keyPair;
-      console.log('E2EE Keys Generated (Native WebCrypto)');
-      
-      // 2. Connect to Pipeline
-      socketRef.current = new WebSocket('ws://localhost:8080/ws');
-      
-      socketRef.current.onopen = async () => {
-        console.log('Connected to Golang WebSocket Pipeline');
-        // Announce presence
-        socketRef.current.send(JSON.stringify({
-          type: 'status',
-          sender_id: myUserId.current,
-          data: { status: 'online' }
-        }));
+    const syncProfile = async () => {
+      const adminId = localStorage.getItem('adminId') || myUserId.current;
+      const userName = localStorage.getItem('userName') || 'Guest User';
+      let userHandle = localStorage.getItem('userHandle') || `user_${adminId.substring(0, 8)}`;
+      userHandle = userHandle.replace('@', '').toLowerCase();
+      const userAvatar = localStorage.getItem('userAvatar') || '';
 
-        // Send Public Key for E2EE Exchange
-        const pubKeyBase64 = await exportPublicKey(myKeyRef.current.publicKey);
-        socketRef.current.send(JSON.stringify({
-          type: 'key_exchange',
-          sender_id: myUserId.current,
-          data: pubKeyBase64
-        }));
-      };
+      const { error } = await supabase.from('profiles').upsert({
+        id: adminId,
+        username: userHandle,
+        display_name: userName,
+        avatar_url: userAvatar,
+        last_seen: new Date().toISOString()
+      });
+      if (error) console.error('Error syncing profile with Supabase:', error);
+    };
 
-      socketRef.current.onmessage = async (event) => {
-        try {
-          const payload = JSON.parse(event.data);
-          
-          if (payload.type === 'key_exchange' && payload.sender_id !== myUserId.current) {
-            // Received someone's public key! Let's derive the shared secret.
-            const theirPublicKey = await importPublicKey(payload.data);
-            sharedKeyRef.current = await deriveSharedSecret(myKeyRef.current.privateKey, theirPublicKey);
-            setE2eActive(true);
-            console.log('✅ E2EE Shared Secret Established with', payload.sender_id);
-            
-            // Auto-reply with our key if they just joined
-            const pubKeyBase64 = await exportPublicKey(myKeyRef.current.publicKey);
-            socketRef.current.send(JSON.stringify({
-              type: 'key_exchange',
-              sender_id: myUserId.current,
-              data: pubKeyBase64
-            }));
-          } 
-          else if (payload.type === 'chat_message' && payload.sender_id !== myUserId.current) {
-            // payload.data is already an object because Go just passes through the JSON
-            let msg = typeof payload.data === 'string' ? JSON.parse(payload.data) : payload.data;
-            
-            // Decrypt if E2EE is active
-            if (msg.e2ee && sharedKeyRef.current) {
-              console.log("🔒 Incoming Encrypted Ciphertext:", msg.text);
-              msg.text = await decryptMessage(sharedKeyRef.current, msg.text);
-              console.log("🔓 Decrypted to Plaintext:", msg.text);
-            } else if (msg.e2ee) {
-              msg.text = "🔒 [Encrypted Message - Key Missing]";
-            }
-            
-            if (msg.sender === 'them' || msg.sender_id !== myUserId.current) {
-              setMessages(prev => ({
-                ...prev,
-                [msg.channel_id || 1]: [...(prev[msg.channel_id || 1] || []), msg]
-              }));
-              setChats(prev => prev.map(c => c.id === (msg.channel_id || 1) ? { ...c, lastMessage: msg.text, time: msg.time, unread: (c.unread || 0) + 1 } : c));
-              
-              // Send Read Receipt (Blue Ticks)
-              socketRef.current.send(JSON.stringify({
-                type: 'message_read',
-                target_id: payload.sender_id,
-                data: { msg_id: msg.id, channel_id: msg.channel_id || 1 }
-              }));
-            }
-          } 
-          else if (payload.type === 'message_read') {
-             let data = typeof payload.data === 'string' ? JSON.parse(payload.data) : payload.data;
-             const { msg_id, channel_id } = data;
-             setMessages(prev => {
-                const chatMsgs = prev[channel_id] || [];
-                return {
-                  ...prev,
-                  [channel_id]: chatMsgs.map(m => m.id === msg_id ? { ...m, status: 'read' } : m)
-                };
-             });
-          }
-          else if (payload.type === 'typing' && payload.sender_id !== myUserId.current) {
-              setChats(prev => prev.map(c => c.id === 1 ? { ...c, isTyping: true } : c));
-          } 
-          else if (payload.type === 'stop_typing' && payload.sender_id !== myUserId.current) {
-              setChats(prev => prev.map(c => c.id === 1 ? { ...c, isTyping: false } : c));
-          }
-        } catch (err) {
-          console.error('Error handling pipeline event:', err);
-        }
-      };
+    syncProfile().then(() => {
+      fetchChats();
     });
+  }, []);
+
+  // Fetch all chats for the user
+  const fetchChats = async () => {
+    const adminId = localStorage.getItem('adminId') || myUserId.current;
+    
+    // Get chat IDs
+    const { data: partData, error: partError } = await supabase
+      .from('chat_participants')
+      .select('chat_id')
+      .eq('user_id', adminId);
+
+    if (partError || !partData) return;
+    const chatIds = partData.map(c => c.chat_id);
+
+    if (chatIds.length === 0) {
+      setChats([]);
+      return;
+    }
+
+    // Fetch chat metadata
+    const { data: chatsMeta, error: chatsError } = await supabase
+      .from('chats')
+      .select('id, is_group, created_at')
+      .in('id', chatIds);
+
+    if (chatsError || !chatsMeta) return;
+
+    // Fetch participants info
+    const { data: participants, error: peError } = await supabase
+      .from('chat_participants')
+      .select('chat_id, user_id, profiles(display_name, username, avatar_url)')
+      .in('chat_id', chatIds);
+
+    if (peError) return;
+
+    const list = [];
+    for (const chat of chatsMeta) {
+      const others = participants.filter(p => p.chat_id === chat.id && p.user_id !== adminId);
+      const firstOther = others[0] || {};
+      const profile = firstOther.profiles || {};
+
+      // Get last message
+      const { data: lastMsgs } = await supabase
+        .from('messages')
+        .select('content, created_at, status, sender_id')
+        .eq('chat_id', chat.id)
+        .order('created_at', { ascending: false })
+        .limit(1);
+
+      const lastMsg = lastMsgs && lastMsgs[0] ? lastMsgs[0] : null;
+
+      list.push({
+        id: chat.id,
+        name: chat.is_group ? "Group Chat" : (profile.display_name || "Guest User"),
+        username: profile.username || "unknown",
+        avatar: profile.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.display_name || 'U')}`,
+        status: "online",
+        lastMessage: lastMsg ? lastMsg.content : "No messages yet",
+        time: lastMsg ? new Date(lastMsg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "",
+        unread: 0,
+        isTyping: false
+      });
+    }
+
+    setChats(list);
+  };
+
+  // Fetch messages for selected chat and subscribe to updates
+  useEffect(() => {
+    if (!activeChat) return;
+
+    const adminId = localStorage.getItem('adminId') || myUserId.current;
+
+    // Fetch messages history
+    const loadMessages = async () => {
+      const { data, error } = await supabase
+        .from('messages')
+        .select('*')
+        .eq('chat_id', activeChat)
+        .order('created_at', { ascending: true });
+
+      if (error || !data) return;
+
+      const formatted = data.map(m => ({
+        id: m.id,
+        text: m.content,
+        sender: m.sender_id === adminId ? "me" : "them",
+        time: new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        status: m.status,
+        e2ee: m.is_e2ee
+      }));
+
+      setMessages(prev => ({
+        ...prev,
+        [activeChat]: formatted
+      }));
+    };
+
+    loadMessages();
+
+    // Subscribe to realtime messages & typing indicators
+    const channel = supabase
+      .channel(`chat:${activeChat}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'messages',
+          filter: `chat_id=eq.${activeChat}`
+        },
+        (payload) => {
+          const m = payload.new;
+          if (m.sender_id === adminId) return;
+
+          const formatted = {
+            id: m.id,
+            text: m.content,
+            sender: "them",
+            time: new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            status: m.status,
+            e2ee: m.is_e2ee
+          };
+
+          setMessages(prev => ({
+            ...prev,
+            [activeChat]: [...(prev[activeChat] || []), formatted]
+          }));
+
+          // Mark last message in chat list
+          setChats(prev => prev.map(c => c.id === activeChat ? { ...c, lastMessage: m.content, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) } : c));
+        }
+      )
+      .on('broadcast', { event: 'typing' }, ({ payload }) => {
+        if (payload.userId === adminId) return;
+        setTypingUsers(prev => ({
+          ...prev,
+          [payload.userId]: payload.typing
+        }));
+      })
+      .subscribe();
 
     return () => {
-      if (socketRef.current) socketRef.current.close();
+      supabase.removeChannel(channel);
     };
-  }, []);
+  }, [activeChat]);
+
+  // Search users dynamically on Supabase
+  useEffect(() => {
+    const search = async () => {
+      const cleanVal = searchQuery.replace('@', '').trim().toLowerCase();
+      if (!cleanVal) {
+        setSearchResults([]);
+        return;
+      }
+
+      const adminId = localStorage.getItem('adminId') || myUserId.current;
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('id, username, display_name, avatar_url')
+        .ilike('username', `%${cleanVal}%`)
+        .neq('id', adminId)
+        .limit(10);
+
+      if (!error && data) {
+        setSearchResults(data);
+      }
+    };
+
+    const timer = setTimeout(search, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  // Open or Create DM with user
+  const startChatWithUser = async (otherUser) => {
+    const adminId = localStorage.getItem('adminId') || myUserId.current;
+    
+    // Check if DM exists
+    const { data: myCP } = await supabase.from('chat_participants').select('chat_id').eq('user_id', adminId);
+    const { data: otherCP } = await supabase.from('chat_participants').select('chat_id').eq('user_id', otherUser.id);
+
+    const myIds = (myCP || []).map(c => c.chat_id);
+    const otherIds = (otherCP || []).map(c => c.chat_id);
+    const common = myIds.filter(id => otherIds.includes(id));
+
+    if (common.length > 0) {
+      setActiveChat(common[0]);
+      setSearchQuery('');
+      return;
+    }
+
+    // Create new chat
+    const { data: newChat, error } = await supabase
+      .from('chats')
+      .insert({ is_group: false })
+      .select()
+      .single();
+
+    if (error || !newChat) return;
+
+    // Add participants
+    await supabase.from('chat_participants').insert([
+      { chat_id: newChat.id, user_id: adminId },
+      { chat_id: newChat.id, user_id: otherUser.id }
+    ]);
+
+    const newChatObj = {
+      id: newChat.id,
+      name: otherUser.display_name || "Guest User",
+      username: otherUser.username,
+      avatar: otherUser.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(otherUser.display_name || 'U')}`,
+      status: "online",
+      lastMessage: "No messages yet",
+      time: "",
+      unread: 0,
+      isTyping: false
+    };
+
+    setChats(prev => [newChatObj, ...prev]);
+    setActiveChat(newChat.id);
+    setSearchQuery('');
+  };
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -160,7 +285,7 @@ export default function ChatMessenger({ onClose }) {
 
   // Hardware Back Button Integration
   useEffect(() => {
-    const handlePopState = (e) => {
+    const handlePopState = () => {
       if (activeChat) {
         setActiveChat(null);
       } else {
@@ -172,12 +297,10 @@ export default function ChatMessenger({ onClose }) {
   }, [activeChat, onClose]);
 
   useEffect(() => {
-    // Push state when chat messenger opens
     window.history.pushState({ modal: 'messenger' }, '');
   }, []);
 
   useEffect(() => {
-    // Push state when active chat opens
     if (activeChat) {
       window.history.pushState({ modal: 'active_chat' }, '');
     }
@@ -185,56 +308,62 @@ export default function ChatMessenger({ onClose }) {
 
   const handleTyping = (text) => {
     setMessageText(text);
-    if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
-      socketRef.current.send(JSON.stringify({
-        type: 'typing',
-        sender_id: myUserId.current
-      }));
-      if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
-      typingTimeoutRef.current = setTimeout(() => {
-        socketRef.current.send(JSON.stringify({
-          type: 'stop_typing',
-          sender_id: myUserId.current
-        }));
-      }, 1000);
-    }
+    const adminId = localStorage.getItem('adminId') || myUserId.current;
+    
+    // Broadcast typing indicator over Supabase Realtime channel
+    const channel = supabase.channel(`chat:${activeChat}`);
+    channel.send({
+      type: 'broadcast',
+      event: 'typing',
+      payload: { userId: adminId, typing: true }
+    });
+
+    const timeout = setTimeout(() => {
+      channel.send({
+        type: 'broadcast',
+        event: 'typing',
+        payload: { userId: adminId, typing: false }
+      });
+    }, 1000);
   };
 
   const handleSendMessage = async (e) => {
     e.preventDefault();
     if (!messageText.trim() || !activeChat) return;
 
-    const newMsg = {
-      id: Date.now(),
-      text: messageText,
+    const adminId = localStorage.getItem('adminId') || myUserId.current;
+
+    const { data: newMsg, error } = await supabase
+      .from('messages')
+      .insert({
+        chat_id: activeChat,
+        sender_id: adminId,
+        content: messageText,
+        is_e2ee: false,
+        status: 'sent'
+      })
+      .select()
+      .single();
+
+    if (error || !newMsg) return;
+
+    const formatted = {
+      id: newMsg.id,
+      text: newMsg.content,
       sender: "me",
-      sender_id: myUserId.current,
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      status: "sent",
-      channel_id: activeChat,
-      e2ee: e2eActive && groupE2eEnabled
+      time: new Date(newMsg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      status: newMsg.status,
+      e2ee: newMsg.is_e2ee
     };
 
-    // Broadcast message over pipeline (Encrypt if active)
-    if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
-      let payloadMsg = { ...newMsg };
-      if (payloadMsg.e2ee && sharedKeyRef.current) {
-        payloadMsg.text = await encryptMessage(sharedKeyRef.current, messageText);
-      }
-      
-      socketRef.current.send(JSON.stringify({
-        type: 'chat_message',
-        sender_id: myUserId.current,
-        data: payloadMsg
-      }));
-    }
-
-    // Update local UI (Plaintext for myself)
     setMessages(prev => ({
       ...prev,
-      [activeChat]: [...(prev[activeChat] || []), newMsg]
+      [activeChat]: [...(prev[activeChat] || []), formatted]
     }));
-    
+
+    // Update last message in active chat list
+    setChats(prev => prev.map(c => c.id === activeChat ? { ...c, lastMessage: messageText, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) } : c));
+
     setMessageText('');
     setShowEmojiPicker(false);
   };
@@ -257,6 +386,8 @@ export default function ChatMessenger({ onClose }) {
     duration: Math.random() * 10 + 10,
     color: ['bg-purple-500', 'bg-blue-500', 'bg-indigo-500', 'bg-cyan-400'][Math.floor(Math.random() * 4)]
   }));
+
+  const isOtherUserTyping = activeChatData && typingUsers[Object.keys(typingUsers).find(id => id !== myUserId.current)];
 
   return (
     <div className="relative w-full h-full bg-[#F0F2F5] overflow-hidden font-sans text-gray-800 flex flex-col justify-center items-center">
@@ -290,7 +421,7 @@ export default function ChatMessenger({ onClose }) {
             <div className="px-5 py-4 flex items-center justify-between z-20 sticky top-0 bg-transparent">
               <h1 className="text-2xl font-black tracking-tight text-gray-800">Messages</h1>
               <div className="w-10 h-10 rounded-full p-0.5 bg-gradient-to-tr from-indigo-500 to-purple-500 shadow-lg cursor-pointer">
-                <img src="https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=100&auto=format&fit=crop&q=80" alt="My Profile" className="w-full h-full rounded-full border-2 border-white object-cover" />
+                <img src={localStorage.getItem('userAvatar') || "https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=100&auto=format&fit=crop&q=80"} alt="My Profile" className="w-full h-full rounded-full border-2 border-white object-cover" />
               </div>
             </div>
 
@@ -308,8 +439,31 @@ export default function ChatMessenger({ onClose }) {
               </div>
             </div>
 
-            {/* Chats List */}
+            {/* Chats & Search Results List */}
             <div className="flex-1 overflow-y-auto px-5 pb-24 space-y-4 custom-scrollbar relative z-10">
+              
+              {/* Dynamic Search Results */}
+              {searchQuery && searchResults.length > 0 && (
+                <div className="space-y-3">
+                  <h4 className="text-[12px] font-bold text-indigo-500 tracking-wider uppercase mb-1">Users found on Supabase</h4>
+                  {searchResults.map((user) => (
+                    <div 
+                      key={user.id}
+                      className="flex items-center gap-4 p-4 rounded-[28px] bg-indigo-50/50 border border-indigo-100/50 cursor-pointer hover:bg-indigo-50 transition-all duration-300"
+                      onClick={() => startChatWithUser(user)}
+                    >
+                      <img src={user.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.display_name || 'U')}`} alt={user.display_name} className="w-12 h-12 rounded-full object-cover shadow-sm" />
+                      <div>
+                        <h3 className="text-[14px] font-bold text-gray-800">{user.display_name || 'Guest User'}</h3>
+                        <p className="text-[11px] text-gray-400">@{user.username}</p>
+                      </div>
+                    </div>
+                  ))}
+                  <div className="h-px bg-gray-200/50 my-4"></div>
+                </div>
+              )}
+
+              {/* Active Chats List */}
               {filteredChats.map((chat) => (
                 <div 
                   key={chat.id}
@@ -330,7 +484,7 @@ export default function ChatMessenger({ onClose }) {
                     </div>
                     <div className="flex justify-between items-center">
                       <p className={`text-[13px] font-medium truncate pr-2 ${chat.unread ? 'text-gray-700' : 'text-gray-400'}`}>
-                        {chat.isTyping ? <span className="text-indigo-500 italic">typing...</span> : chat.lastMessage}
+                        {isOtherUserTyping && chat.id === activeChat ? <span className="text-indigo-500 italic">typing...</span> : chat.lastMessage}
                       </p>
                       {chat.unread > 0 && (
                         <div className="w-5 h-5 rounded-full bg-indigo-500 flex items-center justify-center text-[10px] font-bold text-white shadow-[0_4px_10px_rgba(99,102,241,0.4)]">
@@ -341,6 +495,12 @@ export default function ChatMessenger({ onClose }) {
                   </div>
                 </div>
               ))}
+
+              {filteredChats.length === 0 && !searchQuery && (
+                <div className="text-center py-10">
+                  <p className="text-sm text-gray-400 font-medium">No chats found. Search someone to start chatting!</p>
+                </div>
+              )}
             </div>
           </div>
         ) : (
@@ -350,7 +510,7 @@ export default function ChatMessenger({ onClose }) {
               <webrtc-video-call myid={myUserId.current} targetid="1" call-type={callType}></webrtc-video-call>
             )}
             
-            {/* Custom AI Generated Doodle Background (Dog, Cat, Giraffe, Camel, Protein, Chocolate) */}
+            {/* Custom AI Generated Doodle Background */}
             <div 
               className="absolute inset-0 z-0 opacity-20 pointer-events-none"
               style={{
@@ -371,8 +531,8 @@ export default function ChatMessenger({ onClose }) {
                     <span className="text-[11px] font-medium text-gray-500 leading-tight flex items-center gap-1">
                       <span className="text-gray-400">@{activeChatData?.username?.replace('@', '')}</span>
                       <span>•</span>
-                      <span className={activeChatData?.isTyping ? 'text-indigo-500 font-semibold' : 'text-green-500 font-semibold'}>
-                        {activeChatData?.isTyping ? 'Typing...' : 'Active Now'}
+                      <span className={isOtherUserTyping ? 'text-indigo-500 font-semibold' : 'text-green-500 font-semibold'}>
+                        {isOtherUserTyping ? 'Typing...' : 'Active Now'}
                       </span>
                     </span>
                   </div>
@@ -405,6 +565,7 @@ export default function ChatMessenger({ onClose }) {
                   <p>Messages and calls are end-to-end encrypted. No one outside of this chat, not even us, can read or listen to them.</p>
                 </div>
               </div>
+              
               {activeChatMessages.map((msg, idx) => (
                 <div key={msg.id || idx} className={`flex ${msg.sender === 'me' ? 'justify-end' : 'justify-start'}`}>
                   <div className={`max-w-[75%] rounded-[24px] px-4 py-3 relative ${
@@ -429,7 +590,7 @@ export default function ChatMessenger({ onClose }) {
               <div ref={chatEndRef}></div>
             </div>
 
-            {/* Input Area (Solid Color, NO Blur to fix latency) */}
+            {/* Input Area */}
             <div className="w-full shrink-0 p-4 bg-[#F8F9FB] border-t border-gray-200 z-20 relative">
               
               {showEmojiPicker && (
