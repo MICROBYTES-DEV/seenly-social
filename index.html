@@ -27,7 +27,7 @@
         });
       }
     </script>
-    <meta name="theme-color" content="#0C5324" />
+
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -42,28 +42,7 @@
       user's mobile device or desktop. See https://developers.google.com/web/fundamentals/web-app-manifest/
     -->
     <link rel="manifest" href="/manifest.json" />
-    <script>
-      (function () {
-        try {
-          var raw = localStorage.getItem('seen.ly_site_settings_cache');
-          if (raw) {
-            var parsed = JSON.parse(raw);
-            if (parsed) {
-              if (parsed.site_title || parsed.site_name) {
-                document.title = parsed.site_title || parsed.site_name;
-              }
-              if (parsed.site_logo_url) {
-                var icon1 = document.getElementById('dynamic-favicon');
-                var icon2 = document.getElementById('dynamic-apple-icon');
-                if(icon1) icon1.href = parsed.site_logo_url;
-                if(icon2) icon2.href = parsed.site_logo_url;
-              }
-            }
-          }
-        } catch (e) {}
-        if (!document.title || document.title === '') document.title = 'Loading...';
-      })();
-    </script>
+
     <title>Loading...</title>
     <!-- Tesseract.js for OCR -->
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
