@@ -49,17 +49,7 @@ function App() {
     };
   }, []);
 
-  // Ambient "Smokie" Browser Tab Effect
-  useEffect(() => {
-    let metaThemeColor = document.querySelector('meta[name="theme-color"]');
-    if (!metaThemeColor) {
-      metaThemeColor = document.createElement('meta');
-      metaThemeColor.name = 'theme-color';
-      document.head.appendChild(metaThemeColor);
-    }
-    // Deep, dark ambient color for the browser tab to match the smoky glassmorphism
-    metaThemeColor.setAttribute('content', '#0b1021');
-  }, []);
+
 
   useEffect(() => {
     // Fire analytics track on first load
