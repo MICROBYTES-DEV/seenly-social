@@ -26,6 +26,7 @@ export default function ChatMessenger({ onClose, adminData }) {
   const myKeyRef = useRef(null);
   const sharedKeyRef = useRef(null);
   const chatWsRef = useRef(null);
+  const typingTimeoutRef = useRef(null);
   const myUserId = useRef(localStorage.getItem('adminId') || Math.random().toString(36).substring(7));
 
   // Initialize Golang Chat WebSocket
@@ -69,13 +70,34 @@ export default function ChatMessenger({ onClose, adminData }) {
             ...prev,
             [data.payload.userId]: data.payload.typing
           }));
+        } else if (['call_offer', 'call_answer', 'ice_candidate', 'call_end', 'identify'].includes(data.type)) {
+          // It's a WebRTC signal!
+          if (data.type === 'call_offer' && data.target_id === adminId) {
+            setCallType(data.call_type || 'video');
+            setShowVideoCall(true);
+            // Wait for component to mount then dispatch
+            setTimeout(() => {
+              window.dispatchEvent(new CustomEvent('webrtc-signal', { detail: data }));
+            }, 600);
+          } else {
+            window.dispatchEvent(new CustomEvent('webrtc-signal', { detail: data }));
+          }
         }
       } catch (err) {
         console.error('Error parsing chat ws message', err);
       }
     };
 
+    // Forward outgoing WebRTC signals from WebRTC component to the WebSocket
+    const handleWebrtcSend = (e) => {
+      if (socket.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify(e.detail));
+      }
+    };
+    window.addEventListener('webrtc-send', handleWebrtcSend);
+
     return () => {
+      window.removeEventListener('webrtc-send', handleWebrtcSend);
       socket.close();
     };
   }, []);
@@ -324,14 +346,16 @@ export default function ChatMessenger({ onClose, adminData }) {
         payload: { userId: adminId, typing: true, chatId: activeChat }
       }));
 
-      const timeout = setTimeout(() => {
+      if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+
+      typingTimeoutRef.current = setTimeout(() => {
         if (chatWsRef.current && chatWsRef.current.readyState === WebSocket.OPEN) {
           chatWsRef.current.send(JSON.stringify({
             type: 'typing',
             payload: { userId: adminId, typing: false, chatId: activeChat }
           }));
         }
-      }, 1000);
+      }, 1500);
     }
   };
 
@@ -523,7 +547,7 @@ export default function ChatMessenger({ onClose, adminData }) {
           /* --- ACTIVE CHAT VIEW --- */
           <div className="flex flex-col h-full w-full bg-[#E8EBF2] relative animate-in slide-in-from-right-4 duration-300">
             {showVideoCall && (
-              <webrtc-video-call myid={myUserId.current} targetid="1" call-type={callType}></webrtc-video-call>
+              <webrtc-video-call incoming={callType === 'incoming' ? 'true' : null} myid={myUserId.current} targetid={activeChatData?.id || "1"} call-type={callType}></webrtc-video-call>
             )}
             
             {/* Custom AI Generated Doodle Background */}
@@ -546,10 +570,12 @@ export default function ChatMessenger({ onClose, adminData }) {
                     <span className="text-[15px] font-bold text-gray-800 leading-tight truncate max-w-[140px]">{activeChatData?.name}</span>
                     <span className="text-[11px] font-medium text-gray-500 leading-tight flex items-center gap-1">
                       <span className="text-gray-400">@{activeChatData?.username?.replace('@', '')}</span>
-                      <span>•</span>
-                      <span className={isOtherUserTyping ? 'text-indigo-500 font-semibold' : 'text-green-500 font-semibold'}>
-                        {isOtherUserTyping ? 'Typing...' : 'Active Now'}
-                      </span>
+                      {isOtherUserTyping && (
+                        <>
+                          <span>•</span>
+                          <span className="text-indigo-500 font-semibold">Typing...</span>
+                        </>
+                      )}
                     </span>
                   </div>
                 </div>

@@ -4,7 +4,6 @@ class WebRTCVideoCall extends HTMLElement {
     this.attachShadow({ mode: 'open' });
     this.localStream = null;
     this.peerConnection = null;
-    this.ws = null;
     this.isMuted = false;
     this.isVideoOff = false;
     this.myid = this.getAttribute('myid') || '';
@@ -17,6 +16,8 @@ class WebRTCVideoCall extends HTMLElement {
 
     this.callStartTime = 0;
     this.timerInterval = null;
+
+    this.handleSignalBound = this.handleSignal.bind(this);
 
     this.render();
   }
@@ -54,33 +55,42 @@ class WebRTCVideoCall extends HTMLElement {
       return;
     }
 
-    this.ws = new WebSocket('ws://localhost:8080/ws');
-    
-    this.ws.onopen = () => {
+    // Listen for incoming signals from ChatMessenger
+    window.addEventListener('webrtc-signal', this.handleSignalBound);
+
+    // If we are the caller (we initiated the component without receiving an offer first)
+    // we should initiate the call. We can guess we are the caller if we don't have an incoming offer.
+    // However, to keep it simple, we wait a moment, if no offer comes, we initiate.
+    this.isCaller = !this.hasAttribute('incoming');
+    if (this.isCaller) {
       this.updateStatus("Ringing...");
-      this.ws.send(JSON.stringify({ type: 'identify', sender_id: this.myid }));
+      this.sendSignal({ type: 'identify', sender_id: this.myid });
       this.setupPeerConnection();
       this.initiateCall();
-    };
+    }
+  }
 
-    this.ws.onmessage = async (event) => {
-      const payload = JSON.parse(event.data);
-      if (payload.target_id === this.myid && payload.sender_id === this.targetid) {
-        if (payload.type === 'call_offer') {
-          this.updateStatus("Answering...");
-          await this.handleOffer(payload.data);
-        } else if (payload.type === 'call_answer') {
-          await this.handleAnswer(payload.data);
-          this.startCallTimer();
-        } else if (payload.type === 'ice_candidate') {
-          this.handleCandidate(payload.data);
-        } else if (payload.type === 'call_end') {
-          this.updateStatus("Ended");
-          this.stopCallTimer();
-          setTimeout(() => this.endCall(), 1000);
-        }
+  sendSignal(payload) {
+    window.dispatchEvent(new CustomEvent('webrtc-send', { detail: payload }));
+  }
+
+  async handleSignal(event) {
+    const payload = event.detail;
+    if (payload.target_id === this.myid && payload.sender_id === this.targetid) {
+      if (payload.type === 'call_offer') {
+        this.updateStatus("Answering...");
+        await this.handleOffer(payload.data);
+      } else if (payload.type === 'call_answer') {
+        await this.handleAnswer(payload.data);
+        this.startCallTimer();
+      } else if (payload.type === 'ice_candidate') {
+        this.handleCandidate(payload.data);
+      } else if (payload.type === 'call_end') {
+        this.updateStatus("Ended");
+        this.stopCallTimer();
+        setTimeout(() => this.endCall(), 1000);
       }
-    };
+    }
   }
 
   updateStatus(text) {
@@ -126,13 +136,13 @@ class WebRTCVideoCall extends HTMLElement {
     };
 
     this.peerConnection.onicecandidate = (event) => {
-      if (event.candidate && this.ws && this.ws.readyState === WebSocket.OPEN) {
-        this.ws.send(JSON.stringify({
+      if (event.candidate) {
+        this.sendSignal({
           type: 'ice_candidate',
           sender_id: this.myid,
           target_id: this.targetid,
           data: event.candidate
-        }));
+        });
       }
     };
   }
@@ -140,12 +150,13 @@ class WebRTCVideoCall extends HTMLElement {
   async initiateCall() {
     const offer = await this.peerConnection.createOffer();
     await this.peerConnection.setLocalDescription(offer);
-    this.ws.send(JSON.stringify({
+    this.sendSignal({
       type: 'call_offer',
       sender_id: this.myid,
       target_id: this.targetid,
+      call_type: this.callType,
       data: offer
-    }));
+    });
   }
 
   async handleOffer(offer) {
@@ -153,12 +164,12 @@ class WebRTCVideoCall extends HTMLElement {
     await this.peerConnection.setRemoteDescription(new RTCSessionDescription(offer));
     const answer = await this.peerConnection.createAnswer();
     await this.peerConnection.setLocalDescription(answer);
-    this.ws.send(JSON.stringify({
+    this.sendSignal({
       type: 'call_answer',
       sender_id: this.myid,
       target_id: this.targetid,
       data: answer
-    }));
+    });
     this.startCallTimer();
   }
 
@@ -199,17 +210,15 @@ class WebRTCVideoCall extends HTMLElement {
 
   endCall() {
     this.stopCallTimer();
-    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-        this.ws.send(JSON.stringify({
-            type: 'call_end',
-            sender_id: this.myid,
-            target_id: this.targetid
-        }));
-    }
+    this.sendSignal({
+        type: 'call_end',
+        sender_id: this.myid,
+        target_id: this.targetid
+    });
     if (this.localStream) this.localStream.getTracks().forEach(t => t.stop());
     if (this.peerConnection) this.peerConnection.close();
-    if (this.ws) this.ws.close();
     
+    window.removeEventListener('webrtc-signal', this.handleSignalBound);
     this.dispatchEvent(new CustomEvent('end-call', { bubbles: true, composed: true }));
   }
 
