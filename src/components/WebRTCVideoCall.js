@@ -34,40 +34,99 @@ class WebRTCVideoCall extends HTMLElement {
       this.localVideo.style.display = 'none';
       this.remoteVideo.style.display = 'none';
       this.voiceAvatar.style.display = 'flex';
-      const videoBtn = this.shadowRoot.querySelector('#video-btn');
-      videoBtn.style.display = 'none';
     }
 
-    this.shadowRoot.querySelector('#mute-btn').addEventListener('click', () => this.toggleMute());
-    this.shadowRoot.querySelector('#video-btn').addEventListener('click', () => this.toggleVideo());
-    this.shadowRoot.querySelector('#end-btn').addEventListener('click', () => this.endCall());
+    // Listen for incoming signals from ChatMessenger
+    window.addEventListener('webrtc-signal', this.handleSignalBound);
 
+    this.isCaller = !this.hasAttribute('incoming');
+    if (this.isCaller) {
+      this.restoreControls();
+      try {
+        await this.initMedia();
+        this.updateStatus("Ringing...");
+        this.sendSignal({ type: 'identify', sender_id: this.myid });
+        this.setupPeerConnection();
+        this.initiateCall();
+      } catch (e) {
+        // Init media handles error
+      }
+    } else {
+      this.updateStatus("Incoming Call...");
+      this.showIncomingUI();
+    }
+  }
+
+  async initMedia() {
     try {
       const constraints = { audio: true, video: this.callType === 'video' };
       this.localStream = await navigator.mediaDevices.getUserMedia(constraints);
       if (this.callType === 'video') {
         this.localVideo.srcObject = this.localStream;
       }
-      this.updateStatus("Connecting...");
     } catch (e) {
       this.updateStatus("Mic/Camera Error");
       console.error("Media error:", e);
-      return;
+      setTimeout(() => this.endCall(), 2000);
+      throw e;
     }
+  }
 
-    // Listen for incoming signals from ChatMessenger
-    window.addEventListener('webrtc-signal', this.handleSignalBound);
+  showIncomingUI() {
+    const controls = this.shadowRoot.querySelector('.controls');
+    controls.innerHTML = `
+      <button id="accept-btn" class="btn" style="background: #10b981; color: white;">
+        <svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+      </button>
+      <button id="reject-btn" class="btn btn-end">
+        <svg viewBox="0 0 24 24"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="22" x2="2" y1="2" y2="22"/></svg>
+      </button>
+    `;
+    this.shadowRoot.querySelector('#accept-btn').addEventListener('click', () => this.acceptCall());
+    this.shadowRoot.querySelector('#reject-btn').addEventListener('click', () => this.rejectCall());
+  }
 
-    // If we are the caller (we initiated the component without receiving an offer first)
-    // we should initiate the call. We can guess we are the caller if we don't have an incoming offer.
-    // However, to keep it simple, we wait a moment, if no offer comes, we initiate.
-    this.isCaller = !this.hasAttribute('incoming');
-    if (this.isCaller) {
-      this.updateStatus("Ringing...");
-      this.sendSignal({ type: 'identify', sender_id: this.myid });
-      this.setupPeerConnection();
-      this.initiateCall();
+  restoreControls() {
+    const controls = this.shadowRoot.querySelector('.controls');
+    controls.innerHTML = `
+      <button id="mute-btn" class="btn btn-action">
+        <svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+      </button>
+      <button id="video-btn" class="btn btn-action">
+        <svg viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+      </button>
+      <button id="end-btn" class="btn btn-end">
+        <svg viewBox="0 0 24 24"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="22" x2="2" y1="2" y2="22"/></svg>
+      </button>
+    `;
+    this.shadowRoot.querySelector('#mute-btn').addEventListener('click', () => this.toggleMute());
+    this.shadowRoot.querySelector('#video-btn').addEventListener('click', () => this.toggleVideo());
+    this.shadowRoot.querySelector('#end-btn').addEventListener('click', () => this.endCall());
+    
+    if (this.callType === 'voice') {
+      const videoBtn = this.shadowRoot.querySelector('#video-btn');
+      if (videoBtn) videoBtn.style.display = 'none';
     }
+  }
+
+  async acceptCall() {
+    this.restoreControls();
+    this.updateStatus("Connecting...");
+    try {
+      await this.initMedia();
+      if (this.pendingOffer) {
+        await this.handleOffer(this.pendingOffer);
+      }
+    } catch (e) {}
+  }
+
+  rejectCall() {
+    this.sendSignal({
+      type: 'call_end',
+      sender_id: this.myid,
+      target_id: this.targetid
+    });
+    this.endCall();
   }
 
   sendSignal(payload) {
@@ -78,8 +137,11 @@ class WebRTCVideoCall extends HTMLElement {
     const payload = event.detail;
     if (payload.target_id === this.myid && payload.sender_id === this.targetid) {
       if (payload.type === 'call_offer') {
-        this.updateStatus("Answering...");
-        await this.handleOffer(payload.data);
+        if (!this.isCaller) {
+          this.pendingOffer = payload.data;
+        } else {
+          // If caller receives an offer? Shouldn't happen unless double-call.
+        }
       } else if (payload.type === 'call_answer') {
         await this.handleAnswer(payload.data);
         this.startCallTimer();
@@ -442,15 +504,7 @@ class WebRTCVideoCall extends HTMLElement {
         </div>
 
         <div class="controls">
-          <button id="mute-btn" class="btn btn-action">
-            <svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
-          </button>
-          <button id="video-btn" class="btn btn-action">
-            <svg viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
-          </button>
-          <button id="end-btn" class="btn btn-end">
-            <svg viewBox="0 0 24 24"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="22" x2="2" y1="2" y2="22"/></svg>
-          </button>
+          <!-- Populated by showIncomingUI() or restoreControls() -->
         </div>
       </div>
     `;
