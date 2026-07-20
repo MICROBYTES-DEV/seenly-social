@@ -1001,7 +1001,8 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                         ref={(el) => { if (el) reelVideoRefs.current[idx] = el; }}
                         src={resolveMediaUrl(item.video_url)}
                         className="reel-video-el"
-                        preload="auto"
+                        preload={isActive ? "auto" : "none"}
+                        fetchpriority={isActive ? "high" : "low"}
                         loop
                         playsInline
                         webkit-playsinline="true"
