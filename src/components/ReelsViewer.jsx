@@ -9,8 +9,8 @@ import LikeButton from './LikeButton';
 import VerifiedBadge from './VerifiedBadge';
 import { trackEvent, sendContentReport, sendDeveloperReport } from '../utils/analyticsTracker';
 
-const REEL_KEEP_BEHIND = 0; 
-const REEL_PRELOAD_AHEAD = 0;
+const REEL_KEEP_BEHIND = 1; 
+const REEL_PRELOAD_AHEAD = 1;
 
 const DEFAULT_VISUAL_HUD = [
   { id: 'creatorProfile', type: 'creator', x: 4, y: 78, visible: true },
@@ -802,8 +802,10 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
           const isPaused = reelPaused.has(idx);
           const creatorInitial = (typeof item.creator_name === 'string' ? item.creator_name : 'A').charAt(0).toUpperCase();
           const creatorAvatar = item.creator_avatar || '';
-          const shouldWarm = false; // ONLY active video gets rendered, zero preload
-          const isNearActive = idx === activeReelIndex;
+          const shouldWarm = embed.type === 'video'
+            && idx >= activeReelIndex - REEL_KEEP_BEHIND
+            && idx <= activeReelIndex + REEL_PRELOAD_AHEAD;
+          const isNearActive = idx >= activeReelIndex - REEL_KEEP_BEHIND && idx <= activeReelIndex + REEL_PRELOAD_AHEAD;
           const showPoster = Math.abs(idx - activeReelIndex) <= 2;
 
           if (!isNearActive) {
@@ -958,7 +960,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                 )}
                 
                 {isYouTube ? (
-                  isActive ? (
+                  (isActive || shouldWarm) ? (
                     <>
                     <iframe
                       ref={(el) => {
@@ -990,7 +992,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                     />
                   )
                 ) : isInstagram ? (
-                  isActive ? (
+                  (isActive || shouldWarm) ? (
                     <iframe
                       src={`${embed.src}?autoplay=${isActive ? 1 : 0}`}
                       title={item.title}
@@ -1006,7 +1008,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                     />
                   )
                 ) : embed.type === 'video' && item.video_url ? (
-                  isActive ? (
+                  (isActive || shouldWarm) ? (
                     <>
                       <video
                         ref={(el) => { if (el) reelVideoRefs.current[idx] = el; }}
