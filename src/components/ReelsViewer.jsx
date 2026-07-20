@@ -98,7 +98,7 @@ function HardwareManagedVideo({ src, poster, isActive, isMuted, onLoadedMetadata
       ref={videoRef}
       src={src}
       className="reel-video-el"
-      preload={isActive ? "auto" : "none"}
+      preload={isActive ? "auto" : "metadata"}
       fetchpriority={isActive ? "high" : "low"}
       loop
       playsInline
@@ -183,7 +183,6 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
     if (!config || !config.visible) return null;
 
     const isSelected = isHUDEditMode && selectedHudItem === config.id;
-    const isActionItem = ['like', 'comment', 'share', 'save', 'settings'].includes(type);
     
     return (
       <div 
@@ -200,7 +199,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
         className={`${isHUDEditMode ? 'transition-all pointer-events-auto cursor-move' : 'pointer-events-none'} ${isSelected ? 'ring-2 ring-[#FF2D55] bg-[#FF2D55]/20 rounded-lg p-2' : ''}`}
         onPointerDown={(e) => onVisualPointerDown(e, config.id)}
       >
-        <div style={{ pointerEvents: isHUDEditMode ? 'none' : 'auto' }} className={`flex flex-col items-center gap-2 ${isActionItem ? 'w-[60px]' : ''}`}>
+        <div style={{ pointerEvents: isHUDEditMode ? 'none' : 'auto' }} className="flex flex-col items-center gap-2">
           {type === 'like' && (
             <div className="reel-action-item">
               <LikeButton
@@ -224,7 +223,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
             <div className="reel-action-item">
               <button className="reel-action-btn" onClick={(e) => { e.stopPropagation(); setSelectedReelForComments(item._id); setShowComments(true); }}>
                 <span className="reel-action-icon">
-                  <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ transform: 'scaleX(-1)' }}>
+                  <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ transform: 'scaleX(-1)' }}>
                     <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
                   </svg>
                 </span>
@@ -239,7 +238,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
               <div className={`reel-action-item ${isSaved ? 'save-active' : ''}`}>
                 <button className="reel-action-btn" onClick={(e) => { e.stopPropagation(); handleSaveReel(reelId, !!item.is_saved_by_me); }}>
                   <span className="reel-action-icon">
-                    <svg viewBox="0 0 24 24" width="28" height="28" fill={isSaved ? "#FFFFFF" : "none"} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                    <svg viewBox="0 0 24 24" width="36" height="36" fill={isSaved ? "#FFFFFF" : "none"} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
                     </svg>
                   </span>
@@ -256,7 +255,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                 else { alert("Share link copied to clipboard!"); navigator.clipboard.writeText(window.location.href); }
               }}>
                 <span className="reel-action-icon">
-                  <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ transform: 'rotate(15deg) translateY(-2px)' }}>
+                  <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ transform: 'rotate(15deg) translateY(-2px)' }}>
                     <line x1="22" y1="2" x2="11" y2="13"></line>
                     <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
                   </svg>
@@ -269,7 +268,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
             <div className="reel-action-item">
               <button className="reel-action-btn" onClick={(e) => { e.stopPropagation(); setShowSettingsSheet(true); }}>
                 <span className="reel-action-icon">
-                  <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                  <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                     <line x1="3" y1="6" x2="21" y2="6"></line>
                     <line x1="3" y1="12" x2="10" y2="12"></line>
                     <line x1="3" y1="18" x2="7" y2="18"></line>

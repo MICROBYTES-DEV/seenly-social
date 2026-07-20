@@ -49,24 +49,26 @@ export default function LikeButton({ reelId, userId, initialLikes = 0, isLikedBy
   };
 
   return (
-    <button
-      onClick={handleLike}
-      disabled={loading}
-      className={`reel-action-btn ${loading ? 'opacity-50 cursor-not-allowed' : ''}`}
-    >
-      <span className="reel-action-icon">
-        <svg 
-          viewBox="0 0 24 24" 
-          width="28" 
-          height="28" 
-          stroke={liked ? "#FF2D55" : "currentColor"} 
-          strokeWidth="1.5" 
-          fill={liked ? "#FF2D55" : "none"}
-        >
-          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
-        </svg>
-      </span>
-      {likes > 0 && <span className="reel-action-count">{likes}</span>}
-    </button>
+    <>
+      <button
+        onClick={handleLike}
+        disabled={loading}
+        className={`reel-action-btn ${loading ? 'opacity-50 cursor-not-allowed' : ''}`}
+      >
+        <span className="reel-action-icon">
+          <svg 
+            viewBox="0 0 24 24" 
+            width="36" 
+            height="36" 
+            stroke={liked ? "#FF2D55" : "currentColor"} 
+            strokeWidth="1.5" 
+            fill={liked ? "#FF2D55" : "none"}
+          >
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+          </svg>
+        </span>
+      </button>
+      <span className="reel-action-count">{likes > 0 ? likes : ''}</span>
+    </>
   );
 }
