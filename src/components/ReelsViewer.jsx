@@ -687,12 +687,12 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
   useEffect(() => {
     if (currentPageKey !== 'videos') return;
 
-    // Strict Sequential Preload Logic (Requested by user)
+    // Mobile-optimized Preload Logic
     Object.entries(reelVideoRefs.current).forEach(([idxStr, videoEl]) => {
       const idx = Number(idxStr);
       if (!videoEl || Number.isNaN(idx)) return;
       
-      // Clear previous listeners
+      // Clear previous listeners and timeouts
       if (videoEl._cleanupPreload) {
         videoEl._cleanupPreload();
         delete videoEl._cleanupPreload;
@@ -702,33 +702,34 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
         // 1. ACTIVE VIDEO gets unconditional priority
         videoEl.preload = 'auto';
         
-        // 2. Next video ONLY starts loading when active video is safe to play
-        const handleCanPlay = () => {
-          const nextVideo1 = reelVideoRefs.current[activeReelIndex + 1];
-          const nextVideo2 = reelVideoRefs.current[activeReelIndex + 2];
-          
-          if (nextVideo1) nextVideo1.preload = 'auto';
-          // User asked for "backend 3 au 4th ko load kr", so we trigger the second one too, 
-          // but ONLY after the current one is buffered.
-          if (nextVideo2) nextVideo2.preload = 'auto';
+        // 2. Next videos load ONLY after a delay to ensure current video plays smoothly
+        const triggerNextLoad = () => {
+          if (videoEl._preloadTimer) return;
+          // Delay by 2.5 seconds to let the active video buffer and play smoothly on mobile
+          videoEl._preloadTimer = setTimeout(() => {
+            const nextVideo1 = reelVideoRefs.current[activeReelIndex + 1];
+            const nextVideo2 = reelVideoRefs.current[activeReelIndex + 2];
+            
+            if (nextVideo1) nextVideo1.preload = 'auto';
+            if (nextVideo2) nextVideo2.preload = 'auto';
+          }, 2500);
         };
         
-        // If it's already buffered enough, trigger next immediately
         if (videoEl.readyState >= 3) {
-          handleCanPlay();
+          triggerNextLoad();
         } else {
-          videoEl.addEventListener('canplaythrough', handleCanPlay);
-          videoEl.addEventListener('playing', handleCanPlay);
+          videoEl.addEventListener('playing', triggerNextLoad);
           videoEl._cleanupPreload = () => {
-            videoEl.removeEventListener('canplaythrough', handleCanPlay);
-            videoEl.removeEventListener('playing', handleCanPlay);
+            videoEl.removeEventListener('playing', triggerNextLoad);
+            if (videoEl._preloadTimer) {
+              clearTimeout(videoEl._preloadTimer);
+              videoEl._preloadTimer = null;
+            }
           };
         }
       } else {
         // Stop all other videos from stealing bandwidth
         const distance = idx - activeReelIndex;
-        // Don't set preload='none' for next videos if they were triggered by handleCanPlay
-        // Just leave them alone, but definitely kill behind videos
         if (distance <= -1 || distance > 2) {
           videoEl.preload = 'none';
         }
