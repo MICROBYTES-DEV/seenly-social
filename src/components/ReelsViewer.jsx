@@ -1177,7 +1177,8 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                       fontSize: '32px', 
                       color: '#FFFFFF',
                       pointerEvents: 'none',
-                      letterSpacing: '1px'
+                      letterSpacing: '1px',
+                      textShadow: '0 0 5px rgba(255,255,255,0.8), 0 0 15px rgba(255,255,255,0.6), 0 0 25px rgba(100,200,255,0.8)'
                     }}>Clips</span>
                   </div>
                 </div>
