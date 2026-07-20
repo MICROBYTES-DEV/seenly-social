@@ -6,6 +6,9 @@ export default defineConfig({
   plugins: [
     react(),
   ],
+  build: {
+    target: ['es2015', 'chrome69', 'safari11'],
+  },
   server: {
     host: '0.0.0.0',
     port: 3000,
