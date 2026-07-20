@@ -98,7 +98,7 @@ function HardwareManagedVideo({ src, poster, isActive, isMuted, onLoadedMetadata
       ref={videoRef}
       src={src}
       className="reel-video-el"
-      preload={isActive ? "auto" : "metadata"}
+      preload={isActive ? "auto" : "none"}
       fetchpriority={isActive ? "high" : "low"}
       loop
       playsInline
