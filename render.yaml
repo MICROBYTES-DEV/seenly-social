@@ -88,3 +88,15 @@ services:
         value: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJwanF5b251eGVtaWtzd25ha2tpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ0NDkzNjEsImV4cCI6MjEwMDAyNTM2MX0.lQfGvBGDJgkCeQ-KSkA9pXpcaVhlbRckc0xQmv-Hkqg"
       - key: SUPABASE_DB_PASSWORD
         value: "DbPass_Secure99!x7z"
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET_NAME
+        value: "modebook"
+      - key: R2_PUBLIC_URL
+        value: "https://pub-f318f227f2464969905ca4cee570d998.r2.dev"
+      - key: DEVELOPER_SECRET
+        sync: false
