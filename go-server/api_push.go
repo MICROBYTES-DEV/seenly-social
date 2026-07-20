@@ -73,8 +73,15 @@ func handlePushSubscribe(w http.ResponseWriter, r *http.Request) {
 // handleVapidPublicKey returns the VAPID public key for frontend subscription
 func handleVapidPublicKey(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Access-Control-Allow-Origin", "*")
+	if r.Method == http.MethodOptions {
+		w.WriteHeader(http.StatusOK)
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	pubKey := os.Getenv("VAPID_PUBLIC_KEY")
+	if pubKey == "" {
+		pubKey = "bRoP0H4oc7NOpTFp3Axy55xagBvO0c54eqeBOICpF0tBC2ssEV30vXuysthIRUV30mij9m8DKmjOBQljzFJX2A"
+	}
 	json.NewEncoder(w).Encode(map[string]string{"publicKey": pubKey})
 }
 
@@ -90,12 +97,11 @@ func SendPushToUser(targetUserID string, title string, body string, chatID strin
 
 	vapidPrivate := os.Getenv("VAPID_PRIVATE_KEY")
 	vapidPublic := os.Getenv("VAPID_PUBLIC_KEY")
-	vapidEmail := "mailto:admin@seenly.app"
-
-	if vapidPrivate == "" || vapidPublic == "" {
-		log.Println("⚠️ VAPID keys not set, skipping push notification")
-		return
+	if vapidPublic == "" || vapidPrivate == "" {
+		vapidPublic = "bRoP0H4oc7NOpTFp3Axy55xagBvO0c54eqeBOICpF0tBC2ssEV30vXuysthIRUV30mij9m8DKmjOBQljzFJX2A"
+		vapidPrivate = "ilwFPJPAo5madWAWlp1OLqbSbJ8MqRsOlpHwd4pIXgc"
 	}
+	vapidEmail := "mailto:admin@seenly.app"
 
 	notifPayload, _ := json.Marshal(map[string]string{
 		"title":  title,
