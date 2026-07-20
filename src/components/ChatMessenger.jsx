@@ -85,14 +85,15 @@ export default function ChatMessenger({ onClose, adminData }) {
             setOnlineUsers(prev => prev.filter(id => id !== data.userId));
           }
         } else if (data.type === 'presence_sync') {
-          setOnlineUsers(data.users || []);
-        } else if (['call_offer', 'call_answer', 'ice_candidate', 'call_end', 'identify'].includes(data.type)) {
+          setOnlineUsers((data.users || []).filter(id => id !== adminId));
+        } else if (['call_offer', 'call_answer', 'ice_candidate', 'call_end'].includes(data.type)) {
           // It's a WebRTC signal!
           if (data.type === 'call_offer' && data.target_id === adminId) {
             setCallType(data.call_type || 'video');
             setIsIncomingCall(true);
             setIncomingCallerId(data.sender_id);
             setShowVideoCall(true);
+            window.dispatchEvent(new CustomEvent('incoming-call')); // Force parent app to switch tab
             // Wait for component to mount then dispatch
             setTimeout(() => {
               window.dispatchEvent(new CustomEvent('webrtc-signal', { detail: data }));
@@ -313,7 +314,8 @@ export default function ChatMessenger({ onClose, adminData }) {
       lastMessage: "No messages yet",
       time: "",
       unread: 0,
-      isTyping: false
+      isTyping: false,
+      otherUserId: otherUser.id
     };
 
     setChats(prev => [newChatObj, ...prev]);
@@ -360,22 +362,21 @@ export default function ChatMessenger({ onClose, adminData }) {
 
   const handleTyping = (text) => {
     setMessageText(text);
-    const adminId = localStorage.getItem('adminId') || myUserId.current;
     
-    // Broadcast typing indicator over Golang WebSocket
-    if (chatWsRef.current && chatWsRef.current.readyState === WebSocket.OPEN) {
+    const adminId = localStorage.getItem('adminId') || myUserId.current;
+
+    if (activeChat && chatWsRef.current?.readyState === WebSocket.OPEN) {
       chatWsRef.current.send(JSON.stringify({
         type: 'typing',
-        payload: { userId: adminId, typing: true, chatId: activeChat }
+        payload: { userId: adminId, chatId: activeChat, typing: true }
       }));
 
-      if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
-
+      clearTimeout(typingTimeoutRef.current);
       typingTimeoutRef.current = setTimeout(() => {
-        if (chatWsRef.current && chatWsRef.current.readyState === WebSocket.OPEN) {
+        if (chatWsRef.current?.readyState === WebSocket.OPEN) {
           chatWsRef.current.send(JSON.stringify({
             type: 'typing',
-            payload: { userId: adminId, typing: false, chatId: activeChat }
+            payload: { userId: adminId, chatId: activeChat, typing: false }
           }));
         }
       }, 1500);
@@ -481,7 +482,7 @@ export default function ChatMessenger({ onClose, adminData }) {
           <div className="absolute inset-0 z-[99999]">
             <webrtc-video-call 
               incoming={isIncomingCall ? "true" : undefined} 
-              myid={myUserId.current} 
+              myid={localStorage.getItem('adminId') || myUserId.current} 
               targetid={isIncomingCall ? incomingCallerId : activeChatData?.otherUserId} 
               call-type={callType}
             ></webrtc-video-call>

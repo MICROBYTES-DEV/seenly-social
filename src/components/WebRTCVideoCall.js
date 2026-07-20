@@ -23,6 +23,11 @@ class WebRTCVideoCall extends HTMLElement {
   }
 
   async connectedCallback() {
+    // Re-read attributes here since they may not be set during constructor
+    this.myid = this.getAttribute('myid') || this.myid || '';
+    this.targetid = this.getAttribute('targetid') || this.targetid || '';
+    this.callType = this.getAttribute('call-type') || this.callType || 'video';
+
     this.statusEl = this.shadowRoot.querySelector('.status-text');
     this.timeEl = this.shadowRoot.querySelector('.time-text');
     this.localVideo = this.shadowRoot.querySelector('.local-video');
@@ -45,7 +50,6 @@ class WebRTCVideoCall extends HTMLElement {
       try {
         await this.initMedia();
         this.updateStatus("Ringing...");
-        this.sendSignal({ type: 'identify', sender_id: this.myid });
         this.setupPeerConnection();
         this.initiateCall();
       } catch (e) {

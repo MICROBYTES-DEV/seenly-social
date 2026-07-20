@@ -192,6 +192,14 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     checkMobile();
   }, []);
 
+  useEffect(() => {
+    const handleIncomingCall = () => {
+      setActiveTab('messages');
+    };
+    window.addEventListener('incoming-call', handleIncomingCall);
+    return () => window.removeEventListener('incoming-call', handleIncomingCall);
+  }, []);
+
   const videoRefs = useRef({});
   const [savedPosts, setSavedPosts] = useState({});
   const [activeThreadPost, setActiveThreadPost] = useState(null);
@@ -1493,12 +1501,18 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           </div>
         )}
 
-        {/* Messages */}
-        {activeTab === 'messages' && (
-          <div className="absolute inset-0 z-[100] h-full w-full bg-[#0a0510] animate-in slide-in-from-right-full duration-300">
-            <ChatMessenger onClose={() => setActiveTab('home')} adminData={adminData} />
-          </div>
-        )}
+        {/* Messages - ALWAYS MOUNTED to keep WebSockets alive */}
+        <div 
+          className="absolute inset-0 z-[100] h-full w-full bg-[#0a0510] transition-all duration-300"
+          style={{ 
+            opacity: activeTab === 'messages' ? 1 : 0, 
+            pointerEvents: activeTab === 'messages' ? 'auto' : 'none',
+            transform: activeTab === 'messages' ? 'translateX(0)' : 'translateX(100%)',
+            visibility: activeTab === 'messages' ? 'visible' : 'hidden'
+          }}
+        >
+          <ChatMessenger onClose={() => setActiveTab('home')} adminData={adminData} />
+        </div>
 
         {/* Profile Tab */}
         {activeTab === 'profile' && (

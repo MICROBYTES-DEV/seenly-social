@@ -140,8 +140,27 @@ func handleReelsWebSocket(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-var chatUserMap = make(map[*websocket.Conn]string)
+var chatUserMap = make(map[*websocket.Conn]string) // conn -> userId
+var chatConnMap = make(map[string]*websocket.Conn)  // userId -> conn (reverse lookup)
 var chatUserMutex sync.Mutex
+
+// sendToUser sends a message to a specific user by their userId
+func sendToUser(targetId string, message []byte) bool {
+	chatUserMutex.Lock()
+	targetConn, ok := chatConnMap[targetId]
+	chatUserMutex.Unlock()
+	if !ok {
+		log.Printf("Target user %s not found online, cannot deliver message", targetId)
+		return false
+	}
+	err := targetConn.WriteMessage(websocket.TextMessage, message)
+	if err != nil {
+		log.Printf("Error sending to user %s: %v", targetId, err)
+		return false
+	}
+	log.Printf("Successfully delivered message to user %s", targetId)
+	return true
+}
 
 func handleChatWebSocket(w http.ResponseWriter, r *http.Request) {
 	conn, err := upgrader.Upgrade(w, r, nil)
@@ -161,6 +180,7 @@ func handleChatWebSocket(w http.ResponseWriter, r *http.Request) {
 			chatUserMutex.Lock()
 			if userId, ok := chatUserMap[conn]; ok {
 				delete(chatUserMap, conn)
+				delete(chatConnMap, userId)
 				chatUserMutex.Unlock()
 				offlineMsg := `{"type":"presence","userId":"` + userId + `","status":"offline"}`
 				chatManager.broadcast <- []byte(offlineMsg)
@@ -170,34 +190,58 @@ func handleChatWebSocket(w http.ResponseWriter, r *http.Request) {
 			break
 		}
 
-		// Intercept 'identify' to track presence
+		// Parse message
 		var msgData map[string]interface{}
-		if err := json.Unmarshal(message, &msgData); err == nil {
-			if msgData["type"] == "identify" {
-				if userId, ok := msgData["sender_id"].(string); ok {
-					chatUserMutex.Lock()
-					chatUserMap[conn] = userId
-					chatUserMutex.Unlock()
-					
-					onlineMsg := `{"type":"presence","userId":"` + userId + `","status":"online"}`
-					chatManager.broadcast <- []byte(onlineMsg)
-
-					// Send the current list of online users back to the newly connected user
-					chatUserMutex.Lock()
-					var onlineUsers []string
-					for _, uid := range chatUserMap {
-						onlineUsers = append(onlineUsers, uid)
-					}
-					chatUserMutex.Unlock()
-					
-					onlineUsersJSON, _ := json.Marshal(onlineUsers)
-					syncMsg := `{"type":"presence_sync","users":` + string(onlineUsersJSON) + `}`
-					conn.WriteMessage(websocket.TextMessage, []byte(syncMsg))
-				}
-			}
+		if err := json.Unmarshal(message, &msgData); err != nil {
+			chatManager.broadcast <- message
+			continue
 		}
 
-		// Relay the chat message (e.g. typing indicator, new message) to all other connected chat clients
+		msgType, _ := msgData["type"].(string)
+
+		// Handle identify for presence tracking
+		if msgType == "identify" {
+			if userId, ok := msgData["sender_id"].(string); ok {
+				chatUserMutex.Lock()
+				if oldConn, exists := chatConnMap[userId]; exists && oldConn != conn {
+					delete(chatUserMap, oldConn)
+				}
+				chatUserMap[conn] = userId
+				chatConnMap[userId] = conn
+				chatUserMutex.Unlock()
+
+				onlineMsg := `{"type":"presence","userId":"` + userId + `","status":"online"}`
+				chatManager.broadcast <- []byte(onlineMsg)
+
+				chatUserMutex.Lock()
+				var onlineUsers []string
+				for _, uid := range chatUserMap {
+					onlineUsers = append(onlineUsers, uid)
+				}
+				chatUserMutex.Unlock()
+
+				onlineUsersJSON, _ := json.Marshal(onlineUsers)
+				syncMsg := `{"type":"presence_sync","users":` + string(onlineUsersJSON) + `}`
+				conn.WriteMessage(websocket.TextMessage, []byte(syncMsg))
+			}
+			continue
+		}
+
+		// WebRTC signaling: targeted delivery to specific user
+		if msgType == "call_offer" || msgType == "call_answer" || msgType == "ice_candidate" || msgType == "call_end" {
+			targetId, _ := msgData["target_id"].(string)
+			senderId, _ := msgData["sender_id"].(string)
+			if targetId != "" {
+				log.Printf("WebRTC [%s] from %s -> %s", msgType, senderId, targetId)
+				sendToUser(targetId, message)
+			} else {
+				log.Printf("WebRTC [%s] missing target_id, broadcasting", msgType)
+				chatManager.broadcast <- message
+			}
+			continue
+		}
+
+		// All other messages: broadcast to everyone
 		chatManager.broadcast <- message
 	}
 }
