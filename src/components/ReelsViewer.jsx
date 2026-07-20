@@ -9,7 +9,7 @@ import LikeButton from './LikeButton';
 import VerifiedBadge from './VerifiedBadge';
 import { trackEvent, sendContentReport, sendDeveloperReport } from '../utils/analyticsTracker';
 
-const REEL_KEEP_BEHIND = 1; 
+const REEL_KEEP_BEHIND = 0; 
 const REEL_PRELOAD_AHEAD = 1;
 
 const DEFAULT_VISUAL_HUD = [
@@ -57,6 +57,56 @@ const resolveMediaUrl = (url) => {
   if (url.startsWith('http') || url.startsWith('//') || url.startsWith('data:')) return url;
   return `${API_URL}${url.startsWith('/') ? '' : '/'}${url}`;
 };
+
+function HardwareManagedVideo({ src, poster, isActive, isMuted, onLoadedMetadata, onWaiting, onPlaying, onVideoRef }) {
+  const videoRef = useRef(null);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (onVideoRef) onVideoRef(video);
+
+    return () => {
+      if (video) {
+        if (!video.paused) video.pause();
+        video.removeAttribute('src');
+        video.src = "";
+        video.load();
+        if (onVideoRef) onVideoRef(null);
+      }
+    };
+  }, [onVideoRef]);
+
+  useEffect(() => {
+    if (videoRef.current) {
+      if (isActive && videoRef.current.paused) {
+        videoRef.current.play().catch(e => {
+          if (e.name !== 'AbortError') console.warn('Auto-play prevented:', e);
+        });
+      }
+    }
+  }, [isActive]);
+
+  return (
+    <video
+      ref={videoRef}
+      src={src}
+      className="reel-video-el"
+      preload={isActive ? "auto" : "metadata"}
+      fetchpriority={isActive ? "high" : "low"}
+      loop
+      playsInline
+      webkit-playsinline="true"
+      x5-video-player-type="h5"
+      x5-video-player-fullscreen="true"
+      muted={isMuted}
+      poster={poster}
+      autoPlay={isActive}
+      onLoadedMetadata={onLoadedMetadata}
+      onWaiting={onWaiting}
+      onPlaying={onPlaying}
+    />
+  );
+}
 
 const getViewerAvatar = (creatorHandle, creatorName, creatorAvatar) => {
   if (creatorAvatar && typeof creatorAvatar === 'string' && creatorAvatar.trim() !== '' && 
@@ -688,48 +738,6 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
     });
   }, [reelsMuted, currentPageKey, activeReelIndex]);
 
-  useEffect(() => {
-    if (currentPageKey !== 'videos') return;
-
-    // Ultra-Mobile-Optimized Preload Logic (Prevents hanging completely)
-    Object.entries(reelVideoRefs.current).forEach(([idxStr, videoEl]) => {
-      const idx = Number(idxStr);
-      if (!videoEl || Number.isNaN(idx)) return;
-      
-      // Clear any previous listeners/timeouts just in case
-      if (videoEl._cleanupPreload) {
-        videoEl._cleanupPreload();
-        delete videoEl._cleanupPreload;
-      }
-      if (videoEl._preloadTimer) {
-        clearTimeout(videoEl._preloadTimer);
-        delete videoEl._preloadTimer;
-      }
-
-      if (idx === activeReelIndex) {
-        // 1. ACTIVE VIDEO gets unconditional priority to download
-        videoEl.preload = 'auto';
-      } else if (idx === activeReelIndex + 1) {
-        // 2. Immediate NEXT video ONLY gets metadata (size, duration) to save bandwidth
-        // This prevents the active video from hanging/buffering!
-        videoEl.preload = 'metadata';
-      } else {
-        // 3. All other videos download NOTHING
-        videoEl.preload = 'none';
-      }
-    });
-
-    return () => {
-      Object.values(reelVideoRefs.current).forEach(videoEl => {
-        if (videoEl && videoEl._cleanupPreload) {
-          videoEl._cleanupPreload();
-          delete videoEl._cleanupPreload;
-        }
-      });
-    };
-  }, [activeReelIndex, currentPageKey, fallbackData.length]);
-
-
   const executeGesture = (action, item, videoRef, ytRef, idx, isYouTube, isPaused) => {
     if (!action || action === 'none') return;
     
@@ -806,25 +814,11 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
           const isPaused = reelPaused.has(idx);
           const creatorInitial = (typeof item.creator_name === 'string' ? item.creator_name : 'A').charAt(0).toUpperCase();
           const creatorAvatar = item.creator_avatar || '';
-          const shouldWarm = embed.type === 'video'
-            && idx >= activeReelIndex - REEL_KEEP_BEHIND
-            && idx <= activeReelIndex + REEL_PRELOAD_AHEAD;
           const isNearActive = idx >= activeReelIndex - REEL_KEEP_BEHIND && idx <= activeReelIndex + REEL_PRELOAD_AHEAD;
+          const shouldWarm = isNearActive;
           const showPoster = Math.abs(idx - activeReelIndex) <= 2;
 
           if (!isNearActive) {
-            // Clean up video ref if it exists (free memory)
-            if (reelVideoRefs.current[idx]) {
-              const oldVideo = reelVideoRefs.current[idx];
-              if (!oldVideo.paused) oldVideo.pause();
-              oldVideo.removeAttribute('src');
-              oldVideo.load(); // Force browser to release buffer
-              delete reelVideoRefs.current[idx];
-            }
-            if (reelYouTubeRefs.current[idx]) {
-              delete reelYouTubeRefs.current[idx];
-            }
-
             return (
               <div
                 key={item.id || idx}
@@ -1014,20 +1008,18 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                 ) : embed.type === 'video' && item.video_url ? (
                   (isActive || shouldWarm) ? (
                     <>
-                      <video
-                        ref={(el) => { if (el) reelVideoRefs.current[idx] = el; }}
+                      <HardwareManagedVideo
+                        onVideoRef={(el) => {
+                          if (el) {
+                            reelVideoRefs.current[idx] = el;
+                          } else {
+                            delete reelVideoRefs.current[idx];
+                          }
+                        }}
                         src={resolveMediaUrl(item.video_url)}
-                        className="reel-video-el"
-                        preload={isActive ? "auto" : "metadata"}
-                        fetchpriority={isActive ? "high" : "low"}
-                        loop
-                        playsInline
-                        webkit-playsinline="true"
-                        x5-video-player-type="h5"
-                        x5-video-player-fullscreen="true"
-                        muted={reelsMuted}
+                        isActive={isActive}
+                        isMuted={reelsMuted}
                         poster={item.cover_image_url ? resolveMediaUrl(item.cover_image_url) : undefined}
-                        autoPlay={isActive}
                         onLoadedMetadata={(event) => {
                           event.currentTarget.volume = 1;
                         }}
