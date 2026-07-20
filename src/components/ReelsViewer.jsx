@@ -840,7 +840,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                     style={{
                       position: 'absolute', top: 0, bottom: 0, left: 0, right: 0,
                       backgroundImage: `url(${resolveMediaUrl(item.cover_image_url)})`,
-                      backgroundSize: 'cover', backgroundPosition: 'center', opacity: 0.5
+                      backgroundSize: 'cover', backgroundPosition: 'center', opacity: 0.3
                     }}
                   />
                 )}
