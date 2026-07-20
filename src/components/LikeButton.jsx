@@ -58,8 +58,8 @@ export default function LikeButton({ reelId, userId, initialLikes = 0, isLikedBy
         <span className="reel-action-icon">
           <svg 
             viewBox="0 0 24 24" 
-            width="36" 
-            height="36" 
+            width="40" 
+            height="40" 
             stroke={liked ? "#FF2D55" : "currentColor"} 
             strokeWidth="1.5" 
             fill={liked ? "#FF2D55" : "none"}
