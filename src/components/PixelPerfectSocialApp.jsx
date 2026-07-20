@@ -200,6 +200,81 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     return () => window.removeEventListener('incoming-call', handleIncomingCall);
   }, []);
 
+  // ─── Global Chat Notification System ───────────────────────────
+  useEffect(() => {
+    // Request notification permission on first login
+    if (token && adminId && 'Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission();
+    }
+
+    // Listen for service worker "NAVIGATE_TO_CHAT" messages (when user clicks a notification)
+    const handleSwMessage = (event) => {
+      if (event.data && event.data.type === 'NAVIGATE_TO_CHAT') {
+        setActiveTab('messages');
+      }
+    };
+    navigator.serviceWorker?.addEventListener('message', handleSwMessage);
+
+    // Connect a dedicated notification WebSocket (separate from ChatMessenger's WS)
+    if (!token || !adminId) return;
+
+    const wsUrl = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' 
+      ? 'ws://localhost:8081/ws/chat' 
+      : 'wss://dencewance-go.onrender.com/ws/chat';
+
+    const notifSocket = new WebSocket(wsUrl);
+    
+    notifSocket.onopen = () => {
+      notifSocket.send(JSON.stringify({ type: 'identify', sender_id: adminId }));
+    };
+
+    notifSocket.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        if (data.type === 'new_message') {
+          const m = data.payload;
+          if (m.sender_id === adminId) return; // Don't notify for own messages
+
+          // Only show browser notification if the tab is not focused OR user is not on messages tab
+          if (document.hidden || activeTab !== 'messages') {
+            const senderName = m.sender_name || 'Someone';
+            const msgPreview = m.content?.substring(0, 60) || 'Sent you a message';
+
+            // Try service worker notification first (works even when tab is in background)
+            if (navigator.serviceWorker?.controller) {
+              navigator.serviceWorker.controller.postMessage({
+                type: 'SHOW_NOTIFICATION',
+                title: `💬 ${senderName}`,
+                body: msgPreview,
+                chatId: m.chat_id
+              });
+            } else if ('Notification' in window && Notification.permission === 'granted') {
+              // Fallback to regular Notification API
+              const notif = new Notification(`💬 ${senderName}`, {
+                body: msgPreview,
+                icon: '/logo192.png',
+                badge: '/logo192.png',
+                vibrate: [200, 100, 200],
+                tag: 'seenly-chat-' + (m.chat_id || 'general'),
+                renotify: true
+              });
+              notif.onclick = () => {
+                window.focus();
+                setActiveTab('messages');
+                notif.close();
+              };
+            }
+          }
+        }
+      } catch(e) { /* ignore parse errors */ }
+    };
+
+    return () => {
+      navigator.serviceWorker?.removeEventListener('message', handleSwMessage);
+      notifSocket.close();
+    };
+  }, [token, adminId, activeTab]);
+
   const videoRefs = useRef({});
   const [savedPosts, setSavedPosts] = useState({});
   const [activeThreadPost, setActiveThreadPost] = useState(null);
