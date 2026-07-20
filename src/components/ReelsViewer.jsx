@@ -283,12 +283,26 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
               avatar: getViewerAvatar(item.creator_handle, item.creator_name, item.creator_avatar),
               badge: null
             });
+            
+            const isSelf = item.creator_id === adminId || item.creator_id === localStorage.getItem('adminId');
+            const isFollowed = followedCreators[item.creator_id];
+            
             return (
-              <div className="reel-creator-pill pointer-events-auto" onClick={(e) => { e.stopPropagation(); if (onNavigateToProfile) onNavigateToProfile(item.creator_id || profile.username); else window.location.href = `/profile/${profile.username}`; }}>
+              <div className="reel-creator-pill pointer-events-auto" onClick={(e) => { 
+                e.stopPropagation(); 
+                const targetId = item.creator_id || profile.username;
+                if (onNavigateToProfile) onNavigateToProfile(targetId); 
+                else window.location.href = `/profile/${targetId}`; 
+              }}>
                 <img src={profile.avatar} alt="Creator" className="reel-creator-avatar-sm" />
-                <button className="reel-follow-fab-btn" onClick={(e) => { e.stopPropagation(); /* follow logic */ }}>
-                  +
-                </button>
+                {!isSelf && !isFollowed && (
+                  <button className="reel-follow-fab-btn" onClick={(e) => { 
+                    e.stopPropagation(); 
+                    toggleFollowCreator(item); 
+                  }}>
+                    +
+                  </button>
+                )}
               </div>
             );
           })()}
@@ -1367,7 +1381,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                   const item = reelItems[activeReelIndex];
                   if (!item) return null;
                   
-                  const canDelete = ((adminData?.role === 'admin' || adminData?.role === 'superadmin') || (item.creator_id && item.creator_id === localStorage.getItem('adminId')) || (adminData && (item.creator_id === adminData.id || item.creator_id === adminData._id || (item.creator_name && item.creator_name === adminData.name))));
+                  const canDelete = ((adminData?.role === 'admin' || adminData?.role === 'superadmin') || (item.creator_id && (item.creator_id === adminId || item.creator_id === localStorage.getItem('adminId'))) || (adminData && (item.creator_id === adminData.id || item.creator_id === adminData._id || (item.creator_name && item.creator_name === adminData.name))));
                   
                   return (
                     <>
