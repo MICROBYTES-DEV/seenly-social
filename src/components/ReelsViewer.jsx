@@ -1142,7 +1142,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                     <span style={{ 
                       fontFamily: "'Dancing Script', cursive", 
                       fontWeight: '700', 
-                      fontSize: '34px', 
+                      fontSize: '32px', 
                       color: '#FFFFFF',
                       pointerEvents: 'none',
                       letterSpacing: '1px'
