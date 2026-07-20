@@ -25,7 +25,60 @@ export default function ChatMessenger({ onClose, adminData }) {
   const chatEndRef = useRef(null);
   const myKeyRef = useRef(null);
   const sharedKeyRef = useRef(null);
+  const chatWsRef = useRef(null);
   const myUserId = useRef(localStorage.getItem('adminId') || Math.random().toString(36).substring(7));
+
+  // Initialize Golang Chat WebSocket
+  useEffect(() => {
+    const wsUrl = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' 
+      ? 'ws://localhost:8081/ws/chat' 
+      : 'wss://dencewance-go.onrender.com/ws/chat';
+
+    const socket = new WebSocket(wsUrl);
+    chatWsRef.current = socket;
+
+    socket.onopen = () => console.log('Golang Chat WebSocket connected for real-time messaging');
+
+    socket.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        const adminId = localStorage.getItem('adminId') || myUserId.current;
+
+        if (data.type === 'new_message') {
+          const m = data.payload;
+          if (m.sender_id === adminId) return;
+
+          const formatted = {
+            id: m.id,
+            text: m.content,
+            sender: "them",
+            time: new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            status: m.status,
+            e2ee: m.is_e2ee
+          };
+
+          setMessages(prev => ({
+            ...prev,
+            [m.chat_id]: [...(prev[m.chat_id] || []), formatted]
+          }));
+
+          setChats(prev => prev.map(c => c.id === m.chat_id ? { ...c, lastMessage: m.content, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) } : c));
+        } else if (data.type === 'typing') {
+          if (data.payload.userId === adminId) return;
+          setTypingUsers(prev => ({
+            ...prev,
+            [data.payload.userId]: data.payload.typing
+          }));
+        }
+      } catch (err) {
+        console.error('Error parsing chat ws message', err);
+      }
+    };
+
+    return () => {
+      socket.close();
+    };
+  }, []);
 
   // Sync user profile with Supabase on mount
   useEffect(() => {
@@ -149,53 +202,6 @@ export default function ChatMessenger({ onClose, adminData }) {
     };
 
     loadMessages();
-
-    // Subscribe to realtime messages & typing indicators
-    const channel = supabase
-      .channel(`chat:${activeChat}`)
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'messages'
-        },
-        (payload) => {
-          const m = payload.new;
-          // Client-side filter to bypass any Postgres replication slot issues
-          if (m.chat_id !== activeChat) return;
-          if (m.sender_id === adminId) return;
-
-          const formatted = {
-            id: m.id,
-            text: m.content,
-            sender: "them",
-            time: new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-            status: m.status,
-            e2ee: m.is_e2ee
-          };
-
-          setMessages(prev => ({
-            ...prev,
-            [activeChat]: [...(prev[activeChat] || []), formatted]
-          }));
-
-          // Mark last message in chat list
-          setChats(prev => prev.map(c => c.id === activeChat ? { ...c, lastMessage: m.content, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) } : c));
-        }
-      )
-      .on('broadcast', { event: 'typing' }, ({ payload }) => {
-        if (payload.userId === adminId) return;
-        setTypingUsers(prev => ({
-          ...prev,
-          [payload.userId]: payload.typing
-        }));
-      })
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
   }, [activeChat]);
 
   // Search users dynamically on Supabase
@@ -311,21 +317,22 @@ export default function ChatMessenger({ onClose, adminData }) {
     setMessageText(text);
     const adminId = localStorage.getItem('adminId') || myUserId.current;
     
-    // Broadcast typing indicator over Supabase Realtime channel
-    const channel = supabase.channel(`chat:${activeChat}`);
-    channel.send({
-      type: 'broadcast',
-      event: 'typing',
-      payload: { userId: adminId, typing: true }
-    });
+    // Broadcast typing indicator over Golang WebSocket
+    if (chatWsRef.current && chatWsRef.current.readyState === WebSocket.OPEN) {
+      chatWsRef.current.send(JSON.stringify({
+        type: 'typing',
+        payload: { userId: adminId, typing: true, chatId: activeChat }
+      }));
 
-    const timeout = setTimeout(() => {
-      channel.send({
-        type: 'broadcast',
-        event: 'typing',
-        payload: { userId: adminId, typing: false }
-      });
-    }, 1000);
+      const timeout = setTimeout(() => {
+        if (chatWsRef.current && chatWsRef.current.readyState === WebSocket.OPEN) {
+          chatWsRef.current.send(JSON.stringify({
+            type: 'typing',
+            payload: { userId: adminId, typing: false, chatId: activeChat }
+          }));
+        }
+      }, 1000);
+    }
   };
 
   const handleSendMessage = async (e) => {
@@ -364,6 +371,14 @@ export default function ChatMessenger({ onClose, adminData }) {
 
     // Update last message in active chat list
     setChats(prev => prev.map(c => c.id === activeChat ? { ...c, lastMessage: messageText, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) } : c));
+
+    // Broadcast new message over Golang WebSocket
+    if (chatWsRef.current && chatWsRef.current.readyState === WebSocket.OPEN) {
+      chatWsRef.current.send(JSON.stringify({
+        type: 'new_message',
+        payload: newMsg
+      }));
+    }
 
     setMessageText('');
     setShowEmojiPicker(false);

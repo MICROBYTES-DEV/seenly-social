@@ -32,6 +32,13 @@ var manager = ClientManager{
 	unregister: make(chan *websocket.Conn),
 }
 
+var chatManager = ClientManager{
+	clients:    make(map[*websocket.Conn]bool),
+	broadcast:  make(chan []byte),
+	register:   make(chan *websocket.Conn),
+	unregister: make(chan *websocket.Conn),
+}
+
 func (manager *ClientManager) start() {
 	for {
 		select {
@@ -67,8 +74,10 @@ func main() {
 	_ = godotenv.Load("../server/.env")
 
 	go manager.start()
+	go chatManager.start()
 
 	http.HandleFunc("/ws/reels", handleReelsWebSocket)
+	http.HandleFunc("/ws/chat", handleChatWebSocket)
 	http.HandleFunc("/internal/broadcast", handleInternalBroadcast)
 
 	// Cloud hosts like Render inject the PORT environment variable
@@ -128,6 +137,26 @@ func handleReelsWebSocket(w http.ResponseWriter, r *http.Request) {
 			manager.unregister <- conn
 			break
 		}
+	}
+}
+
+func handleChatWebSocket(w http.ResponseWriter, r *http.Request) {
+	conn, err := upgrader.Upgrade(w, r, nil)
+	if err != nil {
+		log.Println("Error upgrading to chat websocket:", err)
+		return
+	}
+	chatManager.register <- conn
+
+	// Keep connection alive and relay messages
+	for {
+		_, message, err := conn.ReadMessage()
+		if err != nil {
+			chatManager.unregister <- conn
+			break
+		}
+		// Relay the chat message (e.g. typing indicator, new message) to all other connected chat clients
+		chatManager.broadcast <- message
 	}
 }
 
