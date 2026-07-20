@@ -4835,8 +4835,7 @@ body.standalone-mode .reel-top-overlay {
   filter: none;
 }
 .reel-action-icon svg {
-  width: 24px;
-  height: 24px;
+  /* Dimensions handled by React props */
 }
 
 .reel-action-count {
@@ -5199,8 +5198,7 @@ body.standalone-mode .reel-top-overlay {
     height: 44px;
   }
   .reel-action-icon svg {
-    width: 20px;
-    height: 20px;
+    /* Dimensions handled by React props */
   }
   .reel-action-count {
     font-size: 10px;
