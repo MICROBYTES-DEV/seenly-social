@@ -301,26 +301,68 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                 if (onNavigateToProfile) onNavigateToProfile(targetId); 
                 else window.location.href = `/profile/${targetId}`; 
               }}>
-                <img src={profile.avatar} alt="Creator" className="reel-creator-avatar-sm" />
-                {!isSelf && !isFollowed && (
-                  <button className="reel-follow-fab-btn" onClick={(e) => { 
-                    e.stopPropagation(); 
-                    toggleFollowCreator(item); 
-                  }}>
-                    +
-                  </button>
-                )}
+                <img src={profile.avatar} alt="Creator" className="reel-creator-avatar-sm" style={{ width: '45px', height: '45px' }} />
               </div>
             );
           })()}
           {type === 'caption' && (
             <div className="reel-bottom-info pointer-events-auto" style={{ position: 'relative', padding: 0, zIndex: 10 }}>
-              <div className="reel-creator-line">
+              <div className="reel-creator-line" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <strong className="reel-creator-handle">
                   @{item.creator_handle || slugifyText(item.creator_name || 'creator').replace(/-/g, '')}
                 </strong>
                 {item.is_demo_creator && <span className="reel-category-badge">Demo</span>}
                 {item.category && <span className="reel-category-badge">{item.category}</span>}
+                {(() => {
+                  const isSelf = item.creator_id === adminId || item.creator_id === localStorage.getItem('adminId');
+                  const isFollowed = followedCreators[item.creator_id];
+                  if (isSelf) return null;
+                  return (
+                    <button 
+                      onClick={(e) => { e.stopPropagation(); toggleFollowCreator(item); }}
+                      style={{
+                        background: 'rgba(255, 255, 255, 0.1)',
+                        backdropFilter: 'blur(4px)',
+                        border: '1px solid rgba(255, 255, 255, 0.2)',
+                        borderRadius: '20px',
+                        outline: 'none',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        width: isFollowed ? '40px' : '50px',
+                        height: '24px',
+                        position: 'relative',
+                        overflow: 'hidden',
+                        transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)'
+                      }}
+                      title={isFollowed ? "Unfollow" : "Follow"}
+                    >
+                      <span style={{
+                        position: 'absolute',
+                        left: isFollowed ? '10px' : '3px',
+                        transition: 'left 0.5s cubic-bezier(0.34, 1.56, 0.64, 1)',
+                        fontSize: '14px',
+                        filter: isFollowed ? 'none' : 'grayscale(100%) opacity(0.8)'
+                      }}>🫱🏼</span>
+                      <span style={{
+                        position: 'absolute',
+                        right: isFollowed ? '10px' : '3px',
+                        transition: 'right 0.5s cubic-bezier(0.34, 1.56, 0.64, 1)',
+                        fontSize: '14px',
+                        filter: isFollowed ? 'none' : 'grayscale(100%) opacity(0.8)'
+                      }}>🫲🏼</span>
+                      {isFollowed && (
+                        <span style={{
+                          position: 'absolute',
+                          top: '2px',
+                          animation: 'pulse 1.5s infinite',
+                          fontSize: '10px'
+                        }}>✨</span>
+                      )}
+                    </button>
+                  );
+                })()}
               </div>
               <p className="reel-caption-text">
                 {(item.caption || item.excerpt || item.title || '').slice(0, 120)}
@@ -1103,7 +1145,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                     <span style={{ 
                       fontFamily: "'Dancing Script', cursive", 
                       fontWeight: '700', 
-                      fontSize: '25px', 
+                      fontSize: '34px', 
                       color: '#FFFFFF',
                       textShadow: '0 2px 8px rgba(0, 0, 0, 0.65)',
                       pointerEvents: 'none',
