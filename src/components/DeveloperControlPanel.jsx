@@ -114,19 +114,24 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
     try {
       let videoUrl = reelVideoUrlInput;
       if (reelVideoFile && !reelVideoUrlInput) {
-        const formData = new FormData();
-        formData.append('video', reelVideoFile);
-        const uploadRes = await fetch(`${GO_API_URL}/api/upload`, {
-          method: 'POST',
-          body: formData,
+        // Step 1: Get Presigned URL (Takes ~50ms)
+        const presignRes = await fetch(`${GO_API_URL}/api/upload/presign?contentType=${encodeURIComponent(reelVideoFile.type)}`);
+        if (!presignRes.ok) throw new Error("Failed to get presigned URL");
+        const presignData = await presignRes.json();
+        
+        // Step 2: Upload directly to Cloudflare R2 Edge Network (Blazing Fast)
+        const uploadRes = await fetch(presignData.uploadUrl, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': reelVideoFile.type
+          },
+          body: reelVideoFile
         });
-        if (!uploadRes.ok) throw new Error("Video upload failed to R2");
-        const uploadData = await uploadRes.json();
-        if (uploadData.url) {
-          videoUrl = uploadData.url;
-        } else {
-          throw new Error("Video upload failed to get URL");
-        }
+        
+        if (!uploadRes.ok) throw new Error("Direct upload to R2 failed");
+        
+        // Step 3: Get public URL
+        videoUrl = presignData.publicUrl;
       }
       const res = await fetch(`${GO_API_URL}/api/reels`, {
         method: 'POST',
