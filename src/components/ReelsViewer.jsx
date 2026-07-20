@@ -1,8 +1,9 @@
-﻿import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Heart, Share2, MoreVertical, Volume2, VolumeX, Settings, MessageSquare, Bookmark, Home, Film, PlusSquare, Search, User } from 'lucide-react';
 
 import './ReelsViewer.css';
 import { translations as tAll } from '../translations';
+import { useSocialStore } from '../store/useSocialStore';
 import UserProfileView from './UserProfileView';
 import CommentsSection from './CommentsSection';
 import LikeButton from './LikeButton';
@@ -10,7 +11,7 @@ import VerifiedBadge from './VerifiedBadge';
 import { trackEvent, sendContentReport, sendDeveloperReport } from '../utils/analyticsTracker';
 
 const REEL_KEEP_BEHIND = 1; 
-const REEL_PRELOAD_AHEAD = 3;
+const REEL_PRELOAD_AHEAD = 2;
 
 const DEFAULT_VISUAL_HUD = [
   { id: 'creatorProfile', type: 'creator', x: 4, y: 78, visible: true },
@@ -24,14 +25,14 @@ const DEFAULT_VISUAL_HUD = [
 ];
 
 const HUD_COMPONENTS_MAP = {
-  like: { icon: 'Γ¥ñ∩╕Å', label: 'Like' },
-  comment: { icon: '≡ƒÆ¼', label: 'Comment' },
-  save: { icon: '≡ƒöû', label: 'Save' },
-  share: { icon: '≡ƒöù', label: 'Share' },
-  settings: { icon: 'ΓÜÖ∩╕Å', label: 'Settings' },
-  creator: { icon: '≡ƒæñ', label: 'Profile' },
-  caption: { icon: '≡ƒô¥', label: 'Caption' },
-  music: { icon: '≡ƒÄ╡', label: 'Music' }
+  like: { icon: '❤️', label: 'Like' },
+  comment: { icon: '💬', label: 'Comment' },
+  save: { icon: '🔖', label: 'Save' },
+  share: { icon: '🔗', label: 'Share' },
+  settings: { icon: '⚙️', label: 'Settings' },
+  creator: { icon: '👤', label: 'Profile' },
+  caption: { icon: '📝', label: 'Caption' },
+  music: { icon: '🎵', label: 'Music' }
 };
 
 const getEmbedSource = (input) => {
@@ -51,12 +52,68 @@ const getEmbedSource = (input) => {
 };
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
+const GO_API_URL = import.meta.env.VITE_GO_API_URL || 'https://alok-backend-qyll.onrender.com';
 
 const resolveMediaUrl = (url) => {
   if (!url || typeof url !== 'string') return '';
   if (url.startsWith('http') || url.startsWith('//') || url.startsWith('data:')) return url;
   return `${API_URL}${url.startsWith('/') ? '' : '/'}${url}`;
 };
+
+function HardwareManagedVideo({ src, poster, isActive, isMuted, onLoadedMetadata, onWaiting, onPlaying, onVideoRef }) {
+  const videoRef = useRef(null);
+
+  const latestOnVideoRef = useRef(onVideoRef);
+  useEffect(() => {
+    latestOnVideoRef.current = onVideoRef;
+  }, [onVideoRef]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (latestOnVideoRef.current) latestOnVideoRef.current(video);
+
+    return () => {
+      if (video) {
+        if (!video.paused) video.pause();
+        video.removeAttribute('src');
+        video.src = "";
+        video.load();
+        if (latestOnVideoRef.current) latestOnVideoRef.current(null);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (videoRef.current) {
+      if (isActive && videoRef.current.paused) {
+        videoRef.current.play().catch(e => {
+          if (e.name !== 'AbortError') console.warn('Auto-play prevented:', e);
+        });
+      }
+    }
+  }, [isActive]);
+
+  return (
+    <video
+      ref={videoRef}
+      src={src}
+      className="reel-video-el"
+      preload={isActive ? "auto" : "metadata"}
+      fetchpriority={isActive ? "high" : "low"}
+      loop
+      playsInline
+      webkit-playsinline="true"
+      x5-video-player-type="h5"
+      x5-video-player-fullscreen="true"
+      muted={isMuted}
+      poster={poster}
+      autoPlay={isActive}
+      onLoadedMetadata={onLoadedMetadata}
+      onWaiting={onWaiting}
+      onPlaying={onPlaying}
+    />
+  );
+}
 
 const getViewerAvatar = (creatorHandle, creatorName, creatorAvatar) => {
   if (creatorAvatar && typeof creatorAvatar === 'string' && creatorAvatar.trim() !== '' && 
@@ -150,13 +207,13 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                 reelId={item._id || item.id}
                 userId={adminId}
                 initialLikes={
-                  likedReels[item._id || item.id]?.count !== undefined 
-                    ? likedReels[item._id || item.id].count 
+                  likedTracking[item._id || item.id]?.count !== undefined 
+                    ? likedTracking[item._id || item.id].count 
                     : (item.likes_count || item.likes || 0)
                 }
                 isLikedByMe={
-                  likedReels[item._id || item.id]?.liked !== undefined 
-                    ? likedReels[item._id || item.id].liked 
+                  likedTracking[item._id || item.id]?.liked !== undefined 
+                    ? likedTracking[item._id || item.id].liked 
                     : !!item.is_liked_by_me
                 }
                 onLikeToggle={handleLikeReel}
@@ -164,36 +221,36 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
             </div>
           )}
           {type === 'comment' && (
-            <div className="reel-action-item drop-shadow-sm">
-              <button className="reel-action-btn hover:scale-105 active:scale-95 transition-transform" onClick={(e) => { e.stopPropagation(); setSelectedReelForComments(item._id); setShowComments(true); }}>
+            <div className="reel-action-item">
+              <button className="reel-action-btn" onClick={(e) => { e.stopPropagation(); setSelectedReelForComments(item._id); setShowComments(true); }}>
                 <span className="reel-action-icon">
                   <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ transform: 'scaleX(-1)' }}>
                     <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
                   </svg>
                 </span>
               </button>
-              <span className="reel-action-count font-medium text-[13px]">{item.comments_count || (item.comments ? item.comments.length : 0) || 0}</span>
+              <span className="reel-action-count">{item.comments_count || (item.comments ? item.comments.length : 0) || 0}</span>
             </div>
           )}
           {type === 'save' && (() => {
             const reelId = item._id || item.id;
             const isSaved = savedReels[reelId] !== undefined ? savedReels[reelId] : !!item.is_saved_by_me;
             return (
-              <div className={`reel-action-item drop-shadow-sm ${isSaved ? 'save-active' : ''}`}>
-                <button className="reel-action-btn hover:scale-105 active:scale-95 transition-transform" onClick={(e) => { e.stopPropagation(); handleSaveReel(reelId, !!item.is_saved_by_me); }}>
+              <div className={`reel-action-item ${isSaved ? 'save-active' : ''}`}>
+                <button className="reel-action-btn" onClick={(e) => { e.stopPropagation(); handleSaveReel(reelId, !!item.is_saved_by_me); }}>
                   <span className="reel-action-icon">
                     <svg viewBox="0 0 24 24" width="28" height="28" fill={isSaved ? "#FFFFFF" : "none"} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
                     </svg>
                   </span>
                 </button>
-                <span className="reel-action-count font-medium text-[13px]">{isSaved ? "Saved" : "Save"}</span>
+                <span className="reel-action-count">{isSaved ? "Saved" : "Save"}</span>
               </div>
             );
           })()}
           {type === 'share' && (
-            <div className="reel-action-item drop-shadow-sm">
-              <button className="reel-action-btn hover:scale-105 active:scale-95 transition-transform" onClick={(e) => { 
+            <div className="reel-action-item">
+              <button className="reel-action-btn" onClick={(e) => { 
                 e.stopPropagation(); 
                 if (navigator.share) { navigator.share({ title: item.title, text: item.caption, url: window.location.href }).catch(() => {}); }
                 else { alert("Share link copied to clipboard!"); navigator.clipboard.writeText(window.location.href); }
@@ -205,12 +262,12 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                   </svg>
                 </span>
               </button>
-              <span className="reel-action-count font-medium text-[13px]">{item.shares || 0}</span>
+              <span className="reel-action-count">{item.shares || 0}</span>
             </div>
           )}
           {type === 'settings' && (
-            <div className="reel-action-item drop-shadow-sm">
-              <button className="reel-action-btn hover:scale-105 active:scale-95 transition-transform" onClick={(e) => { e.stopPropagation(); setShowSettingsSheet(true); }}>
+            <div className="reel-action-item">
+              <button className="reel-action-btn" onClick={(e) => { e.stopPropagation(); setShowSettingsSheet(true); }}>
                 <span className="reel-action-icon">
                   <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                     <line x1="3" y1="6" x2="21" y2="6"></line>
@@ -233,40 +290,58 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
               avatar: getViewerAvatar(item.creator_handle, item.creator_name, item.creator_avatar),
               badge: null
             });
+            
+            const isSelf = item.creator_id === adminId || item.creator_id === localStorage.getItem('adminId');
+            const isFollowed = followedCreators[item.creator_id];
+            
             return (
-            <div className="flex items-center gap-2 pointer-events-auto group" onClick={(e) => { e.stopPropagation(); if (onNavigateToProfile) onNavigateToProfile(item.creator_id || profile.username); else window.location.href = `/profile/${profile.username}`; }}>
-              <div className="w-[34px] h-[34px] rounded-full overflow-hidden border-[1.5px] border-white/50 shadow-sm cursor-pointer group-active:scale-95 transition-transform">
-                <img src={profile.avatar} alt="Creator" className="w-full h-full object-cover" />
-              </div>
-              <div className="flex flex-col items-start cursor-pointer drop-shadow-md">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-white font-semibold text-[15px] leading-tight flex items-center gap-1">
-                    {slugifyText(profile.username)}
-                    {profile.badge && (
-                      <VerifiedBadge 
-                        type={profile.badge} 
-                        size={14} 
-                      />
-                    )}
-                  </span>
-                  <span className="w-1 h-1 bg-white rounded-full opacity-60"></span>
-                  <button className="text-white font-semibold text-[12px] bg-black/40 border border-white/40 px-2 py-[2px] rounded-md hover:bg-white/20 transition-colors">
-                    Follow
+              <div className="reel-creator-pill pointer-events-auto" onClick={(e) => { 
+                e.stopPropagation(); 
+                const targetId = item.creator_id || profile.username;
+                if (onNavigateToProfile) onNavigateToProfile(targetId); 
+                else window.location.href = `/profile/${targetId}`; 
+              }}>
+                <img src={profile.avatar} alt="Creator" className="reel-creator-avatar-sm" />
+                {!isSelf && !isFollowed && (
+                  <button className="reel-follow-fab-btn" onClick={(e) => { 
+                    e.stopPropagation(); 
+                    toggleFollowCreator(item); 
+                  }}>
+                    +
                   </button>
-                </div>
+                )}
               </div>
-            </div>
             );
           })()}
           {type === 'caption' && (
-            <div className="reel-caption-line max-w-[280px] pointer-events-none mt-1">
-              <p className="text-white text-[14px] font-normal leading-tight drop-shadow-sm line-clamp-2">{item.caption || item.title || ''}</p>
+            <div className="reel-bottom-info pointer-events-auto" style={{ position: 'relative', padding: 0, zIndex: 10 }}>
+              <div className="reel-creator-line">
+                <strong className="reel-creator-handle">
+                  @{item.creator_handle || slugifyText(item.creator_name || 'creator').replace(/-/g, '')}
+                </strong>
+                {item.is_demo_creator && <span className="reel-category-badge">Demo</span>}
+                {item.category && <span className="reel-category-badge">{item.category}</span>}
+              </div>
+              <p className="reel-caption-text">
+                {(item.caption || item.excerpt || item.title || '').slice(0, 120)}
+              </p>
+              {item.tags && item.tags.length > 0 && (
+                <div className="reel-hashtag-row">
+                  {item.tags.slice(0, 4).map((tag) => (
+                    <span key={tag}>#{tag}</span>
+                  ))}
+                </div>
+              )}
             </div>
           )}
           {type === 'music' && (
-            <div className="reel-music-line flex items-center gap-1.5 mt-1.5 pointer-events-none bg-black/50 px-2.5 py-1 rounded-full w-max">
-              <svg viewBox="0 0 24 24" fill="currentColor" className="w-3.5 h-3.5 text-white"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
-              <span className="text-white text-[13px] font-medium drop-shadow-sm flex items-center gap-1 truncate max-w-[150px]">{item.music_title || 'Original audio'}</span>
+            <div className="reel-audio-ticker pointer-events-auto" style={{ marginTop: '8px' }}>
+              <span className="reel-audio-disc">🎵</span>
+              <div className="reel-audio-text-wrap">
+                <span className="reel-audio-text">
+                  {item.music_title || 'Original audio'}
+                </span>
+              </div>
             </div>
           )}
         </div>
@@ -290,7 +365,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
   const [reelCreatorMode, setReelCreatorMode] = useState('auto');
   const reelUploadInputRef = useRef(null);
   const reelUploadProgress = 0;
-  const [followedCreators, setFollowedCreators] = useState({});
+  const { followedCreators, toggleFollow, likedTracking, setLiked, toggleLike } = useSocialStore();
 
   const toggleFollowCreator = async (item) => {
     if (!adminId || !token) {
@@ -300,13 +375,11 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
     const creatorId = item.creator_id || '69d663c300013ae31bb4';
     if (adminId === creatorId) return;
 
-    setFollowedCreators(prev => {
-      const isCurrentlyFollowing = prev[creatorId] !== undefined ? prev[creatorId] : !!item.is_following_creator;
-      return { ...prev, [creatorId]: !isCurrentlyFollowing };
-    });
+    // Use global store for UI caching
+    toggleFollow(creatorId, !!item.is_following_creator);
 
     try {
-      await fetch(`${API_URL}/api/users/${creatorId}/follow`, {
+      await fetch(`${GO_API_URL}/api/users/${creatorId}/follow`, {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -317,28 +390,16 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
   const handleReelLike = async (item) => {
     if (likedTracking[item._id]?.liked) return; // User already liked locally
     
-    // Optistic UI update
-    setLikedTracking(prev => ({
-      ...prev,
-      [item._id]: {
-        liked: true,
-        count: (item.likes || 0) + 1
-      }
-    }));
+    // Optistic UI update using global cache
+    setLiked(item._id, (item.likes || 0) + 1);
 
     try {
-      const res = await fetch(`${API_URL}/api/reels/${item._id}/like`, { method: 'POST' });
+      const res = await fetch(`${GO_API_URL}/api/reels/${item._id}/like`, { method: 'POST' });
       if (!res.ok) throw new Error('Like failed');
     } catch (e) {
       console.error(e);
       // Revert optimism if failed
-      setLikedTracking(prev => ({
-        ...prev,
-        [item._id]: {
-          liked: false,
-          count: item.likes || 0
-        }
-      }));
+      setLiked(item._id, item.likes || 0, false);
     }
   };
   const handleReelFileUpload = () => {};
@@ -380,8 +441,8 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
   }, [activeReelIndex]);
 
   const [reelsMuted, setReelsMuted] = useState(false); // Changed to false by default as requested
-  const [likedTracking, setLikedTracking] = useState({}); // Track local likes
-  const [likedReels, setLikedReels] = useState({}); // { [reelId]: { liked: boolean, count: number } }
+  const [viewedCount, setViewedCount] = useState(0);
+
   const [savedReels, setSavedReels] = useState({}); // { [reelId]: boolean }
 
   const [isHUDEditMode, setIsHUDEditMode] = useState(false);
@@ -491,26 +552,29 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
       return;
     }
     
-    setLikedReels(prev => {
-      const current = prev[reelId] || { liked: isLikedByMe, count: initialLikes };
-      const nextLiked = !current.liked;
-      return {
-        ...prev,
-        [reelId]: {
-          liked: nextLiked,
-          count: nextLiked ? current.count + 1 : Math.max(0, current.count - 1)
-        }
-      };
-    });
+    toggleLike(reelId, initialLikes, isLikedByMe);
 
     try {
-      await fetch(`${API_URL}/api/interactions/like`, {
+      await fetch(`${GO_API_URL}/api/interactions/like`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({ target_id: reelId, target_type: 'reel' })
       });
+
+      // God Mode Telemetry
+      fetch(`${GO_API_URL}/api/telemetry`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          user_id: adminId,
+          video_id: reelId,
+          action_type: 'like'
+        })
+      }).catch(e => console.warn('Telemetry error', e));
     } catch (e) {
       console.error(e);
+      // Revert on error
+      toggleLike(reelId, initialLikes, !isLikedByMe);
     }
   };
 
@@ -626,7 +690,35 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
     );
     frames.forEach((f) => observer.observe(f));
     return () => observer.disconnect();
-  }, [currentPageKey, reels.length]);
+  }, [currentPageKey, fallbackData.length]);
+
+  // God Mode Telemetry: Watch Time Tracker
+  const watchStartTimeRef = useRef(Date.now());
+  const prevReelIndexRef = useRef(activeReelIndex);
+
+  useEffect(() => {
+    if (activeReelIndex !== prevReelIndexRef.current) {
+      const watchTimeMs = Date.now() - watchStartTimeRef.current;
+      const prevReel = fallbackData[prevReelIndexRef.current];
+      
+      if (prevReel && adminId && watchTimeMs > 500) {
+        fetch(`${GO_API_URL}/api/telemetry`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            user_id: adminId,
+            video_id: prevReel.id || prevReel._id,
+            action_type: 'view',
+            watch_time_ms: watchTimeMs,
+            video_duration_ms: prevReel.duration_ms || 15000 // Approximate if missing
+          })
+        }).catch(e => console.warn('Telemetry error', e));
+      }
+
+      watchStartTimeRef.current = Date.now();
+      prevReelIndexRef.current = activeReelIndex;
+    }
+  }, [activeReelIndex, fallbackData, adminId]);
 
   // Sync play/pause strictly to activeReelIndex (using refs for performance)
   useEffect(() => {
@@ -683,25 +775,6 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
       syncYouTubeAudioState(iframeEl, idx === activeReelIndex ? reelsMuted : true);
     });
   }, [reelsMuted, currentPageKey, activeReelIndex]);
-
-  useEffect(() => {
-    if (currentPageKey !== 'videos') return;
-
-    Object.entries(reelVideoRefs.current).forEach(([idxStr, videoEl]) => {
-      const idx = Number(idxStr);
-      if (!videoEl || Number.isNaN(idx)) return;
-      const distance = idx - activeReelIndex;
-      const shouldBePreloaded = distance >= -REEL_KEEP_BEHIND && distance <= REEL_PRELOAD_AHEAD;
-      
-      videoEl.preload = shouldBePreloaded ? 'auto' : 'none';
-      
-      // Force mobile browsers to start fetching chunks for the active window
-      if (shouldBePreloaded && videoEl.readyState === 0) {
-        videoEl.load();
-      }
-    });
-  }, [activeReelIndex, currentPageKey, reels.length]);
-
 
   const executeGesture = (action, item, videoRef, ytRef, idx, isYouTube, isPaused) => {
     if (!action || action === 'none') return;
@@ -779,10 +852,9 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
           const isPaused = reelPaused.has(idx);
           const creatorInitial = (typeof item.creator_name === 'string' ? item.creator_name : 'A').charAt(0).toUpperCase();
           const creatorAvatar = item.creator_avatar || '';
-          const shouldWarm = embed.type === 'video'
-            && idx >= activeReelIndex - REEL_KEEP_BEHIND
-            && idx <= activeReelIndex + REEL_PRELOAD_AHEAD;
           const isNearActive = idx >= activeReelIndex - REEL_KEEP_BEHIND && idx <= activeReelIndex + REEL_PRELOAD_AHEAD;
+          const shouldWarm = isNearActive;
+          const showPoster = Math.abs(idx - activeReelIndex) <= 2;
 
           if (!isNearActive) {
             return (
@@ -799,7 +871,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                   backgroundColor: '#000'
                 }}
               >
-                {item.cover_image_url && (
+                {showPoster && item.cover_image_url && (
                   <div
                     style={{
                       position: 'absolute', top: 0, bottom: 0, left: 0, right: 0,
@@ -938,7 +1010,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                           shouldPlay: isActive && !isPaused,
                         });
                       }}
-                      src={`${embed.src}?autoplay=${isActive ? 1 : 0}&mute=${isActive ? (reelsMuted ? 1 : 0) : 1}&loop=1&playlist=${embed.id}&controls=0&modestbranding=1&rel=0&playsinline=1&iv_load_policy=3&fs=0&disablekb=1&vq=hd720&enablejsapi=1&origin=${window.location.origin}`}
+                      src={`${embed.src}?autoplay=1&mute=${reelsMuted ? 1 : 0}&loop=1&playlist=${embed.id}&controls=0&modestbranding=1&rel=0&playsinline=1&iv_load_policy=3&fs=0&disablekb=1&vq=small&enablejsapi=1&origin=${window.location.origin}`}
                       title={item.title}
                       frameBorder="0"
                       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -974,27 +1046,29 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                 ) : embed.type === 'video' && item.video_url ? (
                   (isActive || shouldWarm) ? (
                     <>
-                      <video
-                        ref={(el) => { if (el) reelVideoRefs.current[idx] = el; }}
-                        src={resolveMediaUrl(item.video_url)}
-                        className="reel-video-el"
-                        loop
-                        playsInline
-                        webkit-playsinline="true"
-                        x5-video-player-type="h5"
-                        x5-video-player-fullscreen="true"
-                        muted={reelsMuted}
-                        preload={shouldWarm ? 'auto' : 'none'}
-                        poster={item.cover_image_url ? resolveMediaUrl(item.cover_image_url) : undefined}
-                        autoPlay={isActive}
-                        onLoadedMetadata={(event) => {
-                          event.currentTarget.volume = 1;
-                          // Force load on mobile to bypass preload restrictions
-                          if (shouldWarm && !isActive) {
-                            event.currentTarget.load();
+                      <HardwareManagedVideo
+                        onVideoRef={(el) => {
+                          if (el) {
+                            reelVideoRefs.current[idx] = el;
+                          } else {
+                            delete reelVideoRefs.current[idx];
                           }
                         }}
+                        src={resolveMediaUrl(item.video_url)}
+                        isActive={isActive}
+                        isMuted={reelsMuted}
+                        poster={item.cover_image_url ? resolveMediaUrl(item.cover_image_url) : undefined}
+                        onLoadedMetadata={(event) => {
+                          event.currentTarget.volume = 1;
+                        }}
+                        onWaiting={(e) => {
+                          e.currentTarget.parentElement.classList.add('video-is-buffering');
+                        }}
+                        onPlaying={(e) => {
+                          e.currentTarget.parentElement.classList.remove('video-is-buffering');
+                        }}
                       />
+                      <div className="video-buffer-spinner"></div>
                     </>
                   ) : (
                     <div
@@ -1043,7 +1117,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                 </div>
               </div>
 
-              {isNearActive && visualHud.map(v => renderVisualComponent(v.type, item, idx))}
+              {isActive && visualHud.map(v => renderVisualComponent(v.type, item, idx))}
 
               {idx > 0 && (
                 <button
@@ -1051,7 +1125,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                   onClick={() => {
                     reelsContainerRef.current?.querySelector(`[data-reel-idx="${idx - 1}"]`)?.scrollIntoView({ behavior: 'smooth' });
                   }}
-                >Γåæ</button>
+                >↑</button>
               )}
               {idx < reelItems.length - 1 && (
                 <button
@@ -1059,7 +1133,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                   onClick={() => {
                     reelsContainerRef.current?.querySelector(`[data-reel-idx="${idx + 1}"]`)?.scrollIntoView({ behavior: 'smooth' });
                   }}
-                >Γåô</button>
+                >↓</button>
               )}
 
               {showComments && selectedReelForComments === item._id && (
@@ -1078,7 +1152,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                     className="reel-comments-close-btn"
                     aria-label="Close comments"
                   >
-                    Γ£ò
+                    ✕
                   </button>
                 </div>
               )}
@@ -1091,7 +1165,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                 >
                   <div style={{ padding: '20px', flex: 1, overflowY: 'auto' }}>
                     <h3 style={{ fontFamily: 'Montserrat, sans-serif', fontWeight: 700, fontSize: '18px', marginBottom: '16px', color: '#fff' }}>
-                      {reportSuccess ? 'Γ£à Report Submitted!' : '≡ƒÜ⌐ Report this Clip'}
+                      {reportSuccess ? '✅ Report Submitted!' : '🚩 Report this Clip'}
                     </h3>
                     {reportSuccess ? (
                       <p style={{ color: '#a3a3a3', fontSize: '14px' }}>Thank you for reporting. Our team will review this clip.</p>
@@ -1171,7 +1245,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                     onClick={(e) => { e.stopPropagation(); setShowReportSheet(false); }}
                     className="reel-comments-close-btn"
                     aria-label="Close report"
-                  >Γ£ò</button>
+                  >✕</button>
                 </div>
               )}
             </div>
@@ -1189,6 +1263,31 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
           @keyframes slideInRight {
             from { transform: translateX(100%); }
             to { transform: translateX(0); }
+          }
+          @keyframes spinBuffer {
+            0% { transform: translate(-50%, -50%) rotate(0deg); }
+            100% { transform: translate(-50%, -50%) rotate(360deg); }
+          }
+          .video-buffer-spinner {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255,255,255,0.3);
+            border-top: 4px solid #fff;
+            border-radius: 50%;
+            z-index: 100;
+            pointer-events: none;
+            box-shadow: 0 0 15px rgba(0,0,0,0.5);
+          }
+          .video-is-buffering .video-buffer-spinner {
+            display: block;
+            animation: spinBuffer 1s linear infinite;
+          }
+          .video-is-buffering .reel-video-el {
+            opacity: 0.7;
           }
         `}</style>
 
@@ -1217,7 +1316,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
             onClick={() => reelUploadInputRef.current?.click()}
             title="Upload New Clip"
           >
-            <span className="reel-upload-fab-icon">∩╝ï</span>
+            <span className="reel-upload-fab-icon">＋</span>
             <span className="reel-upload-fab-label">Upload</span>
           </button>
         )}
@@ -1232,7 +1331,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
         {videoUploadState.state === 'loading' && (
           <div className="reel-upload-toast">
             <div className="reel-upload-toast-header">
-              <span className="reel-upload-toast-label">≡ƒôñ Uploading clip...</span>
+              <span className="reel-upload-toast-label">📤 Uploading clip...</span>
               <strong className="reel-upload-toast-pct">{reelUploadProgress}%</strong>
             </div>
             <div className="reel-upload-progress-track">
@@ -1245,12 +1344,12 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
         )}
         {videoUploadState.state === 'online' && (
           <div className="reel-upload-toast reel-upload-toast-success">
-            <span>Γ£à {videoUploadState.message}</span>
+            <span>✅ {videoUploadState.message}</span>
           </div>
         )}
         {videoUploadState.state === 'error' && (
           <div className="reel-upload-toast reel-upload-toast-error">
-            <span>Γ¥î {videoUploadState.message}</span>
+            <span>❌ {videoUploadState.message}</span>
           </div>
         )}
       </div>
@@ -1306,7 +1405,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                   const item = reelItems[activeReelIndex];
                   if (!item) return null;
                   
-                  const canDelete = ((adminData?.role === 'admin' || adminData?.role === 'superadmin') || (item.creator_id && item.creator_id === localStorage.getItem('adminId')) || (adminData && (item.creator_id === adminData.id || item.creator_id === adminData._id || (item.creator_name && item.creator_name === adminData.name))));
+                  const canDelete = ((adminData?.role === 'admin' || adminData?.role === 'superadmin') || (item.creator_id && (item.creator_id === adminId || item.creator_id === localStorage.getItem('adminId'))) || (adminData && (item.creator_id === adminData.id || item.creator_id === adminData._id || (item.creator_name && item.creator_name === adminData.name))));
                   
                   return (
                     <>
