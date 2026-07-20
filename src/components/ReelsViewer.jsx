@@ -687,52 +687,31 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
   useEffect(() => {
     if (currentPageKey !== 'videos') return;
 
-    // Mobile-optimized Preload Logic
+    // Ultra-Mobile-Optimized Preload Logic (Prevents hanging completely)
     Object.entries(reelVideoRefs.current).forEach(([idxStr, videoEl]) => {
       const idx = Number(idxStr);
       if (!videoEl || Number.isNaN(idx)) return;
       
-      // Clear previous listeners and timeouts
+      // Clear any previous listeners/timeouts just in case
       if (videoEl._cleanupPreload) {
         videoEl._cleanupPreload();
         delete videoEl._cleanupPreload;
       }
+      if (videoEl._preloadTimer) {
+        clearTimeout(videoEl._preloadTimer);
+        delete videoEl._preloadTimer;
+      }
 
       if (idx === activeReelIndex) {
-        // 1. ACTIVE VIDEO gets unconditional priority
+        // 1. ACTIVE VIDEO gets unconditional priority to download
         videoEl.preload = 'auto';
-        
-        // 2. Next videos load ONLY after a delay to ensure current video plays smoothly
-        const triggerNextLoad = () => {
-          if (videoEl._preloadTimer) return;
-          // Delay by 2.5 seconds to let the active video buffer and play smoothly on mobile
-          videoEl._preloadTimer = setTimeout(() => {
-            const nextVideo1 = reelVideoRefs.current[activeReelIndex + 1];
-            const nextVideo2 = reelVideoRefs.current[activeReelIndex + 2];
-            
-            if (nextVideo1) nextVideo1.preload = 'auto';
-            if (nextVideo2) nextVideo2.preload = 'auto';
-          }, 2500);
-        };
-        
-        if (videoEl.readyState >= 3) {
-          triggerNextLoad();
-        } else {
-          videoEl.addEventListener('playing', triggerNextLoad);
-          videoEl._cleanupPreload = () => {
-            videoEl.removeEventListener('playing', triggerNextLoad);
-            if (videoEl._preloadTimer) {
-              clearTimeout(videoEl._preloadTimer);
-              videoEl._preloadTimer = null;
-            }
-          };
-        }
+      } else if (idx === activeReelIndex + 1) {
+        // 2. Immediate NEXT video ONLY gets metadata (size, duration) to save bandwidth
+        // This prevents the active video from hanging/buffering!
+        videoEl.preload = 'metadata';
       } else {
-        // Stop all other videos from stealing bandwidth
-        const distance = idx - activeReelIndex;
-        if (distance <= -1 || distance > 2) {
-          videoEl.preload = 'none';
-        }
+        // 3. All other videos download NOTHING
+        videoEl.preload = 'none';
       }
     });
 
