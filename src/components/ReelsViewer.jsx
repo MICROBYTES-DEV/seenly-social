@@ -321,10 +321,8 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                     <button 
                       onClick={(e) => { e.stopPropagation(); toggleFollowCreator(item); }}
                       style={{
-                        background: 'rgba(255, 255, 255, 0.1)',
-                        backdropFilter: 'blur(4px)',
-                        border: '1px solid rgba(255, 255, 255, 0.2)',
-                        borderRadius: '20px',
+                        background: 'transparent',
+                        border: 'none',
                         outline: 'none',
                         cursor: 'pointer',
                         display: 'flex',
