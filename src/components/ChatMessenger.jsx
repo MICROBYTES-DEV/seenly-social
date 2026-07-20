@@ -158,11 +158,12 @@ export default function ChatMessenger({ onClose, adminData }) {
         {
           event: 'INSERT',
           schema: 'public',
-          table: 'messages',
-          filter: `chat_id=eq.${activeChat}`
+          table: 'messages'
         },
         (payload) => {
           const m = payload.new;
+          // Client-side filter to bypass any Postgres replication slot issues
+          if (m.chat_id !== activeChat) return;
           if (m.sender_id === adminId) return;
 
           const formatted = {
