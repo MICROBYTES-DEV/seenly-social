@@ -16,10 +16,12 @@ export default function ChatMessenger({ onClose, adminData }) {
   const [searchResults, setSearchResults] = useState([]);
   const [chats, setChats] = useState([]);
   const [messages, setMessages] = useState({});
+  const [onlineUsers, setOnlineUsers] = useState([]);
   const [e2eActive, setE2eActive] = useState(false);
   const [groupE2eEnabled, setGroupE2eEnabled] = useState(true);
   const [showVideoCall, setShowVideoCall] = useState(false);
   const [isIncomingCall, setIsIncomingCall] = useState(false);
+  const [incomingCallerId, setIncomingCallerId] = useState(null);
   const [callType, setCallType] = useState('video');
   const [typingUsers, setTypingUsers] = useState({});
 
@@ -77,15 +79,19 @@ export default function ChatMessenger({ onClose, adminData }) {
           }));
         } else if (data.type === 'presence') {
           if (data.userId === adminId) return;
-          setChats(prev => prev.map(c => c.otherUserId === data.userId ? { ...c, status: data.status } : c));
+          if (data.status === 'online') {
+            setOnlineUsers(prev => [...new Set([...prev, data.userId])]);
+          } else {
+            setOnlineUsers(prev => prev.filter(id => id !== data.userId));
+          }
         } else if (data.type === 'presence_sync') {
-          const onlineIds = data.users || [];
-          setChats(prev => prev.map(c => onlineIds.includes(c.otherUserId) ? { ...c, status: 'online' } : { ...c, status: 'offline' }));
+          setOnlineUsers(data.users || []);
         } else if (['call_offer', 'call_answer', 'ice_candidate', 'call_end', 'identify'].includes(data.type)) {
           // It's a WebRTC signal!
           if (data.type === 'call_offer' && data.target_id === adminId) {
             setCallType(data.call_type || 'video');
             setIsIncomingCall(true);
+            setIncomingCallerId(data.sender_id);
             setShowVideoCall(true);
             // Wait for component to mount then dispatch
             setTimeout(() => {
@@ -323,6 +329,7 @@ export default function ChatMessenger({ onClose, adminData }) {
     const handleEndCall = () => {
       setShowVideoCall(false);
       setIsIncomingCall(false);
+      setIncomingCallerId(null);
     };
     window.addEventListener('end-call', handleEndCall);
     return () => window.removeEventListener('end-call', handleEndCall);
@@ -470,6 +477,17 @@ export default function ChatMessenger({ onClose, adminData }) {
       {/* Main Container */}
       <div className="relative z-10 w-full h-full flex flex-col overflow-hidden">
         
+        {showVideoCall && (
+          <div className="absolute inset-0 z-[99999]">
+            <webrtc-video-call 
+              incoming={isIncomingCall ? "true" : undefined} 
+              myid={myUserId.current} 
+              targetid={isIncomingCall ? incomingCallerId : activeChatData?.otherUserId} 
+              call-type={callType}
+            ></webrtc-video-call>
+          </div>
+        )}
+
         {!activeChat ? (
           /* --- CHAT LIST VIEW --- */
           <div className="flex flex-col h-full w-full bg-white/40 backdrop-blur-xl animate-in slide-in-from-left-4 duration-300">
@@ -528,7 +546,7 @@ export default function ChatMessenger({ onClose, adminData }) {
                 >
                   <div className="relative shrink-0">
                     <img src={chat.avatar} alt={chat.name} className="w-14 h-14 rounded-full object-cover shadow-sm" />
-                    {chat.status === 'online' && (
+                    {onlineUsers.includes(chat.otherUserId) && (
                       <div className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-green-400 border-2 border-[#E8EBF2] rounded-full"></div>
                     )}
                   </div>
@@ -562,9 +580,6 @@ export default function ChatMessenger({ onClose, adminData }) {
         ) : (
           /* --- ACTIVE CHAT VIEW --- */
           <div className="flex flex-col h-full w-full bg-[#E8EBF2] relative animate-in slide-in-from-right-4 duration-300">
-            {showVideoCall && (
-              <webrtc-video-call incoming={isIncomingCall ? "true" : undefined} myid={myUserId.current} targetid={activeChatData?.otherUserId} call-type={callType}></webrtc-video-call>
-            )}
             
             {/* Custom AI Generated Doodle Background */}
             <div 
@@ -594,8 +609,8 @@ export default function ChatMessenger({ onClose, adminData }) {
                       ) : (
                         <>
                           <span>•</span>
-                          <span className={activeChatData?.status === 'online' ? 'text-green-500 font-semibold' : 'text-gray-400 font-medium'}>
-                            {activeChatData?.status === 'online' ? 'Active Now' : 'Offline'}
+                          <span className={onlineUsers.includes(activeChatData?.otherUserId) ? 'text-green-500 font-semibold' : 'text-gray-400 font-medium'}>
+                            {onlineUsers.includes(activeChatData?.otherUserId) ? 'Active Now' : 'Offline'}
                           </span>
                         </>
                       )}
