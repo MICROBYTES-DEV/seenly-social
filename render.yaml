@@ -52,6 +52,11 @@ services:
           type: web
           name: alok-backend
           envVarKey: RENDER_EXTERNAL_URL
+      - key: VITE_GO_API_URL
+        fromService:
+          type: web
+          name: dencewance-go
+          envVarKey: RENDER_EXTERNAL_URL
       - key: NODE_VERSION
         value: "22.11.0"
 
@@ -78,6 +83,8 @@ services:
       - key: PORT
         value: "8081"
       - key: VITE_SUPABASE_URL
-        sync: false
+        value: "https://bpjqyonuxemikswnakki.supabase.co"
       - key: VITE_SUPABASE_ANON_KEY
-        sync: false
+        value: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJwanF5b251eGVtaWtzd25ha2tpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ0NDkzNjEsImV4cCI6MjEwMDAyNTM2MX0.lQfGvBGDJgkCeQ-KSkA9pXpcaVhlbRckc0xQmv-Hkqg"
+      - key: SUPABASE_DB_PASSWORD
+        value: "DbPass_Secure99!x7z"
