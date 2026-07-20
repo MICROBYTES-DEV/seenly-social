@@ -164,36 +164,36 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
             </div>
           )}
           {type === 'comment' && (
-            <div className="reel-action-item drop-shadow-sm">
-              <button className="reel-action-btn hover:scale-105 active:scale-95 transition-transform" onClick={(e) => { e.stopPropagation(); setSelectedReelForComments(item._id); setShowComments(true); }}>
+            <div className="reel-action-item">
+              <button className="reel-action-btn" onClick={(e) => { e.stopPropagation(); setSelectedReelForComments(item._id); setShowComments(true); }}>
                 <span className="reel-action-icon">
                   <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ transform: 'scaleX(-1)' }}>
                     <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
                   </svg>
                 </span>
               </button>
-              <span className="reel-action-count font-medium text-[13px]">{item.comments_count || (item.comments ? item.comments.length : 0) || 0}</span>
+              <span className="reel-action-count">{item.comments_count || (item.comments ? item.comments.length : 0) || 0}</span>
             </div>
           )}
           {type === 'save' && (() => {
             const reelId = item._id || item.id;
             const isSaved = savedReels[reelId] !== undefined ? savedReels[reelId] : !!item.is_saved_by_me;
             return (
-              <div className={`reel-action-item drop-shadow-sm ${isSaved ? 'save-active' : ''}`}>
-                <button className="reel-action-btn hover:scale-105 active:scale-95 transition-transform" onClick={(e) => { e.stopPropagation(); handleSaveReel(reelId, !!item.is_saved_by_me); }}>
+              <div className={`reel-action-item ${isSaved ? 'save-active' : ''}`}>
+                <button className="reel-action-btn" onClick={(e) => { e.stopPropagation(); handleSaveReel(reelId, !!item.is_saved_by_me); }}>
                   <span className="reel-action-icon">
                     <svg viewBox="0 0 24 24" width="28" height="28" fill={isSaved ? "#FFFFFF" : "none"} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
                     </svg>
                   </span>
                 </button>
-                <span className="reel-action-count font-medium text-[13px]">{isSaved ? "Saved" : "Save"}</span>
+                <span className="reel-action-count">{isSaved ? "Saved" : "Save"}</span>
               </div>
             );
           })()}
           {type === 'share' && (
-            <div className="reel-action-item drop-shadow-sm">
-              <button className="reel-action-btn hover:scale-105 active:scale-95 transition-transform" onClick={(e) => { 
+            <div className="reel-action-item">
+              <button className="reel-action-btn" onClick={(e) => { 
                 e.stopPropagation(); 
                 if (navigator.share) { navigator.share({ title: item.title, text: item.caption, url: window.location.href }).catch(() => {}); }
                 else { alert("Share link copied to clipboard!"); navigator.clipboard.writeText(window.location.href); }
@@ -205,12 +205,12 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                   </svg>
                 </span>
               </button>
-              <span className="reel-action-count font-medium text-[13px]">{item.shares || 0}</span>
+              <span className="reel-action-count">{item.shares || 0}</span>
             </div>
           )}
           {type === 'settings' && (
-            <div className="reel-action-item drop-shadow-sm">
-              <button className="reel-action-btn hover:scale-105 active:scale-95 transition-transform" onClick={(e) => { e.stopPropagation(); setShowSettingsSheet(true); }}>
+            <div className="reel-action-item">
+              <button className="reel-action-btn" onClick={(e) => { e.stopPropagation(); setShowSettingsSheet(true); }}>
                 <span className="reel-action-icon">
                   <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                     <line x1="3" y1="6" x2="21" y2="6"></line>
@@ -234,39 +234,43 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
               badge: null
             });
             return (
-            <div className="flex items-center gap-2 pointer-events-auto group" onClick={(e) => { e.stopPropagation(); if (onNavigateToProfile) onNavigateToProfile(item.creator_id || profile.username); else window.location.href = `/profile/${profile.username}`; }}>
-              <div className="w-[34px] h-[34px] rounded-full overflow-hidden border-[1.5px] border-white/50 shadow-sm cursor-pointer group-active:scale-95 transition-transform">
-                <img src={profile.avatar} alt="Creator" className="w-full h-full object-cover" />
+              <div className="reel-creator-pill pointer-events-auto" onClick={(e) => { e.stopPropagation(); if (onNavigateToProfile) onNavigateToProfile(item.creator_id || profile.username); else window.location.href = `/profile/${profile.username}`; }}>
+                <img src={profile.avatar} alt="Creator" className="reel-creator-avatar-sm" />
+                <button className="reel-follow-fab-btn" onClick={(e) => { e.stopPropagation(); /* follow logic */ }}>
+                  +
+                </button>
               </div>
-              <div className="flex flex-col items-start cursor-pointer drop-shadow-md">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-white font-semibold text-[15px] leading-tight flex items-center gap-1">
-                    {slugifyText(profile.username)}
-                    {profile.badge && (
-                      <VerifiedBadge 
-                        type={profile.badge} 
-                        size={14} 
-                      />
-                    )}
-                  </span>
-                  <span className="w-1 h-1 bg-white rounded-full opacity-60"></span>
-                  <button className="text-white font-semibold text-[12px] bg-black/40 border border-white/40 px-2 py-[2px] rounded-md hover:bg-white/20 transition-colors">
-                    Follow
-                  </button>
-                </div>
-              </div>
-            </div>
             );
           })()}
           {type === 'caption' && (
-            <div className="reel-caption-line max-w-[280px] pointer-events-none mt-1">
-              <p className="text-white text-[14px] font-normal leading-tight drop-shadow-sm line-clamp-2">{item.caption || item.title || ''}</p>
+            <div className="reel-bottom-info pointer-events-auto" style={{ position: 'relative', padding: 0, zIndex: 10 }}>
+              <div className="reel-creator-line">
+                <strong className="reel-creator-handle">
+                  @{item.creator_handle || slugifyText(item.creator_name || 'creator').replace(/-/g, '')}
+                </strong>
+                {item.is_demo_creator && <span className="reel-category-badge">Demo</span>}
+                {item.category && <span className="reel-category-badge">{item.category}</span>}
+              </div>
+              <p className="reel-caption-text">
+                {(item.caption || item.excerpt || item.title || '').slice(0, 120)}
+              </p>
+              {item.tags && item.tags.length > 0 && (
+                <div className="reel-hashtag-row">
+                  {item.tags.slice(0, 4).map((tag) => (
+                    <span key={tag}>#{tag}</span>
+                  ))}
+                </div>
+              )}
             </div>
           )}
           {type === 'music' && (
-            <div className="reel-music-line flex items-center gap-1.5 mt-1.5 pointer-events-none bg-black/50 px-2.5 py-1 rounded-full w-max">
-              <svg viewBox="0 0 24 24" fill="currentColor" className="w-3.5 h-3.5 text-white"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
-              <span className="text-white text-[13px] font-medium drop-shadow-sm flex items-center gap-1 truncate max-w-[150px]">{item.music_title || 'Original audio'}</span>
+            <div className="reel-audio-ticker pointer-events-auto" style={{ marginTop: '8px' }}>
+              <span className="reel-audio-disc">🎵</span>
+              <div className="reel-audio-text-wrap">
+                <span className="reel-audio-text">
+                  {item.music_title || 'Original audio'}
+                </span>
+              </div>
             </div>
           )}
         </div>
