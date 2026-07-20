@@ -75,6 +75,7 @@ func main() {
 	_ = godotenv.Load("../server/.env")
 
 	ConnectPostgres()
+	InitS3()
 
 	go manager.start()
 	go chatManager.start()
@@ -259,6 +260,12 @@ func handleChatWebSocket(w http.ResponseWriter, r *http.Request) {
 		// All other messages: broadcast to everyone
 		chatManager.broadcast <- message
 	}
+}
+
+func handleApiMusicDelete(w http.ResponseWriter, r *http.Request) {
+  if r.Method == http.MethodDelete {
+    handleDeleteMusic(w, r)
+  }
 }
 
 func handleInternalBroadcast(w http.ResponseWriter, r *http.Request) {

@@ -6,6 +6,7 @@ import DeveloperUserManagement from './DeveloperUserManagement';
 import DeveloperIDList from './DeveloperIDList';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
+const GO_API_URL = import.meta.env.VITE_GO_API_URL || 'https://alok-backend-qyll.onrender.com';
 
 export default function DeveloperControlPanel({ token: propToken, onComplete }) {
   const token = propToken || localStorage.getItem('adminToken') || '';
@@ -303,7 +304,7 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
 
   const loadMusicTracks = async () => {
     try {
-      const res = await fetch(`${API_URL}/api/music`);
+      const res = await fetch(`${GO_API_URL}/api/music`);
       if (res.ok) {
         const data = await res.json();
         if (data.success) setMusicTracks(data.data);
@@ -333,7 +334,7 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
       if (musicCover) formData.append('cover', musicCover);
       formData.append('developer_secret', import.meta.env.VITE_DEVELOPER_SECRET);
 
-      const res = await fetch(`${API_URL}/api/music`, {
+      const res = await fetch(`${GO_API_URL}/api/music`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`
@@ -793,7 +794,7 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
                       </div>
                       <button onClick={async () => {
                         if(window.confirm('Are you sure you want to delete this track from the platform library?')) {
-                            await fetch(`${API_URL}/api/music/${track._id || track.id}`, { 
+                            await fetch(`${GO_API_URL}/api/music/${track._id || track.id}`, { 
                               method: 'DELETE', 
                               headers: { 
                                 'Authorization': `Bearer ${token}`,
