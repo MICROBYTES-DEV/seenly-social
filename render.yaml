@@ -89,14 +89,14 @@ services:
       - key: SUPABASE_DB_PASSWORD
         value: "DbPass_Secure99!x7z"
       - key: R2_ACCOUNT_ID
-        sync: false
+        value: "71646351db10db7a03b0fe0b2efa0cbe"
       - key: R2_ACCESS_KEY_ID
-        sync: false
+        value: "984a675df534776dfacdc440b7aed76f"
       - key: R2_SECRET_ACCESS_KEY
-        sync: false
+        value: "7fd7d91b843a6bf1a1f59341d0a769f0b0b2c8c5879fa5752a895fd593a600a7"
       - key: R2_BUCKET_NAME
         value: "modebook"
       - key: R2_PUBLIC_URL
         value: "https://pub-f318f227f2464969905ca4cee570d998.r2.dev"
       - key: DEVELOPER_SECRET
-        sync: false
+        value: "SEEN.LY_DEV_2026"
