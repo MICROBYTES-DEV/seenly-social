@@ -102,6 +102,7 @@ func main() {
 	// Microbyte Engine Routes
 	http.HandleFunc("/api/feed/godmode", microbyte_engine_v1.HandleFeedInjector)
 	http.HandleFunc("/api/telemetry", microbyte_engine_v1.HandleTelemetry)
+	http.HandleFunc("/api/godmode/analytics", microbyte_engine_v1.HandleGodModeAnalytics)
 
 	// Push Notification Routes
 	http.HandleFunc("/api/push/subscribe", handlePushSubscribe)
