@@ -1507,7 +1507,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           style={{ 
             opacity: activeTab === 'messages' ? 1 : 0, 
             pointerEvents: activeTab === 'messages' ? 'auto' : 'none',
-            transform: activeTab === 'messages' ? 'translateX(0)' : 'translateX(100%)',
+            transform: activeTab === 'messages' ? 'scale(1)' : 'scale(0.95)',
             visibility: activeTab === 'messages' ? 'visible' : 'hidden'
           }}
         >
