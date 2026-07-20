@@ -453,6 +453,26 @@ export default function ChatMessenger({ onClose, adminData }) {
 
   const isOtherUserTyping = activeChatData && typingUsers[Object.keys(typingUsers).find(id => id !== myUserId.current)];
 
+  const isAuthenticated = adminData && (adminData.id || adminData._id || adminData.username);
+
+  if (!isAuthenticated) {
+    return (
+      <div className="w-full h-full bg-[#121212] flex flex-col items-center justify-center text-white">
+        <Lock size={64} className="text-[#3A125E] mb-6 animate-pulse" />
+        <h2 className="text-3xl font-black text-[#E1FF01] mb-2 uppercase tracking-wide">Access Denied</h2>
+        <p className="text-gray-400 mb-8 max-w-[300px] text-center font-medium leading-relaxed">
+          Ghost users are not allowed. Please <span className="text-white">login or setup your profile</span> to access the messenger.
+        </p>
+        <button 
+          onClick={onClose}
+          className="px-8 py-3 bg-[#E1FF01] text-black font-black uppercase text-sm rounded-full shadow-[0_0_15px_rgba(225,255,1,0.5)] active:scale-95 transition-all"
+        >
+          Go Back
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="relative w-full h-full bg-[#F0F2F5] overflow-hidden font-sans text-gray-800 flex flex-col justify-center items-center">
       
