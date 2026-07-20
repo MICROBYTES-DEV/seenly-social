@@ -140,6 +140,9 @@ func handleReelsWebSocket(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+var chatUserMap = make(map[*websocket.Conn]string)
+var chatUserMutex sync.Mutex
+
 func handleChatWebSocket(w http.ResponseWriter, r *http.Request) {
 	conn, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {
@@ -153,8 +156,35 @@ func handleChatWebSocket(w http.ResponseWriter, r *http.Request) {
 		_, message, err := conn.ReadMessage()
 		if err != nil {
 			chatManager.unregister <- conn
+
+			// Broadcast offline status
+			chatUserMutex.Lock()
+			if userId, ok := chatUserMap[conn]; ok {
+				delete(chatUserMap, conn)
+				chatUserMutex.Unlock()
+				offlineMsg := `{"type":"presence","userId":"` + userId + `","status":"offline"}`
+				chatManager.broadcast <- []byte(offlineMsg)
+			} else {
+				chatUserMutex.Unlock()
+			}
 			break
 		}
+
+		// Intercept 'identify' to track presence
+		var msgData map[string]interface{}
+		if err := json.Unmarshal(message, &msgData); err == nil {
+			if msgData["type"] == "identify" {
+				if userId, ok := msgData["sender_id"].(string); ok {
+					chatUserMutex.Lock()
+					chatUserMap[conn] = userId
+					chatUserMutex.Unlock()
+					
+					onlineMsg := `{"type":"presence","userId":"` + userId + `","status":"online"}`
+					chatManager.broadcast <- []byte(onlineMsg)
+				}
+			}
+		}
+
 		// Relay the chat message (e.g. typing indicator, new message) to all other connected chat clients
 		chatManager.broadcast <- message
 	}

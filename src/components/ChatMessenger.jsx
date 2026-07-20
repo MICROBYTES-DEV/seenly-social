@@ -38,7 +38,11 @@ export default function ChatMessenger({ onClose, adminData }) {
     const socket = new WebSocket(wsUrl);
     chatWsRef.current = socket;
 
-    socket.onopen = () => console.log('Golang Chat WebSocket connected for real-time messaging');
+    socket.onopen = () => {
+      console.log('Golang Chat WebSocket connected for real-time messaging');
+      const adminId = localStorage.getItem('adminId') || myUserId.current;
+      socket.send(JSON.stringify({ type: 'identify', sender_id: adminId }));
+    };
 
     socket.onmessage = (event) => {
       try {
@@ -70,6 +74,9 @@ export default function ChatMessenger({ onClose, adminData }) {
             ...prev,
             [data.payload.userId]: data.payload.typing
           }));
+        } else if (data.type === 'presence') {
+          if (data.userId === adminId) return;
+          setChats(prev => prev.map(c => c.otherUserId === data.userId ? { ...c, status: data.status } : c));
         } else if (['call_offer', 'call_answer', 'ice_candidate', 'call_end', 'identify'].includes(data.type)) {
           // It's a WebRTC signal!
           if (data.type === 'call_offer' && data.target_id === adminId) {
@@ -181,11 +188,12 @@ export default function ChatMessenger({ onClose, adminData }) {
         name: chat.is_group ? "Group Chat" : (profile.display_name || "Guest User"),
         username: profile.username || "unknown",
         avatar: profile.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.display_name || 'U')}`,
-        status: "online",
+        status: "offline", // default, updated via presence events
         lastMessage: lastMsg ? lastMsg.content : "No messages yet",
         time: lastMsg ? new Date(lastMsg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "",
         unread: 0,
-        isTyping: false
+        isTyping: false,
+        otherUserId: firstOther.user_id
       });
     }
 
@@ -570,10 +578,17 @@ export default function ChatMessenger({ onClose, adminData }) {
                     <span className="text-[15px] font-bold text-gray-800 leading-tight truncate max-w-[140px]">{activeChatData?.name}</span>
                     <span className="text-[11px] font-medium text-gray-500 leading-tight flex items-center gap-1">
                       <span className="text-gray-400">@{activeChatData?.username?.replace('@', '')}</span>
-                      {isOtherUserTyping && (
+                      {isOtherUserTyping ? (
                         <>
                           <span>•</span>
                           <span className="text-indigo-500 font-semibold">Typing...</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>•</span>
+                          <span className={activeChatData?.status === 'online' ? 'text-green-500 font-semibold' : 'text-gray-400 font-medium'}>
+                            {activeChatData?.status === 'online' ? 'Active Now' : 'Offline'}
+                          </span>
                         </>
                       )}
                     </span>
