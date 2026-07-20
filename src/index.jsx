@@ -1,9 +1,12 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import './index.css';
 import App from './App';
 import reportWebVitals from './reportWebVitals';
 import { initAnalytics } from './utils/analyticsTracker';
+
+const queryClient = new QueryClient();
 
 // Initialize analytics (error tracking, feature usage, crash detection)
 initAnalytics();
@@ -24,7 +27,9 @@ window.matchMedia('(display-mode: standalone)').addEventListener?.('change', syn
 
 root.render(
   <React.StrictMode>
-    <App />
+    <QueryClientProvider client={queryClient}>
+      <App />
+    </QueryClientProvider>
   </React.StrictMode>
 );
 

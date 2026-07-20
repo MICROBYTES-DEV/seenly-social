@@ -3,6 +3,7 @@ import { Heart, Share2, MoreVertical, Volume2, VolumeX, Settings, MessageSquare,
 
 import './ReelsViewer.css';
 import { translations as tAll } from '../translations';
+import { useSocialStore } from '../store/useSocialStore';
 import UserProfileView from './UserProfileView';
 import CommentsSection from './CommentsSection';
 import LikeButton from './LikeButton';
@@ -200,13 +201,13 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                 reelId={item._id || item.id}
                 userId={adminId}
                 initialLikes={
-                  likedReels[item._id || item.id]?.count !== undefined 
-                    ? likedReels[item._id || item.id].count 
+                  likedTracking[item._id || item.id]?.count !== undefined 
+                    ? likedTracking[item._id || item.id].count 
                     : (item.likes_count || item.likes || 0)
                 }
                 isLikedByMe={
-                  likedReels[item._id || item.id]?.liked !== undefined 
-                    ? likedReels[item._id || item.id].liked 
+                  likedTracking[item._id || item.id]?.liked !== undefined 
+                    ? likedTracking[item._id || item.id].liked 
                     : !!item.is_liked_by_me
                 }
                 onLikeToggle={handleLikeReel}
@@ -358,7 +359,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
   const [reelCreatorMode, setReelCreatorMode] = useState('auto');
   const reelUploadInputRef = useRef(null);
   const reelUploadProgress = 0;
-  const [followedCreators, setFollowedCreators] = useState({});
+  const { followedCreators, toggleFollow, likedTracking, setLiked, toggleLike } = useSocialStore();
 
   const toggleFollowCreator = async (item) => {
     if (!adminId || !token) {
@@ -368,10 +369,8 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
     const creatorId = item.creator_id || '69d663c300013ae31bb4';
     if (adminId === creatorId) return;
 
-    setFollowedCreators(prev => {
-      const isCurrentlyFollowing = prev[creatorId] !== undefined ? prev[creatorId] : !!item.is_following_creator;
-      return { ...prev, [creatorId]: !isCurrentlyFollowing };
-    });
+    // Use global store for UI caching
+    toggleFollow(creatorId, !!item.is_following_creator);
 
     try {
       await fetch(`${API_URL}/api/users/${creatorId}/follow`, {
@@ -385,14 +384,8 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
   const handleReelLike = async (item) => {
     if (likedTracking[item._id]?.liked) return; // User already liked locally
     
-    // Optistic UI update
-    setLikedTracking(prev => ({
-      ...prev,
-      [item._id]: {
-        liked: true,
-        count: (item.likes || 0) + 1
-      }
-    }));
+    // Optistic UI update using global cache
+    setLiked(item._id, (item.likes || 0) + 1);
 
     try {
       const res = await fetch(`${API_URL}/api/reels/${item._id}/like`, { method: 'POST' });
@@ -400,13 +393,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
     } catch (e) {
       console.error(e);
       // Revert optimism if failed
-      setLikedTracking(prev => ({
-        ...prev,
-        [item._id]: {
-          liked: false,
-          count: item.likes || 0
-        }
-      }));
+      setLiked(item._id, item.likes || 0, false);
     }
   };
   const handleReelFileUpload = () => {};
@@ -448,8 +435,8 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
   }, [activeReelIndex]);
 
   const [reelsMuted, setReelsMuted] = useState(false); // Changed to false by default as requested
-  const [likedTracking, setLikedTracking] = useState({}); // Track local likes
-  const [likedReels, setLikedReels] = useState({}); // { [reelId]: { liked: boolean, count: number } }
+  const [viewedCount, setViewedCount] = useState(0);
+
   const [savedReels, setSavedReels] = useState({}); // { [reelId]: boolean }
 
   const [isHUDEditMode, setIsHUDEditMode] = useState(false);
@@ -559,17 +546,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
       return;
     }
     
-    setLikedReels(prev => {
-      const current = prev[reelId] || { liked: isLikedByMe, count: initialLikes };
-      const nextLiked = !current.liked;
-      return {
-        ...prev,
-        [reelId]: {
-          liked: nextLiked,
-          count: nextLiked ? current.count + 1 : Math.max(0, current.count - 1)
-        }
-      };
-    });
+    toggleLike(reelId, initialLikes, isLikedByMe);
 
     try {
       await fetch(`${API_URL}/api/interactions/like`, {
@@ -579,6 +556,8 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
       });
     } catch (e) {
       console.error(e);
+      // Revert on error
+      toggleLike(reelId, initialLikes, !isLikedByMe);
     }
   };
 

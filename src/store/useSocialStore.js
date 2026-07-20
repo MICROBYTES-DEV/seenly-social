@@ -1,0 +1,50 @@
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+
+export const useSocialStore = create(
+  persist(
+    (set) => ({
+      followedCreators: {},
+      likedTracking: {},
+      
+      toggleFollow: (creatorId, initialState) => set((state) => {
+        const isCurrentlyFollowing = state.followedCreators[creatorId] !== undefined 
+          ? state.followedCreators[creatorId] 
+          : initialState;
+          
+        return {
+          followedCreators: {
+            ...state.followedCreators,
+            [creatorId]: !isCurrentlyFollowing
+          }
+        };
+      }),
+      
+      setLiked: (reelId, count, isLiked = true) => set((state) => ({
+        likedTracking: {
+          ...state.likedTracking,
+          [reelId]: { liked: isLiked, count }
+        }
+      })),
+
+      toggleLike: (reelId, initialCount, initialState) => set((state) => {
+        const current = state.likedTracking[reelId] || { liked: initialState, count: initialCount };
+        const nextLiked = !current.liked;
+        return {
+          likedTracking: {
+            ...state.likedTracking,
+            [reelId]: {
+              liked: nextLiked,
+              count: nextLiked ? current.count + 1 : Math.max(0, current.count - 1)
+            }
+          }
+        };
+      }),
+
+      clearCache: () => set({ followedCreators: {}, likedTracking: {} })
+    }),
+    {
+      name: 'dencewance-social-cache'
+    }
+  )
+);
