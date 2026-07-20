@@ -4692,19 +4692,9 @@ body.standalone-mode .reel-top-overlay {
   }
 }
 
-/* Full gradient overlay (non-interactive) */
+/* Full gradient overlay removed */
 .reel-gradient-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  background:
-    linear-gradient(
-      to top,
-      rgba(0, 0, 0, 0.92) 0%,
-      rgba(0, 0, 0, 0.5) 32%,
-      transparent 60%
-    );
+  display: none;
 }
 
 /* Top overlay for watermark and back button */
@@ -4720,7 +4710,7 @@ body.standalone-mode .reel-top-overlay {
   pointer-events: none;
 }
 .reel-back-btn {
-  background: rgba(0, 0, 0, 0.4);
+  background: transparent;
   color: white;
   border: none;
   border-radius: 50%;
@@ -4732,18 +4722,18 @@ body.standalone-mode .reel-top-overlay {
   font-size: 20px;
   cursor: pointer;
   pointer-events: auto;
-  backdrop-filter: blur(4px);
-  transition: background 0.3s;
+  transition: transform 0.3s;
 }
 .reel-back-btn:hover {
-  background: rgba(0, 0, 0, 0.6);
+  background: transparent;
+  transform: scale(1.1);
 }
 .reel-watermark-text {
   color: rgba(255, 255, 255, 0.6);
   font-size: 18px;
   font-weight: 800;
   letter-spacing: 1px;
-  text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+  text-shadow: none;
   pointer-events: none;
   font-family: system-ui, -apple-system, sans-serif;
   text-transform: uppercase;
@@ -4823,19 +4813,17 @@ body.standalone-mode .reel-top-overlay {
   justify-content: center;
   width: 50px;
   height: 50px;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.35);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  border-radius: 0;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: none;
   cursor: pointer;
-  transition:
-    background 0.18s,
-    transform 0.15s;
+  transition: transform 0.15s;
 }
 .reel-action-btn:hover {
-  background: rgba(254, 44, 85, 0.45);
-  border-color: #fe2c55;
+  background: transparent;
+  border-color: transparent;
   transform: scale(1.12);
 }
 
@@ -4844,7 +4832,7 @@ body.standalone-mode .reel-top-overlay {
   align-items: center;
   justify-content: center;
   color: #fff;
-  filter: drop-shadow(0 1px 3px rgba(0,0,0,0.5));
+  filter: none;
 }
 .reel-action-icon svg {
   width: 24px;
@@ -4855,7 +4843,7 @@ body.standalone-mode .reel-top-overlay {
   font-size: 11px;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.9);
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+  text-shadow: none;
   white-space: nowrap;
 }
 
