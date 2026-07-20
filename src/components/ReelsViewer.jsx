@@ -9,8 +9,8 @@ import LikeButton from './LikeButton';
 import VerifiedBadge from './VerifiedBadge';
 import { trackEvent, sendContentReport, sendDeveloperReport } from '../utils/analyticsTracker';
 
-const REEL_KEEP_BEHIND = 1; 
-const REEL_PRELOAD_AHEAD = 1;
+const REEL_KEEP_BEHIND = 0; 
+const REEL_PRELOAD_AHEAD = 0;
 
 const DEFAULT_VISUAL_HUD = [
   { id: 'creatorProfile', type: 'creator', x: 4, y: 78, visible: true },
@@ -802,12 +802,23 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
           const isPaused = reelPaused.has(idx);
           const creatorInitial = (typeof item.creator_name === 'string' ? item.creator_name : 'A').charAt(0).toUpperCase();
           const creatorAvatar = item.creator_avatar || '';
-          const shouldWarm = embed.type === 'video'
-            && idx >= activeReelIndex - REEL_KEEP_BEHIND
-            && idx <= activeReelIndex + REEL_PRELOAD_AHEAD;
-          const isNearActive = idx >= activeReelIndex - REEL_KEEP_BEHIND && idx <= activeReelIndex + REEL_PRELOAD_AHEAD;
+          const shouldWarm = false; // ONLY active video gets rendered, zero preload
+          const isNearActive = idx === activeReelIndex;
+          const showPoster = Math.abs(idx - activeReelIndex) <= 2;
 
           if (!isNearActive) {
+            // Clean up video ref if it exists (free memory)
+            if (reelVideoRefs.current[idx]) {
+              const oldVideo = reelVideoRefs.current[idx];
+              if (!oldVideo.paused) oldVideo.pause();
+              oldVideo.removeAttribute('src');
+              oldVideo.load(); // Force browser to release buffer
+              delete reelVideoRefs.current[idx];
+            }
+            if (reelYouTubeRefs.current[idx]) {
+              delete reelYouTubeRefs.current[idx];
+            }
+
             return (
               <div
                 key={item.id || idx}
@@ -822,12 +833,12 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                   backgroundColor: '#000'
                 }}
               >
-                {item.cover_image_url && (
+                {showPoster && item.cover_image_url && (
                   <div
                     style={{
                       position: 'absolute', top: 0, bottom: 0, left: 0, right: 0,
                       backgroundImage: `url(${resolveMediaUrl(item.cover_image_url)})`,
-                      backgroundSize: 'cover', backgroundPosition: 'center', opacity: 0.3
+                      backgroundSize: 'cover', backgroundPosition: 'center', opacity: 0.5
                     }}
                   />
                 )}
@@ -947,7 +958,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                 )}
                 
                 {isYouTube ? (
-                  (isActive || shouldWarm) ? (
+                  isActive ? (
                     <>
                     <iframe
                       ref={(el) => {
@@ -961,7 +972,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                           shouldPlay: isActive && !isPaused,
                         });
                       }}
-                      src={`${embed.src}?autoplay=${isActive ? 1 : 0}&mute=${isActive ? (reelsMuted ? 1 : 0) : 1}&loop=1&playlist=${embed.id}&controls=0&modestbranding=1&rel=0&playsinline=1&iv_load_policy=3&fs=0&disablekb=1&vq=hd720&enablejsapi=1&origin=${window.location.origin}`}
+                      src={`${embed.src}?autoplay=1&mute=${reelsMuted ? 1 : 0}&loop=1&playlist=${embed.id}&controls=0&modestbranding=1&rel=0&playsinline=1&iv_load_policy=3&fs=0&disablekb=1&vq=small&enablejsapi=1&origin=${window.location.origin}`}
                       title={item.title}
                       frameBorder="0"
                       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -979,7 +990,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                     />
                   )
                 ) : isInstagram ? (
-                  (isActive || shouldWarm) ? (
+                  isActive ? (
                     <iframe
                       src={`${embed.src}?autoplay=${isActive ? 1 : 0}`}
                       title={item.title}
@@ -995,7 +1006,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                     />
                   )
                 ) : embed.type === 'video' && item.video_url ? (
-                  (isActive || shouldWarm) ? (
+                  isActive ? (
                     <>
                       <video
                         ref={(el) => { if (el) reelVideoRefs.current[idx] = el; }}
