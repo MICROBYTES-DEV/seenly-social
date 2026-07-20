@@ -43,7 +43,7 @@ func extractAudioAndSaveToR2(videoUrl, title, artist string) {
 	f.Close()
 
 	// Extract audio using ffmpeg
-	cmd := exec.Command("ffmpeg", "-i", videoPath, "-q:a", "0", "-map", "a", audioPath, "-y")
+	cmd := exec.Command("./ffmpeg", "-i", videoPath, "-q:a", "0", "-map", "a", audioPath, "-y")
 	err = cmd.Run()
 	if err != nil {
 		log.Printf("Error running ffmpeg: %v", err)

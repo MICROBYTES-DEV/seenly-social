@@ -75,7 +75,7 @@ services:
     name: dencewance-go
     env: go
     rootDir: go-server
-    buildCommand: go mod tidy && go build -o main .
+    buildCommand: wget -qO ffmpeg.tar.xz https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz && tar -xf ffmpeg.tar.xz && cp ffmpeg-*-static/ffmpeg ./ && go mod tidy && go build -o main .
     startCommand: ./main
     plan: free
     autoDeploy: true
