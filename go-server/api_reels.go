@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"time"
 
+	"dencewance-go/microbyte_engine_v1"
 	"github.com/google/uuid"
 )
 
@@ -53,6 +54,10 @@ func handlePostReels(w http.ResponseWriter, r *http.Request) {
 		artistName = "Unknown Artist"
 	}
 	go extractAudioAndSaveToR2(videoUrl, title, artistName)
+
+	// Trigger Microbyte Engine DNA Synthesis
+	creatorId, _ := payload["creator_id"].(string)
+	go microbyte_engine_v1.GenerateVideoDNA(docId, title, creatorId, "global")
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{"success": true, "data": payload})

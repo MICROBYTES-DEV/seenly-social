@@ -560,6 +560,17 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({ target_id: reelId, target_type: 'reel' })
       });
+
+      // God Mode Telemetry
+      fetch(`${GO_API_URL}/api/telemetry`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          user_id: adminId,
+          video_id: reelId,
+          action_type: 'like'
+        })
+      }).catch(e => console.warn('Telemetry error', e));
     } catch (e) {
       console.error(e);
       // Revert on error
@@ -680,6 +691,34 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
     frames.forEach((f) => observer.observe(f));
     return () => observer.disconnect();
   }, [currentPageKey, fallbackData.length]);
+
+  // God Mode Telemetry: Watch Time Tracker
+  const watchStartTimeRef = useRef(Date.now());
+  const prevReelIndexRef = useRef(activeReelIndex);
+
+  useEffect(() => {
+    if (activeReelIndex !== prevReelIndexRef.current) {
+      const watchTimeMs = Date.now() - watchStartTimeRef.current;
+      const prevReel = fallbackData[prevReelIndexRef.current];
+      
+      if (prevReel && adminId && watchTimeMs > 500) {
+        fetch(`${GO_API_URL}/api/telemetry`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            user_id: adminId,
+            video_id: prevReel.id || prevReel._id,
+            action_type: 'view',
+            watch_time_ms: watchTimeMs,
+            video_duration_ms: prevReel.duration_ms || 15000 // Approximate if missing
+          })
+        }).catch(e => console.warn('Telemetry error', e));
+      }
+
+      watchStartTimeRef.current = Date.now();
+      prevReelIndexRef.current = activeReelIndex;
+    }
+  }, [activeReelIndex, fallbackData, adminId]);
 
   // Sync play/pause strictly to activeReelIndex (using refs for performance)
   useEffect(() => {

@@ -66,3 +66,23 @@ func UploadToR2(file multipart.File, key string, contentType string) (string, er
 
 	return fmt.Sprintf("%s/%s", publicUrlBase, key), nil
 }
+
+// GeneratePresignedURL generates a presigned URL for direct client upload
+func GeneratePresignedURL(key string, contentType string) (string, error) {
+	bucketName := os.Getenv("R2_BUCKET_NAME")
+	if bucketName == "" {
+		bucketName = "modebook"
+	}
+
+	presignClient := s3.NewPresignClient(S3Client)
+	presignResult, err := presignClient.PresignPutObject(context.TODO(), &s3.PutObjectInput{
+		Bucket:      aws.String(bucketName),
+		Key:         aws.String(key),
+		ContentType: aws.String(contentType),
+	})
+	if err != nil {
+		return "", err
+	}
+
+	return presignResult.URL, nil
+}

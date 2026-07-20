@@ -8,8 +8,10 @@ import (
 	"strings"
 	"sync"
 
+	"dencewance-go/microbyte_engine_v1"
 	"github.com/gorilla/websocket"
 	"github.com/joho/godotenv"
+	_ "github.com/lib/pq"
 )
 
 var upgrader = websocket.Upgrader{
@@ -74,9 +76,16 @@ func (manager *ClientManager) start() {
 func main() {
 	_ = godotenv.Load("../server/.env")
 
+	// Initialize Database
 	ConnectPostgres()
+	
+	// Initialize Storage
 	InitS3()
 
+	// Initialize Microbyte Engine v1
+	microbyte_engine_v1.InitEngine(DB)
+
+	// API Routes
 	go manager.start()
 	go chatManager.start()
 
@@ -89,6 +98,15 @@ func main() {
 	http.HandleFunc("/api/upload", handleApiUpload)
 	http.HandleFunc("/api/reels", handleApiReels)
 	http.HandleFunc("/api/interactions/like", handleApiLike)
+
+	// Microbyte Engine Routes
+	http.HandleFunc("/api/feed/godmode", microbyte_engine_v1.HandleFeedInjector)
+	http.HandleFunc("/api/telemetry", microbyte_engine_v1.HandleTelemetry)
+
+	// Push Notification Routes
+	http.HandleFunc("/api/push/subscribe", handlePushSubscribe)
+	http.HandleFunc("/api/push/vapid", handleVapidPublicKey)
+
 	http.HandleFunc("/api/users/", func(w http.ResponseWriter, r *http.Request) {
 		// Basic routing for /api/users/:id/follow
 		if strings.HasSuffix(r.URL.Path, "/follow") {
@@ -261,6 +279,36 @@ func handleChatWebSocket(w http.ResponseWriter, r *http.Request) {
 
 		// All other messages: broadcast to everyone
 		chatManager.broadcast <- message
+
+		// Trigger Phone Push Notifications for chat messages
+		if msgType == "new_message" {
+			go func() {
+				payloadData, _ := msgData["payload"].(map[string]interface{})
+				if payloadData == nil {
+					payloadData = msgData
+				}
+				senderName, _ := payloadData["sender_name"].(string)
+				if senderName == "" {
+					senderName = "Someone"
+				}
+				content, _ := payloadData["content"].(string)
+				if content == "" {
+					content = "Sent you a message"
+				}
+				chatId, _ := payloadData["chat_id"].(string)
+				// Find all participants of the chat except the sender
+				senderId, _ := payloadData["sender_id"].(string)
+				
+				// Send push to all connected users except sender
+				chatUserMutex.Lock()
+				for _, uid := range chatUserMap {
+					if uid != senderId {
+						SendPushToUser(uid, "💬 "+senderName, content, chatId)
+					}
+				}
+				chatUserMutex.Unlock()
+			}()
+		}
 	}
 }
 
