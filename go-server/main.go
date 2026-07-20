@@ -181,6 +181,18 @@ func handleChatWebSocket(w http.ResponseWriter, r *http.Request) {
 					
 					onlineMsg := `{"type":"presence","userId":"` + userId + `","status":"online"}`
 					chatManager.broadcast <- []byte(onlineMsg)
+
+					// Send the current list of online users back to the newly connected user
+					chatUserMutex.Lock()
+					var onlineUsers []string
+					for _, uid := range chatUserMap {
+						onlineUsers = append(onlineUsers, uid)
+					}
+					chatUserMutex.Unlock()
+					
+					onlineUsersJSON, _ := json.Marshal(onlineUsers)
+					syncMsg := `{"type":"presence_sync","users":` + string(onlineUsersJSON) + `}`
+					conn.WriteMessage(websocket.TextMessage, []byte(syncMsg))
 				}
 			}
 		}

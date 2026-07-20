@@ -19,6 +19,7 @@ export default function ChatMessenger({ onClose, adminData }) {
   const [e2eActive, setE2eActive] = useState(false);
   const [groupE2eEnabled, setGroupE2eEnabled] = useState(true);
   const [showVideoCall, setShowVideoCall] = useState(false);
+  const [isIncomingCall, setIsIncomingCall] = useState(false);
   const [callType, setCallType] = useState('video');
   const [typingUsers, setTypingUsers] = useState({});
 
@@ -77,10 +78,14 @@ export default function ChatMessenger({ onClose, adminData }) {
         } else if (data.type === 'presence') {
           if (data.userId === adminId) return;
           setChats(prev => prev.map(c => c.otherUserId === data.userId ? { ...c, status: data.status } : c));
+        } else if (data.type === 'presence_sync') {
+          const onlineIds = data.users || [];
+          setChats(prev => prev.map(c => onlineIds.includes(c.otherUserId) ? { ...c, status: 'online' } : { ...c, status: 'offline' }));
         } else if (['call_offer', 'call_answer', 'ice_candidate', 'call_end', 'identify'].includes(data.type)) {
           // It's a WebRTC signal!
           if (data.type === 'call_offer' && data.target_id === adminId) {
             setCallType(data.call_type || 'video');
+            setIsIncomingCall(true);
             setShowVideoCall(true);
             // Wait for component to mount then dispatch
             setTimeout(() => {
@@ -315,7 +320,10 @@ export default function ChatMessenger({ onClose, adminData }) {
   }, [messages, activeChat]);
 
   useEffect(() => {
-    const handleEndCall = () => setShowVideoCall(false);
+    const handleEndCall = () => {
+      setShowVideoCall(false);
+      setIsIncomingCall(false);
+    };
     window.addEventListener('end-call', handleEndCall);
     return () => window.removeEventListener('end-call', handleEndCall);
   }, []);
@@ -555,7 +563,7 @@ export default function ChatMessenger({ onClose, adminData }) {
           /* --- ACTIVE CHAT VIEW --- */
           <div className="flex flex-col h-full w-full bg-[#E8EBF2] relative animate-in slide-in-from-right-4 duration-300">
             {showVideoCall && (
-              <webrtc-video-call incoming={callType === 'incoming' ? 'true' : null} myid={myUserId.current} targetid={activeChatData?.id || "1"} call-type={callType}></webrtc-video-call>
+              <webrtc-video-call incoming={isIncomingCall ? "true" : undefined} myid={myUserId.current} targetid={activeChatData?.otherUserId} call-type={callType}></webrtc-video-call>
             )}
             
             {/* Custom AI Generated Doodle Background */}
@@ -598,13 +606,13 @@ export default function ChatMessenger({ onClose, adminData }) {
               <div className="flex items-center gap-4">
                 <button 
                   className="text-gray-400 hover:text-indigo-500 transition-colors" 
-                  onClick={() => { setCallType('voice'); setShowVideoCall(true); }}
+                  onClick={() => { setIsIncomingCall(false); setCallType('voice'); setShowVideoCall(true); }}
                 >
                   <Phone size={20} />
                 </button>
                 <button 
                   className="text-gray-400 hover:text-indigo-500 transition-colors" 
-                  onClick={() => { setCallType('video'); setShowVideoCall(true); }}
+                  onClick={() => { setIsIncomingCall(false); setCallType('video'); setShowVideoCall(true); }}
                 >
                   <Video size={20} />
                 </button>
