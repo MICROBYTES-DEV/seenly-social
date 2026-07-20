@@ -76,7 +76,7 @@ func handlePostMusic(w http.ResponseWriter, r *http.Request) {
 
 	audioExt := filepath.Ext(audioHeader.Filename)
 	audioKey := fmt.Sprintf("music/audio/%d-%s%s", time.Now().Unix(), uuid.New().String()[:8], audioExt)
-	
+
 	audioUrl, err := UploadToR2(audioFile, audioKey, audioHeader.Header.Get("Content-Type"))
 	if err != nil {
 		log.Printf("R2 Upload Error (Audio): %v", err)

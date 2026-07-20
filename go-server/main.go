@@ -263,9 +263,54 @@ func handleChatWebSocket(w http.ResponseWriter, r *http.Request) {
 }
 
 func handleApiMusicDelete(w http.ResponseWriter, r *http.Request) {
-  if r.Method == http.MethodDelete {
-    handleDeleteMusic(w, r)
-  }
+	if r.Method == http.MethodDelete {
+		handleDeleteMusic(w, r)
+	}
+}
+
+func handleApiReels(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodGet {
+		// Existing GET logic
+		if DB == nil {
+			http.Error(w, "Database not connected", http.StatusInternalServerError)
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate, private")
+
+		rows, err := DB.Query("SELECT document FROM collections WHERE collection_name = 'reels' ORDER BY created_at DESC LIMIT 100")
+		if err != nil {
+			log.Printf("DB Query error: %v", err)
+			http.Error(w, "Failed to query database", http.StatusInternalServerError)
+			return
+		}
+		defer rows.Close()
+
+		var reels []map[string]interface{}
+		for rows.Next() {
+			var docBytes []byte
+			if err := rows.Scan(&docBytes); err != nil {
+				log.Printf("Row scan error: %v", err)
+				continue
+			}
+
+			var reel map[string]interface{}
+			if err := json.Unmarshal(docBytes, &reel); err == nil {
+				reels = append(reels, reel)
+			}
+		}
+
+		response := map[string]interface{}{
+			"data": reels,
+		}
+
+		json.NewEncoder(w).Encode(response)
+	} else if r.Method == http.MethodPost || r.Method == http.MethodOptions {
+		handlePostReels(w, r)
+	} else {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	}
 }
 
 func handleInternalBroadcast(w http.ResponseWriter, r *http.Request) {

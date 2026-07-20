@@ -110,3 +110,17 @@ func handleApiFollow(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(response)
 }
+
+func handleApiMusic(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodGet {
+		handleGetMusic(w, r)
+	} else if r.Method == http.MethodPost {
+		handlePostMusic(w, r)
+	}
+}
+
+func handleApiMusicDelete(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodDelete {
+		// delete logic
+	}
+}

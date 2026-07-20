@@ -117,7 +117,7 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
         const bucketId = import.meta.env.VITE_APPWRITE_BUCKET_ID || 'media';
         videoUrl = await uploadToAppwrite(reelVideoFile, bucketId);
       }
-      const res = await fetch(`${API_URL}/api/reels`, {
+      const res = await fetch(`${GO_API_URL}/api/reels`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: JSON.stringify({
