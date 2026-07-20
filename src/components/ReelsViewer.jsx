@@ -1014,7 +1014,14 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                         onLoadedMetadata={(event) => {
                           event.currentTarget.volume = 1;
                         }}
+                        onWaiting={(e) => {
+                          e.currentTarget.parentElement.classList.add('video-is-buffering');
+                        }}
+                        onPlaying={(e) => {
+                          e.currentTarget.parentElement.classList.remove('video-is-buffering');
+                        }}
                       />
+                      <div className="video-buffer-spinner"></div>
                     </>
                   ) : (
                     <div
@@ -1209,6 +1216,31 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
           @keyframes slideInRight {
             from { transform: translateX(100%); }
             to { transform: translateX(0); }
+          }
+          @keyframes spinBuffer {
+            0% { transform: translate(-50%, -50%) rotate(0deg); }
+            100% { transform: translate(-50%, -50%) rotate(360deg); }
+          }
+          .video-buffer-spinner {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255,255,255,0.3);
+            border-top: 4px solid #fff;
+            border-radius: 50%;
+            z-index: 100;
+            pointer-events: none;
+            box-shadow: 0 0 15px rgba(0,0,0,0.5);
+          }
+          .video-is-buffering .video-buffer-spinner {
+            display: block;
+            animation: spinBuffer 1s linear infinite;
+          }
+          .video-is-buffering .reel-video-el {
+            opacity: 0.7;
           }
         `}</style>
 
