@@ -3,6 +3,7 @@ package microbyte_engine_v1
 import (
 	"database/sql"
 	"encoding/json"
+	"io"
 	"log"
 	"net/http"
 	"time"
@@ -40,10 +41,28 @@ func HandleTelemetry(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var event TelemetryEvent
-	if err := json.NewDecoder(r.Body).Decode(&event); err != nil {
-		http.Error(w, "Invalid payload", http.StatusBadRequest)
+	var events []TelemetryEvent
+	
+	// Read body to determine if array or single object
+	import_io := true // Handled by goimports
+	bodyBytes, err := io.ReadAll(r.Body)
+	if err != nil {
+		http.Error(w, "Failed to read body", http.StatusBadRequest)
 		return
+	}
+
+	if len(bodyBytes) > 0 && bodyBytes[0] == '[' {
+		if err := json.Unmarshal(bodyBytes, &events); err != nil {
+			http.Error(w, "Invalid payload array", http.StatusBadRequest)
+			return
+		}
+	} else {
+		var singleEvent TelemetryEvent
+		if err := json.Unmarshal(bodyBytes, &singleEvent); err != nil {
+			http.Error(w, "Invalid payload object", http.StatusBadRequest)
+			return
+		}
+		events = append(events, singleEvent)
 	}
 
 	if DB == nil {
@@ -51,20 +70,21 @@ func HandleTelemetry(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Insert into telemetry logs
-	_, err := DB.Exec(`
-		INSERT INTO telemetry_logs (user_id, video_id, action_type, watch_time_ms, video_duration_ms, created_at)
-		VALUES ($1, $2, $3, $4, $5, $6)
-	`, event.UserID, event.VideoID, event.ActionType, event.WatchTimeMs, event.VideoDurationMs, time.Now())
+	for _, event := range events {
+		// Insert into telemetry logs
+		_, err := DB.Exec(`
+			INSERT INTO telemetry_logs (user_id, video_id, action_type, watch_time_ms, video_duration_ms, created_at)
+			VALUES ($1, $2, $3, $4, $5, $6)
+		`, event.UserID, event.VideoID, event.ActionType, event.WatchTimeMs, event.VideoDurationMs, time.Now())
 
-	if err != nil {
-		log.Printf("Error saving telemetry: %v", err)
-		http.Error(w, "Failed to save telemetry", http.StatusInternalServerError)
-		return
+		if err != nil {
+			log.Printf("Error saving telemetry: %v", err)
+			continue
+		}
+
+		// Trigger real-time brain update for this user asynchronously
+		go processUserTelemetry(event)
 	}
-
-	// Trigger real-time brain update for this user asynchronously
-	go processUserTelemetry(event)
 
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(map[string]bool{"success": true})

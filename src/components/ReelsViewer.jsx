@@ -153,6 +153,38 @@ const syncYouTubeAudioState = (iframe, shouldMute) => {
 const enableVideoImmersiveMode = () => {};
 const disableVideoImmersiveMode = () => {};
 
+
+// --- God Mode Telemetry Batching ---
+let telemetryQueue = [];
+let telemetryTimer = null;
+
+const flushTelemetry = (url) => {
+  if (telemetryQueue.length === 0) return;
+  const batch = [...telemetryQueue];
+  telemetryQueue = [];
+  fetch(`${url}/api/telemetry`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(batch)
+  }).catch(e => console.warn('Telemetry error', e));
+};
+
+const queueTelemetry = (url, event) => {
+  telemetryQueue.push(event);
+  if (!telemetryTimer) {
+    telemetryTimer = setTimeout(() => {
+      flushTelemetry(url);
+      telemetryTimer = null;
+    }, 5000); // 5 seconds batching
+  }
+  if (telemetryQueue.length >= 10) {
+    clearTimeout(telemetryTimer);
+    telemetryTimer = null;
+    flushTelemetry(url);
+  }
+};
+// ----------------------------------
+
 export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0, onClose, onDelete, adminData, allUsers = [], onNavigateToProfile, token, adminId, onRequireLogin, setActiveTab }) {
   const getUserProfile = (userId, fallbackObj = {}) => {
     if (!userId) return fallbackObj;
