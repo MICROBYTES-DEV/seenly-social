@@ -114,8 +114,19 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
     try {
       let videoUrl = reelVideoUrlInput;
       if (reelVideoFile && !reelVideoUrlInput) {
-        const bucketId = import.meta.env.VITE_APPWRITE_BUCKET_ID || 'media';
-        videoUrl = await uploadToAppwrite(reelVideoFile, bucketId);
+        const formData = new FormData();
+        formData.append('video', reelVideoFile);
+        const uploadRes = await fetch(`${GO_API_URL}/api/upload`, {
+          method: 'POST',
+          body: formData,
+        });
+        if (!uploadRes.ok) throw new Error("Video upload failed to R2");
+        const uploadData = await uploadRes.json();
+        if (uploadData.url) {
+          videoUrl = uploadData.url;
+        } else {
+          throw new Error("Video upload failed to get URL");
+        }
       }
       const res = await fetch(`${GO_API_URL}/api/reels`, {
         method: 'POST',

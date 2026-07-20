@@ -85,6 +85,7 @@ func main() {
 	http.HandleFunc("/internal/broadcast", handleInternalBroadcast)
 
 	// New Native API Routes
+	http.HandleFunc("/api/upload", handleApiUpload)
 	http.HandleFunc("/api/reels", handleApiReels)
 	http.HandleFunc("/api/interactions/like", handleApiLike)
 	http.HandleFunc("/api/users/", func(w http.ResponseWriter, r *http.Request) {
