@@ -52,6 +52,7 @@ const getEmbedSource = (input) => {
 };
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
+const GO_API_URL = import.meta.env.VITE_GO_API_URL || 'https://alok-backend-qyll.onrender.com';
 
 const resolveMediaUrl = (url) => {
   if (!url || typeof url !== 'string') return '';
@@ -373,7 +374,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
     toggleFollow(creatorId, !!item.is_following_creator);
 
     try {
-      await fetch(`${API_URL}/api/users/${creatorId}/follow`, {
+      await fetch(`${GO_API_URL}/api/users/${creatorId}/follow`, {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -388,7 +389,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
     setLiked(item._id, (item.likes || 0) + 1);
 
     try {
-      const res = await fetch(`${API_URL}/api/reels/${item._id}/like`, { method: 'POST' });
+      const res = await fetch(`${GO_API_URL}/api/reels/${item._id}/like`, { method: 'POST' });
       if (!res.ok) throw new Error('Like failed');
     } catch (e) {
       console.error(e);
@@ -549,7 +550,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
     toggleLike(reelId, initialLikes, isLikedByMe);
 
     try {
-      await fetch(`${API_URL}/api/interactions/like`, {
+      await fetch(`${GO_API_URL}/api/interactions/like`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({ target_id: reelId, target_type: 'reel' })

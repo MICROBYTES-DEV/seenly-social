@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strings"
 	"sync"
 
 	"github.com/gorilla/websocket"
@@ -73,6 +74,8 @@ func (manager *ClientManager) start() {
 func main() {
 	_ = godotenv.Load("../server/.env")
 
+	ConnectPostgres()
+
 	go manager.start()
 	go chatManager.start()
 
@@ -80,10 +83,22 @@ func main() {
 	http.HandleFunc("/ws/chat", handleChatWebSocket)
 	http.HandleFunc("/internal/broadcast", handleInternalBroadcast)
 
+	// New Native API Routes
+	http.HandleFunc("/api/reels", handleApiReels)
+	http.HandleFunc("/api/interactions/like", handleApiLike)
+	http.HandleFunc("/api/users/", func(w http.ResponseWriter, r *http.Request) {
+		// Basic routing for /api/users/:id/follow
+		if strings.HasSuffix(r.URL.Path, "/follow") {
+			handleApiFollow(w, r)
+			return
+		}
+		http.NotFound(w, r)
+	})
+
 	// Cloud hosts like Render inject the PORT environment variable
 	port := os.Getenv("PORT")
 	if port == "" {
-		port = "8081" 
+		port = "8081"
 	}
 
 	log.Printf("🚀 Golang WebSocket relay server running on port %s", port)
@@ -101,15 +116,15 @@ func handleReelsWebSocket(w http.ResponseWriter, r *http.Request) {
 	// Fetch initial reels natively from Supabase
 	supabaseUrl := os.Getenv("VITE_SUPABASE_URL")
 	supabaseKey := os.Getenv("VITE_SUPABASE_ANON_KEY")
-	
+
 	if supabaseUrl != "" && supabaseKey != "" {
 		req, _ := http.NewRequest("GET", supabaseUrl+"/rest/v1/collections?select=document&collection_name=eq.reels&order=created_at.desc&limit=100", nil)
 		req.Header.Add("apikey", supabaseKey)
 		req.Header.Add("Authorization", "Bearer "+supabaseKey)
-		
+
 		client := &http.Client{}
 		resp, err := client.Do(req)
-		
+
 		if err == nil && resp.StatusCode == 200 {
 			var result []map[string]interface{}
 			if err := json.NewDecoder(resp.Body).Decode(&result); err == nil {
@@ -117,7 +132,7 @@ func handleReelsWebSocket(w http.ResponseWriter, r *http.Request) {
 				for _, row := range result {
 					reels = append(reels, row["document"])
 				}
-				
+
 				payload, _ := json.Marshal(map[string]interface{}{
 					"type": "initial_reels",
 					"data": reels,
@@ -141,7 +156,7 @@ func handleReelsWebSocket(w http.ResponseWriter, r *http.Request) {
 }
 
 var chatUserMap = make(map[*websocket.Conn]string) // conn -> userId
-var chatConnMap = make(map[string]*websocket.Conn)  // userId -> conn (reverse lookup)
+var chatConnMap = make(map[string]*websocket.Conn) // userId -> conn (reverse lookup)
 var chatUserMutex sync.Mutex
 
 // sendToUser sends a message to a specific user by their userId
