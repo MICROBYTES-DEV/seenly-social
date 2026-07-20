@@ -63,9 +63,14 @@ const resolveMediaUrl = (url) => {
 function HardwareManagedVideo({ src, poster, isActive, isMuted, onLoadedMetadata, onWaiting, onPlaying, onVideoRef }) {
   const videoRef = useRef(null);
 
+  const latestOnVideoRef = useRef(onVideoRef);
+  useEffect(() => {
+    latestOnVideoRef.current = onVideoRef;
+  }, [onVideoRef]);
+
   useEffect(() => {
     const video = videoRef.current;
-    if (onVideoRef) onVideoRef(video);
+    if (latestOnVideoRef.current) latestOnVideoRef.current(video);
 
     return () => {
       if (video) {
@@ -73,10 +78,10 @@ function HardwareManagedVideo({ src, poster, isActive, isMuted, onLoadedMetadata
         video.removeAttribute('src');
         video.src = "";
         video.load();
-        if (onVideoRef) onVideoRef(null);
+        if (latestOnVideoRef.current) latestOnVideoRef.current(null);
       }
     };
-  }, [onVideoRef]);
+  }, []);
 
   useEffect(() => {
     if (videoRef.current) {
