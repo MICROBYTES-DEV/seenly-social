@@ -2301,7 +2301,10 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               localStorage.setItem('adminToken', nodeToken);
               localStorage.setItem('adminId', finalId);
               localStorage.setItem('userRole', profile.role || 'user');
-              localStorage.setItem('userEmail', user.email || '');
+              localStorage.setItem('userEmail', user.email || profile.email || '');
+              localStorage.setItem('userName', profile.name || user.displayName || '');
+              localStorage.setItem('userHandle', profile.username || (user.email ? user.email.split('@')[0] : ''));
+              localStorage.setItem('userAvatar', profile.avatar_url || user.photoURL || '');
               setToken(nodeToken);
               setAdminId(finalId);
               setAdminData(profile);
