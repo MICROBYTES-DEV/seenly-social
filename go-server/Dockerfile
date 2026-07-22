@@ -5,7 +5,6 @@ RUN apk add --no-cache wget xz
 
 WORKDIR /app
 COPY . .
-RUN go mod download
 RUN go build -o main .
 
 # Download ffmpeg static binary
