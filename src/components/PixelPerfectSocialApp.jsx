@@ -946,7 +946,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       {activeTab !== 'stories' && activeTab !== 'add' && activeTab !== 'messages' && (
         <header className="sticky top-0 z-50 bg-white border-b border-gray-200 pr-4 pl-2 py-2 flex justify-between items-center shrink-0">
           <div className="flex items-center cursor-pointer select-none" onClick={() => setActiveTab('home')}>
-              <img src="/seenly-logo.png" alt="Seen.Ly Logo" className="h-[36px] object-contain drop-shadow-sm" style={{ mixBlendMode: 'multiply' }} />
+              <img src="/seenly-logo.png" alt="Seen.Ly Logo" className="h-[36px] object-contain mix-blend-multiply" />
             </div>
 
           <div className="flex items-center gap-[12px]">
