@@ -1333,7 +1333,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                           })()}
 
                           {/* Post Settings Menu */}
-                          {adminId && (adminData?.role === 'admin' || adminData?.role === 'superadmin' || String(post.author_id) === String(adminId)) && (
+                          {adminId && (adminData?.role === 'admin' || adminData?.role === 'superadmin' || adminData?.role === 'developer' || String(post.author_id) === String(adminId)) && (
                             <>
                               <button 
                                 className="text-gray-500 hover:text-[#2B2315] p-1 rounded-full hover:bg-gray-50 transition-colors cursor-pointer"

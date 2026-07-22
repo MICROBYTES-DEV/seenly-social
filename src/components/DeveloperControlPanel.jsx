@@ -45,6 +45,10 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
   const [customIdentities, setCustomIdentities] = useState([]);
   const [isLoadingIdentities, setIsLoadingIdentities] = useState(false);
 
+  // Reserved Usernames State
+  const [reservedUsernames, setReservedUsernames] = useState([]);
+  const [newReservedUsername, setNewReservedUsername] = useState('');
+
   // Uploader Identity
   const [uploaderType, setUploaderType] = useState('official');
   const [uploaderName, setUploaderName] = useState('');
@@ -330,11 +334,63 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
     }
   };
 
+  const loadReservedUsernames = async () => {
+    try {
+      const res = await fetch(`${API_URL}/api/reserved-usernames`, {
+        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+      });
+      const data = await res.json();
+      if (data.data) {
+        setReservedUsernames(data.data);
+      }
+    } catch (err) {
+      console.error('Failed to load reserved usernames', err);
+    }
+  };
+
+  const handleAddReservedUsername = async (e) => {
+    e.preventDefault();
+    if (!newReservedUsername) return;
+    try {
+      const res = await fetch(`${API_URL}/api/reserved-usernames`, {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}) 
+        },
+        body: JSON.stringify({ username: newReservedUsername })
+      });
+      if (res.ok) {
+        setNewReservedUsername('');
+        loadReservedUsernames();
+      } else {
+        const errData = await res.json();
+        alert(errData.error || 'Failed to add reserved username');
+      }
+    } catch (err) {
+      alert('Error adding reserved username');
+    }
+  };
+
+  const handleDeleteReservedUsername = async (id) => {
+    try {
+      await fetch(`${API_URL}/api/reserved-usernames/${id}`, {
+        method: 'DELETE',
+        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+      });
+      loadReservedUsernames();
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   React.useEffect(() => {
     if (activeMenu === 'music') {
       loadMusicTracks();
     } else if (activeMenu === 'identities') {
       loadIdentities();
+    } else if (activeMenu === 'reserved') {
+      loadReservedUsernames();
     }
   }, [activeMenu]);
 
@@ -441,6 +497,7 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
           <button onClick={() => setActiveMenu('music')} className={`px-4 py-2 text-xs font-bold rounded-full shrink-0 transition-colors ${activeMenu === 'music' ? 'bg-[#3A125E] text-white shadow-md' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}>Music</button>
           <button onClick={() => setActiveMenu('identities')} className={`px-4 py-2 text-xs font-bold rounded-full shrink-0 transition-colors ${activeMenu === 'identities' ? 'bg-[#3A125E] text-white shadow-md' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}>Identities</button>
           <button onClick={() => setActiveMenu('users')} className={`px-4 py-2 text-xs font-bold rounded-full shrink-0 transition-colors ${activeMenu === 'users' ? 'bg-[#3A125E] text-white shadow-md' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}>Users</button>
+          <button onClick={() => setActiveMenu('reserved')} className={`px-4 py-2 text-xs font-bold rounded-full shrink-0 transition-colors ${activeMenu === 'reserved' ? 'bg-[#3A125E] text-white shadow-md' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}>Reserved</button>
           <button onClick={() => window.dispatchEvent(new Event('openAnalytics'))} className={`px-4 py-2 text-xs font-bold rounded-full shrink-0 transition-colors bg-gray-100 text-gray-500 hover:bg-gray-200`}>Analytics</button>
         </div>
 
@@ -457,6 +514,7 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
               {activeMenu === 'settings' && 'Platform Settings'}
               {activeMenu === 'identities' && 'Manage Identities'}
               {activeMenu === 'users' && 'User Management'}
+              {activeMenu === 'reserved' && 'Reserved Usernames'}
               {activeMenu === 'ids' && 'Database IDs'}
               {activeMenu === 'magic' && 'Advanced Magic System'}
             </h2>
@@ -468,6 +526,7 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
               {activeMenu === 'settings' && 'Configure core platform algorithms and features.'}
               {activeMenu === 'identities' && 'Manage temporary identity seeds.'}
               {activeMenu === 'users' && 'Manage all platform accounts, roles, verification badges and bans.'}
+              {activeMenu === 'reserved' && 'Reserve important usernames so regular users cannot claim them.'}
               {activeMenu === 'ids' && 'View all database IDs (Users, Posts, Reels) in a single line.'}
               {activeMenu === 'magic' && 'Forcefully manipulate the platform via dynamic injection pipelines.'}
             </p>
@@ -1054,6 +1113,65 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
           {activeMenu === 'users' && (
             <div className="h-full animate-in fade-in slide-in-from-bottom-4">
               <DeveloperUserManagement token={token} />
+            </div>
+          )}
+
+          {/* RESERVED USERNAMES */}
+          {activeMenu === 'reserved' && (
+            <div className="bg-white rounded-2xl shadow-sm border p-6 animate-in fade-in slide-in-from-bottom-4">
+              <h3 className="text-xl font-bold text-gray-900 mb-6">Reserved Usernames</h3>
+              <form onSubmit={handleAddReservedUsername} className="flex gap-4 mb-8">
+                <input
+                  type="text"
+                  placeholder="Enter username to reserve (e.g. official)"
+                  className="flex-1 px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#3A125E] focus:outline-none transition-all"
+                  value={newReservedUsername}
+                  onChange={(e) => setNewReservedUsername(e.target.value)}
+                />
+                <button 
+                  type="submit"
+                  className="px-6 py-3 bg-[#3A125E] text-white font-bold rounded-xl hover:bg-[#2A0D45] transition-colors flex items-center gap-2"
+                >
+                  <Key size={18} />
+                  Reserve
+                </button>
+              </form>
+
+              <div className="bg-gray-50 rounded-xl border overflow-hidden">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-gray-100 text-gray-600">
+                    <tr>
+                      <th className="px-6 py-4 font-semibold">Username</th>
+                      <th className="px-6 py-4 font-semibold">Reserved By</th>
+                      <th className="px-6 py-4 font-semibold text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y">
+                    {reservedUsernames.map((u) => (
+                      <tr key={u._id || u.id} className="hover:bg-white transition-colors">
+                        <td className="px-6 py-4 font-medium text-gray-900">{u.username}</td>
+                        <td className="px-6 py-4 text-gray-500">{u.reserved_by}</td>
+                        <td className="px-6 py-4 text-right">
+                          <button
+                            onClick={() => handleDeleteReservedUsername(u._id || u.id)}
+                            className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                            title="Delete"
+                          >
+                            <Trash2 size={18} />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                    {reservedUsernames.length === 0 && (
+                      <tr>
+                        <td colSpan="3" className="px-6 py-8 text-center text-gray-500">
+                          No reserved usernames found.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
 

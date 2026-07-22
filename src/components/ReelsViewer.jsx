@@ -1476,7 +1476,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                   const item = reelItems[activeReelIndex];
                   if (!item) return null;
                   
-                  const canDelete = ((adminData?.role === 'admin' || adminData?.role === 'superadmin') || (item.creator_id && (item.creator_id === adminId || item.creator_id === localStorage.getItem('adminId'))) || (adminData && (item.creator_id === adminData.id || item.creator_id === adminData._id || (item.creator_name && item.creator_name === adminData.name))));
+                  const canDelete = ((adminData?.role === 'admin' || adminData?.role === 'superadmin' || adminData?.role === 'developer') || (item.creator_id && (item.creator_id === adminId || item.creator_id === localStorage.getItem('adminId'))) || (adminData && (item.creator_id === adminData.id || item.creator_id === adminData._id || (item.creator_name && item.creator_name === adminData.name))));
                   
                   return (
                     <>

@@ -14,7 +14,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { initDb, Admin, News, Reel, SiteSettings, Status, UserProfile, ReelComment, SavedReel, Report, AnalyticsEvent, AnalyticsError, DeveloperReport, useOfflineFallback, Pyq, Interaction, Follow, MusicTrack, VisitLog } from './db.js';
+import { initDb, Admin, News, Reel, SiteSettings, Status, UserProfile, ReelComment, SavedReel, Report, AnalyticsEvent, AnalyticsError, DeveloperReport, useOfflineFallback, Pyq, Interaction, Follow, MusicTrack, VisitLog, ReservedUsername } from './db.js';
 import { storage as appwriteStorage, databases as appwriteDatabases, users as appwriteUsers, APPWRITE_DB_ID, ID, Query } from './appwrite.js';
 import { InputFile } from 'node-appwrite/file';
 import { requireAuth, signToken, verifyAndGetAdminId } from './middleware/auth.js';
@@ -316,8 +316,20 @@ app.post('/api/auth/firebase-sync', async (req, res) => {
     // Check by uid first, then fallback to email
     let admin = await Admin.findOne({ uid: uid }) || await Admin.findOne({ email: email });
     if (!admin) {
-      let username = email ? email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '') : 'user_' + Math.random().toString(36).slice(2, 8);
-      if (username.length < 3) username = 'user_' + Math.random().toString(36).slice(2, 8);
+      let baseUsername = email ? email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '') : 'user';
+      if (baseUsername.length < 3) baseUsername = 'user_' + Math.random().toString(36).slice(2, 8);
+      
+      let username = baseUsername;
+      let isUnique = false;
+      while (!isUnique) {
+        const existingAdmin = await Admin.findOne({ username: username });
+        const existingReserved = await ReservedUsername.findOne({ username: username });
+        if (!existingAdmin && !existingReserved) {
+          isUnique = true;
+        } else {
+          username = baseUsername + '_' + Math.random().toString(36).slice(2, 6);
+        }
+      }
 
       const defaultRole = email === 'vipno1official@gmail.com' ? 'superadmin' : 'author';
 
@@ -367,6 +379,44 @@ app.post('/api/auth/firebase-sync', async (req, res) => {
     console.error('Firebase Sync Error:', error);
     res.status(500).json({ error: error.message });
   }
+});
+
+// --- Reserved Usernames APIs ---
+app.get('/api/reserved-usernames', requireAuth, async (req, res) => {
+  const currentUser = await Admin.findById(req.adminId);
+  if (!currentUser || (currentUser.role !== 'developer' && currentUser.role !== 'superadmin')) {
+    return res.status(403).json({ error: 'Permission denied' });
+  }
+  const usernames = await ReservedUsername.find({});
+  res.json({ data: usernames });
+});
+
+app.post('/api/reserved-usernames', requireAuth, async (req, res) => {
+  const currentUser = await Admin.findById(req.adminId);
+  if (!currentUser || (currentUser.role !== 'developer' && currentUser.role !== 'superadmin')) {
+    return res.status(403).json({ error: 'Permission denied' });
+  }
+  const { username } = req.body;
+  if (!username) return res.status(400).json({ error: 'Username required' });
+  
+  const normalized = username.toLowerCase().replace(/[^a-z0-9_]/g, '');
+  const existing = await ReservedUsername.findOne({ username: normalized });
+  if (existing) return res.status(400).json({ error: 'Username already reserved' });
+  
+  const doc = await ReservedUsername.create({
+    username: normalized,
+    reserved_by: currentUser.email || currentUser.username,
+  });
+  res.json({ success: true, data: doc });
+});
+
+app.delete('/api/reserved-usernames/:id', requireAuth, async (req, res) => {
+  const currentUser = await Admin.findById(req.adminId);
+  if (!currentUser || (currentUser.role !== 'developer' && currentUser.role !== 'superadmin')) {
+    return res.status(403).json({ error: 'Permission denied' });
+  }
+  await ReservedUsername.findByIdAndDelete(req.params.id);
+  res.json({ success: true });
 });
 
 // FFmpeg Video Processing Endpoint

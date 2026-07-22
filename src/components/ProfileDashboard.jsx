@@ -10,6 +10,7 @@ export default function ProfileDashboard({ targetUserId, onBack }) {
   const [adminId, setAdminId] = useState(localStorage.getItem('adminId') || '');
   const [profile, setProfile] = useState(null);
   const isPublicView = targetUserId && targetUserId !== adminId;
+  const canManageContent = !isPublicView || adminData?.role === 'developer' || adminData?.role === 'admin' || adminData?.role === 'superadmin';
 
   // Authentication UI
   const [email, setEmail] = useState('');
@@ -763,7 +764,7 @@ export default function ProfileDashboard({ targetUserId, onBack }) {
                   <div key={reel.id || reel._id} className="aspect-[9/16] bg-[#121214] border border-white/5 relative group cursor-pointer rounded-2xl overflow-hidden shadow-lg hover:shadow-xl transition-all duration-350" onClick={() => window.location.hash = `#viewReel=${reel.id || reel._id}`}>
                     <video src={reel.video_url} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" muted playsInline />
                     
-                    {!isPublicView && (
+                    {canManageContent && (
                       <div className="absolute top-2 right-2 flex gap-1 z-10">
                         <button 
                           onClick={(e) => { e.stopPropagation(); handleDeleteReel(reel.id || reel._id); }}
@@ -831,7 +832,7 @@ export default function ProfileDashboard({ targetUserId, onBack }) {
                   </div>
 
                   <div className="flex gap-2">
-                    {!isPublicView && (
+                    {canManageContent && (
                       <button 
                         onClick={(e) => { e.stopPropagation(); handleDeletePost(post.id || post._id); }}
                         className="w-8 h-8 rounded-full bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white flex items-center justify-center transition-all shadow-xs"

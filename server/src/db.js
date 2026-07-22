@@ -482,6 +482,7 @@ export const Interaction = new Model('interactions');
 export const Follow = new Model('follows');
 export const MusicTrack = new Model('music_tracks');
 export const VisitLog = new Model('visit_logs');
+export const ReservedUsername = new Model('reserved_usernames');
 
 export const initDb = async () => {
   console.log('🚀 Supabase DB Wrapper initialized successfully!');
