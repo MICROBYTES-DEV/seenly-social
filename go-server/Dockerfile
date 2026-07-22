@@ -4,7 +4,7 @@ FROM golang:1.23-alpine AS builder
 RUN apk add --no-cache wget xz
 
 WORKDIR /app
-COPY . .
+COPY go-server/ .
 RUN go build -o main .
 
 # Download ffmpeg static binary
