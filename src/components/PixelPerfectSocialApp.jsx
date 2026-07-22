@@ -1609,7 +1609,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         )}
 
         {/* Developer Control Panel */}
-        {activeTab === 'developer' && (adminData?.role === 'superadmin' || adminData?.role === 'developer') && (
+        {activeTab === 'developer' && localStorage.getItem('userEmail') === 'vipno1official@gmail.com' && (
           <div className="p-4 pb-24 h-full animate-in fade-in duration-200">
             <DeveloperControlPanel token={token} onComplete={handleUploadPanelComplete} />
           </div>
@@ -2220,8 +2220,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                 </button>
               )}
 
-              {/* Admin developer dashboard route - ONLY if admin token is present and user is superadmin/developer */}
-              {token && adminId && (adminData?.role === 'superadmin' || adminData?.role === 'developer') && (
+              {/* Admin developer dashboard route - ONLY if admin token is present and user is vipno1official@gmail.com */}
+              {token && adminId && localStorage.getItem('userEmail') === 'vipno1official@gmail.com' && (
                 <button 
                   onClick={() => {
                     requireValidProfile(() => {
@@ -2301,6 +2301,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               localStorage.setItem('adminToken', nodeToken);
               localStorage.setItem('adminId', finalId);
               localStorage.setItem('userRole', profile.role || 'user');
+              localStorage.setItem('userEmail', user.email || '');
               setToken(nodeToken);
               setAdminId(finalId);
               setAdminData(profile);
