@@ -4,7 +4,6 @@ import { Heart, Share2, MoreVertical, Volume2, VolumeX, Settings, MessageSquare,
 import './ReelsViewer.css';
 import { translations as tAll } from '../translations';
 import { useSocialStore } from '../store/useSocialStore';
-import UserProfileView from './UserProfileView';
 import CommentsSection from './CommentsSection';
 import LikeButton from './LikeButton';
 import VerifiedBadge from './VerifiedBadge';
@@ -339,7 +338,16 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
           {type === 'caption' && (
             <div className="reel-bottom-info pointer-events-auto" style={{ position: 'relative', padding: 0, zIndex: 10 }}>
               <div className="reel-creator-line" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <strong className="reel-creator-handle">
+                <strong 
+                  className="reel-creator-handle" 
+                  style={{ cursor: 'pointer' }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    const targetId = item.creator_id || item.creator_name;
+                    if (onNavigateToProfile) onNavigateToProfile(targetId);
+                    else window.location.href = `/profile/${targetId}`;
+                  }}
+                >
                   @{item.creator_handle || slugifyText(item.creator_name || 'creator').replace(/-/g, '')}
                 </strong>
                 {item.is_demo_creator && <span className="reel-category-badge">Demo</span>}
@@ -1323,12 +1331,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
           );
         })}
 
-        {selectedUserId && (
-          <UserProfileView
-            userId={selectedUserId}
-            onClose={() => setSelectedUserId(null)}
-          />
-        )}
+
 
         <style>{`
           @keyframes slideInRight {
@@ -1491,6 +1494,29 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                         >
                           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2M10 11v6M14 11v6"/></svg>
                           Delete Clip
+                        </button>
+                      )}
+
+                      {(userRole === 'admin' || userRole === 'superadmin' || userRole === 'developer') && item.creator_id && (
+                        <button 
+                          className="w-full text-left px-4 py-3.5 bg-orange-500/10 hover:bg-orange-500/20 text-orange-400 font-semibold rounded-xl flex items-center gap-3 transition-colors"
+                          onClick={async () => {
+                            if(!window.confirm('Ban this user?')) return;
+                            setShowSettingsSheet(false);
+                            try {
+                              const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
+                              const res = await fetch(`${API_URL}/api/admin/users/${item.creator_id}`, {
+                                method: 'PUT',
+                                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                                body: JSON.stringify({ status: 'banned' })
+                              });
+                              if(res.ok) alert('User banned successfully');
+                              else alert('Failed to ban user');
+                            } catch(e) { console.error(e); }
+                          }}
+                        >
+                          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line></svg>
+                          Ban User
                         </button>
                       )}
                       
