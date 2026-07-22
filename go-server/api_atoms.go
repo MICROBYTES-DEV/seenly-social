@@ -93,27 +93,44 @@ func handleAtomsWebSocket(w http.ResponseWriter, r *http.Request) {
 			break
 		}
 
-		if msg.Data != nil && DB != nil {
+		if msg.Data != nil && SupabaseURL != "" {
 			if msg.Type == "new_atom" || msg.Type == "new_molecule" {
-				// Save to DB
-				var insertedID string
-				var insertedAt time.Time
+				// Save to DB via REST API
+				msg.Data.PostID = postID
 				
-				err := DB.QueryRow(`
-					INSERT INTO atoms (post_id, parent_id, author_id, author_name, author_handle, avatar_url, content)
-					VALUES ($1, $2, $3, $4, $5, $6, $7)
-					RETURNING id, created_at
-				`, postID, msg.Data.ParentID, msg.Data.AuthorID, msg.Data.AuthorName, msg.Data.AuthorHandle, msg.Data.AvatarURL, msg.Data.Content).Scan(&insertedID, &insertedAt)
+				payload, err := json.Marshal(msg.Data)
+				if err != nil {
+					continue
+				}
+
+				url := fmt.Sprintf("%s/rest/v1/atoms", SupabaseURL)
+				req, _ := http.NewRequest("POST", url, bytes.NewBuffer(payload))
+				req.Header.Add("apikey", SupabaseKey)
+				req.Header.Add("Authorization", "Bearer "+SupabaseKey)
+				req.Header.Add("Content-Type", "application/json")
+				req.Header.Add("Prefer", "return=representation")
+
+				client := &http.Client{Timeout: 10 * time.Second}
+				resp, err := client.Do(req)
 				
 				if err != nil {
 					log.Printf("❌ Failed to insert atom: %v", err)
 					continue
 				}
 				
-				msg.Data.ID = insertedID
-				msg.Data.CreatedAt = insertedAt
-				msg.Data.PostID = postID
-				msg.Data.Likes = 0
+				if resp.StatusCode >= 400 {
+					body, _ := io.ReadAll(resp.Body)
+					log.Printf("❌ Supabase POST error: %s", string(body))
+					resp.Body.Close()
+					continue
+				}
+
+				// Get inserted row to retrieve the generated ID and timestamp
+				var returned []Atom
+				if err := json.NewDecoder(resp.Body).Decode(&returned); err == nil && len(returned) > 0 {
+					msg.Data = &returned[0]
+				}
+				resp.Body.Close()
 
 				// Broadcast to room
 				broadcastToAtomRoom(room, msg)
@@ -123,32 +140,38 @@ func handleAtomsWebSocket(w http.ResponseWriter, r *http.Request) {
 }
 
 func sendInitialAtoms(conn *websocket.Conn, postID string) {
-	if DB == nil {
+	if SupabaseURL == "" || SupabaseKey == "" {
 		return
 	}
 
-	rows, err := DB.Query(`
-		SELECT id, post_id, parent_id, author_id, author_name, author_handle, avatar_url, content, created_at, likes
-		FROM atoms
-		WHERE post_id = $1
-		ORDER BY created_at ASC
-	`, postID)
-
+	url := fmt.Sprintf("%s/rest/v1/atoms?post_id=eq.%s&order=created_at.asc", SupabaseURL, postID)
+	req, err := http.NewRequest("GET", url, nil)
 	if err != nil {
-		log.Printf("❌ Failed to query atoms: %v", err)
+		log.Printf("❌ Failed to create request: %v", err)
 		return
 	}
-	defer rows.Close()
+
+	req.Header.Add("apikey", SupabaseKey)
+	req.Header.Add("Authorization", "Bearer "+SupabaseKey)
+
+	client := &http.Client{Timeout: 10 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		log.Printf("❌ Failed to fetch atoms: %v", err)
+		return
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		log.Printf("❌ Supabase API error: %s", string(body))
+		return
+	}
 
 	var atoms []*Atom
-	for rows.Next() {
-		var a Atom
-		err := rows.Scan(&a.ID, &a.PostID, &a.ParentID, &a.AuthorID, &a.AuthorName, &a.AuthorHandle, &a.AvatarURL, &a.Content, &a.CreatedAt, &a.Likes)
-		if err != nil {
-			log.Printf("❌ Failed to scan atom: %v", err)
-			continue
-		}
-		atoms = append(atoms, &a)
+	if err := json.NewDecoder(resp.Body).Decode(&atoms); err != nil {
+		log.Printf("❌ Failed to decode atoms: %v", err)
+		return
 	}
 
 	msg := AtomMessage{
