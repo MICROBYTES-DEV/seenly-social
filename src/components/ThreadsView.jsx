@@ -54,50 +54,72 @@ export default function ThreadsView({ post, onClose, adminData, allUsers = [], o
     const postId = post.id || post._id;
     if (!postId) return;
 
-    // Connect to WebSockets for live Atoms and Molecules
     let wsUrl = API_URL.replace('http://', 'ws://').replace('https://', 'wss://');
     wsUrl = `${wsUrl}/ws/atoms?post_id=${postId}`;
     
-    const ws = new WebSocket(wsUrl);
-    wsRef.current = ws;
+    let ws = null;
+    let reconnectTimeout = null;
+    let isMounted = true;
 
-    ws.onmessage = (event) => {
-      try {
-        const msg = JSON.parse(event.data);
-        if (msg.type === 'init' && msg.atoms) {
-          const loadedAtoms = [];
-          const loadedMolecules = {};
-          
-          msg.atoms.forEach(item => {
-            if (!item.parent_id) {
-              loadedAtoms.push(item);
-            } else {
-              if (!loadedMolecules[item.parent_id]) loadedMolecules[item.parent_id] = [];
-              loadedMolecules[item.parent_id].push(item);
-            }
-          });
-          
-          setAtoms(loadedAtoms);
-          setMolecules(loadedMolecules);
-        } else if ((msg.type === 'new_atom' || msg.type === 'new_molecule') && msg.data) {
-          if (!msg.data.parent_id) {
-            setAtoms(prev => [...prev, msg.data]);
-          } else {
-            setMolecules(prev => {
-              const updated = { ...prev };
-              if (!updated[msg.data.parent_id]) updated[msg.data.parent_id] = [];
-              updated[msg.data.parent_id].push(msg.data);
-              return updated;
+    const connect = () => {
+      if (!isMounted) return;
+      ws = new WebSocket(wsUrl);
+      wsRef.current = ws;
+
+      ws.onmessage = (event) => {
+        try {
+          const msg = JSON.parse(event.data);
+          if (msg.type === 'init' && msg.atoms) {
+            const loadedAtoms = [];
+            const loadedMolecules = {};
+            
+            msg.atoms.forEach(item => {
+              if (!item.parent_id) {
+                loadedAtoms.push(item);
+              } else {
+                if (!loadedMolecules[item.parent_id]) loadedMolecules[item.parent_id] = [];
+                loadedMolecules[item.parent_id].push(item);
+              }
             });
+            
+            setAtoms(loadedAtoms);
+            setMolecules(loadedMolecules);
+          } else if ((msg.type === 'new_atom' || msg.type === 'new_molecule') && msg.data) {
+            if (!msg.data.parent_id) {
+              setAtoms(prev => [...prev, msg.data]);
+            } else {
+              setMolecules(prev => {
+                const updated = { ...prev };
+                if (!updated[msg.data.parent_id]) updated[msg.data.parent_id] = [];
+                updated[msg.data.parent_id].push(msg.data);
+                return updated;
+              });
+            }
           }
+        } catch (e) {
+          console.error("Error parsing atom msg", e);
         }
-      } catch (e) {
-        console.error("Error parsing atom msg", e);
-      }
+      };
+
+      ws.onclose = () => {
+        if (isMounted) {
+          console.log("WebSocket disconnected. Reconnecting in 3s...");
+          reconnectTimeout = setTimeout(connect, 3000);
+        }
+      };
+      
+      ws.onerror = (err) => {
+        console.error("WebSocket error:", err);
+        ws.close();
+      };
     };
 
+    connect();
+
     return () => {
-      if (wsRef.current) wsRef.current.close();
+      isMounted = false;
+      if (reconnectTimeout) clearTimeout(reconnectTimeout);
+      if (ws) ws.close();
     };
   }, [post, API_URL]);
 
