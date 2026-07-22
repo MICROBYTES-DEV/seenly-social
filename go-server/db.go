@@ -45,4 +45,35 @@ func ConnectPostgres() {
 
 	DB = db
 	log.Println("✅ Successfully connected to Supabase Postgres via native driver!")
+
+	InitAtomsTable()
+}
+
+func InitAtomsTable() {
+	if DB == nil {
+		return
+	}
+	
+	query := `
+	CREATE TABLE IF NOT EXISTS atoms (
+		id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+		post_id TEXT NOT NULL,
+		parent_id UUID REFERENCES atoms(id) ON DELETE CASCADE,
+		author_id TEXT NOT NULL,
+		author_name TEXT,
+		author_handle TEXT,
+		avatar_url TEXT,
+		content TEXT NOT NULL,
+		created_at TIMESTAMP DEFAULT NOW(),
+		likes INT DEFAULT 0
+	);
+	CREATE INDEX IF NOT EXISTS idx_atoms_post_id ON atoms(post_id);
+	`
+	
+	_, err := DB.Exec(query)
+	if err != nil {
+		log.Printf("❌ Failed to initialize atoms table: %v", err)
+	} else {
+		log.Println("✅ Atoms table initialized successfully")
+	}
 }

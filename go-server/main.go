@@ -91,6 +91,7 @@ func main() {
 
 	http.HandleFunc("/ws/reels", handleReelsWebSocket)
 	http.HandleFunc("/ws/chat", handleChatWebSocket)
+	http.HandleFunc("/ws/atoms", handleAtomsWebSocket)
 	http.HandleFunc("/internal/broadcast", handleInternalBroadcast)
 
 	// New Native API Routes
