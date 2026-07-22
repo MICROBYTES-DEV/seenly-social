@@ -169,8 +169,7 @@ func broadcastToAtomRoom(room *AtomRoom, msg AtomMessage) {
 		err := client.WriteJSON(msg)
 		if err != nil {
 			log.Printf("❌ Error broadcasting to atom client: %v", err)
-			client.Close()
-			delete(room.clients, client) // Note: this is inside RLock, which is slightly unsafe, but we assume defer cleanup handles it mostly. Actually, it's better to just log and let read loop close it.
+			// Let the client's read loop handle the cleanup and closure
 		}
 	}
 }
