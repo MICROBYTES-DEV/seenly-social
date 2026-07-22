@@ -370,7 +370,7 @@ app.post('/api/auth/firebase-sync', async (req, res) => {
 });
 
 // FFmpeg Video Processing Endpoint
-app.post('/api/reels/process', memoryUpload.single('video'), async (req, res) => {
+app.post('/api/reels/process', requireAuth, memoryUpload.single('video'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'No video uploaded' });
   const filterName = req.body.filter || 'None';
   if (filterName === 'None' || filterName === 'Normal') {
@@ -2005,29 +2005,20 @@ app.get('/api/reels/:slug', async (req, res) => {
 });
 
 
-app.post('/api/reels', async (req, res) => {
-  const authHeader = req.headers.authorization || '';
-  const rawToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
+app.post('/api/reels', requireAuth, async (req, res) => {
   let currentUser = null;
-
-  if (rawToken) {
-    try {
-      const adminId = await verifyAndGetAdminId(rawToken);
-      if (!adminId) {
-        return res.status(401).json({ error: 'Invalid token.' });
-      }
-      currentUser = await Admin.findById(adminId);
-      if (!currentUser) {
-        return res.status(401).json({ error: 'Invalid token.' });
-      }
-    } catch (error) {
-      return res.status(401).json({ error: 'Invalid token.' });
+  try {
+    currentUser = await Admin.findById(req.adminId);
+    if (!currentUser) {
+      return res.status(401).json({ error: 'Invalid token. User not found in DB.' });
     }
+  } catch (error) {
+    return res.status(401).json({ error: 'Invalid token. User lookup failed.' });
   }
 
-  console.log('DEBUG: POST /api/reels called, adminId=', currentUser?._id || '(anonymous)');
+  console.log('DEBUG: POST /api/reels called, adminId=', currentUser._id);
   console.log('DEBUG: body preview=', JSON.stringify(req.body).slice(0, 1000));
-  if (currentUser && !['superadmin', 'admin', 'editor', 'author', 'developer'].includes(currentUser.role)) {
+  if (!['superadmin', 'admin', 'editor', 'author', 'developer', 'user'].includes(currentUser.role)) {
     return res.status(403).json({ error: 'Permission denied to create reels.' });
   }
 
@@ -2589,7 +2580,7 @@ app.post('/api/uploads/cover', requireAuth, upload.single('cover'), async (req, 
   }
 });
 
-app.post('/api/uploads/media', (req, res, next) => {
+app.post('/api/uploads/media', requireAuth, (req, res, next) => {
   upload.single('media')(req, res, (err) => {
     if (err) {
       console.error('Media Multer/S3 Upload Error:', err);
@@ -2649,7 +2640,7 @@ app.post('/api/uploads/media', (req, res, next) => {
 });
 
 // ── Sign a direct R2 upload (browser → R2, bypasses Vercel payload limit) ──
-app.post('/api/uploads/sign', async (req, res) => {
+app.post('/api/uploads/sign', requireAuth, async (req, res) => {
   if (!hasR2Config) {
     return res.status(503).json({ error: 'R2 not configured on this server.' });
   }
