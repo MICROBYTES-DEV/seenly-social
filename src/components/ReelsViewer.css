@@ -96,6 +96,7 @@
   border-radius: 50%;
   border: 2px solid white;
   box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+  object-fit: cover;
 }
 
 .reel-follow-fab-btn {
