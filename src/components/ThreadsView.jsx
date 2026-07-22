@@ -79,7 +79,7 @@ export default function ThreadsView({ post, onClose, adminData, allUsers = [], o
           
           setAtoms(loadedAtoms);
           setMolecules(loadedMolecules);
-        } else if (msg.type === 'new_atom' && msg.data) {
+        } else if ((msg.type === 'new_atom' || msg.type === 'new_molecule') && msg.data) {
           if (!msg.data.parent_id) {
             setAtoms(prev => [...prev, msg.data]);
           } else {
