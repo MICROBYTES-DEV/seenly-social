@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -16,26 +17,33 @@ func handleGetMusic(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 	w.Header().Set("Content-Type", "application/json")
 
-	if DB == nil {
+	if SupabaseURL == "" || SupabaseKey == "" {
 		http.Error(w, "Database not connected", http.StatusInternalServerError)
 		return
 	}
 
-	rows, err := DB.Query("SELECT document FROM collections WHERE collection_name = 'music' ORDER BY created_at DESC")
-	if err != nil {
+	url := fmt.Sprintf("%s/rest/v1/collections?collection_name=eq.music&select=document&order=created_at.desc", SupabaseURL)
+	req, _ := http.NewRequest("GET", url, nil)
+	req.Header.Add("apikey", SupabaseKey)
+	req.Header.Add("Authorization", "Bearer "+SupabaseKey)
+
+	client := &http.Client{Timeout: 10 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil || resp.StatusCode >= 400 {
 		http.Error(w, "Failed to fetch music", http.StatusInternalServerError)
 		return
 	}
-	defer rows.Close()
+	defer resp.Body.Close()
+
+	var rows []struct {
+		Document map[string]interface{} `json:"document"`
+	}
+	json.NewDecoder(resp.Body).Decode(&rows)
 
 	var tracks []map[string]interface{}
-	for rows.Next() {
-		var docBytes []byte
-		if err := rows.Scan(&docBytes); err == nil {
-			var track map[string]interface{}
-			if json.Unmarshal(docBytes, &track) == nil {
-				tracks = append(tracks, track)
-			}
+	for _, row := range rows {
+		if row.Document != nil {
+			tracks = append(tracks, row.Document)
 		}
 	}
 
@@ -108,13 +116,27 @@ func handlePostMusic(w http.ResponseWriter, r *http.Request) {
 		"created_at": time.Now().Format(time.RFC3339),
 	}
 
-	docBytes, _ := json.Marshal(trackDoc)
-	_, err = DB.Exec("INSERT INTO collections (id, collection_name, document) VALUES ($1, $2, $3)", docId, "music", docBytes)
-	if err != nil {
-		log.Printf("DB Insert Error: %v", err)
+	payload := map[string]interface{}{
+		"id":              docId,
+		"collection_name": "music",
+		"document":        trackDoc,
+	}
+	payloadBytes, _ := json.Marshal(payload)
+
+	url := fmt.Sprintf("%s/rest/v1/collections", SupabaseURL)
+	req, _ := http.NewRequest("POST", url, bytes.NewBuffer(payloadBytes))
+	req.Header.Add("apikey", SupabaseKey)
+	req.Header.Add("Authorization", "Bearer "+SupabaseKey)
+	req.Header.Add("Content-Type", "application/json")
+
+	client := &http.Client{Timeout: 10 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil || resp.StatusCode >= 400 {
+		log.Printf("DB Insert Error: status %d", resp.StatusCode)
 		http.Error(w, `{"error": "Failed to save track in DB"}`, http.StatusInternalServerError)
 		return
 	}
+	defer resp.Body.Close()
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
@@ -134,11 +156,18 @@ func handleDeleteMusic(w http.ResponseWriter, r *http.Request) {
 	parts := strings.Split(r.URL.Path, "/")
 	trackId := parts[len(parts)-1]
 
-	_, err := DB.Exec("DELETE FROM collections WHERE id = $1 AND collection_name = 'music'", trackId)
-	if err != nil {
+	url := fmt.Sprintf("%s/rest/v1/collections?id=eq.%s&collection_name=eq.music", SupabaseURL, trackId)
+	req, _ := http.NewRequest("DELETE", url, nil)
+	req.Header.Add("apikey", SupabaseKey)
+	req.Header.Add("Authorization", "Bearer "+SupabaseKey)
+
+	client := &http.Client{Timeout: 10 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil || resp.StatusCode >= 400 {
 		http.Error(w, `{"error": "Failed to delete track from DB"}`, http.StatusInternalServerError)
 		return
 	}
+	defer resp.Body.Close()
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
