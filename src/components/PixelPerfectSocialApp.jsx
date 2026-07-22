@@ -946,8 +946,20 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       {activeTab !== 'stories' && activeTab !== 'add' && activeTab !== 'messages' && (
         <header className="sticky top-0 z-50 bg-white border-b border-gray-200 pr-4 pl-2 py-2 flex justify-between items-center shrink-0">
           <div className="flex items-center cursor-pointer select-none" onClick={() => setActiveTab('home')}>
-              <img src="/seenly-logo.png" alt="Seen.Ly Logo" className="h-[36px] object-contain mix-blend-multiply" />
-            </div>
+            <svg width="120" height="32" viewBox="0 0 120 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="0" y="2" width="28" height="28" rx="8" fill="url(#seenly-gradient)" />
+              <path d="M19.5 10C19.5 9.17157 18.8284 8.5 18 8.5H10C9.17157 8.5 8.5 9.17157 8.5 10V13C8.5 13.8284 9.17157 14.5 10 14.5H16.5V17.5H10C9.17157 17.5 8.5 18.1716 8.5 19V22C8.5 22.8284 9.17157 23.5 10 23.5H18C18.8284 23.5 19.5 22.8284 19.5 22V19C19.5 18.1716 18.8284 17.5 18 17.5H11.5V14.5H18C18.8284 14.5 19.5 13.8284 19.5 13V10Z" fill="white" />
+              <text x="34" y="23" fontFamily="Inter, system-ui, sans-serif" fontWeight="900" fontSize="21" fill="#2B2315" letterSpacing="-0.03em">
+                Seen<tspan fill="#3A125E">.Ly</tspan>
+              </text>
+              <defs>
+                <linearGradient id="seenly-gradient" x1="0" y1="2" x2="28" y2="30" gradientUnits="userSpaceOnUse">
+                  <stop stopColor="#3A125E" />
+                  <stop offset="1" stopColor="#9333ea" />
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
 
           <div className="flex items-center gap-[12px]">
             <div className="relative cursor-pointer w-9 h-9 rounded-full bg-[#FAF7EE] flex items-center justify-center border border-[#2B2315]/30 hover:bg-black/5 transition-colors shrink-0" onClick={() => requireValidProfile(() => setActiveTab('messages'))}>
