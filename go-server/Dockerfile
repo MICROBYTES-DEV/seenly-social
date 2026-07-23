@@ -3,6 +3,7 @@ FROM golang:alpine AS builder
 
 WORKDIR /app
 COPY go-server/ .
+RUN go mod tidy
 RUN go build -o main .
 
 # ---- Runtime Stage ----
