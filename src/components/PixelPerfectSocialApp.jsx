@@ -1237,7 +1237,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
 
                       {/* Post Media Container: Edge-to-edge layout for wider feel */}
                       {(post.video_url || post.cover_image_url || post.image_url) && (
-                        <div className="-mx-2 mt-3 z-10 relative overflow-hidden flex justify-center items-center bg-black border border-gray-100/50 rounded-xl shadow-sm">
+                        <div className="-mx-5 mt-3 z-10 relative overflow-hidden flex justify-center items-center bg-black border border-gray-100/50 rounded-xl shadow-sm">
                           {(() => {
                             const mediaUrl = post.video_url || post.cover_image_url || post.image_url;
                             const isVideo = post.video_url || (mediaUrl && (mediaUrl.toLowerCase().endsWith('.mp4') || mediaUrl.toLowerCase().endsWith('.webm') || mediaUrl.toLowerCase().includes('/video')));

@@ -16,6 +16,7 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
   const [showDoubleTapIndicator, setShowDoubleTapIndicator] = useState(null);
   const [isVisible, setIsVisible] = useState(false);
   const [isEnded, setIsEnded] = useState(false);
+  const [preloadState, setPreloadState] = useState('none');
   
   const controlsTimeoutRef = useRef(null);
   const lastTapRef = useRef({ time: 0, x: 0 });
@@ -49,6 +50,20 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
     };
   }, [isPlaying]);
 
+  // Observer for preloading when near viewport (600px away)
+  useEffect(() => {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          setPreloadState('auto');
+        }
+      });
+    }, { rootMargin: '600px', threshold: 0 });
+    
+    if (containerRef.current) observer.observe(containerRef.current);
+    return () => { if (containerRef.current) observer.unobserve(containerRef.current); };
+  }, []);
+
   // Intersection Observer for Auto Play/Pause based on visibility
   useEffect(() => {
     const options = {
@@ -63,8 +78,13 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
         
         if (entry.isIntersecting) {
           setIsVisible(true);
-          if (autoPlay && !isEnded) {
-            videoRef.current.play().catch(err => console.log('Auto-play prevented:', err));
+          if (autoPlay && !isEnded && videoRef.current.paused) {
+            // Use a slight timeout to prevent interruption DOMExceptions
+            setTimeout(() => {
+              if (videoRef.current && videoRef.current.paused) {
+                videoRef.current.play().catch(err => console.log('Auto-play prevented:', err));
+              }
+            }, 50);
           }
         } else {
           setIsVisible(false);
@@ -87,17 +107,17 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
 
   const togglePlay = (e) => {
     if (e) e.stopPropagation();
-    if (videoRef.current) {
-      if (isEnded) {
-        // Replay
-        videoRef.current.currentTime = 0;
-        setIsEnded(false);
-        videoRef.current.play().catch(err => console.log('Play prevented:', err));
-      } else if (videoRef.current.paused) {
-        videoRef.current.play().catch(err => console.log('Play prevented:', err));
-      } else {
-        videoRef.current.pause();
-      }
+    if (!videoRef.current) return;
+    
+    if (isEnded) {
+      // Replay
+      videoRef.current.currentTime = 0;
+      setIsEnded(false);
+      videoRef.current.play().catch(err => console.log('Play prevented:', err));
+    } else if (videoRef.current.paused) {
+      videoRef.current.play().catch(err => console.log('Play prevented:', err));
+    } else {
+      videoRef.current.pause();
     }
   };
 
@@ -227,7 +247,7 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
           src={src}
           poster={poster}
           className="w-full h-full block object-cover"
-          preload="auto"
+          preload={preloadState}
           autoPlay={autoPlay}
           loop={false}
           muted={isMuted}
@@ -237,10 +257,10 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
           onEnded={() => { setIsPlaying(false); setIsEnded(true); }}
         />
 
-        {/* Play/Pause/Replay Center Indicator */}
+        {/* Play/Pause/Replay Center Indicator - Added pointer-events-none to prevent stealing clicks! */}
         {!isPlaying && isVisible && (
-          <div className="absolute inset-0 flex items-center justify-center bg-black/20 transition-opacity duration-300">
-            <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center text-white hover:bg-white/30 transition-all scale-100 hover:scale-110 shadow-lg">
+          <div className="absolute inset-0 flex items-center justify-center bg-black/20 transition-opacity duration-300 pointer-events-none z-10">
+            <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center text-white shadow-lg">
               {isEnded ? (
                 <RotateCcw size={28} />
               ) : (
@@ -252,12 +272,12 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
 
         {/* Double Tap Indicators */}
         {showDoubleTapIndicator === 'left' && (
-          <div className="absolute left-8 top-1/2 -translate-y-1/2 flex flex-col items-center animate-pulse text-white bg-black/40 p-4 rounded-full backdrop-blur-sm">
+          <div className="absolute left-8 top-1/2 -translate-y-1/2 flex flex-col items-center animate-pulse text-white bg-black/40 p-4 rounded-full backdrop-blur-sm pointer-events-none z-10">
             <span className="text-2xl font-bold">-10s</span>
           </div>
         )}
         {showDoubleTapIndicator === 'right' && (
-          <div className="absolute right-8 top-1/2 -translate-y-1/2 flex flex-col items-center animate-pulse text-white bg-black/40 p-4 rounded-full backdrop-blur-sm">
+          <div className="absolute right-8 top-1/2 -translate-y-1/2 flex flex-col items-center animate-pulse text-white bg-black/40 p-4 rounded-full backdrop-blur-sm pointer-events-none z-10">
             <span className="text-2xl font-bold">+10s</span>
           </div>
         )}
