@@ -19,6 +19,7 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
   const [preloadState, setPreloadState] = useState('none');
   
   const controlsTimeoutRef = useRef(null);
+  const playTimeoutRef = useRef(null);
   const lastTapRef = useRef({ time: 0, x: 0 });
   const isDraggingRef = useRef(false);
 
@@ -79,15 +80,17 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
         if (entry.isIntersecting) {
           setIsVisible(true);
           if (autoPlay && !isEnded && videoRef.current.paused) {
-            // Use a slight timeout to prevent interruption DOMExceptions
-            setTimeout(() => {
+            // Wait 1 second before auto-playing
+            if (playTimeoutRef.current) clearTimeout(playTimeoutRef.current);
+            playTimeoutRef.current = setTimeout(() => {
               if (videoRef.current && videoRef.current.paused) {
                 videoRef.current.play().catch(err => console.log('Auto-play prevented:', err));
               }
-            }, 50);
+            }, 1000);
           }
         } else {
           setIsVisible(false);
+          if (playTimeoutRef.current) clearTimeout(playTimeoutRef.current);
           if (!videoRef.current.paused) {
             videoRef.current.pause();
           }
