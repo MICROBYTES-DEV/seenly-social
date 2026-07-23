@@ -9,7 +9,7 @@ export const appwriteStorage = new Storage(client);
 export { ID };
 
 // Use backend API endpoint for uploads (avoids CORS & Appwrite limitations)
-const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
+const API_URL = import.meta.env.VITE_API_URL || 'https://seenly-go-engine.onrender.com';
 
 export const uploadMediaToAppwrite = async (file, bucketId, onProgress, preferredStorage) => {
     const token = localStorage.getItem('adminToken') || '';

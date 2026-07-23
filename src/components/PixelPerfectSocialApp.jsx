@@ -69,7 +69,7 @@ const AutoCroppedImage = ({ src, alt, className, onError }) => {
   );
 };
 
-const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
+const API_URL = import.meta.env.VITE_API_URL || 'https://seenly-go-engine.onrender.com';
 
 // Normalize reel IDs to ensure string format for proper matching
 const normalizeReelData = (reel) => {
