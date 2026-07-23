@@ -1,7 +1,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, RotateCcw } from 'lucide-react';
 
-const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted = true, className = '' }) => {
+const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted = true, minimal = false, className = '' }) => {
   const videoRef = useRef(null);
   const containerRef = useRef(null);
   const progressContainerRef = useRef(null);
@@ -109,6 +109,7 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
   }, [autoPlay, isEnded]);
 
   const togglePlay = (e) => {
+    if (minimal) return;
     if (e) e.stopPropagation();
     if (!videoRef.current) return;
     
@@ -192,6 +193,7 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
   }, []);
 
   const handleMouseMove = () => {
+    if (minimal) return;
     setShowControls(true);
     if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current);
     controlsTimeoutRef.current = setTimeout(() => {
@@ -206,6 +208,7 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
   };
 
   const handleTouchStart = (e) => {
+    if (minimal) return;
     handleMouseMove();
     
     // Double tap to seek logic
@@ -252,7 +255,7 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
           className="w-full h-full block object-cover"
           preload={preloadState}
           autoPlay={autoPlay}
-          loop={false}
+          loop={minimal ? true : loop}
           muted={isMuted}
           playsInline
           onPlay={() => { setIsPlaying(true); setIsEnded(false); }}
@@ -261,7 +264,7 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
         />
 
         {/* Play/Pause/Replay Center Indicator - Added pointer-events-none to prevent stealing clicks! */}
-        {!isPlaying && isVisible && (
+        {!minimal && !isPlaying && isVisible && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/20 transition-opacity duration-300 pointer-events-none z-10">
             <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center text-white shadow-lg">
               {isEnded ? (
@@ -274,54 +277,60 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
         )}
 
         {/* Double Tap Indicators */}
-        {showDoubleTapIndicator === 'left' && (
+        {!minimal && showDoubleTapIndicator === 'left' && (
           <div className="absolute left-8 top-1/2 -translate-y-1/2 flex flex-col items-center animate-pulse text-white bg-black/40 p-4 rounded-full backdrop-blur-sm pointer-events-none z-10">
             <span className="text-2xl font-bold">-10s</span>
           </div>
         )}
-        {showDoubleTapIndicator === 'right' && (
+        {!minimal && showDoubleTapIndicator === 'right' && (
           <div className="absolute right-8 top-1/2 -translate-y-1/2 flex flex-col items-center animate-pulse text-white bg-black/40 p-4 rounded-full backdrop-blur-sm pointer-events-none z-10">
             <span className="text-2xl font-bold">+10s</span>
           </div>
         )}
 
         {/* Fullscreen Icon (Top Right) */}
-        <button 
-          onClick={toggleFullscreen} 
-          className={`absolute top-3 right-3 p-2 text-white/80 hover:text-white drop-shadow-md transition-all z-20 ${
-            isVisible && (showControls || !isPlaying) ? 'opacity-100' : 'opacity-0'
-          }`}
-        >
-          {isFullscreen ? <Minimize size={18} /> : <Maximize size={18} />}
-        </button>
+        {!minimal && (
+          <button 
+            onClick={toggleFullscreen} 
+            className={`absolute top-3 right-3 p-2 text-white/80 hover:text-white drop-shadow-md transition-all z-20 ${
+              isVisible && (showControls || !isPlaying) ? 'opacity-100' : 'opacity-0'
+            }`}
+          >
+            {isFullscreen ? <Minimize size={18} /> : <Maximize size={18} />}
+          </button>
+        )}
 
         {/* Permanent Mute Icon (Bottom Right) */}
-        <button 
-          onClick={toggleMute} 
-          className="absolute bottom-3 right-3 p-2 text-white/80 hover:text-white drop-shadow-md transition-all z-20"
-        >
-          {isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
-        </button>
+        {!minimal && (
+          <button 
+            onClick={toggleMute} 
+            className="absolute bottom-3 right-3 p-2 text-white/80 hover:text-white drop-shadow-md transition-all z-20"
+          >
+            {isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+          </button>
+        )}
       </div>
 
       {/* Progress Bar with dragging support */}
-      <div 
-        ref={progressContainerRef}
-        className="w-full h-1.5 bg-gray-200 cursor-pointer relative group/progress z-30 touch-none"
-        onPointerDown={handlePointerDown}
-      >
+      {!minimal && (
         <div 
-          ref={progressRef}
-          className="absolute top-0 left-0 h-full bg-[#9b62ff] transition-none"
-          style={{ width: '0%' }}
-        />
-        {/* Thumb */}
-        <div 
-          ref={progressThumbRef}
-          className="absolute top-1/2 -translate-y-1/2 w-3 h-3 bg-[#9b62ff] rounded-full shadow-md opacity-0 group-hover/progress:opacity-100 transition-opacity"
-          style={{ left: '-6px' }}
-        />
-      </div>
+          ref={progressContainerRef}
+          className="w-full h-1.5 bg-gray-200 cursor-pointer relative group/progress z-30 touch-none"
+          onPointerDown={handlePointerDown}
+        >
+          <div 
+            ref={progressRef}
+            className="absolute top-0 left-0 h-full bg-[#9b62ff] transition-none"
+            style={{ width: '0%' }}
+          />
+          {/* Thumb */}
+          <div 
+            ref={progressThumbRef}
+            className="absolute top-1/2 -translate-y-1/2 w-3 h-3 bg-[#9b62ff] rounded-full shadow-md opacity-0 group-hover/progress:opacity-100 transition-opacity"
+            style={{ left: '-6px' }}
+          />
+        </div>
+      )}
     </div>
   );
 };

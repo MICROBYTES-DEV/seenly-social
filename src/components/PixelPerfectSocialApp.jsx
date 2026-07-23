@@ -1089,22 +1089,20 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                                     src={resolveMediaUrl(story.cover_image_url)} 
                                     alt={story.title} 
                                     className="w-full h-full object-cover"
+                                    onError={(e) => { e.target.src = "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2564&auto=format&fit=crop"; }}
                                   />
                                 ) : (story.video_url || story.media_url || (story.cover_image_url && (story.cover_image_url.toLowerCase().endsWith('.mp4') || story.cover_image_url.toLowerCase().includes('/video')))) ? (
-                                  <video 
+                                  <AdvancedVideoPlayer 
                                     src={resolveMediaUrl(story.video_url || story.media_url || story.cover_image_url)} 
                                     className="w-full h-full object-cover"
-                                    preload="auto"
-                                    autoPlay
-                                    loop
-                                    muted
-                                    playsInline
+                                    minimal={true}
                                   />
                                 ) : story.thumbnail ? (
                                   <img 
                                     src={resolveMediaUrl(story.thumbnail)} 
                                     alt={story.title} 
                                     className="w-full h-full object-cover"
+                                    onError={(e) => { e.target.src = "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2564&auto=format&fit=crop"; }}
                                   />
                                 ) : (
                                   <div className="w-full h-full bg-[#3A125E]/20 flex items-center justify-center">
