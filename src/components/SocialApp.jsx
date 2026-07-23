@@ -121,14 +121,14 @@ export const Seen.LyLogo = ({ width = 120, height = 48, style = {} }) => {
 
   return (
     <img 
-      src={logoUrl || '/logo192.png'} 
+      src={logoUrl || '/seenly-logo.png'} 
       alt="Dence Wance Logo" 
       style={{ width: width === 'auto' ? 'auto' : `${width}px`, height: `${height}px`, objectFit: 'contain', ...style }} 
       className="shadow-sm logo-image"
       onError={(e) => {
          // Fallback if image is broken
          e.target.onerror = null;
-         e.target.src = '/seen.ly-logo.jpg';
+         e.target.src = '/seenly-logo.png';
       }}
     />
   );
