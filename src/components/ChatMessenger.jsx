@@ -36,7 +36,7 @@ export default function ChatMessenger({ onClose, adminData }) {
   useEffect(() => {
     const wsUrl = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' 
       ? 'ws://localhost:8081/ws/chat' 
-      : 'wss://dencewance-go.onrender.com/ws/chat';
+      : 'wss://seenly-go-engine.onrender.com/ws/chat';
 
     const socket = new WebSocket(wsUrl);
     chatWsRef.current = socket;

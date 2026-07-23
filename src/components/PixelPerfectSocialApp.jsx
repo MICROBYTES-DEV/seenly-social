@@ -21,7 +21,8 @@ import {
   Trash2,
   AlertCircle,
   Settings,
-  GitBranch
+  GitBranch,
+  Atom
 } from 'lucide-react';
 
 import ReelsViewer from './ReelsViewer';
@@ -445,7 +446,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
 
         // Get VAPID public key from Go server
         const GO_API = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-          ? 'http://localhost:8081' : 'https://dencewance-go.onrender.com';
+          ? 'http://localhost:8081' : 'https://seenly-go-engine.onrender.com';
         
         const vapidRes = await fetch(`${GO_API}/api/push/vapid`);
         const { publicKey } = await vapidRes.json();
@@ -490,7 +491,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
 
     const wsUrl = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' 
       ? 'ws://localhost:8081/ws/chat' 
-      : 'wss://dencewance-go.onrender.com/ws/chat';
+      : 'wss://seenly-go-engine.onrender.com/ws/chat';
 
     const notifSocket = new WebSocket(wsUrl);
     
@@ -1320,9 +1321,9 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                             }}
                             className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 hover:text-black transition-all group"
                           >
-                            <GitBranch size={16} strokeWidth={2} className="text-gray-500 group-hover:text-black transition-colors" />
+                            <Atom size={16} strokeWidth={2} className="text-gray-500 group-hover:text-black transition-colors" />
                             <span className="text-[12.5px] font-bold tracking-tight">
-                              {(post.threadsCount || ((post.likes || 0) % 15) + 3)} Threads
+                              {post.threadsCount || 0} Atoms
                             </span>
                           </button>
                         </div>

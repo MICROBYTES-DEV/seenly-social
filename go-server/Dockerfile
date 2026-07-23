@@ -2,7 +2,7 @@
 FROM golang:alpine AS builder
 
 WORKDIR /app
-COPY go-server/ .
+COPY . .
 RUN go mod tidy
 RUN go build -o main .
 
