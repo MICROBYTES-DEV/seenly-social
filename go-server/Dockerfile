@@ -12,7 +12,6 @@ RUN apk add --no-cache ca-certificates ffmpeg
 
 WORKDIR /app
 COPY --from=builder /app/main .
-COPY server/.env /server/.env
 
 EXPOSE 8081
 
