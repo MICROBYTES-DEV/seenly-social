@@ -61,8 +61,8 @@ func handleApiNews(w http.ResponseWriter, r *http.Request) {
 
 	// SMART ALGORITHM: Rotation & Shuffle
 	// The user requested the posts to rotate so they aren't always the exact same static order.
-	rand.Seed(time.Now().UnixNano())
-	rand.Shuffle(len(posts), func(i, j int) {
+	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
+	rng.Shuffle(len(posts), func(i, j int) {
 		posts[i], posts[j] = posts[j], posts[i]
 	})
 

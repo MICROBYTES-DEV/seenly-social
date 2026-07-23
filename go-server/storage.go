@@ -47,6 +47,10 @@ func InitS3() {
 
 // UploadToR2 uploads a file stream to R2 and returns the public URL
 func UploadToR2(file io.Reader, key string, contentType string) (string, error) {
+	if S3Client == nil {
+		return "", fmt.Errorf("S3Client is not initialized. R2 variables may be missing.")
+	}
+
 	bucketName := os.Getenv("R2_BUCKET_NAME")
 	if bucketName == "" {
 		bucketName = "modebook"
