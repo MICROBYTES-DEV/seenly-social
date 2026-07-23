@@ -224,7 +224,7 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = true, muted 
         {/* Fullscreen Icon (Top Right) */}
         <button 
           onClick={toggleFullscreen} 
-          className={`absolute top-3 right-3 p-2 rounded-full bg-black/40 backdrop-blur-sm text-white hover:bg-black/60 transition-all z-20 ${
+          className={`absolute top-3 right-3 p-2 text-white/80 hover:text-white drop-shadow-md transition-all z-20 ${
             isVisible && (showControls || !isPlaying) ? 'opacity-100' : 'opacity-0'
           }`}
         >
@@ -234,7 +234,7 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = true, muted 
         {/* Permanent Mute Icon (Bottom Right) */}
         <button 
           onClick={toggleMute} 
-          className="absolute bottom-3 right-3 p-2 rounded-full bg-black/50 backdrop-blur-sm text-white hover:bg-black/70 transition-all z-20 shadow-md"
+          className="absolute bottom-3 right-3 p-2 text-white/80 hover:text-white drop-shadow-md transition-all z-20"
         >
           {isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
         </button>
@@ -247,13 +247,13 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = true, muted 
       >
         <div 
           ref={progressRef}
-          className="absolute top-0 left-0 h-full bg-[#ee2a7b] transition-none"
+          className="absolute top-0 left-0 h-full bg-[#9b62ff] transition-none"
           style={{ width: '0%' }}
         />
         {/* Thumb */}
         <div 
           ref={progressThumbRef}
-          className="absolute top-1/2 -translate-y-1/2 w-3 h-3 bg-[#ee2a7b] rounded-full shadow-md opacity-0 group-hover/progress:opacity-100 transition-opacity"
+          className="absolute top-1/2 -translate-y-1/2 w-3 h-3 bg-[#9b62ff] rounded-full shadow-md opacity-0 group-hover/progress:opacity-100 transition-opacity"
           style={{ left: '-6px' }}
         />
       </div>
