@@ -1233,17 +1233,37 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                       </div>
 
 
-                      {/* Post Image Container: Rounded corners and managed white space */}
-                      {(post.cover_image_url || post.image_url) && (
+                      {/* Post Media Container: Rounded corners and managed white space */}
+                      {(post.video_url || post.cover_image_url || post.image_url) && (
                         <div className="mt-2 bg-gray-50/50 border border-gray-100 z-10 relative overflow-hidden flex justify-center items-center rounded-2xl">
-                          <AutoCroppedImage 
-                            src={resolveMediaUrl(post.cover_image_url || post.image_url)} 
-                            alt={post.title || 'Feed Image'} 
-                            className="w-full h-auto max-h-[460px] object-contain block"
-                            onError={(e) => {
-                              e.target.style.display = 'none';
-                            }}
-                          />
+                          {(() => {
+                            const mediaUrl = post.video_url || post.cover_image_url || post.image_url;
+                            const isVideo = post.video_url || (mediaUrl && (mediaUrl.toLowerCase().endsWith('.mp4') || mediaUrl.toLowerCase().endsWith('.webm') || mediaUrl.toLowerCase().includes('/video')));
+                            if (isVideo) {
+                              return (
+                                <video 
+                                  src={resolveMediaUrl(mediaUrl)} 
+                                  className="w-full h-auto max-h-[460px] object-contain block bg-black rounded-2xl"
+                                  preload="metadata"
+                                  autoPlay
+                                  loop
+                                  muted
+                                  playsInline
+                                  controls
+                                />
+                              );
+                            }
+                            return (
+                              <AutoCroppedImage 
+                                src={resolveMediaUrl(mediaUrl)} 
+                                alt={post.title || 'Feed Image'} 
+                                className="w-full h-auto max-h-[460px] object-contain block"
+                                onError={(e) => {
+                                  e.target.style.display = 'none';
+                                }}
+                              />
+                            );
+                          })()}
                         </div>
                       )}
 

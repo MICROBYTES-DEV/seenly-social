@@ -98,6 +98,7 @@ func main() {
 	http.HandleFunc("/api/upload/presign", handleApiPresign)
 	http.HandleFunc("/api/upload", handleApiUpload)
 	http.HandleFunc("/api/reels", handleApiReels)
+	http.HandleFunc("/api/news", handleApiNews)
 	http.HandleFunc("/api/interactions/like", handleApiLike)
 
 	// Microbyte Engine Routes
