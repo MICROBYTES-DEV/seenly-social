@@ -43,7 +43,8 @@ export const uploadMediaToAppwrite = async (file, bucketId, onProgress, preferre
         xhr.addEventListener('error', () => reject(new Error('Network error during upload.')));
         xhr.addEventListener('abort', () => reject(new Error('Upload was cancelled.')));
 
-        xhr.open('POST', `${API_URL}/api/uploads/media`);
+        // Use our highly optimized Go backend for uploads and FFmpeg compression
+        xhr.open('POST', `${API_URL}/api/upload`);
         if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
         xhr.send(formData);
     });

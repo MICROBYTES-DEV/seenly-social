@@ -3,8 +3,8 @@ package main
 import (
 	"context"
 	"fmt"
+	"io"
 	"log"
-	"mime/multipart"
 	"os"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -46,7 +46,7 @@ func InitS3() {
 }
 
 // UploadToR2 uploads a file stream to R2 and returns the public URL
-func UploadToR2(file multipart.File, key string, contentType string) (string, error) {
+func UploadToR2(file io.Reader, key string, contentType string) (string, error) {
 	bucketName := os.Getenv("R2_BUCKET_NAME")
 	if bucketName == "" {
 		bucketName = "modebook"
