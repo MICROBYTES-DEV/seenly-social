@@ -55,7 +55,7 @@ services:
       - key: VITE_GO_API_URL
         fromService:
           type: web
-          name: dencewance-go
+          name: seenly-go-engine
           envVarKey: RENDER_EXTERNAL_URL
       - key: NODE_VERSION
         value: "22.11.0"
@@ -72,7 +72,7 @@ services:
         value: "22.11.0"
 
   - type: web
-    name: dencewance-go
+    name: seenly-go-engine
     env: go
     rootDir: go-server
     buildCommand: wget -qO ffmpeg.tar.xz https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz && tar -xf ffmpeg.tar.xz && cp ffmpeg-*-static/ffmpeg ./ && go mod tidy && go build -o main .
