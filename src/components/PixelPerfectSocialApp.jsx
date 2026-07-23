@@ -42,7 +42,7 @@ import { trimImageWhitespace } from '../utils/imageTrimmer';
 import SplashScreen from './SplashScreen';
 import OnboardingSetupModal from './OnboardingSetupModal';
 import { io } from 'socket.io-client';
-import seenlyLogo from '../assets/seenly-logo.svg';
+import seenlyLogo from '../assets/seenly-logo.png';
 
 // Component to handle auto-cropping images smoothly
 const AutoCroppedImage = ({ src, alt, className, onError }) => {
@@ -947,7 +947,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       {activeTab !== 'stories' && activeTab !== 'add' && activeTab !== 'messages' && (
         <header className="sticky top-0 z-50 bg-white border-b border-gray-200 pr-4 pl-2 py-2 flex justify-between items-center shrink-0">
           <div className="flex items-center cursor-pointer select-none" onClick={() => setActiveTab('home')}>
-              <img src={seenlyLogo} alt="Seen.Ly Logo" className="h-[36px] object-contain mix-blend-multiply" />
+              <img src={seenlyLogo} alt="Seen.Ly Logo" className="h-[36px] object-contain mix-blend-multiply" style={{ imageRendering: 'crisp-edges', WebkitFontSmoothing: 'antialiased' }} />
             </div>
 
           <div className="flex items-center gap-[12px]">
