@@ -1,9 +1,10 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { Play, Pause, Volume2, VolumeX, Maximize, Minimize } from 'lucide-react';
+import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, RotateCcw } from 'lucide-react';
 
-const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = true, muted = true, className = '' }) => {
+const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted = true, className = '' }) => {
   const videoRef = useRef(null);
   const containerRef = useRef(null);
+  const progressContainerRef = useRef(null);
   const progressRef = useRef(null);
   const progressThumbRef = useRef(null);
   const animationRef = useRef(null);
@@ -14,13 +15,14 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = true, muted 
   const [showControls, setShowControls] = useState(false);
   const [showDoubleTapIndicator, setShowDoubleTapIndicator] = useState(null);
   const [isVisible, setIsVisible] = useState(false);
+  const [isEnded, setIsEnded] = useState(false);
   
   const controlsTimeoutRef = useRef(null);
   const lastTapRef = useRef({ time: 0, x: 0 });
+  const isDraggingRef = useRef(false);
 
-  // requestAnimationFrame loop for buttery smooth progress bar (no React re-renders!)
   const updateProgress = () => {
-    if (videoRef.current && progressRef.current) {
+    if (videoRef.current && progressRef.current && !isDraggingRef.current) {
       const current = videoRef.current.currentTime;
       const duration = videoRef.current.duration;
       if (duration > 0) {
@@ -31,13 +33,13 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = true, muted 
         }
       }
     }
-    if (isPlaying) {
+    if (isPlaying && !isDraggingRef.current) {
       animationRef.current = requestAnimationFrame(updateProgress);
     }
   };
 
   useEffect(() => {
-    if (isPlaying) {
+    if (isPlaying && !isDraggingRef.current) {
       animationRef.current = requestAnimationFrame(updateProgress);
     } else if (animationRef.current) {
       cancelAnimationFrame(animationRef.current);
@@ -52,7 +54,7 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = true, muted 
     const options = {
       root: null,
       rootMargin: '0px',
-      threshold: 0.6
+      threshold: 0.25 // Lower threshold so it doesn't pause when slightly scrolled
     };
 
     const handleIntersection = (entries) => {
@@ -61,7 +63,7 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = true, muted 
         
         if (entry.isIntersecting) {
           setIsVisible(true);
-          if (autoPlay) {
+          if (autoPlay && !isEnded) {
             videoRef.current.play().catch(err => console.log('Auto-play prevented:', err));
           }
         } else {
@@ -81,12 +83,17 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = true, muted 
     return () => {
       if (containerRef.current) observer.unobserve(containerRef.current);
     };
-  }, [autoPlay]);
+  }, [autoPlay, isEnded]);
 
   const togglePlay = (e) => {
     if (e) e.stopPropagation();
     if (videoRef.current) {
-      if (videoRef.current.paused) {
+      if (isEnded) {
+        // Replay
+        videoRef.current.currentTime = 0;
+        setIsEnded(false);
+        videoRef.current.play().catch(err => console.log('Play prevented:', err));
+      } else if (videoRef.current.paused) {
         videoRef.current.play().catch(err => console.log('Play prevented:', err));
       } else {
         videoRef.current.pause();
@@ -102,13 +109,43 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = true, muted 
     }
   };
 
-  const handleProgressClick = (e) => {
+  // Dragging logic for progress bar
+  const handlePointerDown = (e) => {
     e.stopPropagation();
-    if (videoRef.current) {
-      const rect = e.currentTarget.getBoundingClientRect();
-      const pos = (e.clientX - rect.left) / rect.width;
-      videoRef.current.currentTime = pos * videoRef.current.duration;
-      updateProgress(); // immediately update visual state
+    isDraggingRef.current = true;
+    if (videoRef.current) videoRef.current.pause();
+    handlePointerMove(e);
+    
+    document.addEventListener('pointermove', handlePointerMove);
+    document.addEventListener('pointerup', handlePointerUp);
+  };
+
+  const handlePointerMove = (e) => {
+    if (!isDraggingRef.current || !progressContainerRef.current || !videoRef.current) return;
+    
+    const rect = progressContainerRef.current.getBoundingClientRect();
+    let pos = (e.clientX - rect.left) / rect.width;
+    pos = Math.max(0, Math.min(1, pos)); // clamp between 0 and 1
+    
+    const percent = pos * 100;
+    if (progressRef.current) progressRef.current.style.width = `${percent}%`;
+    if (progressThumbRef.current) progressThumbRef.current.style.left = `calc(${percent}% - 6px)`;
+    
+    videoRef.current.currentTime = pos * videoRef.current.duration;
+  };
+
+  const handlePointerUp = (e) => {
+    isDraggingRef.current = false;
+    document.removeEventListener('pointermove', handlePointerMove);
+    document.removeEventListener('pointerup', handlePointerUp);
+    
+    if (videoRef.current && isVisible) {
+      if (videoRef.current.currentTime >= videoRef.current.duration) {
+        setIsEnded(true);
+      } else {
+        setIsEnded(false);
+        videoRef.current.play().catch(err => console.log('Play prevented:', err));
+      }
     }
   };
 
@@ -184,7 +221,6 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = true, muted 
       onMouseLeave={handleMouseLeave}
       onTouchStart={handleTouchStart}
     >
-      {/* Video Element Wrapper for maintaining clicks */}
       <div className="relative w-full h-full flex-1 flex items-center justify-center cursor-pointer" onClick={togglePlay}>
         <video
           ref={videoRef}
@@ -193,19 +229,23 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = true, muted 
           className="w-full h-full block object-cover"
           preload="auto"
           autoPlay={autoPlay}
-          loop={loop}
+          loop={false}
           muted={isMuted}
           playsInline
-          onPlay={() => setIsPlaying(true)}
+          onPlay={() => { setIsPlaying(true); setIsEnded(false); }}
           onPause={() => setIsPlaying(false)}
-          onEnded={() => setIsPlaying(false)}
+          onEnded={() => { setIsPlaying(false); setIsEnded(true); }}
         />
 
-        {/* Play/Pause Center Indicator */}
+        {/* Play/Pause/Replay Center Indicator */}
         {!isPlaying && isVisible && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/20 transition-opacity duration-300">
             <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center text-white hover:bg-white/30 transition-all scale-100 hover:scale-110 shadow-lg">
-              <Play fill="currentColor" size={32} className="ml-1" />
+              {isEnded ? (
+                <RotateCcw size={28} />
+              ) : (
+                <Play fill="currentColor" size={32} className="ml-1" />
+              )}
             </div>
           </div>
         )}
@@ -241,10 +281,11 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = true, muted 
         </button>
       </div>
 
-      {/* Progress Bar (Bottom Edge, outside the video overlay on the card) */}
+      {/* Progress Bar with dragging support */}
       <div 
-        className="w-full h-1.5 bg-gray-200 cursor-pointer relative group/progress z-30"
-        onClick={handleProgressClick}
+        ref={progressContainerRef}
+        className="w-full h-1.5 bg-gray-200 cursor-pointer relative group/progress z-30 touch-none"
+        onPointerDown={handlePointerDown}
       >
         <div 
           ref={progressRef}
