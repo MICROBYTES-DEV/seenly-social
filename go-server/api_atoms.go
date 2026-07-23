@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/gorilla/websocket"
 )
 
@@ -101,6 +102,13 @@ func handleAtomsWebSocket(w http.ResponseWriter, r *http.Request) {
 			if msg.Type == "new_atom" || msg.Type == "new_molecule" {
 				// Save to DB via REST API
 				msg.Data.PostID = postID
+				
+				if msg.Data.ID == "" {
+					msg.Data.ID = uuid.New().String()
+				}
+				if msg.Data.CreatedAt.IsZero() {
+					msg.Data.CreatedAt = time.Now()
+				}
 				
 				payload, err := json.Marshal(msg.Data)
 				if err != nil {
