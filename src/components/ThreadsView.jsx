@@ -47,7 +47,7 @@ export default function ThreadsView({ post, onClose, adminData, allUsers = [], o
   const [replyingToAtomId, setReplyingToAtomId] = useState(null);
   const wsRef = useRef(null);
   
-  const API_URL = import.meta.env.VITE_API_URL || (window.location.hostname === 'localhost' ? 'http://localhost:8081' : 'https://seenly-go-engine.onrender.com');
+  const API_URL = import.meta.env.VITE_GO_API_URL || (window.location.hostname === 'localhost' ? 'http://localhost:8081' : 'https://seenly-go-engine.onrender.com');
 
   useEffect(() => {
     if (!post) return;
