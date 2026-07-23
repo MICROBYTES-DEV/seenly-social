@@ -42,7 +42,7 @@ import { trimImageWhitespace } from '../utils/imageTrimmer';
 import SplashScreen from './SplashScreen';
 import OnboardingSetupModal from './OnboardingSetupModal';
 import { io } from 'socket.io-client';
-import seenlyLogo from '../assets/seenly-logo.png';
+import seenlyLogo from '../assets/seenly-logo.svg';
 
 // Component to handle auto-cropping images smoothly
 const AutoCroppedImage = ({ src, alt, className, onError }) => {
