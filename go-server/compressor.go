@@ -19,7 +19,7 @@ func CompressVideoAsync(tempFilePath string, videoKey string, contentType string
 	defer os.Remove(outputFile)
 
 	// Run FFmpeg: libx264, crf 28 (visually lossless but max compression), veryfast preset
-	cmd := exec.Command("./ffmpeg", "-i", tempFilePath, "-vcodec", "libx264", "-crf", "28", "-preset", "veryfast", "-y", outputFile)
+	cmd := exec.Command("ffmpeg", "-i", tempFilePath, "-vcodec", "libx264", "-crf", "28", "-preset", "veryfast", "-y", outputFile)
 	
 	output, err := cmd.CombinedOutput()
 	if err != nil {

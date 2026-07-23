@@ -1,6 +1,6 @@
 module dencewance-go
 
-go 1.25.0
+go 1.23.0
 
 require (
 	github.com/SherClockHolmes/webpush-go v1.4.0
@@ -12,7 +12,6 @@ require (
 	github.com/gorilla/websocket v1.5.3
 	github.com/joho/godotenv v1.5.1
 	github.com/lib/pq v1.12.3
-	github.com/pgvector/pgvector-go v0.4.0
 )
 
 require (
