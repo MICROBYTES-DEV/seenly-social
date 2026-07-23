@@ -1243,15 +1243,12 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                             const isVideo = post.video_url || (mediaUrl && (mediaUrl.toLowerCase().endsWith('.mp4') || mediaUrl.toLowerCase().endsWith('.webm') || mediaUrl.toLowerCase().includes('/video')));
                             if (isVideo) {
                               return (
-                                <video 
+                                <AdvancedVideoPlayer 
                                   src={resolveMediaUrl(mediaUrl)} 
-                                  className="w-full h-auto max-h-[460px] object-contain block bg-black rounded-2xl"
-                                  preload="metadata"
-                                  autoPlay
-                                  loop
-                                  muted
-                                  playsInline
-                                  controls
+                                  className="w-full h-full max-h-[460px] block bg-black rounded-2xl"
+                                  autoPlay={true}
+                                  loop={true}
+                                  muted={true}
                                 />
                               );
                             }
