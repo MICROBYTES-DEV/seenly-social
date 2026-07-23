@@ -42,6 +42,7 @@ import PostCaption from './PostCaption';
 import { trimImageWhitespace } from '../utils/imageTrimmer';
 import SplashScreen from './SplashScreen';
 import OnboardingSetupModal from './OnboardingSetupModal';
+import AdvancedVideoPlayer from './AdvancedVideoPlayer';
 import { io } from 'socket.io-client';
 import seenlyLogo from '../assets/seenly-logo.png';
 
@@ -1090,14 +1091,12 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                                     className="w-full h-full object-cover"
                                   />
                                 ) : (story.video_url || story.media_url || (story.cover_image_url && (story.cover_image_url.toLowerCase().endsWith('.mp4') || story.cover_image_url.toLowerCase().includes('/video')))) ? (
-                                  <video 
+                                  <AdvancedVideoPlayer 
                                     src={resolveMediaUrl(story.video_url || story.media_url || story.cover_image_url)} 
                                     className="w-full h-full object-cover"
-                                    preload="auto"
-                                    autoPlay
-                                    loop
-                                    muted
-                                    playsInline
+                                    autoPlay={true}
+                                    loop={true}
+                                    muted={true}
                                   />
                                 ) : story.thumbnail ? (
                                   <img 
