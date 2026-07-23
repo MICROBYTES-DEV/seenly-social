@@ -1235,9 +1235,9 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                       </div>
 
 
-                      {/* Post Media Container: Rounded corners and managed white space */}
+                      {/* Post Media Container: Edge-to-edge layout for wider feel */}
                       {(post.video_url || post.cover_image_url || post.image_url) && (
-                        <div className="mt-2 bg-gray-50/50 border border-gray-100 z-10 relative overflow-hidden flex justify-center items-center rounded-2xl">
+                        <div className="-mx-5 mt-3 z-10 relative overflow-hidden flex justify-center items-center bg-black border-y border-gray-100">
                           {(() => {
                             const mediaUrl = post.video_url || post.cover_image_url || post.image_url;
                             const isVideo = post.video_url || (mediaUrl && (mediaUrl.toLowerCase().endsWith('.mp4') || mediaUrl.toLowerCase().endsWith('.webm') || mediaUrl.toLowerCase().includes('/video')));
@@ -1245,7 +1245,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                               return (
                                 <AdvancedVideoPlayer 
                                   src={resolveMediaUrl(mediaUrl)} 
-                                  className="w-full h-full max-h-[460px] block bg-black rounded-2xl"
+                                  className="w-full h-auto min-h-[300px] max-h-[550px] block"
                                   autoPlay={true}
                                   loop={true}
                                   muted={true}
