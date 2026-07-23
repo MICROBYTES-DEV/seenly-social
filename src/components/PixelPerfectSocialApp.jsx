@@ -1091,12 +1091,14 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                                     className="w-full h-full object-cover"
                                   />
                                 ) : (story.video_url || story.media_url || (story.cover_image_url && (story.cover_image_url.toLowerCase().endsWith('.mp4') || story.cover_image_url.toLowerCase().includes('/video')))) ? (
-                                  <AdvancedVideoPlayer 
+                                  <video 
                                     src={resolveMediaUrl(story.video_url || story.media_url || story.cover_image_url)} 
                                     className="w-full h-full object-cover"
-                                    autoPlay={true}
-                                    loop={true}
-                                    muted={true}
+                                    preload="auto"
+                                    autoPlay
+                                    loop
+                                    muted
+                                    playsInline
                                   />
                                 ) : story.thumbnail ? (
                                   <img 

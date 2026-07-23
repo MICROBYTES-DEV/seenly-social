@@ -11,6 +11,7 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = true, muted 
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showControls, setShowControls] = useState(false);
   const [showDoubleTapIndicator, setShowDoubleTapIndicator] = useState(null); // 'left' | 'right' | null
+  const [isVisible, setIsVisible] = useState(false);
   
   const controlsTimeoutRef = useRef(null);
   const lastTapRef = useRef({ time: 0, x: 0 });
@@ -28,10 +29,12 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = true, muted 
         if (!videoRef.current) return;
         
         if (entry.isIntersecting) {
+          setIsVisible(true);
           if (autoPlay) {
             videoRef.current.play().catch(err => console.log('Auto-play prevented:', err));
           }
         } else {
+          setIsVisible(false);
           if (!videoRef.current.paused) {
             videoRef.current.pause();
           }
@@ -179,7 +182,7 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = true, muted 
       />
 
       {/* Play/Pause Center Indicator (visible briefly when toggled or paused) */}
-      {!isPlaying && (
+      {!isPlaying && isVisible && (
         <div className="absolute inset-0 flex items-center justify-center bg-black/30 transition-opacity duration-300">
           <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center text-white cursor-pointer hover:bg-white/30 transition-all scale-100 hover:scale-110 shadow-lg">
             <Play fill="currentColor" size={32} className="ml-1" />
@@ -202,7 +205,7 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = true, muted 
       {/* Bottom Controls Bar */}
       <div 
         className={`absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent pt-12 pb-4 px-4 transition-opacity duration-300 ${
-          showControls || !isPlaying ? 'opacity-100' : 'opacity-0'
+          isVisible && (showControls || !isPlaying) ? 'opacity-100' : 'opacity-0'
         }`}
         onClick={(e) => e.stopPropagation()} // Prevent toggling play when interacting with controls
       >
