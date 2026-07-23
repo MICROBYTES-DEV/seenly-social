@@ -13,7 +13,7 @@ const resolveMediaUrl = (url) => {
   return `${API_URL}${url.startsWith('/') ? '' : '/'}${url}`;
 };
 
-export default function ThreadsView({ post, onClose, adminData, allUsers = [], onLikeToggle, isLiked, initialLikesCount, requireValidProfile }) {
+export default function ThreadsView({ post, onClose, adminData, allUsers = [], onLikeToggle, isLiked, initialLikesCount, requireValidProfile, onCommentAdded }) {
   const getUserProfile = (userId, fallbackObj = {}) => {
     if (!userId) return fallbackObj;
 
@@ -87,6 +87,7 @@ export default function ThreadsView({ post, onClose, adminData, allUsers = [], o
           } else if ((msg.type === 'new_atom' || msg.type === 'new_molecule') && msg.data) {
             if (!msg.data.parent_id) {
               setAtoms(prev => [...prev, msg.data]);
+              if (onCommentAdded) onCommentAdded(msg.data);
             } else {
               setMolecules(prev => {
                 const updated = { ...prev };

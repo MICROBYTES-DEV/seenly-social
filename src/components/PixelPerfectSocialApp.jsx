@@ -2301,6 +2301,19 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               };
             });
           }}
+          onCommentAdded={() => {
+            const postId = activeThreadPost.id || activeThreadPost._id;
+            const updatePostCount = (prev) => prev.map(p => {
+              if ((p.id || p._id) === postId) {
+                return { ...p, threadsCount: (p.threadsCount || 0) + 1 };
+              }
+              return p;
+            });
+            setFeed(updatePostCount);
+            setReelsFeed(updatePostCount);
+            setAllReelsFull(updatePostCount);
+            setActiveThreadPost(prev => ({ ...prev, threadsCount: (prev.threadsCount || 0) + 1 }));
+          }}
           isLiked={postLikes[activeThreadPost.id || activeThreadPost._id]?.liked || false}
           initialLikesCount={postLikes[activeThreadPost.id || activeThreadPost._id]?.count || activeThreadPost.likes || 0}
         />
