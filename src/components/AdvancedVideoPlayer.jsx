@@ -191,7 +191,8 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = true, muted 
           src={src}
           poster={poster}
           className="w-full h-full block object-cover"
-          preload="metadata"
+          preload="auto"
+          autoPlay={autoPlay}
           loop={loop}
           muted={isMuted}
           playsInline
