@@ -1,102 +1,127 @@
-# Dencewance — BJMC UG News Platform
-
-**Dencewance** (originally *ALOK*) is a premium, production-ready digital news and media platform designed specifically for BJMC (Bachelor of Journalism and Mass Communication) UG students. It features an advanced administration panel, news CRUD operations, automated summary generation, video rendering pipelines, and data-driven student timelines.
-
-Developed and engineered by **Team Microbytes**.
-
----
-
-## 🚀 Live Services
-- **Frontend App:** [https://codespaces-react-rho-ashen.vercel.app/](https://codespaces-react-rho-ashen.vercel.app/)
-- **Backend API:** [https://server-tan-iota-18.vercel.app](https://server-tan-iota-18.vercel.app)
-- **API Health Check:** [https://server-tan-iota-18.vercel.app/api/health](https://server-tan-iota-18.vercel.app/api/health)
-
----
-
-## 🛠️ Project Structure & Setup
-
-This repository contains both the frontend (React + Vite) and backend (Express.js) codebases.
-
-### Prerequisites
-- Node.js >= 22.0.0
-- npm or yarn
-
-### 1. Frontend Setup
-```bash
-# Install dependencies
-npm install
-
-# Start local development server (runs on port 3000)
-npm run dev
-```
-
-### 2. Backend Setup
-```bash
-# Navigate to backend directory
-cd server
-
-# Install dependencies
-npm install
-
-# Run backend development server (runs on port 4000)
-npm run dev
-```
+<div align="center">
+  <img src="https://www.seenly.social/logo.svg" alt="Seenly Logo" width="120" />
+  <h1>Seenly Open Source</h1>
+  <p><strong>A Next-Generation, Pixel-Perfect Social Platform</strong></p>
+  <p>
+    <a href="https://www.seenly.social">www.seenly.social</a>
+  </p>
+  <p>
+    <img src="https://img.shields.io/badge/Status-Active-success" alt="Status" />
+    <img src="https://img.shields.io/badge/License-MIT-blue" alt="License" />
+    <img src="https://img.shields.io/badge/Maintained%20By-Team%20Microbytes-purple" alt="Team Microbytes" />
+  </p>
+</div>
 
 ---
 
-## 🔑 Admin Console Setup
-- Configure your admin login credentials by setting the `ADMIN_EMAIL` and `ADMIN_PASSWORD` environment variables in your backend `.env` file.
-- **Note:** Only the primary administrator (User ID `1`) is permitted to access the admin console for critical data operations.
+## 📖 About Seenly
+
+**Seenly** is an advanced, high-performance open-source social media application engineered for scale, privacy, and flawless cross-platform user experience. Developed with a vision similar to Telegram, Seenly aims to provide developers worldwide with a robust, highly modular social engine that can be extended, modified, and scaled for millions of users.
+
+We believe that the future of social networking is open source. 
+
+Designed, engineered, and actively maintained by **Team Microbytes (by Preetam)**.
 
 ---
 
 ## ✨ Core Features
-- **Comprehensive News Publisher:** A 30+ field advanced news creation system with rich-text capabilities.
-- **Role-Based Access Control (RBAC):** Distinct interfaces for Administrators, Editors, and Authors.
-- **Multilingual Support:** Hindi/English auto-detection and transition tools featuring built-in OCR capabilities.
-- **Modern Responsive Design:** Optimized for mobile, tablet, and desktop viewing.
-- **Real-time Engine:** Active websocket connections for live comment updating without browser refresh.
+
+- **⚡ Real-Time Engine:** Built-in WebSocket capabilities for instantaneous messaging, live comment updates (atoms), and notifications—without any browser refresh.
+- **🎨 Pixel-Perfect UI:** Fully adaptive design engine that seamlessly switches between a mobile "phone-frame" experience and a dynamic desktop layout.
+- **📱 Native Ready:** Cross-platform architecture configured with Capacitor for rapid native deployment to iOS and Android.
+- **📊 Advanced Analytics:** Built-in analytics dashboard for tracking user engagement and system health.
+- **🔒 Secure & Scalable:** Role-Based Access Control (RBAC), robust backend integration, and a flexible database schema built for scale.
 
 ---
 
-## 📦 Deployment
+## 🛠️ Architecture & Tech Stack
 
-### Production Build
-```bash
-# Build Frontend
-npm run build
+Seenly leverages a modern, cutting-edge JavaScript/TypeScript ecosystem:
 
-# Build Backend
-cd server && npm run build
-```
-
-### Deploying to Vercel
-Deploy the backend server and frontend client using Vercel Serverless:
-```bash
-# Deploy Backend
-cd server && vercel --prod
-
-# Deploy Frontend
-cd .. && vercel --prod
-```
+* **Frontend:** React 18, Vite 6, Tailwind CSS 4.0, Zustand (State Management)
+* **Backend:** Node.js, Express.js, Socket.io (Real-Time Websockets)
+* **Mobile Wrap:** Capacitor
+* **Database & Auth:** Supabase / PostgreSQL (Flexible Integration)
 
 ---
 
-## 🛡️ Tech Stack
-- **Frontend:** React 18, Vite 6, Tailwind CSS 4.0, Zustand, Lucide Icons
-- **Backend:** Express.js, Socket.io
-- **Database:** SQLite3 / PostgreSQL compatibility
-- **Deployment:** Vercel Serverless
+## 🚀 Quick Start Guide
+
+Want to run Seenly on your local machine? Follow these steps to get your development environment up and running.
+
+### Prerequisites
+- Node.js (v22.0.0 or higher recommended)
+- npm or yarn
+
+### Installation
+
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com/YADAV-IN/dencewance.git
+   cd dencewance
+   ```
+
+2. **Setup Frontend Client:**
+   ```bash
+   # Install dependencies
+   npm install
+
+   # Start Vite Development Server (Port 3000)
+   npm run dev
+   ```
+
+3. **Setup Backend Server:**
+   ```bash
+   # Open a new terminal and navigate to server
+   cd server
+
+   # Install dependencies
+   npm install
+
+   # Start Node Development Server (Port 4000)
+   npm run dev
+   ```
+
+*(Detailed deployment and migration guides are available in the `docs/archive/` folder).*
 
 ---
 
-## 📄 Documentation & Guides
-All development history, migration steps, and system architecture guides are archived under the `docs/archive/` folder.
-- [Database Schema & Migration](docs/archive/BACKEND_MIGRATION_GUIDE.md)
-- [System Architecture Specification](docs/archive/SYSTEM_ARCHITECTURE.md)
-- [Vercel & Appwrite Setup](docs/archive/DEPLOY-APPWRITE-RENDER.md)
+## 🤝 Contributing
+
+Seenly is open source, and we welcome developers from all over the world to join us in building the future of social technology!
+
+1. Fork the Project.
+2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`).
+3. Commit your Changes (`git commit -m 'Add some AmazingFeature'`).
+4. Push to the Branch (`git push origin feature/AmazingFeature`).
+5. Open a Pull Request.
+
+Join our mission. Whether it's fixing a bug, adding a new feature, or improving documentation—every contribution matters.
 
 ---
 
-### Credits
-Designed, engineered, and maintained by **Team Microbytes** © 2026. All rights reserved.
+## 💎 Support & Sponsorship
+
+Open-source projects require continuous effort, infrastructure costs, and coffee! If you or your company use Seenly or believe in our vision, consider supporting the development.
+
+* **GitHub Sponsors:** *(Link coming soon)*
+* **Buy Me A Coffee:** *(Link coming soon)*
+
+*If you are a business looking for priority enterprise support or custom feature development, reach out to us directly.*
+
+---
+
+## 💬 Community
+
+Join the Seenly developer community to ask questions, share ideas, and collaborate!
+* **Telegram Group:** *(Link coming soon)*
+* **Discord Server:** *(Link coming soon)*
+
+**Website:** [www.seenly.social](https://www.seenly.social)  
+**Maintained By:** Team Microbytes (Preetam)  
+**Contact:** (Add your professional email here)
+
+---
+<div align="center">
+  <i>Built with ❤️ by Team Microbytes.</i>
+</div>
