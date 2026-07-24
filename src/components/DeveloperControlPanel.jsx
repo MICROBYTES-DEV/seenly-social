@@ -4,6 +4,7 @@ import { buildCreatorIdentity, getPreferredCreatorMode } from '../utils/creatorI
 import { Upload, X, Key, Info, Layout, Share2, Video, Database, CheckCircle, Smartphone, AlertTriangle, LayoutDashboard, Settings, Image as ImageIcon, Music, Save, UploadCloud, CheckCircle2, AlertCircle, ChevronRight, Activity, Users, FileVideo, ShieldCheck, TrendingUp, PlayCircle, Wand2, Terminal, Code, Trash2, User } from 'lucide-react';
 import DeveloperUserManagement from './DeveloperUserManagement';
 import DeveloperIDList from './DeveloperIDList';
+import SystemMonitor from './SystemMonitor';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 const GO_API_URL = import.meta.env.VITE_GO_API_URL || 'https://alok-backend-qyll.onrender.com';
@@ -460,6 +461,7 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
           <MenuButton id="users" icon={Users} label="User Management" />
           <MenuButton id="ids" icon={Database} label="Database IDs" />
           <div className="pt-4 pb-2 px-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Advanced</div>
+          <MenuButton id="telemetry" icon={Activity} label="Live Telemetry" />
           <MenuButton id="analytics" icon={Activity} label="Advanced Analytics" onClick={() => window.dispatchEvent(new Event('openAnalytics'))} />
           <MenuButton id="magic" icon={Wand2} label="Magic System" />
         </div>
@@ -497,6 +499,7 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
           <button onClick={() => setActiveMenu('music')} className={`px-4 py-2 text-xs font-bold rounded-full shrink-0 transition-colors ${activeMenu === 'music' ? 'bg-[#3A125E] text-white shadow-md' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}>Music</button>
           <button onClick={() => setActiveMenu('identities')} className={`px-4 py-2 text-xs font-bold rounded-full shrink-0 transition-colors ${activeMenu === 'identities' ? 'bg-[#3A125E] text-white shadow-md' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}>Identities</button>
           <button onClick={() => setActiveMenu('users')} className={`px-4 py-2 text-xs font-bold rounded-full shrink-0 transition-colors ${activeMenu === 'users' ? 'bg-[#3A125E] text-white shadow-md' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}>Users</button>
+          <button onClick={() => setActiveMenu('telemetry')} className={`px-4 py-2 text-xs font-bold rounded-full shrink-0 transition-colors ${activeMenu === 'telemetry' ? 'bg-[#3A125E] text-white shadow-md' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}>Telemetry</button>
           <button onClick={() => setActiveMenu('reserved')} className={`px-4 py-2 text-xs font-bold rounded-full shrink-0 transition-colors ${activeMenu === 'reserved' ? 'bg-[#3A125E] text-white shadow-md' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}>Reserved</button>
           <button onClick={() => window.dispatchEvent(new Event('openAnalytics'))} className={`px-4 py-2 text-xs font-bold rounded-full shrink-0 transition-colors bg-gray-100 text-gray-500 hover:bg-gray-200`}>Analytics</button>
         </div>
@@ -515,6 +518,7 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
               {activeMenu === 'identities' && 'Manage Identities'}
               {activeMenu === 'users' && 'User Management'}
               {activeMenu === 'reserved' && 'Reserved Usernames'}
+              {activeMenu === 'telemetry' && 'System Telemetry'}
               {activeMenu === 'ids' && 'Database IDs'}
               {activeMenu === 'magic' && 'Advanced Magic System'}
             </h2>
@@ -1179,6 +1183,11 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
             <div className="h-full animate-in fade-in slide-in-from-bottom-4">
               <DeveloperIDList token={token} />
             </div>
+          )}
+
+          {/* TELEMETRY */}
+          {activeMenu === 'telemetry' && (
+            <SystemMonitor />
           )}
 
           {/* MAGIC SYSTEM */}

@@ -8,6 +8,67 @@ import { generateKeyPair, exportPublicKey, importPublicKey, deriveSharedSecret, 
 import './WebRTCVideoCall.js';
 import { supabase } from '../supabase';
 
+const MessageList = React.memo(({ messages, activeContextMenu, setActiveContextMenu, setEditingMessageId, setMessageText, handleDeleteMessage, chatEndRef }) => {
+  return (
+    <div className="flex-1 overflow-y-auto px-4 py-6 space-y-5 custom-scrollbar bg-transparent relative z-10">
+      {messages.map((msg, idx) => (
+        <div key={msg.id || idx} className={`flex ${msg.sender === 'me' ? 'justify-end' : 'justify-start'}`}>
+          <div className={`max-w-[75%] rounded-[24px] px-4 py-3 relative group ${
+            msg.sender === 'me' 
+              ? 'bg-indigo-500 text-white rounded-tr-sm shadow-[0_8px_15px_rgba(99,102,241,0.25)]' 
+              : 'bg-white text-gray-700 rounded-tl-sm shadow-[5px_5px_15px_rgba(0,0,0,0.05),-5px_-5px_15px_rgba(255,255,255,0.8)]'
+          }`}>
+            {msg.sender === 'me' && (
+              <button 
+                onClick={() => setActiveContextMenu(activeContextMenu === msg.id ? null : msg.id)}
+                className="absolute -left-6 top-2 opacity-0 group-hover:opacity-100 text-gray-400 hover:text-gray-600 transition-all"
+              >
+                <MoreVertical size={16} />
+              </button>
+            )}
+            
+            {activeContextMenu === msg.id && msg.sender === 'me' && (
+              <div className="absolute -left-28 top-6 bg-white shadow-xl rounded-xl border border-gray-100 py-1 z-50 text-gray-700 w-24">
+                <button 
+                  className="w-full text-left px-3 py-1.5 text-xs font-semibold hover:bg-gray-50 hover:text-indigo-600 transition-colors"
+                  onClick={() => {
+                    setEditingMessageId(msg.id);
+                    setMessageText(msg.text);
+                    setActiveContextMenu(null);
+                  }}
+                >
+                  Edit
+                </button>
+                <button 
+                  className="w-full text-left px-3 py-1.5 text-xs font-semibold text-red-500 hover:bg-red-50 transition-colors"
+                  onClick={() => handleDeleteMessage(msg.id)}
+                >
+                  Delete
+                </button>
+              </div>
+            )}
+            
+            <p className="text-[14.5px] leading-relaxed font-medium">{msg.text}</p>
+            <div className={`text-[10px] mt-1 flex items-center gap-1 justify-end ${msg.sender === 'me' ? 'text-indigo-100' : 'text-gray-400'}`}>
+              {msg.time}
+              {msg.sender === 'me' && (
+                <span>
+                  {msg.status === 'sent' && <Check size={12} className="text-indigo-200" />}
+                  {msg.status === 'delivered' && <CheckCheck size={12} className="text-indigo-200" />}
+                  {msg.status === 'read' && <CheckCheck size={12} className="text-blue-400" />}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+      ))}
+      <div ref={chatEndRef}></div>
+    </div>
+  );
+}, (prevProps, nextProps) => {
+  return prevProps.messages === nextProps.messages && prevProps.activeContextMenu === nextProps.activeContextMenu;
+});
+
 export default function ChatMessenger({ onClose, adminData }) {
   const [activeChat, setActiveChat] = useState(null); 
   const [messageText, setMessageText] = useState('');
@@ -32,7 +93,13 @@ export default function ChatMessenger({ onClose, adminData }) {
   const sharedKeyRef = useRef(null);
   const chatWsRef = useRef(null);
   const typingTimeoutRef = useRef(null);
-  const myUserId = useRef(localStorage.getItem('adminId') || Math.random().toString(36).substring(7));
+  const myUserId = useRef(
+    localStorage.getItem('adminId') || (function() {
+      const id = Math.random().toString(36).substring(7);
+      localStorage.setItem('adminId', id);
+      return id;
+    })()
+  );
 
   // Initialize Golang Chat WebSocket
   useEffect(() => {
@@ -770,61 +837,15 @@ export default function ChatMessenger({ onClose, adminData }) {
             </div>
 
             {/* Messages Area */}
-            <div className="flex-1 overflow-y-auto px-4 py-6 space-y-5 custom-scrollbar bg-transparent relative z-10">
-              
-              {activeChatMessages.map((msg, idx) => (
-                <div key={msg.id || idx} className={`flex ${msg.sender === 'me' ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`max-w-[75%] rounded-[24px] px-4 py-3 relative group ${
-                    msg.sender === 'me' 
-                      ? 'bg-indigo-500 text-white rounded-tr-sm shadow-[0_8px_15px_rgba(99,102,241,0.25)]' 
-                      : 'bg-white text-gray-700 rounded-tl-sm shadow-[5px_5px_15px_rgba(0,0,0,0.05),-5px_-5px_15px_rgba(255,255,255,0.8)]'
-                  }`}>
-                    {msg.sender === 'me' && (
-                      <button 
-                        onClick={() => setActiveContextMenu(activeContextMenu === msg.id ? null : msg.id)}
-                        className="absolute -left-6 top-2 opacity-0 group-hover:opacity-100 text-gray-400 hover:text-gray-600 transition-all"
-                      >
-                        <MoreVertical size={16} />
-                      </button>
-                    )}
-                    
-                    {activeContextMenu === msg.id && msg.sender === 'me' && (
-                      <div className="absolute -left-28 top-6 bg-white shadow-xl rounded-xl border border-gray-100 py-1 z-50 text-gray-700 w-24">
-                        <button 
-                          className="w-full text-left px-3 py-1.5 text-xs font-semibold hover:bg-gray-50 hover:text-indigo-600 transition-colors"
-                          onClick={() => {
-                            setEditingMessageId(msg.id);
-                            setMessageText(msg.text);
-                            setActiveContextMenu(null);
-                          }}
-                        >
-                          Edit
-                        </button>
-                        <button 
-                          className="w-full text-left px-3 py-1.5 text-xs font-semibold text-red-500 hover:bg-red-50 transition-colors"
-                          onClick={() => handleDeleteMessage(msg.id)}
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    )}
-                    
-                    <p className="text-[14.5px] leading-relaxed font-medium">{msg.text}</p>
-                    <div className={`text-[10px] mt-1 flex items-center gap-1 justify-end ${msg.sender === 'me' ? 'text-indigo-100' : 'text-gray-400'}`}>
-                      {msg.time}
-                      {msg.sender === 'me' && (
-                        <span>
-                          {msg.status === 'sent' && <Check size={12} className="text-indigo-200" />}
-                          {msg.status === 'delivered' && <CheckCheck size={12} className="text-indigo-200" />}
-                          {msg.status === 'read' && <CheckCheck size={12} className="text-blue-400" />}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ))}
-              <div ref={chatEndRef}></div>
-            </div>
+            <MessageList 
+              messages={activeChatMessages}
+              activeContextMenu={activeContextMenu}
+              setActiveContextMenu={setActiveContextMenu}
+              setEditingMessageId={setEditingMessageId}
+              setMessageText={setMessageText}
+              handleDeleteMessage={handleDeleteMessage}
+              chatEndRef={chatEndRef}
+            />
 
             {/* Input Area */}
             <div className="w-full shrink-0 p-4 bg-[#F8F9FB] border-t border-gray-200 z-20 relative">
