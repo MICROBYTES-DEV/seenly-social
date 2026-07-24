@@ -67,10 +67,14 @@ export default function ChatMessenger({ onClose, adminData }) {
             e2ee: m.is_e2ee
           };
 
-          setMessages(prev => ({
-            ...prev,
-            [m.chat_id]: [...(prev[m.chat_id] || []), formatted]
-          }));
+          setMessages(prev => {
+            const currentMsgs = prev[m.chat_id] || [];
+            if (currentMsgs.some(msg => msg.id === m.id)) return prev;
+            return {
+              ...prev,
+              [m.chat_id]: [...currentMsgs, formatted]
+            };
+          });
 
           setChats(prev => prev.map(c => c.id === m.chat_id ? { ...c, lastMessage: m.content, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) } : c));
         } else if (data.type === 'edit_message') {
@@ -138,7 +142,6 @@ export default function ChatMessenger({ onClose, adminData }) {
       }
     };
 
-    // Forward outgoing WebRTC signals from WebRTC component to the WebSocket
     const handleWebrtcSend = (e) => {
       if (socket.readyState === WebSocket.OPEN) {
         socket.send(JSON.stringify(e.detail));
@@ -146,9 +149,22 @@ export default function ChatMessenger({ onClose, adminData }) {
     };
     window.addEventListener('webrtc-send', handleWebrtcSend);
 
+    socket.onclose = () => {
+      console.log('WebSocket disconnected, attempting reconnect...');
+      setTimeout(() => {
+        if (chatWsRef.current?.readyState === WebSocket.CLOSED) {
+          const newSocket = new WebSocket(wsUrl);
+          newSocket.onopen = socket.onopen;
+          newSocket.onmessage = socket.onmessage;
+          newSocket.onclose = socket.onclose;
+          chatWsRef.current = newSocket;
+        }
+      }, 3000);
+    };
+
     return () => {
       window.removeEventListener('webrtc-send', handleWebrtcSend);
-      socket.close();
+      if (socket.readyState === WebSocket.OPEN) socket.close();
     };
   }, []);
 
@@ -211,7 +227,12 @@ export default function ChatMessenger({ onClose, adminData }) {
     if (peError) return;
 
     const list = [];
+    const processedChatIds = new Set();
+    
     for (const chat of chatsMeta) {
+      if (processedChatIds.has(chat.id)) continue;
+      processedChatIds.add(chat.id);
+      
       const others = participants.filter(p => p.chat_id === chat.id && p.user_id !== adminId);
       const firstOther = others[0] || {};
       const profile = firstOther.profiles || {};
@@ -302,7 +323,7 @@ export default function ChatMessenger({ onClose, adminData }) {
       const { data, error } = await supabase
         .from('profiles')
         .select('id, username, display_name, avatar_url')
-        .ilike('username', `%${cleanVal}%`)
+        .or(`username.ilike.%${cleanVal}%,display_name.ilike.%${cleanVal}%`)
         .neq('id', adminId)
         .limit(10);
 
@@ -606,7 +627,7 @@ export default function ChatMessenger({ onClose, adminData }) {
 
             {/* Search */}
             <div className="px-5 mb-4 relative z-20">
-              <div className="relative flex items-center w-full h-12 rounded-2xl bg-[#E8EBF2] shadow-[inset_5px_5px_10px_#d1d4d9,_inset_-5px_-5px_10px_#ffffff] px-4">
+              <div className="relative flex items-center w-full h-12 rounded-2xl bg-blue-500/10 backdrop-blur-md border border-blue-500/20 px-4">
                 <Search size={18} className="text-gray-400 shrink-0" />
                 <input 
                   value={searchQuery}
@@ -624,7 +645,7 @@ export default function ChatMessenger({ onClose, adminData }) {
               {/* Dynamic Search Results */}
               {searchQuery && searchResults.length > 0 && (
                 <div className="space-y-3">
-                  <h4 className="text-[12px] font-bold text-indigo-500 tracking-wider uppercase mb-1">Users found on Supabase</h4>
+                  <h4 className="text-[12px] font-bold text-gray-500 tracking-wider uppercase mb-1">People</h4>
                   {searchResults.map((user) => (
                     <div 
                       key={user.id}
@@ -750,14 +771,6 @@ export default function ChatMessenger({ onClose, adminData }) {
 
             {/* Messages Area */}
             <div className="flex-1 overflow-y-auto px-4 py-6 space-y-5 custom-scrollbar bg-transparent relative z-10">
-              
-              {/* E2EE Info Box */}
-              <div className="flex justify-center mb-6">
-                <div className="bg-[#FFF4CC] border border-[#FFE066] text-[#806600] text-[11px] font-semibold px-3 py-2 rounded-xl text-center max-w-[85%] shadow-sm flex items-center gap-2">
-                  <Lock size={12} className="shrink-0" />
-                  <p>Messages and calls are end-to-end encrypted. No one outside of this chat, not even us, can read or listen to them.</p>
-                </div>
-              </div>
               
               {activeChatMessages.map((msg, idx) => (
                 <div key={msg.id || idx} className={`flex ${msg.sender === 'me' ? 'justify-end' : 'justify-start'}`}>
