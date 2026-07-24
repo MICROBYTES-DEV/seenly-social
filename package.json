@@ -1,6 +1,7 @@
 {
-  "name": "codespaces-react",
-  "version": "1.0.551",
+  "name": "dencewance",
+  "version": "1.0.601",
+  "author": "Team Microbyte",
   "engines": {
     "node": ">=22.0.0"
   },
