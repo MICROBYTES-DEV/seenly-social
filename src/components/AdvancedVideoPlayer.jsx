@@ -254,10 +254,14 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
           poster={poster}
           className="w-full h-full block object-cover"
           preload={preloadState}
+          fetchpriority={isVisible ? "high" : "low"}
           autoPlay={autoPlay}
           loop={minimal ? true : loop}
           muted={isMuted}
           playsInline
+          webkit-playsinline="true"
+          x5-video-player-type="h5"
+          x5-video-player-fullscreen="true"
           onPlay={() => { setIsPlaying(true); setIsEnded(false); }}
           onPause={() => setIsPlaying(false)}
           onEnded={() => { setIsPlaying(false); setIsEnded(true); }}

@@ -24,6 +24,8 @@ export default function ChatMessenger({ onClose, adminData }) {
   const [incomingCallerId, setIncomingCallerId] = useState(null);
   const [callType, setCallType] = useState('video');
   const [typingUsers, setTypingUsers] = useState({});
+  const [editingMessageId, setEditingMessageId] = useState(null);
+  const [activeContextMenu, setActiveContextMenu] = useState(null);
 
   const chatEndRef = useRef(null);
   const myKeyRef = useRef(null);
@@ -71,6 +73,35 @@ export default function ChatMessenger({ onClose, adminData }) {
           }));
 
           setChats(prev => prev.map(c => c.id === m.chat_id ? { ...c, lastMessage: m.content, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) } : c));
+        } else if (data.type === 'edit_message') {
+          const m = data.payload;
+          setMessages(prev => {
+            const chatMsgs = prev[m.chat_id] || [];
+            return {
+              ...prev,
+              [m.chat_id]: chatMsgs.map(msg => msg.id === m.id ? { ...msg, text: m.content } : msg)
+            };
+          });
+        } else if (data.type === 'delete_message') {
+          const m = data.payload;
+          setMessages(prev => {
+            const chatMsgs = prev[m.chat_id] || [];
+            return {
+              ...prev,
+              [m.chat_id]: chatMsgs.filter(msg => msg.id !== m.id)
+            };
+          });
+        } else if (data.type === 'read_receipt') {
+          const { chatId, readerId } = data.payload;
+          if (readerId !== adminId) {
+            setMessages(prev => {
+              const chatMsgs = prev[chatId] || [];
+              return {
+                ...prev,
+                [chatId]: chatMsgs.map(msg => msg.sender === 'me' ? { ...msg, status: 'read' } : msg)
+              };
+            });
+          }
         } else if (data.type === 'typing') {
           if (data.payload.userId === adminId) return;
           setTypingUsers(prev => ({
@@ -241,6 +272,18 @@ export default function ChatMessenger({ onClose, adminData }) {
         ...prev,
         [activeChat]: formatted
       }));
+
+      // Mark unseen as read
+      const unreadIds = data.filter(m => m.sender_id !== adminId && m.status !== 'read').map(m => m.id);
+      if (unreadIds.length > 0) {
+        await supabase.from('messages').update({ status: 'read' }).in('id', unreadIds);
+        if (chatWsRef.current && chatWsRef.current.readyState === WebSocket.OPEN) {
+          chatWsRef.current.send(JSON.stringify({
+            type: 'read_receipt',
+            payload: { chatId: activeChat, readerId: adminId }
+          }));
+        }
+      }
     };
 
     loadMessages();
@@ -383,11 +426,52 @@ export default function ChatMessenger({ onClose, adminData }) {
     }
   };
 
+  const handleDeleteMessage = async (msgId) => {
+    const { error } = await supabase.from('messages').delete().eq('id', msgId);
+    if (!error) {
+      setMessages(prev => ({
+        ...prev,
+        [activeChat]: (prev[activeChat] || []).filter(m => m.id !== msgId)
+      }));
+      if (chatWsRef.current && chatWsRef.current.readyState === WebSocket.OPEN) {
+        chatWsRef.current.send(JSON.stringify({
+          type: 'delete_message',
+          payload: { id: msgId, chat_id: activeChat }
+        }));
+      }
+    }
+    setActiveContextMenu(null);
+  };
+
   const handleSendMessage = async (e) => {
     e.preventDefault();
     if (!messageText.trim() || !activeChat) return;
 
     const adminId = localStorage.getItem('adminId') || myUserId.current;
+
+    if (editingMessageId) {
+      const { error } = await supabase
+        .from('messages')
+        .update({ content: messageText })
+        .eq('id', editingMessageId);
+      
+      if (!error) {
+        setMessages(prev => ({
+          ...prev,
+          [activeChat]: (prev[activeChat] || []).map(m => m.id === editingMessageId ? { ...m, text: messageText } : m)
+        }));
+        
+        if (chatWsRef.current && chatWsRef.current.readyState === WebSocket.OPEN) {
+          chatWsRef.current.send(JSON.stringify({
+            type: 'edit_message',
+            payload: { id: editingMessageId, chat_id: activeChat, content: messageText }
+          }));
+        }
+      }
+      setEditingMessageId(null);
+      setMessageText('');
+      return;
+    }
 
     const { data: newMsg, error } = await supabase
       .from('messages')
@@ -616,9 +700,17 @@ export default function ChatMessenger({ onClose, adminData }) {
             {/* Chat Header */}
             <div className="px-4 py-3 bg-white/80 backdrop-blur-md border-b border-gray-200/50 shadow-sm flex items-center justify-between z-20 sticky top-0">
               <div className="flex items-center gap-3">
-                <div className="flex items-center gap-3">
-                  <img src={activeChatData?.avatar} alt={activeChatData?.name} className="w-10 h-10 rounded-full object-cover shadow-sm" />
-                  <div className="flex flex-col">
+                <div 
+                  className="flex items-center gap-3 cursor-pointer group"
+                  onClick={() => {
+                    if (activeChatData?.username) {
+                      window.dispatchEvent(new CustomEvent('open-profile', { detail: activeChatData.username.replace('@', '') }));
+                      onClose();
+                    }
+                  }}
+                >
+                  <img src={activeChatData?.avatar} alt={activeChatData?.name} className="w-10 h-10 rounded-full object-cover shadow-sm group-hover:ring-2 ring-indigo-400 transition-all" />
+                  <div className="flex flex-col group-hover:opacity-80 transition-opacity">
                     <span className="text-[15px] font-bold text-gray-800 leading-tight truncate max-w-[140px]">{activeChatData?.name}</span>
                     <span className="text-[11px] font-medium text-gray-500 leading-tight flex items-center gap-1">
                       <span className="text-gray-400">@{activeChatData?.username?.replace('@', '')}</span>
@@ -669,11 +761,41 @@ export default function ChatMessenger({ onClose, adminData }) {
               
               {activeChatMessages.map((msg, idx) => (
                 <div key={msg.id || idx} className={`flex ${msg.sender === 'me' ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`max-w-[75%] rounded-[24px] px-4 py-3 relative ${
+                  <div className={`max-w-[75%] rounded-[24px] px-4 py-3 relative group ${
                     msg.sender === 'me' 
                       ? 'bg-indigo-500 text-white rounded-tr-sm shadow-[0_8px_15px_rgba(99,102,241,0.25)]' 
                       : 'bg-white text-gray-700 rounded-tl-sm shadow-[5px_5px_15px_rgba(0,0,0,0.05),-5px_-5px_15px_rgba(255,255,255,0.8)]'
                   }`}>
+                    {msg.sender === 'me' && (
+                      <button 
+                        onClick={() => setActiveContextMenu(activeContextMenu === msg.id ? null : msg.id)}
+                        className="absolute -left-6 top-2 opacity-0 group-hover:opacity-100 text-gray-400 hover:text-gray-600 transition-all"
+                      >
+                        <MoreVertical size={16} />
+                      </button>
+                    )}
+                    
+                    {activeContextMenu === msg.id && msg.sender === 'me' && (
+                      <div className="absolute -left-28 top-6 bg-white shadow-xl rounded-xl border border-gray-100 py-1 z-50 text-gray-700 w-24">
+                        <button 
+                          className="w-full text-left px-3 py-1.5 text-xs font-semibold hover:bg-gray-50 hover:text-indigo-600 transition-colors"
+                          onClick={() => {
+                            setEditingMessageId(msg.id);
+                            setMessageText(msg.text);
+                            setActiveContextMenu(null);
+                          }}
+                        >
+                          Edit
+                        </button>
+                        <button 
+                          className="w-full text-left px-3 py-1.5 text-xs font-semibold text-red-500 hover:bg-red-50 transition-colors"
+                          onClick={() => handleDeleteMessage(msg.id)}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    )}
+                    
                     <p className="text-[14.5px] leading-relaxed font-medium">{msg.text}</p>
                     <div className={`text-[10px] mt-1 flex items-center gap-1 justify-end ${msg.sender === 'me' ? 'text-indigo-100' : 'text-gray-400'}`}>
                       {msg.time}
@@ -694,6 +816,13 @@ export default function ChatMessenger({ onClose, adminData }) {
             {/* Input Area */}
             <div className="w-full shrink-0 p-4 bg-[#F8F9FB] border-t border-gray-200 z-20 relative">
               
+              {editingMessageId && (
+                <div className="flex justify-between items-center mb-2 px-2">
+                  <span className="text-xs font-bold text-indigo-500">Editing message...</span>
+                  <button type="button" onClick={() => { setEditingMessageId(null); setMessageText(''); }} className="text-xs font-bold text-gray-500 hover:text-red-500 transition-colors">Cancel</button>
+                </div>
+              )}
+
               {showEmojiPicker && (
                 <div className="absolute bottom-[80px] left-4 mb-2 z-50">
                   <GlobalEmojiPicker 

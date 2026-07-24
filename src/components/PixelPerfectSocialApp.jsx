@@ -199,8 +199,20 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     const handleIncomingCall = () => {
       setActiveTab('messages');
     };
+    const handleOpenProfile = (e) => {
+      // Find the user by username/handle in allUsers if needed, or if ID is passed
+      const handle = e.detail;
+      if (handle) {
+         setSelectedProfileId(handle);
+         setActiveTab('profile');
+      }
+    };
     window.addEventListener('incoming-call', handleIncomingCall);
-    return () => window.removeEventListener('incoming-call', handleIncomingCall);
+    window.addEventListener('open-profile', handleOpenProfile);
+    return () => {
+      window.removeEventListener('incoming-call', handleIncomingCall);
+      window.removeEventListener('open-profile', handleOpenProfile);
+    };
   }, []);
 
 
@@ -1485,6 +1497,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                                 className="w-full h-full object-cover opacity-85 group-hover:scale-102 transition-transform duration-300" 
                                 preload="metadata"
                                 playsInline
+                                webkit-playsinline="true"
+                                x5-video-player-type="h5"
                                 muted
                               />
                             ) : (
@@ -1563,6 +1577,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                                 className="w-full h-full object-cover opacity-85 group-hover:scale-102 transition-transform duration-300" 
                                 preload="metadata"
                                 playsInline
+                                webkit-playsinline="true"
+                                x5-video-player-type="h5"
                                 muted
                               />
                             ) : (
@@ -1863,6 +1879,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                                 className="w-full h-full object-cover" 
                                 preload="metadata"
                                 playsInline
+                                webkit-playsinline="true"
+                                x5-video-player-type="h5"
                                 muted
                               />
                             ) : (
