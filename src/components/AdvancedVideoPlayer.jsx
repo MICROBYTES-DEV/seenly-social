@@ -35,21 +35,13 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
         }
       }
     }
-    if (isPlaying && !isDraggingRef.current) {
-      animationRef.current = requestAnimationFrame(updateProgress);
-    }
   };
 
   useEffect(() => {
-    if (isPlaying && !isDraggingRef.current) {
-      animationRef.current = requestAnimationFrame(updateProgress);
-    } else if (animationRef.current) {
-      cancelAnimationFrame(animationRef.current);
-    }
     return () => {
-      if (animationRef.current) cancelAnimationFrame(animationRef.current);
+      // Cleanup
     };
-  }, [isPlaying]);
+  }, []);
 
   // Observer for preloading when near viewport (600px away)
   useEffect(() => {
@@ -262,6 +254,8 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
           webkit-playsinline="true"
           x5-video-player-type="h5"
           x5-video-player-fullscreen="true"
+          crossOrigin="anonymous"
+          onTimeUpdate={updateProgress}
           onPlay={() => { setIsPlaying(true); setIsEnded(false); }}
           onPause={() => setIsPlaying(false)}
           onEnded={() => { setIsPlaying(false); setIsEnded(true); }}

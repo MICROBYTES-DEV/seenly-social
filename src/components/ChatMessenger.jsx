@@ -694,14 +694,14 @@ export default function ChatMessenger({ onClose, adminData }) {
 
             {/* Search */}
             <div className="px-5 mb-4 relative z-20">
-              <div className="relative flex items-center w-full h-12 rounded-2xl bg-blue-500/10 backdrop-blur-md border border-blue-500/20 px-4">
-                <Search size={18} className="text-gray-400 shrink-0" />
+              <div className="relative flex items-center w-full h-12 rounded-2xl bg-blue-500/10 backdrop-blur-xl border border-blue-200/50 px-4 shadow-sm">
+                <Search size={18} className="text-blue-400 shrink-0" />
                 <input 
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   type="text" 
                   placeholder="Search by name or @username..."
-                  className="w-full bg-transparent border-none focus:outline-none focus:ring-0 text-sm font-medium text-gray-700 placeholder-gray-400 ml-3"
+                  className="w-full bg-transparent border-none focus:outline-none focus:ring-0 text-sm font-semibold text-gray-800 placeholder-blue-300 ml-3"
                 />
               </div>
             </div>
