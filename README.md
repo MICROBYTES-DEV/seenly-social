@@ -8,7 +8,7 @@
   <p>
     <img src="https://img.shields.io/badge/Status-Active-success" alt="Status" />
     <img src="https://img.shields.io/badge/License-MIT-blue" alt="License" />
-    <img src="https://img.shields.io/badge/Maintained%20By-Team%20Microbytes-purple" alt="Team Microbytes" />
+    <img src="https://img.shields.io/badge/Maintained%20By-Microbytes%20PREETAM%20VIDROHI-purple" alt="Microbytes PREETAM VIDROHI" />
   </p>
 </div>
 
@@ -20,7 +20,7 @@
 
 We believe that the future of social networking is open source. 
 
-Designed, engineered, and actively maintained by **Team Microbytes (by Preetam)**.
+Designed, engineered, and actively maintained by **Microbytes PREETAM VIDROHI**.
 
 ---
 
@@ -118,10 +118,10 @@ Join the Seenly Social developer community to ask questions, share ideas, and co
 * **Discord Server:** *(Link coming soon)*
 
 **Website:** [www.seenly.social](https://www.seenly.social)  
-**Maintained By:** Team Microbytes (Preetam)  
+**Maintained By:** Microbytes PREETAM VIDROHI  
 **Contact:** (Add your professional email here)
 
 ---
 <div align="center">
-  <i>Built with ❤️ by Team Microbytes.</i>
+  <i>Built with ❤️ by Microbytes PREETAM VIDROHI.</i>
 </div>
