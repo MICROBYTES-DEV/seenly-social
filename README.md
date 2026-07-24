@@ -1,9 +1,9 @@
 <div align="center">
-  <img src="public/seenly-logo.png" alt="Seenly Logo" width="120" />
-  <h1>Seenly Open Source</h1>
+  <img src="public/Seenly Social-logo.png" alt="Seenly Social Logo" width="120" />
+  <h1>Seenly Social Open Source</h1>
   <p><strong>A Next-Generation, Pixel-Perfect Social Platform</strong></p>
   <p>
-    <a href="https://www.seenly.social">www.seenly.social</a>
+    <a href="https://www.Seenly Social.social">www.Seenly Social.social</a>
   </p>
   <p>
     <img src="https://img.shields.io/badge/Status-Active-success" alt="Status" />
@@ -14,9 +14,9 @@
 
 ---
 
-## 📖 About Seenly
+## 📖 About Seenly Social
 
-**Seenly** is an advanced, high-performance open-source social media application engineered for scale, privacy, and flawless cross-platform user experience. Developed with a vision similar to Telegram, Seenly aims to provide developers worldwide with a robust, highly modular social engine that can be extended, modified, and scaled for millions of users.
+**Seenly Social** is an advanced, high-performance open-source social media application engineered for scale, privacy, and flawless cross-platform user experience. Developed with a vision similar to Telegram, Seenly Social aims to provide developers worldwide with a robust, highly modular social engine that can be extended, modified, and scaled for millions of users.
 
 We believe that the future of social networking is open source. 
 
@@ -36,7 +36,7 @@ Designed, engineered, and actively maintained by **Team Microbytes (by Preetam)*
 
 ## 🛠️ Architecture & Tech Stack
 
-Seenly leverages a modern, cutting-edge JavaScript/TypeScript ecosystem:
+Seenly Social leverages a modern, cutting-edge JavaScript/TypeScript ecosystem:
 
 * **Frontend:** React 18, Vite 6, Tailwind CSS 4.0, Zustand (State Management)
 * **Backend:** Node.js, Express.js, Socket.io (Real-Time Websockets)
@@ -47,7 +47,7 @@ Seenly leverages a modern, cutting-edge JavaScript/TypeScript ecosystem:
 
 ## 🚀 Quick Start Guide
 
-Want to run Seenly on your local machine? Follow these steps to get your development environment up and running.
+Want to run Seenly Social on your local machine? Follow these steps to get your development environment up and running.
 
 ### Prerequisites
 - Node.js (v22.0.0 or higher recommended)
@@ -88,7 +88,7 @@ Want to run Seenly on your local machine? Follow these steps to get your develop
 
 ## 🤝 Contributing
 
-Seenly is open source, and we welcome developers from all over the world to join us in building the future of social technology!
+Seenly Social is open source, and we welcome developers from all over the world to join us in building the future of social technology!
 
 1. Fork the Project.
 2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`).
@@ -102,7 +102,7 @@ Join our mission. Whether it's fixing a bug, adding a new feature, or improving 
 
 ## 💎 Support & Sponsorship
 
-Open-source projects require continuous effort, infrastructure costs, and coffee! If you or your company use Seenly or believe in our vision, consider supporting the development.
+Open-source projects require continuous effort, infrastructure costs, and coffee! If you or your company use Seenly Social or believe in our vision, consider supporting the development.
 
 * **GitHub Sponsors:** *(Link coming soon)*
 * **Buy Me A Coffee:** *(Link coming soon)*
@@ -113,11 +113,11 @@ Open-source projects require continuous effort, infrastructure costs, and coffee
 
 ## 💬 Community
 
-Join the Seenly developer community to ask questions, share ideas, and collaborate!
+Join the Seenly Social developer community to ask questions, share ideas, and collaborate!
 * **Telegram Group:** *(Link coming soon)*
 * **Discord Server:** *(Link coming soon)*
 
-**Website:** [www.seenly.social](https://www.seenly.social)  
+**Website:** [www.Seenly Social.social](https://www.Seenly Social.social)  
 **Maintained By:** Team Microbytes (Preetam)  
 **Contact:** (Add your professional email here)
 
