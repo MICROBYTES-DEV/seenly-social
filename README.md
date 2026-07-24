@@ -57,8 +57,8 @@ Want to run Seenly Social on your local machine? Follow these steps to get your 
 
 1. **Clone the repository:**
    ```bash
-   git clone https://github.com/YADAV-IN/dencewance.git
-   cd dencewance
+   git clone https://github.com/YADAV-IN/seenly-social.git
+   cd seenly-social
    ```
 
 2. **Setup Frontend Client:**
