@@ -1,9 +1,9 @@
 <div align="center">
-  <img src="public/Seenly Social-logo.png" alt="Seenly Social Logo" width="120" />
+  <img src="https://www.seenly.social/logo.svg" alt="Seenly Social Logo" width="120" />
   <h1>Seenly Social Open Source</h1>
   <p><strong>A Next-Generation, Pixel-Perfect Social Platform</strong></p>
   <p>
-    <a href="https://www.Seenly Social.social">www.Seenly Social.social</a>
+    <a href="https://www.seenly.social">www.seenly.social</a>
   </p>
   <p>
     <img src="https://img.shields.io/badge/Status-Active-success" alt="Status" />
@@ -117,7 +117,7 @@ Join the Seenly Social developer community to ask questions, share ideas, and co
 * **Telegram Group:** *(Link coming soon)*
 * **Discord Server:** *(Link coming soon)*
 
-**Website:** [www.Seenly Social.social](https://www.Seenly Social.social)  
+**Website:** [www.seenly.social](https://www.seenly.social)  
 **Maintained By:** Team Microbytes (Preetam)  
 **Contact:** (Add your professional email here)
 
