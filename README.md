@@ -2,7 +2,7 @@
 
 **Dencewance** (originally *ALOK*) is a premium, production-ready digital news and media platform designed specifically for BJMC (Bachelor of Journalism and Mass Communication) UG students. It features an advanced administration panel, news CRUD operations, automated summary generation, video rendering pipelines, and data-driven student timelines.
 
-Developed and engineered by **Team Microbyte**.
+Developed and engineered by **Team Microbytes**.
 
 ---
 
@@ -99,4 +99,4 @@ All development history, migration steps, and system architecture guides are arc
 ---
 
 ### Credits
-Designed, engineered, and maintained by **Team Microbyte** © 2026. All rights reserved.
+Designed, engineered, and maintained by **Team Microbytes** © 2026. All rights reserved.
