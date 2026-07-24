@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://www.seenly.social/logo.svg" alt="Seenly Logo" width="120" />
+  <img src="public/seenly-logo.png" alt="Seenly Logo" width="120" />
   <h1>Seenly Open Source</h1>
   <p><strong>A Next-Generation, Pixel-Perfect Social Platform</strong></p>
   <p>
