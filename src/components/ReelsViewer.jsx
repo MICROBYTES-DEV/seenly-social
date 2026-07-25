@@ -116,7 +116,7 @@ function HardwareManagedVideo({ src, poster, isActive, isMuted, onLoadedMetadata
 
 const getViewerAvatar = (creatorHandle, creatorName, creatorAvatar) => {
   if (creatorAvatar && typeof creatorAvatar === 'string' && creatorAvatar.trim() !== '' && 
-      !creatorAvatar.includes('ui-avatars.com') && !creatorAvatar.includes('placeholder') && !creatorAvatar.includes('unsplash.com')) {
+      !creatorAvatar.includes('placeholder') && creatorAvatar !== 'null' && creatorAvatar !== 'undefined') {
     return resolveMediaUrl(creatorAvatar);
   }
   let cleanName = String(creatorHandle || creatorName || 'User').trim();

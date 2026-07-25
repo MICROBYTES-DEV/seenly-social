@@ -4,7 +4,7 @@ const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onren
 
 const getCommentAvatar = (authorName, authorAvatar) => {
   if (authorAvatar && typeof authorAvatar === 'string' && authorAvatar.trim() !== '' && 
-      !authorAvatar.includes('ui-avatars.com') && !authorAvatar.includes('placeholder') && !authorAvatar.includes('unsplash.com')) {
+      !authorAvatar.includes('placeholder') && authorAvatar !== 'null' && authorAvatar !== 'undefined') {
     if (authorAvatar.startsWith('http') || authorAvatar.startsWith('//') || authorAvatar.startsWith('data:')) {
       return authorAvatar;
     }

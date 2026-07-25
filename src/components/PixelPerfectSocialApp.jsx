@@ -117,7 +117,7 @@ const getSmokeGradient = (story) => {
 export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMode }) {
   const getRefinedAvatar = (nameOrHandle, avatarUrl) => {
     if (avatarUrl && typeof avatarUrl === 'string' && avatarUrl.trim() !== '' && 
-        !avatarUrl.includes('ui-avatars.com') && !avatarUrl.includes('placeholder') && !avatarUrl.includes('unsplash.com')) {
+        !avatarUrl.includes('placeholder') && avatarUrl !== 'null' && avatarUrl !== 'undefined') {
       return resolveMediaUrl(avatarUrl);
     }
     let cleanName = String(nameOrHandle || '').trim();
