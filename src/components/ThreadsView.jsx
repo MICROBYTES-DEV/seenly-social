@@ -6,8 +6,19 @@ import {
 
 import VerifiedBadge from './VerifiedBadge';
 
-const resolveMediaUrl = (url) => {
-  if (!url || typeof url !== 'string' || url === 'null' || url === 'undefined') return '';
+const REAL_ADMIN_AVATAR = 'https://pub-f318f227f2464969905ca4cee570d998.r2.dev/users/avatars/1784517782444-873386971.png';
+
+const resolveMediaUrl = (url, nameOrHandle = '') => {
+  if (!url || typeof url !== 'string' || url === 'null' || url === 'undefined' || url.includes('placeholder')) {
+    const cleanName = String(nameOrHandle || '').toLowerCase();
+    if (cleanName.includes('preetam') || cleanName.includes('seenly') || cleanName.includes('vipno') || cleanName.includes('admin') || cleanName.includes('vidrohi')) {
+      return REAL_ADMIN_AVATAR;
+    }
+    return '';
+  }
+  if (url.includes('photo-1500648767791')) {
+    return REAL_ADMIN_AVATAR;
+  }
   if (url.startsWith('http') || url.startsWith('//') || url.startsWith('data:')) return url;
   const API_URL = import.meta.env.VITE_API_URL || 'https://seenly-go-engine.onrender.com';
   return `${API_URL}${url.startsWith('/') ? '' : '/'}${url}`;

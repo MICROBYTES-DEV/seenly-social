@@ -504,7 +504,7 @@ export const initDb = async () => {
         role: "superadmin",
         status: "active",
         bio: "Admin of DenceWance",
-        avatar_url: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&fit=crop&q=80",
+        avatar_url: "https://pub-f318f227f2464969905ca4cee570d998.r2.dev/users/avatars/1784517782444-873386971.png",
         id: preetamId,
         username: preetamHandle,
         created_at: new Date().toISOString(),

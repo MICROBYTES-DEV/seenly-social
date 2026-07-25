@@ -55,6 +55,9 @@ const GO_API_URL = import.meta.env.VITE_GO_API_URL || 'https://alok-backend-qyll
 
 const resolveMediaUrl = (url) => {
   if (!url || typeof url !== 'string') return '';
+  if (url.includes('photo-1500648767791')) {
+    return 'https://pub-f318f227f2464969905ca4cee570d998.r2.dev/users/avatars/1784517782444-873386971.png';
+  }
   if (url.startsWith('http') || url.startsWith('//') || url.startsWith('data:')) return url;
   return `${API_URL}${url.startsWith('/') ? '' : '/'}${url}`;
 };
@@ -115,6 +118,14 @@ function HardwareManagedVideo({ src, poster, isActive, isMuted, onLoadedMetadata
 }
 
 const getViewerAvatar = (creatorHandle, creatorName, creatorAvatar) => {
+  const REAL_ADMIN_AVATAR = 'https://pub-f318f227f2464969905ca4cee570d998.r2.dev/users/avatars/1784517782444-873386971.png';
+  const cleanNameStr = String(creatorHandle || creatorName || '').toLowerCase().trim();
+  if (creatorAvatar && typeof creatorAvatar === 'string' && creatorAvatar.includes('photo-1500648767791')) {
+    return REAL_ADMIN_AVATAR;
+  }
+  if (cleanNameStr.includes('preetam') || cleanNameStr.includes('seenly') || cleanNameStr.includes('vipno') || cleanNameStr.includes('admin') || cleanNameStr.includes('vidrohi')) {
+    return REAL_ADMIN_AVATAR;
+  }
   if (creatorAvatar && typeof creatorAvatar === 'string' && creatorAvatar.trim() !== '' && 
       !creatorAvatar.includes('placeholder') && creatorAvatar !== 'null' && creatorAvatar !== 'undefined') {
     return resolveMediaUrl(creatorAvatar);

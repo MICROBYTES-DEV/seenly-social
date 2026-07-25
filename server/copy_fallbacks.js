@@ -36,7 +36,7 @@ try {
       "role": "superadmin",
       "status": "active",
       "bio": "Admin of DenceWance",
-      "avatar_url": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&fit=crop&q=80",
+      "avatar_url": "https://pub-f318f227f2464969905ca4cee570d998.r2.dev/users/avatars/1784517782444-873386971.png",
       "last_login": "2026-05-24T04:25:00.553+00:00",
       "is_active": true,
       "followers": 0,

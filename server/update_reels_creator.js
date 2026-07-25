@@ -12,7 +12,7 @@ async function update() {
           creator_id: '69d663c300013ae31bb4',
           creator_name: 'Preetam Singh Yadav ',
           creator_handle: 'preetam',
-          creator_avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&fit=crop&q=80'
+          creator_avatar: 'https://pub-f318f227f2464969905ca4cee570d998.r2.dev/users/avatars/1784517782444-873386971.png'
         });
       }
     }

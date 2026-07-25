@@ -4,6 +4,18 @@ import { buildCreatorIdentity, getPreferredCreatorMode } from '../utils/creatorI
 import SkeletonImage from './SkeletonImage';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
+const REAL_ADMIN_AVATAR = 'https://pub-f318f227f2464969905ca4cee570d998.r2.dev/users/avatars/1784517782444-873386971.png';
+const resolveProfileAvatar = (url, name = '') => {
+  if (!url || typeof url !== 'string' || url === 'null' || url === 'undefined' || url.includes('photo-1500648767791')) {
+    const cleanName = String(name || '').toLowerCase();
+    if (!name || cleanName.includes('preetam') || cleanName.includes('seenly') || cleanName.includes('vipno') || cleanName.includes('admin') || cleanName.includes('vidrohi')) {
+      return REAL_ADMIN_AVATAR;
+    }
+    return null;
+  }
+  if (url.startsWith('http') || url.startsWith('//') || url.startsWith('data:')) return url;
+  return `${API_URL}${url.startsWith('/') ? '' : '/'}${url}`;
+};
 
 export default function ProfileDashboard({ targetUserId, onBack }) {
   const [token, setToken] = useState(localStorage.getItem('adminToken') || '');
@@ -578,7 +590,7 @@ export default function ProfileDashboard({ targetUserId, onBack }) {
           </div>
           <div className="flex flex-col items-center gap-2 mb-4">
             <SkeletonImage
-              src={editAvatar || 'https://ui-avatars.com/api/?name='+(editName||'User')+'&background=random'}
+              src={resolveProfileAvatar(editAvatar, editName) || 'https://ui-avatars.com/api/?name='+(editName||'User')+'&background=random'}
               alt="Admin avatar"
               className="w-24 h-24 rounded-full border-2 border-gray-700 object-cover cursor-pointer hover:opacity-80"
               wrapperStyle={{ width: '6rem', height: '6rem', borderRadius: '9999px', display: 'block' }}
@@ -636,7 +648,7 @@ export default function ProfileDashboard({ targetUserId, onBack }) {
             <h3 className="text-sm font-bold text-gray-300">Website Global Logo</h3>
             <div className="flex items-center gap-4">
               <SkeletonImage
-                src={siteSettings?.site_logo_url || editAvatar || 'https://ui-avatars.com/api/?name=Website'}
+                src={siteSettings?.site_logo_url || resolveProfileAvatar(editAvatar, editName) || 'https://ui-avatars.com/api/?name=Website'}
                 alt="Website logo"
                 className="w-16 h-16 rounded shadow object-cover"
                 wrapperStyle={{ width: '4rem', height: '4rem', borderRadius: '0.25rem', display: 'block' }}
@@ -661,7 +673,7 @@ export default function ProfileDashboard({ targetUserId, onBack }) {
               <div className="w-24 h-24 rounded-[26px] p-[2.5px] bg-gradient-to-tr from-[#9B51E0] via-[#00FFFF] to-[#FFD700] shadow-[0_4px_20px_rgba(155,81,224,0.3)] shrink-0 flex items-center justify-center">
                 <div className="w-full h-full rounded-[23px] overflow-hidden bg-[#121214] border border-[#121214]">
                   <SkeletonImage
-                    src={profile?.avatar_url || 'https://ui-avatars.com/api/?name='+(profile?.name||'User')+'&background=random'}
+                    src={resolveProfileAvatar(profile?.avatar_url, profile?.name) || 'https://ui-avatars.com/api/?name='+(profile?.name||'User')+'&background=random'}
                     alt="Profile"
                     className="w-full h-full object-cover"
                     wrapperStyle={{ width: '100%', height: '100%', display: 'block' }}

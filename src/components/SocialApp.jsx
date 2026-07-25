@@ -189,8 +189,19 @@ const fetchWithRetry = async (url, options = {}, retries = 1, timeoutMs = 15000)
   }
 };
 
-const resolveMediaUrl = (url) => {
-  if (!url || typeof url !== 'string' || url === 'null' || url === 'undefined') return '';
+const REAL_ADMIN_AVATAR = 'https://pub-f318f227f2464969905ca4cee570d998.r2.dev/users/avatars/1784517782444-873386971.png';
+
+const resolveMediaUrl = (url, nameOrHandle = '') => {
+  if (!url || typeof url !== 'string' || url === 'null' || url === 'undefined' || url.includes('placeholder')) {
+    const cleanName = String(nameOrHandle || '').toLowerCase();
+    if (cleanName.includes('preetam') || cleanName.includes('seenly') || cleanName.includes('vipno') || cleanName.includes('admin') || cleanName.includes('vidrohi')) {
+      return REAL_ADMIN_AVATAR;
+    }
+    return '';
+  }
+  if (url.includes('photo-1500648767791')) {
+    return REAL_ADMIN_AVATAR;
+  }
   if (url.startsWith('http') || url.startsWith('//') || url.startsWith('data:')) return url;
   return `${API_URL}${url.startsWith('/') ? '' : '/'}${url}`;
 };
@@ -1038,7 +1049,7 @@ export default function SocialApp({ viewMode = 'desktop', setViewMode }) {
                         style={{ cursor: 'pointer' }}
                       >
                         <SkeletonImage
-                          src={resolveMediaUrl(u.avatar_url)}
+                          src={resolveMediaUrl(u.avatar_url, u.name || u.username)}
                           fallbackSrc={`https://ui-avatars.com/api/?name=${encodeURIComponent(u.name || 'User')}&background=random`}
                           alt={u.name}
                           className="search-user-avatar"
@@ -1193,7 +1204,7 @@ export default function SocialApp({ viewMode = 'desktop', setViewMode }) {
                             
                             {/* Avatar overlapping bottom border */}
                             <div style={{ position: 'absolute', bottom: '20px', left: '50%', transform: 'translateX(-50%)', width: '36px', height: '36px', borderRadius: '50%', border: '2px solid #fff', overflow: 'hidden', zIndex: 2, background: '#fff', boxShadow: '0 2px 5px rgba(0,0,0,0.2)' }}>
-                               <SkeletonImage src={resolveMediaUrl(story.creator_avatar || story.avatar_url)} fallbackSrc={`https://ui-avatars.com/api/?name=${encodeURIComponent(story.creator_name || 'User')}&background=random`} alt={story.creator_name || 'Creator'} wrapperStyle={{ width: '100%', height: '100%', display: 'block' }} style={{ width: '100%', height: '100%', objectFit: 'cover' }} circle={true} />
+                               <SkeletonImage src={resolveMediaUrl(story.creator_avatar || story.avatar_url, story.creator_name)} fallbackSrc={`https://ui-avatars.com/api/?name=${encodeURIComponent(story.creator_name || 'User')}&background=random`} alt={story.creator_name || 'Creator'} wrapperStyle={{ width: '100%', height: '100%', display: 'block' }} style={{ width: '100%', height: '100%', objectFit: 'cover' }} circle={true} />
                             </div>
                             
                             <span style={{ color: 'var(--text-primary)', fontSize: '11px', textAlign: 'center', width: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: '500', marginTop: '12px' }}>{(story.creator_name || story.title || 'Anon').substring(0, 12)}</span>
@@ -1220,7 +1231,7 @@ export default function SocialApp({ viewMode = 'desktop', setViewMode }) {
                           title="View Profile"
                         >
                           <SkeletonImage
-                            src={post.source}
+                            src={resolveMediaUrl(post.author_avatar || post.avatar_url || post.source, post.author_name)}
                             fallbackSrc={`https://ui-avatars.com/api/?name=${encodeURIComponent(post.author_name || 'User')}&background=random`}
                             alt="Avatar"
                             className="avatar"
