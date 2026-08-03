@@ -25,6 +25,7 @@ import {
   Atom
 } from 'lucide-react';
 
+import { useAlgorithmMemory } from '../hooks/useAlgorithmMemory';
 import ReelsViewer from './ReelsViewer';
 import FirebaseLogin from './FirebaseLogin';
 import CameraUpload from './CameraUpload';
@@ -694,7 +695,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               
               // Process feed
               if (newsData && Array.isArray(newsData.data)) {
-                setFeed(newsData.data);
+                setFeed(rankFeed(newsData.data, adminId));
               }
             }
           } else {
@@ -938,7 +939,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         .then(res => res.ok ? res.json() : { data: [] })
         .then(data => {
           if (data && Array.isArray(data.data)) {
-            setFeed(data.data);
+            setFeed(rankFeed(data.data, adminId));
           }
           setActiveTab('home');
         });

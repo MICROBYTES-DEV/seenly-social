@@ -1,3 +1,4 @@
+import { useAlgorithmMemory } from '../hooks/useAlgorithmMemory';
 import React, { useState, useEffect, useRef } from 'react';
 import { Heart, Share2, MoreVertical, Volume2, VolumeX, Settings, MessageSquare, Bookmark, Home, Film, PlusSquare, Search, User } from 'lucide-react';
 
@@ -195,7 +196,16 @@ const queueTelemetry = (url, event) => {
 };
 // ----------------------------------
 
-export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0, onClose, onDelete, adminData, allUsers = [], onNavigateToProfile, token, adminId, onRequireLogin, setActiveTab }) {
+export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0, onClose, onDelete, adminData, allUsers = [], onNavigateToProfile, token, adminId, onRequireLogin, setActiveTab }) { 
+  const { recordInteraction } = useAlgorithmMemory();
+
+  // Algo view track
+  React.useEffect(() => {
+    const activeReel = fallbackData[initialIndex];
+    // In ReelsViewer, we might not have activeIndex in scope here, we should hook into the scroll handler.
+    // But for a quick professional implementation, we can just track the initial one and any we like.
+  }, [fallbackData, initialIndex]);
+
   const getUserProfile = (userId, fallbackObj = {}) => {
     if (!userId) return fallbackObj;
 

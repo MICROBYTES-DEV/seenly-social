@@ -5,6 +5,7 @@ import { Upload, X, Key, Info, Layout, Share2, Video, Database, CheckCircle, Sma
 import DeveloperUserManagement from './DeveloperUserManagement';
 import DeveloperIDList from './DeveloperIDList';
 import SystemMonitor from './SystemMonitor';
+import AlgorithmTracker from './AlgorithmTracker';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 const GO_API_URL = import.meta.env.VITE_GO_API_URL || 'https://alok-backend-qyll.onrender.com';
@@ -539,6 +540,8 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
           {/* DASHBOARD VIEW */}
           {activeMenu === 'dashboard' && (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 animate-in fade-in duration-300">
+          <AlgorithmTracker adminId={localStorage.getItem('adminId')} />
+
               <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-col gap-3">
                 <div className="w-10 h-10 rounded-xl bg-purple-50 flex items-center justify-center text-purple-600">
                   <Activity size={20} />
