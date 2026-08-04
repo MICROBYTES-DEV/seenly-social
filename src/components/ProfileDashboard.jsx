@@ -10,6 +10,7 @@ import React, { useState } from 'react';
 import { Play, UserCog, Settings, Music, Image as ImageIcon, Video, MoreHorizontal, MessageCircle, Heart, Share2 } from 'lucide-react';
 import VerifiedBadge from './VerifiedBadge';
 import PostCaption from './PostCaption';
+import FullScreenAvatarModal from './FullScreenAvatarModal';
 
 const resolveMediaUrl = (url) => {
   if (!url) return '';
@@ -32,6 +33,7 @@ export default function ProfileDashboard({
 }) {
   const [profileActiveTab, setProfileActiveTab] = useState('posts'); // 'posts', 'grid', 'list'
   const [isBioExpanded, setIsBioExpanded] = useState(false);
+  const [fullScreenAvatar, setFullScreenAvatar] = useState(null);
 
   // Helper for rendering Avatar
   const getRefinedAvatar = (nameOrHandle, avatarUrl) => {
@@ -121,7 +123,8 @@ export default function ProfileDashboard({
                     <img 
                       src={getRefinedAvatar(displayProfile?.name || displayProfile?.username || 'User', displayProfile?.avatar_url)} 
                       alt="Profile Avatar" 
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-cover cursor-pointer hover:opacity-90 transition-opacity"
+                      onClick={() => setFullScreenAvatar(getRefinedAvatar(displayProfile?.name || displayProfile?.username || 'User', displayProfile?.avatar_url))}
                     />
                   </div>
                 </div>
@@ -327,7 +330,8 @@ export default function ProfileDashboard({
                 <img 
                   src={getRefinedAvatar(displayProfile?.name || displayProfile?.username || 'User', displayProfile?.avatar_url)} 
                   alt="Profile Avatar" 
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 cursor-pointer"
+                  onClick={() => setFullScreenAvatar(getRefinedAvatar(displayProfile?.name || displayProfile?.username || 'User', displayProfile?.avatar_url))}
                 />
               </div>
             </div>
@@ -561,6 +565,13 @@ export default function ProfileDashboard({
           ) : null}
         </div>
       </div>
+      {fullScreenAvatar && (
+        <FullScreenAvatarModal 
+          avatarUrl={fullScreenAvatar} 
+          userName={displayProfile?.name || displayProfile?.username} 
+          onClose={() => setFullScreenAvatar(null)} 
+        />
+      )}
     </div>
   );
 }
