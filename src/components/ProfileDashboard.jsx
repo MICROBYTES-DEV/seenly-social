@@ -22,7 +22,7 @@ export default function ProfileDashboard({
   openEditProfileModal,
   setShowSettingsModal
 }) {
-  const [profileActiveTab, setProfileActiveTab] = useState('posts'); 
+  const [profileActiveTab, setProfileActiveTab] = useState('posts'); // 'posts', 'grid', 'list'
   const [isBioExpanded, setIsBioExpanded] = useState(false);
 
   // Helper for rendering Avatar
@@ -57,16 +57,30 @@ export default function ProfileDashboard({
   const myReels = allReelsFull.filter(r => String(r.creator_id) === String(displayProfile?.id || displayProfile?._id) || r.creator_name === displayProfile?.name);
   const myPosts = feed.filter(p => String(p.author_id) === String(displayProfile?.id || displayProfile?._id));
 
-  // The requested Green Purse Leather Style ONLY applied to the "Posts" tab container!
-  const postsContainerStyle = {
+  // --- SKEUOMORPHIC (GREEN PURSE) STYLES ---
+  const leatherStyle = {
     backgroundColor: '#1b3b2c',
     backgroundImage: `url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100' height='100' filter='url(%23noise)' opacity='0.08'/%3E%3C/svg%3E"), linear-gradient(135deg, #1f4734 0%, #11261c 100%)`,
     backgroundBlendMode: 'overlay, normal',
     boxShadow: 'inset 0 0 40px rgba(0,0,0,0.5)',
-    padding: '20px',
-    borderRadius: '16px',
-    border: '2px dashed rgba(200, 180, 140, 0.4)',
-    margin: '10px 0'
+  };
+
+  const stitchesStyle = {
+    border: '1.5px dashed rgba(200, 180, 140, 0.4)',
+    borderRadius: '24px',
+    margin: '8px',
+  };
+
+  const embossedButtonStyle = {
+    background: 'linear-gradient(145deg, #224d38, #1c412f)',
+    boxShadow: '4px 4px 8px rgba(0,0,0,0.3), -2px -2px 6px rgba(255,255,255,0.05), inset 1px 1px 2px rgba(255,255,255,0.1)',
+    border: '1px solid #163626'
+  };
+
+  const debossedContainerStyle = {
+    background: '#153023',
+    boxShadow: 'inset 4px 4px 10px rgba(0,0,0,0.4), inset -2px -2px 6px rgba(255,255,255,0.02)',
+    border: '1px solid rgba(255,255,255,0.05)'
   };
 
   const polaroidStyle = {
@@ -78,6 +92,218 @@ export default function ProfileDashboard({
     margin: '0 auto'
   };
 
+  // ==========================================
+  // SKEUOMORPHIC UI (WHEN TAB IS 'posts')
+  // ==========================================
+  if (profileActiveTab === 'posts') {
+    return (
+      <div className="w-full h-full overflow-y-auto pb-24" style={leatherStyle}>
+        <div style={stitchesStyle} className="p-4 min-h-full flex flex-col gap-6">
+          
+          {/* Profile ID Card (Wallet Window Concept) */}
+          <div style={debossedContainerStyle} className="rounded-2xl p-4 relative overflow-hidden">
+            {/* Inner plastic reflection */}
+            <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/5 to-transparent pointer-events-none transform -skew-x-12 translate-x-4"></div>
+            
+            <div className="flex gap-4 relative z-10 items-start">
+              <div className="flex flex-col items-center gap-2.5 shrink-0 w-[94px]">
+                {/* Photo stuck in wallet slot */}
+                <div className="w-[84px] h-[84px] p-1 bg-[#fdfbf7] shadow-md transform -rotate-2">
+                  <div className="w-full h-full bg-gray-200 overflow-hidden border border-gray-300/50">
+                    <img 
+                      src={getRefinedAvatar(displayProfile?.name || displayProfile?.username || 'User', displayProfile?.avatar_url)} 
+                      alt="Profile Avatar" 
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                </div>
+                
+                {/* Embossed Nameplate */}
+                <div className="bg-[#11261c] px-3 py-1.5 rounded-md border-b border-white/10 shadow-[inset_0_2px_4px_rgba(0,0,0,0.5)] w-full text-center">
+                  <span className="text-[#c8b48c] font-mono text-[10px] tracking-widest uppercase">
+                    @{displayProfile?.username || displayProfile?.email?.split('@')[0] || 'username'}
+                  </span>
+                </div>
+              </div>
+              
+              <div className="flex flex-col justify-start flex-1 min-w-0 pt-1">
+                <div className="flex items-center gap-1.5">
+                  <h2 className="text-[19px] font-serif font-bold text-[#f5ebd8] leading-tight drop-shadow-md">
+                    {displayProfile?.name || 'Creator'}
+                  </h2>
+                  {(displayProfile?.is_verified || displayProfile?.badge_type) && (
+                    <VerifiedBadge 
+                      type={displayProfile?.badge_type || 'blue'}
+                      size={18} 
+                      className="shrink-0 drop-shadow-sm" 
+                    />
+                  )}
+                </div>
+                
+                <p className="text-[#a0c2af] font-mono text-[9px] uppercase tracking-wider mt-1.5 opacity-80">
+                  ID: {displayProfile?.id || displayProfile?._id || '000-XXX'}
+                </p>
+                
+                {displayProfile?.bio && (
+                  <div className="mt-3 relative bg-[#1f4734]/40 p-2 rounded-lg border border-black/20 shadow-inner">
+                    <p 
+                      onClick={() => setIsBioExpanded(!isBioExpanded)}
+                      className={`text-[#dbeade] text-[12px] font-sans leading-relaxed cursor-pointer transition-all duration-300 ${isBioExpanded ? '' : 'line-clamp-2'}`}
+                    >
+                      {displayProfile.bio}
+                    </p>
+                  </div>
+                )}
+
+                {/* Gold/Brass Tags */}
+                {displayProfile?.tags && displayProfile.tags.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 mt-3">
+                    {displayProfile.tags.map((tag, idx) => (
+                      <span key={idx} className="px-2 py-0.5 bg-gradient-to-b from-[#d4af37] to-[#aa8022] text-[#2b1f06] text-[9px] font-bold rounded shadow-sm border border-[#fff]/30 uppercase tracking-wider">
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Stats embossed row */}
+            <div className="flex gap-4 mt-5 pt-4 border-t border-black/30">
+              <div className="flex-1 flex flex-col items-center">
+                <span className="text-[14px] font-serif text-[#f5ebd8] drop-shadow">{myPosts.length}</span>
+                <span className="text-[9px] font-mono text-[#8fae9b] uppercase tracking-widest mt-1">Posts</span>
+              </div>
+              <div className="w-px bg-black/30"></div>
+              <div className="flex-1 flex flex-col items-center">
+                <span className="text-[14px] font-serif text-[#f5ebd8] drop-shadow">{myReels.length}</span>
+                <span className="text-[9px] font-mono text-[#8fae9b] uppercase tracking-widest mt-1">Clips</span>
+              </div>
+              <div className="w-px bg-black/30"></div>
+              <div className="flex-1 flex flex-col items-center">
+                <span className="text-[14px] font-serif text-[#f5ebd8] drop-shadow">{displayProfile?.followers || 0}</span>
+                <span className="text-[9px] font-mono text-[#8fae9b] uppercase tracking-widest mt-1">Followers</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Quick Actions (Leather Embossed Buttons) */}
+          {isOwnProfile && (
+            <div className="grid grid-cols-3 gap-3 shrink-0">
+              <button 
+                onClick={() => setActiveTab('add')}
+                style={embossedButtonStyle}
+                className="flex items-center justify-center gap-2 py-3.5 rounded-xl text-[#f5ebd8] text-[10px] font-bold uppercase tracking-wider active:scale-95 transition-transform"
+              >
+                <Play size={14} fill="#c8b48c" className="text-[#c8b48c]" />
+                New
+              </button>
+              <button 
+                onClick={openEditProfileModal}
+                style={embossedButtonStyle}
+                className="flex items-center justify-center gap-2 py-3.5 rounded-xl text-[#f5ebd8] text-[10px] font-bold uppercase tracking-wider active:scale-95 transition-transform"
+              >
+                <UserCog size={14} className="text-[#c8b48c]" />
+                Edit
+              </button>
+              <button 
+                onClick={() => setShowSettingsModal(true)}
+                style={embossedButtonStyle}
+                className="flex items-center justify-center gap-2 py-3.5 rounded-xl text-[#f5ebd8] text-[10px] font-bold uppercase tracking-wider active:scale-95 transition-transform"
+              >
+                <Settings size={14} className="text-[#c8b48c]" />
+                Settings
+              </button>
+            </div>
+          )}
+
+          {/* Folder Tabs Navigation */}
+          <div className="mt-2">
+            <div className="flex gap-1 px-1">
+              {['posts', 'grid', 'list'].map(tab => (
+                <button 
+                  key={tab}
+                  onClick={() => setProfileActiveTab(tab)}
+                  style={{
+                    ...embossedButtonStyle,
+                    background: profileActiveTab === tab ? '#1b3b2c' : embossedButtonStyle.background,
+                    boxShadow: profileActiveTab === tab ? 'inset 2px 2px 5px rgba(0,0,0,0.4)' : embossedButtonStyle.boxShadow,
+                    borderBottom: profileActiveTab === tab ? 'none' : '1px solid #163626',
+                    borderRadius: '12px 12px 0 0',
+                  }}
+                  className={`flex-1 py-3 text-[10px] font-black uppercase tracking-wider transition-colors z-10 relative cursor-pointer ${profileActiveTab === tab ? 'text-[#d4af37]' : 'text-[#8fae9b]'}`}
+                >
+                  {tab === 'posts' ? 'Posts' : tab === 'grid' ? 'Clips' : 'Network'}
+                </button>
+              ))}
+            </div>
+
+            {/* Folder Content Area (Posts content only) */}
+            <div style={debossedContainerStyle} className="p-4 rounded-b-2xl rounded-tr-2xl relative min-h-[300px]">
+              <div className="flex flex-col gap-8">
+                {myPosts.length > 0 ? myPosts.map((post, idx) => (
+                  <div key={post.id || idx} className="relative flex justify-center w-full max-w-[340px] mx-auto">
+                    {/* Faux Masking Tape */}
+                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-16 h-6 bg-white/40 backdrop-blur-sm border border-white/20 rotate-[-2deg] z-20 shadow-sm" style={{mixBlendMode: 'hard-light'}}></div>
+                    
+                    {/* Polaroid Photo Frame */}
+                    <div style={polaroidStyle} className={`w-full transform ${idx % 2 === 0 ? 'rotate-1' : '-rotate-1'} transition-transform hover:rotate-0`}>
+                      
+                      {/* Media Area */}
+                      <div className="w-full bg-black aspect-square mb-3 border border-black/10 overflow-hidden flex items-center justify-center relative">
+                        {(() => {
+                          const mediaUrl = post.video_url || post.cover_image_url || post.image_url;
+                          const isVideo = post.video_url || (mediaUrl && (mediaUrl.toLowerCase().endsWith('.mp4') || mediaUrl.toLowerCase().endsWith('.webm') || mediaUrl.toLowerCase().includes('/video')));
+                          if (isVideo) {
+                            return (
+                              <video 
+                                src={resolveMediaUrl(mediaUrl)} 
+                                className="w-full h-full object-contain"
+                                muted loop playsInline autoPlay
+                              />
+                            );
+                          }
+                          return (
+                            <img 
+                              src={resolveMediaUrl(mediaUrl)} 
+                              alt="Post" 
+                              className="w-full h-full object-cover"
+                            />
+                          );
+                        })()}
+                      </div>
+                      
+                      {/* Caption handwritten style */}
+                      <div className="px-2 font-handwriting text-black/80">
+                        <PostCaption content={post.content || post.excerpt} />
+                      </div>
+                      
+                      <div className="absolute bottom-3 left-0 w-full px-4 flex justify-between items-center opacity-60">
+                         <span className="text-[10px] font-mono font-bold">{new Date(post.published_at || post.created_at || Date.now()).toLocaleDateString()}</span>
+                         <div className="flex gap-3">
+                           <Heart size={14} className="text-red-500" fill={post.likes > 0 ? 'currentColor' : 'none'} />
+                           <MessageCircle size={14} />
+                         </div>
+                      </div>
+                    </div>
+                  </div>
+                )) : (
+                  <div className="text-center py-12 text-[#8fae9b] font-mono text-xs uppercase tracking-widest">
+                    No posts found.
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    );
+  }
+
+  // ==========================================
+  // DEFAULT UI (WHEN TAB IS 'grid' or 'list')
+  // ==========================================
   return (
     <div className="p-4 pb-24 flex flex-col gap-5 animate-in fade-in duration-200 bg-gray-100">
       
@@ -212,7 +438,7 @@ export default function ProfileDashboard({
         </div>
       )}
 
-      {/* 3. ORIGINAL UI: Content Tabs Navigation (Modified to include Posts) */}
+      {/* 3. ORIGINAL UI: Content Tabs Navigation */}
       <div className="bg-white rounded-[24px] shadow-[0_8px_30px_rgba(58,18,94,0.02)] border border-[#3A125E]/15 flex flex-col overflow-hidden">
         <div className="flex border-b border-gray-100 shrink-0 bg-gray-50/50">
           <button 
@@ -236,64 +462,7 @@ export default function ProfileDashboard({
         </div>
 
         <div className="p-3">
-          
-          {profileActiveTab === 'posts' ? (
-            <div style={postsContainerStyle}>
-              <div className="flex flex-col gap-8">
-                {myPosts.length > 0 ? myPosts.map((post, idx) => (
-                  <div key={post.id || idx} className="relative flex justify-center w-full max-w-[340px] mx-auto">
-                    {/* Faux Masking Tape */}
-                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-16 h-6 bg-white/40 backdrop-blur-sm border border-white/20 rotate-[-2deg] z-20 shadow-sm" style={{mixBlendMode: 'hard-light'}}></div>
-                    
-                    {/* Polaroid Photo Frame */}
-                    <div style={polaroidStyle} className={`w-full transform ${idx % 2 === 0 ? 'rotate-1' : '-rotate-1'} transition-transform hover:rotate-0`}>
-                      
-                      {/* Media Area */}
-                      <div className="w-full bg-black aspect-square mb-3 border border-black/10 overflow-hidden flex items-center justify-center relative">
-                        {(() => {
-                          const mediaUrl = post.video_url || post.cover_image_url || post.image_url;
-                          const isVideo = post.video_url || (mediaUrl && (mediaUrl.toLowerCase().endsWith('.mp4') || mediaUrl.toLowerCase().endsWith('.webm') || mediaUrl.toLowerCase().includes('/video')));
-                          if (isVideo) {
-                            return (
-                              <video 
-                                src={resolveMediaUrl(mediaUrl)} 
-                                className="w-full h-full object-contain"
-                                muted loop playsInline autoPlay
-                              />
-                            );
-                          }
-                          return (
-                            <img 
-                              src={resolveMediaUrl(mediaUrl)} 
-                              alt="Post" 
-                              className="w-full h-full object-cover"
-                            />
-                          );
-                        })()}
-                      </div>
-                      
-                      {/* Caption handwritten style */}
-                      <div className="px-2 font-handwriting text-black/80">
-                        <PostCaption content={post.content || post.excerpt} />
-                      </div>
-                      
-                      <div className="absolute bottom-3 left-0 w-full px-4 flex justify-between items-center opacity-60">
-                         <span className="text-[10px] font-mono font-bold">{new Date(post.published_at || post.created_at || Date.now()).toLocaleDateString()}</span>
-                         <div className="flex gap-3">
-                           <Heart size={14} className="text-red-500" fill={post.likes > 0 ? 'currentColor' : 'none'} />
-                           <MessageCircle size={14} />
-                         </div>
-                      </div>
-                    </div>
-                  </div>
-                )) : (
-                  <div className="text-center py-12 text-[#8fae9b] font-mono text-xs uppercase tracking-widest">
-                    No posts found.
-                  </div>
-                )}
-              </div>
-            </div>
-          ) : profileActiveTab === 'grid' ? (
+          {profileActiveTab === 'grid' ? (
             /* Professional Full Width Clips Grid */
             <div className="grid grid-cols-3 gap-2">
               {myReels.length > 0 ? (
