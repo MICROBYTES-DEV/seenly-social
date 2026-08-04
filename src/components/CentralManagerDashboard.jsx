@@ -9,7 +9,7 @@
 import React, { useState, useEffect } from 'react';
 import { Shield, Hash, Users, AlertTriangle, CheckCircle, Search, X } from 'lucide-react';
 import CentralManager from '../utils/CentralManager';
-import { databases, appwriteConfig } from '../utils/appwriteClient';
+import { supabase } from '../supabase';
 import { Query } from 'appwrite';
 
 export default function CentralManagerDashboard({ adminData, onClose }) {
@@ -28,11 +28,8 @@ export default function CentralManagerDashboard({ adminData, onClose }) {
     try {
       if (activeTab === 'hashtags') {
         // Fetch all hashtags, not just trending
-        const response = await databases.listDocuments(
-          appwriteConfig.databaseId,
-          'hashtags',
-          [Query.orderDesc('count'), Query.limit(50)]
-        );
+        const { data: docs } = await supabase.from('hashtags').select('*').order('count', { ascending: false }).limit(50);
+        const response = { documents: docs || [] };
         setHashtags(response.documents);
       } else {
         // Fetch recent users
@@ -52,12 +49,7 @@ export default function CentralManagerDashboard({ adminData, onClose }) {
 
   const toggleHashtagBan = async (id, currentStatus) => {
     try {
-      await databases.updateDocument(
-        appwriteConfig.databaseId,
-        'hashtags',
-        id,
-        { is_banned: !currentStatus }
-      );
+      await supabase.from('hashtags').update({ is_banned: !currentStatus }).eq('id', id);
       fetchData();
     } catch (err) {
       alert("Failed to update hashtag: " + err.message);
@@ -67,12 +59,7 @@ export default function CentralManagerDashboard({ adminData, onClose }) {
   const handleBanUser = async (id) => {
     if(!window.confirm("Are you sure you want to ban this user?")) return;
     try {
-      await databases.updateDocument(
-        appwriteConfig.databaseId,
-        appwriteConfig.usersCollectionId,
-        id,
-        { status: 'banned' }
-      );
+      await supabase.from('profiles').update({ status: 'banned' }).eq('id', id);
       fetchData();
     } catch (err) {
       alert("Failed to ban user: " + err.message);
@@ -145,7 +132,7 @@ export default function CentralManagerDashboard({ adminData, onClose }) {
                   </thead>
                   <tbody className="divide-y divide-white/5">
                     {hashtags.filter(h => h.name?.toLowerCase().includes(searchQuery.toLowerCase())).map(tag => (
-                      <tr key={tag.$id} className="hover:bg-white/5 transition-colors">
+                      <tr key={tag.id || tag.$id} className="hover:bg-white/5 transition-colors">
                         <td className="px-6 py-4 font-bold text-white flex items-center gap-2">
                           <span className="text-purple-500">#</span>{tag.name}
                         </td>
@@ -163,7 +150,7 @@ export default function CentralManagerDashboard({ adminData, onClose }) {
                         </td>
                         <td className="px-6 py-4 text-right">
                           <button 
-                            onClick={() => toggleHashtagBan(tag.$id, tag.is_banned)}
+                            onClick={() => toggleHashtagBan(tag.id || tag.$id, tag.is_banned)}
                             className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${tag.is_banned ? 'bg-white/10 hover:bg-white/20 text-white' : 'bg-red-500/20 hover:bg-red-500/30 text-red-400'}`}
                           >
                             {tag.is_banned ? 'Restore' : 'Ban Tag'}
@@ -190,7 +177,7 @@ export default function CentralManagerDashboard({ adminData, onClose }) {
                   </thead>
                   <tbody className="divide-y divide-white/5">
                     {users.filter(u => u.username?.toLowerCase().includes(searchQuery.toLowerCase()) || u.name?.toLowerCase().includes(searchQuery.toLowerCase())).map(user => (
-                      <tr key={user.$id} className="hover:bg-white/5 transition-colors">
+                      <tr key={user.id || user.$id} className="hover:bg-white/5 transition-colors">
                         <td className="px-6 py-4 font-bold text-blue-400">@{user.username || user.email?.split('@')[0]}</td>
                         <td className="px-6 py-4 text-white">{user.name}</td>
                         <td className="px-6 py-4">
@@ -200,7 +187,7 @@ export default function CentralManagerDashboard({ adminData, onClose }) {
                         </td>
                         <td className="px-6 py-4 text-right">
                           <button 
-                            onClick={() => handleBanUser(user.$id)}
+                            onClick={() => handleBanUser(user.id || user.$id)}
                             disabled={user.role === 'admin'}
                             className="px-4 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-400 rounded-lg text-xs font-bold transition-all disabled:opacity-30"
                           >

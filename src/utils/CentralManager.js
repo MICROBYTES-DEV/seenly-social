@@ -7,7 +7,7 @@
  */
 
 import { ID, Query } from 'appwrite';
-import { databases, appwriteConfig } from './appwriteClient';
+import { supabase } from '../supabase';
 
 /**
  * Centralized Manager for Hashtags and Usernames
@@ -39,29 +39,16 @@ class CentralManager {
       // For each tag, check if it exists in the 'hashtags' collection
       for (const tag of tags) {
         try {
-          const existing = await databases.listDocuments(
-            appwriteConfig.databaseId,
-            'hashtags', // Assuming a hashtags collection exists
-            [Query.equal('name', tag)]
-          );
+          const { data: existingDocs } = await supabase.from('hashtags').select('*').eq('name', tag);
+          const existing = { documents: existingDocs || [] };
 
           if (existing.documents.length > 0) {
             // Update count
             const doc = existing.documents[0];
-            await databases.updateDocument(
-              appwriteConfig.databaseId,
-              'hashtags',
-              doc.$id,
-              { count: (doc.count || 0) + 1, last_used_at: new Date().toISOString() }
-            );
+            await supabase.from('hashtags').update({ count: (doc.count || 0) + 1, last_used_at: new Date().toISOString() }).eq('id', doc.id || doc.$id);
           } else {
             // Create new
-            await databases.createDocument(
-              appwriteConfig.databaseId,
-              'hashtags',
-              ID.unique(),
-              { name: tag, count: 1, created_at: new Date().toISOString(), last_used_at: new Date().toISOString(), is_banned: false }
-            );
+            await supabase.from('hashtags').insert({ name: tag, count: 1, created_at: new Date().toISOString(), last_used_at: new Date().toISOString(), is_banned: false });
           }
         } catch (innerErr) {
           console.warn(`Could not process hashtag ${tag}:`, innerErr);
@@ -77,15 +64,8 @@ class CentralManager {
    */
   static async getTrendingHashtags(limit = 10) {
     try {
-      const response = await databases.listDocuments(
-        appwriteConfig.databaseId,
-        'hashtags',
-        [
-          Query.equal('is_banned', false),
-          Query.orderDesc('count'),
-          Query.limit(limit)
-        ]
-      );
+      const { data: docs } = await supabase.from('hashtags').select('*').eq('is_banned', false).order('count', { ascending: false }).limit(limit);
+      const response = { documents: docs || [] };
       return response.documents;
     } catch (err) {
       console.warn("CentralManager: Could not fetch trending hashtags. Returning mock data.");
@@ -117,11 +97,8 @@ class CentralManager {
     }
 
     try {
-      const response = await databases.listDocuments(
-        appwriteConfig.databaseId,
-        appwriteConfig.usersCollectionId,
-        [Query.equal('username', cleanUsername)]
-      );
+      const { data: docs } = await supabase.from('profiles').select('*').eq('username', cleanUsername);
+      const response = { documents: docs || [] };
 
       if (response.documents.length === 0) {
         return { available: true };
