@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Play, UserCog, Settings, Music, Image as ImageIcon, Video, MoreHorizontal, MessageCircle, Heart, Share2 } from 'lucide-react';
-import { VerifiedBadge } from './VerifiedBadge'; // Assuming it's in the same directory, if not we will fix imports
+import VerifiedBadge from './VerifiedBadge';
 import PostCaption from './PostCaption';
 
 const resolveMediaUrl = (url) => {
