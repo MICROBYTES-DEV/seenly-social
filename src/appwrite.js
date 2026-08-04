@@ -1,3 +1,11 @@
+/**
+ * @project Seenly Social (Dencewance) Open Source Client
+ * @license GPL-3.0
+ * @copyright (c) 2026 Microbytes / Seenly Social.
+ * @notice The core backend services, algorithms, and databases are proprietary.
+ * This client is designed to interface exclusively with the official Seenly infrastructure.
+ */
+
 import { Client, Account, Databases } from "appwrite";
 
 const APPWRITE_ENDPOINT = import.meta.env.VITE_APPWRITE_ENDPOINT || "https://nyc.cloud.appwrite.io/v1";

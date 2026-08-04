@@ -47,6 +47,8 @@ import { buildCreatorIdentity, getPreferredCreatorMode } from '../utils/creatorI
 import versionData from '../version.json';
 import ThreadsView from './ThreadsView';
 import VerifiedBadge from './VerifiedBadge';
+import CentralManager from '../utils/CentralManager';
+import CentralManagerDashboard from './CentralManagerDashboard';
 import PostCaption from './PostCaption';
 import ProfileDashboard from './ProfileDashboard';
 import { trimImageWhitespace } from '../utils/imageTrimmer';
@@ -280,6 +282,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
 
   // Edit Profile Modal states
   const [showEditProfileModal, setShowEditProfileModal] = useState(false);
+  const [showCentralManager, setShowCentralManager] = useState(false);
   const [editName, setEditName] = useState('');
   const [editBio, setEditBio] = useState('');
   const [editTags, setEditTags] = useState('');
@@ -1668,6 +1671,12 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         {activeTab === 'developer' && (adminData?.email === 'vipno1official@gmail.com' || adminData?.user_email === 'vipno1official@gmail.com' || localStorage.getItem('userEmail') === 'vipno1official@gmail.com') && (
           <div className="p-4 pb-24 h-full animate-in fade-in duration-200">
             <DeveloperControlPanel token={token} onComplete={handleUploadPanelComplete} />
+            <button 
+                  onClick={() => setShowCentralManager(true)}
+                  className="w-full mt-4 flex items-center justify-center gap-2 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white font-bold py-3 rounded-xl shadow-[0_0_15px_rgba(168,85,247,0.4)] transition-all uppercase tracking-wider text-xs"
+                >
+                  <Shield size={16} /> Open Central Manager
+                </button>
           </div>
         )}
 

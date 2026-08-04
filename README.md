@@ -1,18 +1,30 @@
-# Seenly Social (Dencewance) Open Source Client
+# Seenly Social (Dencewance) - Open Source Client
 
-Welcome to the official **Open Source Frontend Client** for Seenly Social!
+Welcome to the official open-source client repository for **Seenly Social**. 
 
-Like Telegram, we believe in transparency for the client-side code that runs on your device. This repository contains the complete React/Vite source code for the Seenly Social Web and Mobile interface. 
+Similar to the architecture of projects like Telegram, this repository provides the complete frontend client code under an open-source license (GPL-3.0), while the core backend services remain proprietary.
 
-You are free to inspect, audit, and learn from this frontend codebase under the terms of the GNU GPL v3 license.
+## Architecture & Licensing
 
-## 🔒 Proprietary Backend & Core Infrastructure
-While this frontend client is open source, **the Seenly Social Core Backend, Databases, and AI Algorithms are strictly proprietary and closed-source.** 
+### Open Source Client (This Repository)
+The code in this repository represents the UI, frontend logic, component structure, and local state management of the Seenly Social application. You are free to audit, modify, and build upon this client code in accordance with the `LICENSE.md`.
 
-This client is hardcoded to interface with the official, secure Seenly infrastructure. You cannot run a fully functional replica of Seenly Social without the proprietary backend servers, database schemas, and AI endpoints (Supabase, Appwrite, AWS, and Gemini models) which remain securely hosted and managed by Microbytes.
+### Proprietary Backend
+The backbone of Seenly Social—including the matchmaking algorithms, centralized hashtag/username management, real-time database, and content delivery network (CDN)—are proprietary systems operated by Microbytes. 
 
-### License
-This frontend software is licensed under the [GNU General Public License v3.0](LICENSE).
+This open-source client is designed to interface exclusively with the official Seenly infrastructure. 
 
----
-*Copyright (c) 2026 Microbytes / Seenly Social. All rights reserved regarding backend infrastructure and branding.*
+## Development & Build
+
+This project is built using React and Vite. 
+
+To run the client locally:
+```bash
+npm install
+npm run dev
+```
+
+*Note: You will need official API keys to connect to the production backend.*
+
+## Contributing
+We welcome contributions to the UI, accessibility improvements, and performance optimizations. Please ensure all pull requests retain the copyright signatures located at the top of every source file.

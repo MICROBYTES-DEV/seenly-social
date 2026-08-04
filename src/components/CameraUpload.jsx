@@ -1,8 +1,17 @@
+/**
+ * @project Seenly Social (Dencewance) Open Source Client
+ * @license GPL-3.0
+ * @copyright (c) 2026 Microbytes / Seenly Social.
+ * @notice The core backend services, algorithms, and databases are proprietary.
+ * This client is designed to interface exclusively with the official Seenly infrastructure.
+ */
+
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Camera, RefreshCw, Circle, Square, Video, Image as ImageIcon, Send, X, Check, LayoutGrid, Film, Music } from 'lucide-react';
 import { uploadMediaToAppwrite } from '../utils/appwriteClient';
 import { buildCreatorIdentity } from '../utils/creatorIdentity';
 import { extractTags } from '../utils/textParser';
+import CentralManager from '../utils/CentralManager';
 import MusicLibrarySelector from './MusicLibrarySelector';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
@@ -610,6 +619,9 @@ export default function CameraUpload({ token: propToken, onComplete, onClose }) 
       if (!res.ok) throw new Error('Failed to publish');
       
       const savedData = await res.json();
+      if (hashtags && hashtags.length > 0) {
+        await CentralManager.registerHashtags(hashtags, savedData.id || savedData._id);
+      }
       if (onComplete) onComplete(savedData);
     } catch (err) {
       alert("Upload failed: " + err.message);

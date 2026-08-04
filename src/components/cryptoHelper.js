@@ -1,3 +1,11 @@
+/**
+ * @project Seenly Social (Dencewance) Open Source Client
+ * @license GPL-3.0
+ * @copyright (c) 2026 Microbytes / Seenly Social.
+ * @notice The core backend services, algorithms, and databases are proprietary.
+ * This client is designed to interface exclusively with the official Seenly infrastructure.
+ */
+
 // E2EE WebCrypto API implementation (Zero CPU Bloat, Native C++ Browser Engine)
 
 // 1. Generate ECDH Key Pair for the current session

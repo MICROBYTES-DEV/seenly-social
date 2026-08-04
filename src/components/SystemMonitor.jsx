@@ -1,3 +1,11 @@
+/**
+ * @project Seenly Social (Dencewance) Open Source Client
+ * @license GPL-3.0
+ * @copyright (c) 2026 Microbytes / Seenly Social.
+ * @notice The core backend services, algorithms, and databases are proprietary.
+ * This client is designed to interface exclusively with the official Seenly infrastructure.
+ */
+
 import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '../supabase';
 import { Activity, Database, CheckCircle2, Server, Trash2, ShieldAlert } from 'lucide-react';
