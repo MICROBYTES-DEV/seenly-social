@@ -12,7 +12,8 @@ Following the Telegram-style structural design:
 The user profile features a highly advanced dual-theme rendering engine to provide unique experiences for different content types.
 - **Default Theme (Connections/Clips/Reels)**: Uses the standard dark, modern glassmorphism UI for seamless app flow.
 - **Skeuomorphic Theme (Posts Tab)**: When a user selects the "Posts" tab, the entire UI dramatically shifts to a Skeuomorphic & Neumorphic hybrid design. This includes a unique "green leather purse" texture background, polaroid-style card layouts, and realistic paper shadows to give photo-posts a premium, physical feel.
-- **File Connection**: Managed entirely within `src/components/ProfileDashboard.jsx` via the `profileActiveTab` state conditional rendering.
+- **Avatar Viewer Module**: Integrated a sleek `FullScreenAvatarModal.jsx` to render high-resolution display pictures (DP) when clicked. Features glassmorphism backdrops and fluid zoom animations.
+- **File Connection**: Managed entirely within `src/components/ProfileDashboard.jsx` via the `profileActiveTab` state conditional rendering and nested modal triggers.
 
 ## 3. Central Manager (Database Wiring & Admin)
 A dedicated structural engine (`CentralManager.js`) was built to intercept, sanitize, and manage global data elements directly connecting to the active Supabase infrastructure.
@@ -29,7 +30,11 @@ A dedicated structural engine (`CentralManager.js`) was built to intercept, sani
   - Direct read/write access to the `hashtags` table (to ban toxic/abusive tags from the trending engine).
   - Direct read/write access to the `profiles` table (to instantly ban abusive user accounts or usernames).
 
-## 4. Current DB Infrastructure Status
+## 4. Network Optimization & Resilience
+- **PWA Network Booster**: Integrated `vite-plugin-pwa` with `workbox`. Configured aggressively cache static assets (fonts, UI bundles) for fast loading, while applying a dynamic "Network-First" strategy for `/api/` calls to ensure real-time data freshness with fallback.
+- **Global Network Monitor**: Built a `GlobalNetworkMonitor.jsx` injected directly into `App.jsx`. This component intercepts all fetch calls globally. If the network drops or backend fails, it instantly triggers a smooth, Facebook-styled floating Retry UI at the bottom of the screen instead of silently failing.
+
+## 5. Current DB Infrastructure Status
 - **Media / Blobs**: Handled via `Appwrite` storage & proprietary Go backend API.
 - **Metadata, Hashtags & Users**: Fully migrated to `Supabase` to bypass Appwrite billing restrictions and maintain high-throughput read/writes for the Central Manager.
 
