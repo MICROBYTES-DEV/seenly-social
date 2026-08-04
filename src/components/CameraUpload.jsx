@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Camera, RefreshCw, Circle, Square, Video, Image as ImageIcon, Send, X, Check, LayoutGrid, Film, Music } from 'lucide-react';
 import { uploadMediaToAppwrite } from '../utils/appwriteClient';
 import { buildCreatorIdentity } from '../utils/creatorIdentity';
+import { extractTags } from '../utils/textParser';
 import MusicLibrarySelector from './MusicLibrarySelector';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
@@ -578,6 +579,7 @@ export default function CameraUpload({ token: propToken, onComplete, onClose }) 
         name: ''
       });
 
+      const { hashtags } = extractTags(caption);
       const payload = isDestReel 
         ? {
             title: caption.slice(0, 20) || 'My Reel',

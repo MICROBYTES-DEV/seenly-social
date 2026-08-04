@@ -6,6 +6,7 @@ import DeveloperUserManagement from './DeveloperUserManagement';
 import DeveloperIDList from './DeveloperIDList';
 import SystemMonitor from './SystemMonitor';
 import AlgorithmTracker from './AlgorithmTracker';
+import HashtagManager from './HashtagManager';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 const GO_API_URL = import.meta.env.VITE_GO_API_URL || 'https://alok-backend-qyll.onrender.com';

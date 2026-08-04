@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { renderTextWithTags } from '../utils/textParser';
 
-const PostCaption = ({ content }) => {
+const PostCaption = ({ content, onHashtagClick, onMentionClick }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const [isTruncatable, setIsTruncatable] = useState(false);
   const contentRef = useRef(null);
@@ -14,27 +15,7 @@ const PostCaption = ({ content }) => {
     }
   }, [content]);
 
-  const renderContentWithLinks = (text) => {
-    if (!text) return null;
-    const urlRegex = /(https?:\/\/[^\s]+)/g;
-    return text.split(urlRegex).map((part, i) => {
-      if (part.match(urlRegex)) {
-        return (
-          <a 
-            key={i} 
-            href={part} 
-            target="_blank" 
-            rel="noopener noreferrer" 
-            className="text-blue-500 hover:underline"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {part.replace(/^https?:\/\/(www\.)?/, '')}
-          </a>
-        );
-      }
-      return part;
-    });
-  };
+
 
   if (!content) return null;
 
@@ -44,7 +25,7 @@ const PostCaption = ({ content }) => {
         ref={contentRef}
         className={`text-[#2B2315] text-[14px] leading-[22px] font-medium whitespace-pre-wrap transition-all duration-300 ease-in-out ${!isExpanded ? 'line-clamp-2' : ''}`}
       >
-        {renderContentWithLinks(content)}
+        {renderTextWithTags(content, onHashtagClick, onMentionClick)}
       </div>
       {isTruncatable && !isExpanded && (
         <button 
