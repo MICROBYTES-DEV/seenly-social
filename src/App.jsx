@@ -11,6 +11,7 @@ import './App.css';
 import PixelPerfectSocialApp from './components/PixelPerfectSocialApp';
 import AnalyticsDashboard from './components/AnalyticsDashboard';
 import { useNativeSetup } from './hooks/useNativeSetup';
+import GlobalNetworkMonitor from './components/GlobalNetworkMonitor';
 
 function App() {
   useNativeSetup();
@@ -79,6 +80,7 @@ function App() {
 
   return (
     <>
+      <GlobalNetworkMonitor />
       <div style={{ position: 'relative', zIndex: 1 }} className={`app-root-container ${viewMode === 'phone' ? 'use-phone-frame' : 'use-desktop-layout'}`}>
         {viewMode === 'phone' && !isRealMobile ? (
           <div className="device-wrapper">
