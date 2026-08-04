@@ -25,6 +25,7 @@ export const extractTags = (text) => {
 
 export const renderTextWithTags = (text, onHashtagClick, onMentionClick) => {
   if (!text) return null;
+  if (typeof text !== 'string') return text;
   
   // A comprehensive regex that matches URLs, Hashtags, and Mentions
   const parseRegex = /(https?:\/\/[^\s]+|#[\w\u0590-\u05ff\u0600-\u06ff\u0900-\u097f]+|@[a-zA-Z0-9_.]+)/g;

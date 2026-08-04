@@ -1,0 +1,26 @@
+
+> seenly-social@1.0.623 prebuild
+> npm run version || echo 'Skipping'
+
+
+> seenly-social@1.0.623 version
+> node scripts/version-generator.cjs || echo 'Skipping version generation'
+
+✅ Version automatically updated: 1.0.623 (91131f8)
+
+> seenly-social@1.0.623 build
+> vite build
+
+[36mvite v6.4.2 [32mbuilding for production...[36m[39m
+transforming...
+[32m✓[39m 2005 modules transformed.
+
+[31m✗[39m Build failed in 3m 57s
+[31merror during build:
+[31mEBUSY: resource busy or locked, copyfile 'C:\Users\vipno\.gemini\antigravity\scratch\dencewance\public\custom-doodle.jpg' -> 'C:\Users\vipno\.gemini\antigravity\scratch\dencewance\dist\custom-doodle.jpg'[31m
+    at Object.copyFileSync (node:fs:3105:11)
+    at copyDir (file:///C:/Users/vipno/.gemini/antigravity/scratch/dencewance/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:6871:19)
+    at prepareOutDir (file:///C:/Users/vipno/.gemini/antigravity/scratch/dencewance/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:46316:7)
+    at buildEnvironment (file:///C:/Users/vipno/.gemini/antigravity/scratch/dencewance/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:46262:7)
+    at async Object.defaultBuildApp [as buildApp] (file:///C:/Users/vipno/.gemini/antigravity/scratch/dencewance/node_modules/vite/dist/node/chunks/dep-Dq2t6Dq0.js:46738:5)
+    at async CAC.<anonymous> (file:///C:/Users/vipno/.gemini/antigravity/scratch/dencewance/node_modules/vite/dist/node/cli.js:863:7)[39m

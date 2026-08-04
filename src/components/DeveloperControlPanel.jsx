@@ -541,7 +541,11 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
           {/* DASHBOARD VIEW */}
           {activeMenu === 'dashboard' && (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 animate-in fade-in duration-300">
-          <AlgorithmTracker adminId={localStorage.getItem('adminId')} />
+              <AlgorithmTracker adminId={localStorage.getItem('adminId')} />
+              
+              <div className="col-span-1 md:col-span-2 lg:col-span-3">
+                <HashtagManager />
+              </div>
 
               <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-col gap-3">
                 <div className="w-10 h-10 rounded-xl bg-purple-50 flex items-center justify-center text-purple-600">
