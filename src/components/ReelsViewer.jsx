@@ -73,6 +73,8 @@ const resolveMediaUrl = (url) => {
 
 function HardwareManagedVideo({ src, poster, isActive, isMuted, onLoadedMetadata, onWaiting, onPlaying, onVideoRef }) {
   const videoRef = useRef(null);
+  const retryCountRef = useRef(0);
+  const stalledTimerRef = useRef(null);
 
   const latestOnVideoRef = useRef(onVideoRef);
   useEffect(() => {
@@ -84,6 +86,7 @@ function HardwareManagedVideo({ src, poster, isActive, isMuted, onLoadedMetadata
     if (latestOnVideoRef.current) latestOnVideoRef.current(video);
 
     return () => {
+      if (stalledTimerRef.current) clearTimeout(stalledTimerRef.current);
       if (video) {
         if (!video.paused) video.pause();
         video.removeAttribute('src');
@@ -104,6 +107,55 @@ function HardwareManagedVideo({ src, poster, isActive, isMuted, onLoadedMetadata
     }
   }, [isActive]);
 
+  const handleError = (e) => {
+    const video = e.target;
+    const err = video?.error;
+    console.error('[ReelsViewer] Video error:', {
+      src: video?.src?.substring(0, 80),
+      code: err?.code,
+      message: err?.message,
+      networkState: video?.networkState,
+      readyState: video?.readyState
+    });
+    
+    // Retry up to 3 times with a fresh load
+    if (retryCountRef.current < 3 && src) {
+      retryCountRef.current++;
+      console.log(`[ReelsViewer] Retrying video load (attempt ${retryCountRef.current})...`);
+      setTimeout(() => {
+        if (videoRef.current) {
+          // Add cache-busting param to force re-fetch
+          const separator = src.includes('?') ? '&' : '?';
+          videoRef.current.src = `${src}${separator}_retry=${retryCountRef.current}`;
+          videoRef.current.load();
+          if (isActive) {
+            videoRef.current.play().catch(() => {});
+          }
+        }
+      }, 500 * retryCountRef.current);
+    }
+  };
+
+  const handleStalled = () => {
+    // If video stalls for more than 8 seconds, try reloading
+    if (stalledTimerRef.current) clearTimeout(stalledTimerRef.current);
+    stalledTimerRef.current = setTimeout(() => {
+      if (videoRef.current && videoRef.current.readyState < 3 && isActive && retryCountRef.current < 3) {
+        console.log('[ReelsViewer] Video stalled, attempting reload...');
+        retryCountRef.current++;
+        const currentTime = videoRef.current.currentTime;
+        videoRef.current.load();
+        videoRef.current.currentTime = currentTime;
+        videoRef.current.play().catch(() => {});
+      }
+    }, 8000);
+  };
+
+  const handleCanPlay = () => {
+    if (stalledTimerRef.current) clearTimeout(stalledTimerRef.current);
+    retryCountRef.current = 0; // Reset retry count on successful load
+  };
+
   return (
     <video
       ref={videoRef}
@@ -122,6 +174,9 @@ function HardwareManagedVideo({ src, poster, isActive, isMuted, onLoadedMetadata
       onLoadedMetadata={onLoadedMetadata}
       onWaiting={onWaiting}
       onPlaying={onPlaying}
+      onError={handleError}
+      onStalled={handleStalled}
+      onCanPlay={handleCanPlay}
     />
   );
 }
@@ -252,14 +307,17 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
           left: `${config.x}%`,
           top: `${config.y}%`,
           zIndex: 40,
-          transform: `translate(${config.x >= 50 ? '-100%' : '0'}, -50%) translateZ(0)`,
-          willChange: 'transform',
+          transform: `translate(${config.x >= 50 ? '-100%' : '0'}, -50%)`,
+          
           WebkitFontSmoothing: 'antialiased'
         }}
-        className={`${isHUDEditMode ? 'transition-all pointer-events-auto cursor-move' : 'pointer-events-none'} ${isSelected ? 'ring-2 ring-[#FF2D55] bg-[#FF2D55]/20 rounded-lg p-2' : ''}`}
+        className={`${isHUDEditMode ? 'transition-all cursor-move' : ''} pointer-events-auto ${isSelected ? 'ring-2 ring-[#FF2D55] bg-[#FF2D55]/20 rounded-lg p-2' : ''}`}
         onPointerDown={(e) => onVisualPointerDown(e, config.id)}
       >
-        <div style={{ pointerEvents: isHUDEditMode ? 'none' : 'auto' }} className="flex flex-col items-center gap-2">
+        <div 
+          style={{ pointerEvents: isHUDEditMode ? 'none' : 'auto' }} 
+          className="flex flex-col items-center gap-2"
+        >
           {type === 'like' && (
             <div className="reel-action-item">
               <LikeButton
@@ -354,22 +412,30 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
             const isFollowed = followedCreators[item.creator_id];
             
             return (
-              <div className="reel-creator-pill pointer-events-auto" onClick={(e) => { 
-                e.stopPropagation(); 
-                const targetId = item.creator_id || profile.username;
-                if (onNavigateToProfile) onNavigateToProfile(targetId); 
-                else window.location.href = `/profile/${targetId}`; 
-              }}>
-                <img src={profile.avatar} alt="Creator" className="reel-creator-avatar-sm" style={{ width: '45px', height: '45px' }} />
-              </div>
+              <button 
+                className="reel-creator-pill pointer-events-auto" 
+                style={{ appearance: 'none', background: 'transparent', border: 'none', padding: 0, margin: 0, position: 'relative', zIndex: 109, pointerEvents: 'auto' }}
+                onClick={(e) => { 
+                  e.stopPropagation(); 
+                  const targetId = item.creator_id || profile.username;
+                  if (onNavigateToProfile) onNavigateToProfile(targetId); 
+                  else window.location.href = `/profile/${targetId}`; 
+                }}
+              >
+                <img 
+                  src={profile.avatar} 
+                  alt="Creator" 
+                  className="w-8 h-8 rounded-full border border-white/20 object-cover" 
+                />
+              </button>
             );
           })()}
           {type === 'caption' && (
             <div className="reel-bottom-info pointer-events-auto" style={{ position: 'relative', padding: 0, zIndex: 10 }}>
               <div className="reel-creator-line" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <strong 
+                <button 
                   className="reel-creator-handle" 
-                  style={{ cursor: 'pointer' }}
+                  style={{ cursor: 'pointer', appearance: 'none', background: 'transparent', border: 'none', padding: 0, margin: 0, fontWeight: 'bold', position: 'relative', zIndex: 109, pointerEvents: 'auto' }}
                   onClick={(e) => {
                     e.stopPropagation();
                     const targetId = item.creator_id || item.creator_name;
@@ -378,7 +444,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                   }}
                 >
                   @{item.creator_handle || slugifyText(item.creator_name || 'creator').replace(/-/g, '')}
-                </strong>
+                </button>
                 {item.is_demo_creator && <span className="reel-category-badge">Demo</span>}
                 {item.category && <span className="reel-category-badge">{item.category}</span>}
                 {(() => {
@@ -390,7 +456,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                       onClick={(e) => { e.stopPropagation(); toggleFollowCreator(item); }}
                       style={{
                         background: 'transparent',
-                        border: 'none',
+                        border: '1px solid rgba(255,255,255,0.4)',
                         outline: 'none',
                         cursor: 'pointer',
                         display: 'flex',
@@ -548,7 +614,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
     } catch(e) {}
   }, [activeReelIndex]);
 
-  const [reelsMuted, setReelsMuted] = useState(false); // Changed to false by default as requested
+  const [reelsMuted, setReelsMuted] = useState(false);
   const [viewedCount, setViewedCount] = useState(0);
 
   const [savedReels, setSavedReels] = useState({}); // { [reelId]: boolean }
@@ -1010,6 +1076,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                 style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, zIndex: 1 }}
                 onPointerDown={(e) => {
                   if (isHUDEditMode && isActive) return;
+                  if (e.target.closest('button') || e.target.closest('.pointer-events-auto')) return;
 
                   const currentTarget = e.currentTarget;
                   const v = reelVideoRefs.current[idx];

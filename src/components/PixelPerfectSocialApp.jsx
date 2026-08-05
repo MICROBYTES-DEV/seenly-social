@@ -1223,6 +1223,10 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                                 src={profile.avatar} 
                                 alt="Avatar"
                                 className="w-full h-full object-cover"
+                                onError={(e) => { 
+                                  e.target.onerror = null; 
+                                  e.target.src = getRefinedAvatar(profile.name || 'User'); 
+                                }}
                               />
                             </div>
                           </div>
@@ -1278,7 +1282,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                               return (
                                 <AdvancedVideoPlayer 
                                   src={resolveMediaUrl(mediaUrl)} 
-                                  className="w-full h-auto min-h-[300px] max-h-[550px] block"
+                                  className="w-full h-auto min-h-[300px] max-h-[65vh] block"
+                                  objectFit="contain"
                                   autoPlay={true}
                                   loop={true}
                                   muted={true}
@@ -1289,7 +1294,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                               <AutoCroppedImage 
                                 src={resolveMediaUrl(mediaUrl)} 
                                 alt={post.title || 'Feed Image'} 
-                                className="w-full h-auto max-h-[460px] object-contain block"
+                                className="w-full h-auto max-h-[65vh] object-contain block"
                                 onError={(e) => {
                                   e.target.style.display = 'none';
                                 }}
@@ -1727,7 +1732,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             </div>
           ) : (
             <ProfileDashboard 
-              profileToShow={(selectedProfileId && selectedProfileId !== adminId) ? (allUsers.find(u => String(u._id || u.id) === String(selectedProfileId)) || adminData) : adminData}
+              profileToShow={(selectedProfileId && selectedProfileId !== adminId) ? (allUsers.find(u => String(u._id || u.id) === String(selectedProfileId)) || { _id: selectedProfileId, id: selectedProfileId, username: 'Loading...', full_name: 'Loading...' }) : adminData}
               adminId={adminId}
               adminData={adminData}
               allReelsFull={allReelsFull}

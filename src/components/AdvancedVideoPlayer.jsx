@@ -9,7 +9,7 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, RotateCcw, Loader2 } from 'lucide-react';
 
-const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted = true, minimal = false, className = '' }) => {
+const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted = true, minimal = false, objectFit = "cover", className = '' }) => {
   const videoRef = useRef(null);
   const containerRef = useRef(null);
   const progressContainerRef = useRef(null);
@@ -24,7 +24,7 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
   const [isVisible, setIsVisible] = useState(false);
   const [isEnded, setIsEnded] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [hasLoadedSrc, setHasLoadedSrc] = useState(false);
+  const [hasLoadedSrc, setHasLoadedSrc] = useState(minimal);
   
   const controlsTimeoutRef = useRef(null);
   const playTimeoutRef = useRef(null);
@@ -237,7 +237,7 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
           ref={videoRef}
           src={hasLoadedSrc ? src : undefined}
           poster={poster}
-          className="w-full h-full block object-cover"
+          className={`w-full h-full block object-${objectFit}`}
           preload="auto"
           loop={minimal ? true : loop}
           muted={isMuted}
