@@ -238,7 +238,6 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
       <div className="relative w-full h-full flex-1 flex items-center justify-center cursor-pointer" onClick={togglePlay}>
         <video
           ref={videoRef}
-          src={src}
           poster={poster}
           className="w-full h-full block object-cover"
           preload="auto"
@@ -247,12 +246,15 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
           muted={isMuted}
           playsInline
           webkit-playsinline="true"
-          crossOrigin="anonymous"
           onTimeUpdate={updateProgress}
           onPlay={() => { setIsPlaying(true); setIsEnded(false); }}
           onPause={() => setIsPlaying(false)}
           onEnded={() => { setIsPlaying(false); setIsEnded(true); }}
-        />
+          onError={(e) => console.error('Video load error:', e.target.error)}
+        >
+          <source src={src} type="video/mp4" />
+          <source src={src} type="video/webm" />
+        </video>
 
         {/* Play/Pause/Replay Center Indicator - Added pointer-events-none to prevent stealing clicks! */}
         {!minimal && !isPlaying && isVisible && (
