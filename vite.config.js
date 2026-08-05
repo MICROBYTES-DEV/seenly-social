@@ -11,7 +11,12 @@ export default defineConfig({
       injectRegister: 'auto',
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webp}'],
+        navigateFallbackDenylist: [/^\/api\//, /\.(?:mp4|webm|ogg)$/i],
         runtimeCaching: [
+          {
+            urlPattern: /\.(?:mp4|webm|ogg)$/i,
+            handler: 'NetworkOnly', // Crucial to bypass SW for video range requests
+          },
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
             handler: 'CacheFirst',

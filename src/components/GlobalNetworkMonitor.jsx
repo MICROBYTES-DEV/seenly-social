@@ -1,64 +1,77 @@
 import React, { useState, useEffect } from 'react';
-import { RotateCw, WifiOff } from 'lucide-react';
+import { RotateCw, WifiOff, AlertTriangle } from 'lucide-react';
 
 export default function GlobalNetworkMonitor() {
   const [hasError, setHasError] = useState(false);
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
 
   useEffect(() => {
+    // Polling as a fallback because sometimes offline/online events are flaky in PWAs
+    const interval = setInterval(() => {
+      if (navigator.onLine !== !isOffline) {
+        setIsOffline(!navigator.onLine);
+      }
+    }, 2000);
+
     const handleOffline = () => setIsOffline(true);
     const handleOnline = () => {
       setIsOffline(false);
-      setHasError(false); // reset on reconnect
-      window.location.reload(); // optionally reload to fetch fresh data
+      setHasError(false);
     };
 
     window.addEventListener('offline', handleOffline);
     window.addEventListener('online', handleOnline);
 
-    // Intercept fetch globally to catch ANY failed load on the site
     const originalFetch = window.fetch;
     window.fetch = async function (...args) {
       try {
         const response = await originalFetch.apply(this, args);
+        // If we get a 5xx error or a specific custom error from backend
         if (!response.ok && response.status >= 500) {
-          // Server error
           setHasError(true);
         }
         return response;
       } catch (error) {
-        // Network error
+        // Network error - but note that Workbox PWA will catch offline requests
+        // and return 200 OK from cache, so this might not always fire when offline.
         setHasError(true);
         throw error;
       }
     };
 
     return () => {
+      clearInterval(interval);
       window.removeEventListener('offline', handleOffline);
       window.removeEventListener('online', handleOnline);
-      window.fetch = originalFetch; // restore
+      window.fetch = originalFetch;
     };
-  }, []);
+  }, [isOffline]);
 
   if (!hasError && !isOffline) return null;
 
   return (
-    <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-[9999] bg-zinc-900 dark:bg-zinc-800 text-white rounded-full px-4 py-2 flex items-center gap-3 shadow-xl border border-zinc-700/50 animate-in fade-in slide-in-from-bottom-4">
-      <div className="w-6 h-6 rounded-full bg-zinc-800 dark:bg-zinc-700 flex items-center justify-center">
+    <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[99999] bg-[#1a1a1a]/95 backdrop-blur-md text-white rounded-full px-5 py-2.5 flex items-center gap-4 shadow-2xl border border-white/10 animate-in slide-in-from-top-6 duration-300">
+      <div className="w-8 h-8 rounded-full bg-red-500/20 flex items-center justify-center">
         {isOffline ? (
-          <WifiOff size={12} className="text-red-400" />
+          <WifiOff size={16} className="text-red-400 animate-pulse" />
         ) : (
-          <RotateCw size={12} className="text-gray-300" />
+          <AlertTriangle size={16} className="text-orange-400" />
         )}
       </div>
       <div className="flex flex-col">
-        <span className="text-[11px] font-semibold tracking-wide">
-          {isOffline ? "NO INTERNET CONNECTION" : "DATA LOAD FAILED"}
+        <span className="text-[12px] font-black uppercase tracking-widest text-white/90">
+          {isOffline ? "You are Offline" : "Connection Issue"}
         </span>
-        <span className="text-[10px] text-gray-400 cursor-pointer hover:text-white" onClick={() => window.location.reload()}>
-          Tap to retry
+        <span className="text-[10px] text-gray-400 font-medium">
+          {isOffline ? "Showing cached data" : "Failed to load fresh data"}
         </span>
       </div>
+      <button 
+        onClick={() => window.location.reload()}
+        className="ml-2 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-all active:scale-90"
+      >
+        <RotateCw size={14} className="text-white" />
+      </button>
     </div>
   );
 }
