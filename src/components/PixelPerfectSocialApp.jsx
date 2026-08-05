@@ -134,14 +134,6 @@ const getSmokeGradient = (story) => {
 export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMode }) {
   const { rankFeed } = useAlgorithmMemory();
   const getRefinedAvatar = (nameOrHandle, avatarUrl) => {
-    const REAL_ADMIN_AVATAR = 'https://pub-f318f227f2464969905ca4cee570d998.r2.dev/users/avatars/1784517782444-873386971.png';
-    const cleanNameStr = String(nameOrHandle || '').toLowerCase().trim();
-    if (avatarUrl && typeof avatarUrl === 'string' && avatarUrl.includes('photo-1500648767791')) {
-      return REAL_ADMIN_AVATAR;
-    }
-    if (cleanNameStr.includes('preetam') || cleanNameStr.includes('seenly') || cleanNameStr.includes('vipno') || cleanNameStr.includes('admin') || cleanNameStr.includes('vidrohi')) {
-      return REAL_ADMIN_AVATAR;
-    }
     if (avatarUrl && typeof avatarUrl === 'string' && avatarUrl.trim() !== '' && 
         !avatarUrl.includes('placeholder') && avatarUrl !== 'null' && avatarUrl !== 'undefined') {
       return resolveMediaUrl(avatarUrl);
