@@ -179,7 +179,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
   const [enableSmokeTheme, setEnableSmokeTheme] = useState(localStorage.getItem('ENABLE_SMOKE_THEME') !== 'false');
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [isGlobalLoading, setIsGlobalLoading] = useState(false);
-  const withAsyncTransition = (action, duration = 800) => { setIsGlobalLoading(true); setTimeout(() => { action(); setIsGlobalLoading(false); }, duration); };
+  const withAsyncTransition = (action, duration = 800) => { action(); };
   const [showLoginModal, setShowLoginModal] = useState(false);
 
   const requireValidProfile = (actionCallback) => {
