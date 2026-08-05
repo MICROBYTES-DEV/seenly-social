@@ -24,7 +24,6 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
   const [showDoubleTapIndicator, setShowDoubleTapIndicator] = useState(null);
   const [isVisible, setIsVisible] = useState(false);
   const [isEnded, setIsEnded] = useState(false);
-  const [preloadState, setPreloadState] = useState('metadata');
   
   const controlsTimeoutRef = useRef(null);
   const playTimeoutRef = useRef(null);
@@ -51,32 +50,31 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
     };
   }, []);
 
-  
-
   // Intersection Observer for Auto Play/Pause based on visibility
   useEffect(() => {
     const options = {
       root: null,
       rootMargin: '0px',
-      threshold: 0.25 // Lower threshold so it doesn't pause when slightly scrolled
+      threshold: 0.5 // Require 50% visibility to play
     };
 
     const handleIntersection = (entries) => {
       entries.forEach(entry => {
         if (!videoRef.current) return;
-    setPreloadState('auto');
         
         if (entry.isIntersecting) {
           setIsVisible(true);
-          setPreloadState('auto');
-          if (autoPlay && !isEnded && videoRef.current.paused) {
-            // Wait 1 second before auto-playing
+          if (autoPlay && !isEnded) {
+            // Auto-play when visible
             if (playTimeoutRef.current) clearTimeout(playTimeoutRef.current);
             playTimeoutRef.current = setTimeout(() => {
               if (videoRef.current && videoRef.current.paused) {
-                videoRef.current.play().catch(err => console.log('Auto-play prevented:', err));
+                const playPromise = videoRef.current.play();
+                if (playPromise !== undefined) {
+                  playPromise.catch(err => console.log('Auto-play prevented:', err));
+                }
               }
-            }, 1000);
+            }, 300); // Shorter delay
           }
         } else {
           setIsVisible(false);
@@ -243,15 +241,12 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
           src={src}
           poster={poster}
           className="w-full h-full block object-cover"
-          preload={preloadState}
-          fetchpriority={isVisible ? "high" : "low"}
-          /* autoPlay removed to rely on IntersectionObserver */
+          preload="auto"
+          autoPlay={autoPlay}
           loop={minimal ? true : loop}
           muted={isMuted}
           playsInline
           webkit-playsinline="true"
-          x5-video-player-type="h5"
-          x5-video-player-fullscreen="true"
           crossOrigin="anonymous"
           onTimeUpdate={updateProgress}
           onPlay={() => { setIsPlaying(true); setIsEnded(false); }}
