@@ -6,8 +6,8 @@
  * This client is designed to interface exclusively with the official Seenly infrastructure.
  */
 
-import React, { useRef, useState, useEffect } from 'react';
-import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, RotateCcw } from 'lucide-react';
+import React, { useRef, useState, useEffect, useCallback } from 'react';
+import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, RotateCcw, Loader2 } from 'lucide-react';
 
 const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted = true, minimal = false, className = '' }) => {
   const videoRef = useRef(null);
@@ -15,7 +15,6 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
   const progressContainerRef = useRef(null);
   const progressRef = useRef(null);
   const progressThumbRef = useRef(null);
-  const animationRef = useRef(null);
   
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(muted);
@@ -24,11 +23,14 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
   const [showDoubleTapIndicator, setShowDoubleTapIndicator] = useState(null);
   const [isVisible, setIsVisible] = useState(false);
   const [isEnded, setIsEnded] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [hasLoadedSrc, setHasLoadedSrc] = useState(false);
   
   const controlsTimeoutRef = useRef(null);
   const playTimeoutRef = useRef(null);
   const lastTapRef = useRef({ time: 0, x: 0 });
   const isDraggingRef = useRef(false);
+  const hasTriggeredLoadRef = useRef(false);
 
   const updateProgress = () => {
     if (videoRef.current && progressRef.current && !isDraggingRef.current) {
@@ -44,18 +46,52 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
     }
   };
 
-  useEffect(() => {
-    return () => {
-      // Cleanup
+  // Load video source dynamically — only when visible
+  const loadAndPlay = useCallback(() => {
+    if (!videoRef.current || !src) return;
+    
+    if (!hasTriggeredLoadRef.current) {
+      hasTriggeredLoadRef.current = true;
+      setIsLoading(true);
+      
+      // Set the src dynamically so browser doesn't preload
+      videoRef.current.src = src;
+      videoRef.current.load();
+      setHasLoadedSrc(true);
+    }
+    
+    // Once enough data is available, play
+    const tryPlay = () => {
+      if (videoRef.current && videoRef.current.readyState >= 2) {
+        setIsLoading(false);
+        if (autoPlay) {
+          const playPromise = videoRef.current.play();
+          if (playPromise !== undefined) {
+            playPromise.catch(err => console.log('Auto-play prevented:', err));
+          }
+        }
+      }
     };
-  }, []);
 
-  // Intersection Observer for Auto Play/Pause based on visibility
+    // Check if already ready
+    if (videoRef.current.readyState >= 2) {
+      tryPlay();
+    } else {
+      // Listen for enough data
+      const onCanPlay = () => {
+        tryPlay();
+        videoRef.current?.removeEventListener('canplay', onCanPlay);
+      };
+      videoRef.current.addEventListener('canplay', onCanPlay);
+    }
+  }, [src, autoPlay]);
+
+  // Intersection Observer — TRUE lazy loading
   useEffect(() => {
     const options = {
       root: null,
-      rootMargin: '0px',
-      threshold: 0.5 // Require 50% visibility to play
+      rootMargin: '200px', // Start loading 200px before entering viewport
+      threshold: 0.1
     };
 
     const handleIntersection = (entries) => {
@@ -64,22 +100,19 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
         
         if (entry.isIntersecting) {
           setIsVisible(true);
-          if (autoPlay && !isEnded) {
-            // Auto-play when visible
+          
+          if (!isEnded) {
             if (playTimeoutRef.current) clearTimeout(playTimeoutRef.current);
             playTimeoutRef.current = setTimeout(() => {
-              if (videoRef.current && videoRef.current.paused) {
-                const playPromise = videoRef.current.play();
-                if (playPromise !== undefined) {
-                  playPromise.catch(err => console.log('Auto-play prevented:', err));
-                }
-              }
-            }, 300); // Shorter delay
+              loadAndPlay();
+            }, 100);
           }
         } else {
           setIsVisible(false);
           if (playTimeoutRef.current) clearTimeout(playTimeoutRef.current);
-          if (!videoRef.current.paused) {
+          
+          // Pause when out of view
+          if (videoRef.current && !videoRef.current.paused) {
             videoRef.current.pause();
           }
         }
@@ -93,8 +126,9 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
 
     return () => {
       if (containerRef.current) observer.unobserve(containerRef.current);
+      if (playTimeoutRef.current) clearTimeout(playTimeoutRef.current);
     };
-  }, [autoPlay, isEnded]);
+  }, [isEnded, loadAndPlay]);
 
   const togglePlay = (e) => {
     if (minimal) return;
@@ -102,10 +136,12 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
     if (!videoRef.current) return;
     
     if (isEnded) {
-      // Replay
       videoRef.current.currentTime = 0;
       setIsEnded(false);
       videoRef.current.play().catch(err => console.log('Play prevented:', err));
+    } else if (!hasTriggeredLoadRef.current) {
+      // First click — load and play
+      loadAndPlay();
     } else if (videoRef.current.paused) {
       videoRef.current.play().catch(err => console.log('Play prevented:', err));
     } else {
@@ -137,7 +173,7 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
     
     const rect = progressContainerRef.current.getBoundingClientRect();
     let pos = (e.clientX - rect.left) / rect.width;
-    pos = Math.max(0, Math.min(1, pos)); // clamp between 0 and 1
+    pos = Math.max(0, Math.min(1, pos));
     
     const percent = pos * 100;
     if (progressRef.current) progressRef.current.style.width = `${percent}%`;
@@ -199,7 +235,6 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
     if (minimal) return;
     handleMouseMove();
     
-    // Double tap to seek logic
     const touch = e.touches[0];
     const now = Date.now();
     const timeSinceLastTap = now - lastTapRef.current.time;
@@ -240,24 +275,29 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
           ref={videoRef}
           poster={poster}
           className="w-full h-full block object-cover"
-          preload="auto"
-          autoPlay={autoPlay}
+          preload="none"
           loop={minimal ? true : loop}
           muted={isMuted}
           playsInline
           webkit-playsinline="true"
           onTimeUpdate={updateProgress}
-          onPlay={() => { setIsPlaying(true); setIsEnded(false); }}
+          onPlay={() => { setIsPlaying(true); setIsEnded(false); setIsLoading(false); }}
           onPause={() => setIsPlaying(false)}
           onEnded={() => { setIsPlaying(false); setIsEnded(true); }}
-          onError={(e) => console.error('Video load error:', e.target.error)}
-        >
-          <source src={src} type="video/mp4" />
-          <source src={src} type="video/webm" />
-        </video>
+          onWaiting={() => setIsLoading(true)}
+          onPlaying={() => setIsLoading(false)}
+          onError={(e) => { console.error('Video load error:', e.target.error); setIsLoading(false); }}
+        />
 
-        {/* Play/Pause/Replay Center Indicator - Added pointer-events-none to prevent stealing clicks! */}
-        {!minimal && !isPlaying && isVisible && (
+        {/* Loading Spinner */}
+        {isLoading && (
+          <div className="absolute inset-0 flex items-center justify-center bg-black/30 pointer-events-none z-10">
+            <Loader2 size={32} className="text-white animate-spin" />
+          </div>
+        )}
+
+        {/* Play/Pause/Replay Center Indicator */}
+        {!minimal && !isPlaying && !isLoading && isVisible && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/20 transition-opacity duration-300 pointer-events-none z-10">
             <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center text-white shadow-lg">
               {isEnded ? (
