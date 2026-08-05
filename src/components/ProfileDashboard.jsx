@@ -37,14 +37,6 @@ export default function ProfileDashboard({
 
   // Helper for rendering Avatar
   const getRefinedAvatar = (nameOrHandle, avatarUrl) => {
-    const REAL_ADMIN_AVATAR = 'https://pub-f318f227f2464969905ca4cee570d998.r2.dev/users/avatars/1784517782444-873386971.png';
-    const cleanNameStr = String(nameOrHandle || '').toLowerCase().trim();
-    if (avatarUrl && typeof avatarUrl === 'string' && avatarUrl.includes('photo-1500648767791')) {
-      return REAL_ADMIN_AVATAR;
-    }
-    if (cleanNameStr.includes('preetam') || cleanNameStr.includes('seenly') || cleanNameStr.includes('vipno') || cleanNameStr.includes('admin') || cleanNameStr.includes('vidrohi')) {
-      return REAL_ADMIN_AVATAR;
-    }
     if (avatarUrl && typeof avatarUrl === 'string' && avatarUrl.trim() !== '' && 
         !avatarUrl.includes('placeholder') && avatarUrl !== 'null' && avatarUrl !== 'undefined') {
       return resolveMediaUrl(avatarUrl);
@@ -64,8 +56,16 @@ export default function ProfileDashboard({
   const isOwnProfile = !profileToShow || String(profileToShow._id || profileToShow.id) === String(adminId);
   const displayProfile = profileToShow || adminData;
 
-  const myReels = allReelsFull.filter(r => String(r.creator_id) === String(displayProfile?.id || displayProfile?._id) || r.creator_name === displayProfile?.name);
-  const myPosts = feed.filter(p => String(p.author_id) === String(displayProfile?.id || displayProfile?._id));
+  const myReels = allReelsFull.filter(r => {
+    const cId = String(r.creator_id || r.user_id || '').trim();
+    const pId = String(displayProfile?.id || displayProfile?._id || '').trim();
+    return cId && pId && cId === pId;
+  });
+  const myPosts = feed.filter(p => {
+    const aId = String(p.author_id || '').trim();
+    const pId = String(displayProfile?.id || displayProfile?._id || '').trim();
+    return aId && pId && aId === pId;
+  });
 
   // --- SKEUOMORPHIC (GREEN PURSE) STYLES ---
   const leatherStyle = {
