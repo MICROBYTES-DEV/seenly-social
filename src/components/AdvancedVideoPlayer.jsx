@@ -51,19 +51,7 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
     };
   }, []);
 
-  // Observer for preloading when near viewport (600px away)
-  useEffect(() => {
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          setPreloadState('auto');
-        }
-      });
-    }, { rootMargin: '600px', threshold: 0 });
-    
-    if (containerRef.current) observer.observe(containerRef.current);
-    return () => { if (containerRef.current) observer.unobserve(containerRef.current); };
-  }, []);
+  
 
   // Intersection Observer for Auto Play/Pause based on visibility
   useEffect(() => {
@@ -76,9 +64,11 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
     const handleIntersection = (entries) => {
       entries.forEach(entry => {
         if (!videoRef.current) return;
+    setPreloadState('auto');
         
         if (entry.isIntersecting) {
           setIsVisible(true);
+          setPreloadState('auto');
           if (autoPlay && !isEnded && videoRef.current.paused) {
             // Wait 1 second before auto-playing
             if (playTimeoutRef.current) clearTimeout(playTimeoutRef.current);

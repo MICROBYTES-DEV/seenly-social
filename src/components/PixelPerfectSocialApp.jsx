@@ -56,6 +56,7 @@ import SplashScreen from './SplashScreen';
 import OnboardingSetupModal from './OnboardingSetupModal';
 import AdvancedVideoPlayer from './AdvancedVideoPlayer';
 import GlobalLoaderOverlay from './GlobalLoaderOverlay';
+import NetworkStatusBanner from './NetworkStatusBanner';
 import { io } from 'socket.io-client';
 import seenlyLogo from '../assets/seenly-logo.png';
 
@@ -965,6 +966,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
   return (
     <>
       <GlobalLoaderOverlay isVisible={isGlobalLoading} />
+      <NetworkStatusBanner />
       {(isLoading || isFadingOutSplash) && (
         <SplashScreen 
           progress={loadingProgress} 

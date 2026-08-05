@@ -267,7 +267,15 @@ export default function ProfileDashboard({
                           const isVideo = post.video_url || (mediaUrl && (mediaUrl.toLowerCase().endsWith('.mp4') || mediaUrl.toLowerCase().endsWith('.webm') || mediaUrl.toLowerCase().includes('/video')));
                           if (isVideo) {
                             return (
-                              <AdvancedVideoPlayer src={resolveMediaUrl(mediaUrl)} className="w-full h-full object-contain bg-black" autoPlay={true} loop={true} muted={true} minimal={true} />
+                              <AdvancedVideoPlayer 
+                                src={resolveMediaUrl(mediaUrl)} 
+                                poster={post.cover_image_url || post.image_url ? resolveMediaUrl(post.cover_image_url || post.image_url) : undefined}
+                                className="w-full h-full object-contain bg-black" 
+                                autoPlay={true} 
+                                loop={true} 
+                                muted={true} 
+                                minimal={true} 
+                              />
                             );
                           }
                           return (

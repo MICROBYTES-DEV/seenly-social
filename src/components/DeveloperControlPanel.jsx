@@ -22,6 +22,12 @@ const GO_API_URL = import.meta.env.VITE_GO_API_URL || 'https://alok-backend-qyll
 export default function DeveloperControlPanel({ token: propToken, onComplete }) {
   const token = propToken || localStorage.getItem('adminToken') || '';
   const [activeMenu, setActiveMenu] = useState('dashboard'); // dashboard, post, reel, music, settings, magic
+  const [isInternalLoading, setIsInternalLoading] = React.useState(true);
+
+  React.useEffect(() => {
+    const timer = setTimeout(() => setIsInternalLoading(false), 800);
+    return () => clearTimeout(timer);
+  }, []);
 
   // Settings State
   const [trendingLimit, setTrendingLimit] = useState(Number(localStorage.getItem('TRENDING_REELS_LIMIT')) || 12);

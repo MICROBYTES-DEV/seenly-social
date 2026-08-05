@@ -1563,6 +1563,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                         )}
                       </button>
                       
+                      {(userRole === 'admin' || userRole === 'developer' || userRole === 'superadmin') && (
                       <button 
                         className="w-full text-left px-4 py-3.5 bg-white/5 hover:bg-white/10 text-white font-semibold rounded-xl flex items-center gap-3 transition-colors"
                         onClick={() => {
@@ -1573,6 +1574,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                         <Settings size={20} />
                         Edit HUD Layout
                       </button>
+                      )}
                       
                       <button 
                         className="w-full text-left px-4 py-3.5 bg-white/5 hover:bg-white/10 text-white font-semibold rounded-xl flex items-center gap-3 transition-colors"
