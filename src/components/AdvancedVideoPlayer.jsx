@@ -131,7 +131,6 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
   }, [isEnded, loadAndPlay]);
 
   const togglePlay = (e) => {
-    if (minimal) return;
     if (e) e.stopPropagation();
     if (!videoRef.current) return;
     
@@ -284,13 +283,16 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
           onPlay={() => { setIsPlaying(true); setIsEnded(false); setIsLoading(false); }}
           onPause={() => setIsPlaying(false)}
           onEnded={() => { setIsPlaying(false); setIsEnded(true); }}
-          onWaiting={() => setIsLoading(true)}
+          onWaiting={() => {
+            // Optional: Debounce loading spinner so it doesn't flicker on short buffers
+            if (!minimal && !isLoading) setIsLoading(true);
+          }}
           onPlaying={() => setIsLoading(false)}
           onError={(e) => { console.error('Video load error:', e.target.error); setIsLoading(false); }}
         />
 
         {/* Loading Spinner */}
-        {isLoading && (
+        {isLoading && !minimal && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/30 pointer-events-none z-10">
             <Loader2 size={32} className="text-white animate-spin" />
           </div>
