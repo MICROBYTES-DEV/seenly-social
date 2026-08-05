@@ -30,7 +30,6 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
   const playTimeoutRef = useRef(null);
   const lastTapRef = useRef({ time: 0, x: 0 });
   const isDraggingRef = useRef(false);
-  const hasTriggeredLoadRef = useRef(false);
 
   const updateProgress = () => {
     if (videoRef.current && progressRef.current && !isDraggingRef.current) {
@@ -46,51 +45,11 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
     }
   };
 
-  // Load video source dynamically — only when visible
-  const loadAndPlay = useCallback(() => {
-    if (!videoRef.current || !src) return;
-    
-    if (!hasTriggeredLoadRef.current) {
-      hasTriggeredLoadRef.current = true;
-      setIsLoading(true);
-      
-      // Set the src dynamically so browser doesn't preload
-      videoRef.current.src = src;
-      videoRef.current.load();
-      setHasLoadedSrc(true);
-    }
-    
-    // Once enough data is available, play
-    const tryPlay = () => {
-      if (videoRef.current && videoRef.current.readyState >= 2) {
-        setIsLoading(false);
-        if (autoPlay) {
-          const playPromise = videoRef.current.play();
-          if (playPromise !== undefined) {
-            playPromise.catch(err => console.log('Auto-play prevented:', err));
-          }
-        }
-      }
-    };
-
-    // Check if already ready
-    if (videoRef.current.readyState >= 2) {
-      tryPlay();
-    } else {
-      // Listen for enough data
-      const onCanPlay = () => {
-        tryPlay();
-        videoRef.current?.removeEventListener('canplay', onCanPlay);
-      };
-      videoRef.current.addEventListener('canplay', onCanPlay);
-    }
-  }, [src, autoPlay]);
-
   // Intersection Observer — TRUE lazy loading
   useEffect(() => {
     const options = {
       root: null,
-      rootMargin: '200px', // Start loading 200px before entering viewport
+      rootMargin: '300px', // Start loading earlier
       threshold: 0.1
     };
 
@@ -100,11 +59,18 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
         
         if (entry.isIntersecting) {
           setIsVisible(true);
+          setHasLoadedSrc(true); // Trigger src rendering
           
-          if (!isEnded) {
+          if (!isEnded && autoPlay) {
             if (playTimeoutRef.current) clearTimeout(playTimeoutRef.current);
             playTimeoutRef.current = setTimeout(() => {
-              loadAndPlay();
+              if (videoRef.current && videoRef.current.readyState >= 2) {
+                videoRef.current.play().catch(e => console.log('Autoplay prevented', e));
+              } else if (videoRef.current) {
+                // If not ready, it will play via onCanPlay natively, but let's just call play()
+                // The browser will handle buffering.
+                videoRef.current.play().catch(e => console.log('Autoplay prevented', e));
+              }
             }, 100);
           }
         } else {
@@ -128,7 +94,7 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
       if (containerRef.current) observer.unobserve(containerRef.current);
       if (playTimeoutRef.current) clearTimeout(playTimeoutRef.current);
     };
-  }, [isEnded, loadAndPlay]);
+  }, [isEnded, autoPlay]);
 
   const togglePlay = (e) => {
     if (e) e.stopPropagation();
@@ -138,9 +104,6 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
       videoRef.current.currentTime = 0;
       setIsEnded(false);
       videoRef.current.play().catch(err => console.log('Play prevented:', err));
-    } else if (!hasTriggeredLoadRef.current) {
-      // First click — load and play
-      loadAndPlay();
     } else if (videoRef.current.paused) {
       videoRef.current.play().catch(err => console.log('Play prevented:', err));
     } else {
@@ -272,6 +235,7 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
       <div className="relative w-full h-full flex-1 flex items-center justify-center cursor-pointer" onClick={togglePlay}>
         <video
           ref={videoRef}
+          src={hasLoadedSrc ? src : undefined}
           poster={poster}
           className="w-full h-full block object-cover"
           preload="auto"
