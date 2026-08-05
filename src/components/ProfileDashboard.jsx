@@ -11,6 +11,7 @@ import { Play, UserCog, Settings, Music, Image as ImageIcon, Video, MoreHorizont
 import VerifiedBadge from './VerifiedBadge';
 import PostCaption from './PostCaption';
 import FullScreenAvatarModal from './FullScreenAvatarModal';
+import AdvancedVideoPlayer from './AdvancedVideoPlayer';
 
 const resolveMediaUrl = (url) => {
   if (!url) return '';

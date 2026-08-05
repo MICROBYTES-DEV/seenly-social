@@ -1110,7 +1110,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                               <div className="absolute top-2 left-2 w-[26px] h-[26px] rounded-full p-[1.2px] bg-gradient-to-tr from-[#f9ce34] via-[#ee2a7b] to-[#6228d7] shadow-[0_2px_6px_rgba(0,0,0,0.25)] flex items-center justify-center z-20">
                                 <div className="w-full h-full rounded-full border border-white overflow-hidden bg-white">
                                   <img 
-                                    src={getRefinedAvatar(story.creator_handle || story.creator_name, story.creator_avatar)} 
+                                    src={getRefinedAvatar(story.creator_handle || story.creator_name, story.creator_avatar || story.user_avatar || story.author_avatar || story.avatar_url)} 
                                     alt="Creator"
                                     className="w-full h-full object-cover"
                                   />
