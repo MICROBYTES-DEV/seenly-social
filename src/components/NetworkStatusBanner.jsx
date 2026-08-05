@@ -38,22 +38,26 @@ const NetworkStatusBanner = () => {
   if (!isOffline) return null;
 
   return (
-    <div className="fixed top-0 left-0 right-0 z-50 bg-red-500 text-white p-3 shadow-lg flex items-center justify-between animate-in slide-in-from-top duration-300">
-      <div className="flex items-center space-x-3">
-        <WifiOff size={20} className="animate-pulse" />
-        <div className="flex flex-col">
-          <span className="font-semibold text-sm">No Internet Connection</span>
-          <span className="text-xs text-white/80">Check your connection and try again</span>
+    <div className="fixed inset-0 z-[99999] bg-black/60 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-300">
+      <div className="bg-[#111111] border border-white/10 p-8 rounded-3xl max-w-sm w-full shadow-[0_10px_40px_rgba(0,0,0,0.8)] flex flex-col items-center text-center animate-in zoom-in-95 duration-300">
+        <div className="w-20 h-20 bg-red-500/10 rounded-full flex items-center justify-center mb-6">
+          <WifiOff size={40} className="text-red-500" />
         </div>
+        
+        <h2 className="text-xl font-bold text-white mb-2 tracking-wide">You're Offline</h2>
+        <p className="text-gray-400 text-sm mb-8 leading-relaxed">
+          Please check your internet connection. We are waiting to reconnect you to the servers.
+        </p>
+        
+        <button 
+          onClick={handleRetry}
+          disabled={isRetrying}
+          className="w-full py-4 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 rounded-xl text-white font-bold tracking-wider uppercase text-sm transition-all shadow-[0_0_20px_rgba(168,85,247,0.3)] disabled:opacity-50 flex justify-center items-center gap-2"
+        >
+          <RefreshCw size={18} className={isRetrying ? 'animate-spin' : ''} />
+          {isRetrying ? 'Connecting...' : 'Try Again'}
+        </button>
       </div>
-      <button 
-        onClick={handleRetry}
-        disabled={isRetrying}
-        className="px-4 py-1.5 bg-white/20 hover:bg-white/30 rounded-full font-medium text-sm transition-all flex items-center space-x-2 disabled:opacity-50"
-      >
-        <RefreshCw size={14} className={isRetrying ? 'animate-spin' : ''} />
-        <span>Retry</span>
-      </button>
     </div>
   );
 };

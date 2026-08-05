@@ -24,7 +24,7 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
   const [showDoubleTapIndicator, setShowDoubleTapIndicator] = useState(null);
   const [isVisible, setIsVisible] = useState(false);
   const [isEnded, setIsEnded] = useState(false);
-  const [preloadState, setPreloadState] = useState('none');
+  const [preloadState, setPreloadState] = useState('metadata');
   
   const controlsTimeoutRef = useRef(null);
   const playTimeoutRef = useRef(null);
