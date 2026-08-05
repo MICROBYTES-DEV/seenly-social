@@ -255,7 +255,7 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
           className="w-full h-full block object-cover"
           preload={preloadState}
           fetchpriority={isVisible ? "high" : "low"}
-          autoPlay={autoPlay}
+          /* autoPlay removed to rely on IntersectionObserver */
           loop={minimal ? true : loop}
           muted={isMuted}
           playsInline

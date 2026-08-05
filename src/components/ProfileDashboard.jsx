@@ -267,11 +267,7 @@ export default function ProfileDashboard({
                           const isVideo = post.video_url || (mediaUrl && (mediaUrl.toLowerCase().endsWith('.mp4') || mediaUrl.toLowerCase().endsWith('.webm') || mediaUrl.toLowerCase().includes('/video')));
                           if (isVideo) {
                             return (
-                              <video 
-                                src={resolveMediaUrl(mediaUrl)} 
-                                className="w-full h-full object-contain"
-                                muted loop playsInline autoPlay
-                              />
+                              <AdvancedVideoPlayer src={resolveMediaUrl(mediaUrl)} className="w-full h-full object-contain bg-black" autoPlay={true} loop={true} muted={true} minimal={true} />
                             );
                           }
                           return (

@@ -55,6 +55,7 @@ import { trimImageWhitespace } from '../utils/imageTrimmer';
 import SplashScreen from './SplashScreen';
 import OnboardingSetupModal from './OnboardingSetupModal';
 import AdvancedVideoPlayer from './AdvancedVideoPlayer';
+import GlobalLoaderOverlay from './GlobalLoaderOverlay';
 import { io } from 'socket.io-client';
 import seenlyLogo from '../assets/seenly-logo.png';
 
@@ -184,6 +185,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
   const [showPyqBubble, setShowPyqBubble] = useState(localStorage.getItem('SHOW_PYQ_BUBBLE') === 'true');
   const [enableSmokeTheme, setEnableSmokeTheme] = useState(localStorage.getItem('ENABLE_SMOKE_THEME') !== 'false');
   const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [isGlobalLoading, setIsGlobalLoading] = useState(false);
+  const withAsyncTransition = (action, duration = 400) => { setIsGlobalLoading(true); setTimeout(() => { action(); setIsGlobalLoading(false); }, duration); };
   const [showLoginModal, setShowLoginModal] = useState(false);
 
   const requireValidProfile = (actionCallback) => {
@@ -1739,7 +1742,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               setViewingMedia={setViewingMedia}
               setActiveStoryIndex={setActiveStoryIndex}
               openEditProfileModal={openEditProfileModal}
-              setShowSettingsModal={setShowSettingsModal}
+              setShowSettingsModal={(val) => { if(val) { withAsyncTransition(() => setShowSettingsModal(true)); } else { setShowSettingsModal(false); } }}
             />
           )
         )}
@@ -2025,8 +2028,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                 <button 
                   onClick={() => {
                     requireValidProfile(() => {
-                      setActiveTab('developer');
-                      setShowSettingsModal(false);
+                      withAsyncTransition(() => { setActiveTab('developer'); setShowSettingsModal(false); });
                     });
                   }}
                   className="w-full text-left bg-gradient-to-r from-purple-500/10 to-indigo-500/10 hover:from-purple-500/25 hover:to-indigo-500/25 p-3 rounded-xl border border-purple-500/20 text-xs font-extrabold uppercase tracking-wide text-purple-950 flex items-center justify-between"
