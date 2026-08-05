@@ -232,7 +232,7 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
       onMouseLeave={handleMouseLeave}
       onTouchStart={handleTouchStart}
     >
-      <div className="relative w-full h-full flex-1 flex items-center justify-center cursor-pointer" onClick={togglePlay}>
+      <div className="relative w-full h-full flex-1 flex items-center justify-center cursor-pointer min-h-0" onClick={togglePlay}>
         <video
           ref={videoRef}
           src={hasLoadedSrc ? src : undefined}
