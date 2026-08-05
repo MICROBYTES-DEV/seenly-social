@@ -7,9 +7,8 @@
  */
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Play, Pause, Search, Music, X } from 'lucide-react';
-
-const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
+import { Play, Pause, Search, Music, X, Globe, Database } from 'lucide-react';
+import { supabase } from '../supabase';
 
 export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
   const [tracks, setTracks] = useState([]);
@@ -21,15 +20,55 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
   useEffect(() => {
     if (isOpen) {
       setIsLoading(true);
-      fetch(`${API_URL}/api/music`)
-        .then(res => res.json())
-        .then(data => {
-          if (data && data.success) {
-            setTracks(data.data);
+      
+      const fetchMusic = async () => {
+        try {
+          // Fetch from Supabase
+          const { data: dbTracks, error } = await supabase
+            .from('music_library')
+            .select('*');
+          
+          let formattedDbTracks = [];
+          if (!error && dbTracks) {
+            formattedDbTracks = dbTracks.map(t => ({
+              ...t,
+              _id: t.id,
+              source: 'database'
+            }));
+          } else if (error) {
+            console.error('Error fetching Supabase music:', error);
           }
-        })
-        .catch(err => console.error('Error fetching music:', err))
-        .finally(() => setIsLoading(false));
+
+          // Fetch from Jamendo API
+          let jamendoTracks = [];
+          try {
+            const jamendoRes = await fetch('https://api.jamendo.com/v3.0/tracks/?client_id=56d30c95&format=json&limit=50&hasimage=true&tags=background');
+            const jamendoData = await jamendoRes.json();
+            
+            if (jamendoData && jamendoData.results) {
+              jamendoTracks = jamendoData.results.map(t => ({
+                _id: `jamendo_${t.id}`,
+                title: t.name,
+                artist: t.artist_name,
+                audio_url: t.audio,
+                cover_image_url: t.image,
+                source: 'jamendo'
+              }));
+            }
+          } catch (jamendoErr) {
+            console.error('Error fetching from Jamendo:', jamendoErr);
+          }
+
+          // Merge and set tracks
+          setTracks([...formattedDbTracks, ...jamendoTracks]);
+        } catch (err) {
+          console.error('Error in music fetch:', err);
+        } finally {
+          setIsLoading(false);
+        }
+      };
+      
+      fetchMusic();
     } else {
       audioRef.current.pause();
       setPlayingId(null);
@@ -131,8 +170,20 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
                 
                 {/* Info */}
                 <div className="flex-1 min-w-0" onClick={() => handleSelect(track)}>
-                  <h3 className="font-bold text-gray-900 text-[15px] truncate cursor-pointer hover:text-purple-600">{track.title}</h3>
-                  <p className="text-xs font-semibold text-gray-500 truncate">{track.artist}</p>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-bold text-gray-900 text-[15px] truncate cursor-pointer hover:text-purple-600">{track.title}</h3>
+                    {track.source === 'jamendo' && (
+                      <span className="flex items-center gap-1 bg-pink-100 text-pink-700 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                        <Globe size={10} /> Jamendo
+                      </span>
+                    )}
+                    {track.source === 'database' && (
+                      <span className="flex items-center gap-1 bg-purple-100 text-purple-700 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                        <Database size={10} /> DB
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs font-semibold text-gray-500 truncate mt-0.5">{track.artist}</p>
                 </div>
                 
                 {/* Select Button */}
