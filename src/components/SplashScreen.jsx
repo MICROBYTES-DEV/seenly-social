@@ -9,30 +9,44 @@
 import React, { useState, useEffect } from 'react';
 
 const terminalMessages = [
-  "Reticulating splines...",
-  "Warming up the servers...",
-  "Tuning the algorithms...",
-  "Fetching some cool reels...",
-  "Pixel-perfecting the UI...",
-  "Bribing the database...",
-  "Bypassing the mainframe...",
-  "Synthesizing your perfect feed...",
-  "Deploying microbytes...",
-  "Aligning div tags centrally...",
-  "Polishing the verified badges...",
-  "Checking the vibe check protocols...",
-  "Routing through proxy servers..."
+  "Waking up the server...",
+  "Fetching your personalized feed...",
+  "Loading high-quality clips...",
+  "Create your own clips and share...",
+  "Connect with your friends...",
+  "Preparing smooth video playback...",
+  "Setting up your profile...",
+  "Almost ready..."
 ];
 
 const SplashScreen = ({ progress = 0, status = "Loading...", isFadingOut = false }) => {
   const [flavorText, setFlavorText] = useState(terminalMessages[0]);
+  const [visualProgress, setVisualProgress] = useState(0);
 
   useEffect(() => {
+    let currentIndex = 0;
     const interval = setInterval(() => {
-      setFlavorText(terminalMessages[Math.floor(Math.random() * terminalMessages.length)]);
-    }, 1800);
+      currentIndex = (currentIndex + 1) % terminalMessages.length;
+      setFlavorText(terminalMessages[currentIndex]);
+    }, 2500);
     return () => clearInterval(interval);
   }, []);
+
+  // Smooth fake progress that catches up to real progress, but never stops entirely until 100
+  useEffect(() => {
+    const animationInterval = setInterval(() => {
+      setVisualProgress(prev => {
+        if (prev < progress) {
+          return prev + (progress - prev) * 0.1; // Ease towards actual progress
+        } else if (prev < 90 && progress < 100) {
+          return prev + 0.2; // Slowly creep up while waiting for server
+        }
+        if (progress >= 100) return 100;
+        return prev;
+      });
+    }, 50);
+    return () => clearInterval(animationInterval);
+  }, [progress]);
 
   return (
     <div 
@@ -62,7 +76,7 @@ const SplashScreen = ({ progress = 0, status = "Loading...", isFadingOut = false
           <div 
             className="h-full rounded-full transition-all duration-300 ease-out"
             style={{ 
-              width: `${progress}%`,
+              width: `${Math.min(visualProgress, 100)}%`,
               background: 'linear-gradient(to right, #9B51E0, #D4AF37, #00FFFF)',
               boxShadow: '0 0 12px rgba(155, 81, 224, 0.4), 0 0 12px rgba(0, 255, 255, 0.4)'
             }}
@@ -71,10 +85,10 @@ const SplashScreen = ({ progress = 0, status = "Loading...", isFadingOut = false
         
         {/* Dynamic Status Text */}
         <p className="relative z-10 mt-4 font-sans font-bold text-xs tracking-wide text-[#2B2315]/90 transition-all duration-300">
-          {status}
+          {status === "Initializing..." ? "Waking up server..." : status}
         </p>
 
-        {/* Terminal Flavor Text */}
+        {/* Terminal Flavor Text (Now Professional Messages) */}
         <div className="relative z-10 mt-6 min-h-[20px] font-mono text-[10px] text-[#2B2315]/60 flex items-center justify-center gap-1.5 opacity-80 uppercase tracking-widest">
            <span className="text-[#9B51E0] font-bold">&gt;_</span>
            <span className="w-[200px] text-center truncate">{flavorText}</span>
@@ -82,12 +96,15 @@ const SplashScreen = ({ progress = 0, status = "Loading...", isFadingOut = false
         </div>
       </div>
       
-      {/* Footer Branding like Meta */}
-      <div className="absolute bottom-10 flex flex-col items-center">
+      {/* Footer Branding and Privacy Note */}
+      <div className="absolute bottom-8 flex flex-col items-center px-6 text-center">
         <span className="text-[11px] text-[#2B2315]/50 tracking-widest font-medium uppercase mb-0.5">from</span>
-        <span className="text-lg font-bold tracking-widest text-[#2B2315] opacity-80" style={{ letterSpacing: "0.2em" }}>
+        <span className="text-lg font-bold tracking-widest text-[#2B2315] opacity-80 mb-3" style={{ letterSpacing: "0.2em" }}>
           Microbyte
         </span>
+        <p className="text-[10px] leading-relaxed text-[#2B2315]/60 max-w-xs uppercase tracking-wider font-semibold">
+          Your data is 100% secure & encrypted. We never track or share your private information.
+        </p>
       </div>
     </div>
   );
