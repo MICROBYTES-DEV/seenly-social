@@ -9,6 +9,9 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, RotateCcw, Loader2 } from 'lucide-react';
 
+// Global mute state shared across all advanced video players
+let globalMutedState = true;
+
 const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted = true, minimal = false, objectFit = "cover", className = '' }) => {
   const videoRef = useRef(null);
   const containerRef = useRef(null);
@@ -17,7 +20,7 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
   const progressThumbRef = useRef(null);
   
   const [isPlaying, setIsPlaying] = useState(false);
-  const [isMuted, setIsMuted] = useState(muted);
+  const [isMuted, setIsMuted] = useState(globalMutedState);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showControls, setShowControls] = useState(false);
   const [showDoubleTapIndicator, setShowDoubleTapIndicator] = useState(null);
@@ -113,11 +116,29 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
 
   const toggleMute = (e) => {
     if (e) e.stopPropagation();
-    setIsMuted(!isMuted);
+    const newMutedState = !isMuted;
+    setIsMuted(newMutedState);
+    globalMutedState = newMutedState;
     if (videoRef.current) {
-      videoRef.current.muted = !isMuted;
+      videoRef.current.muted = newMutedState;
     }
+    // Dispatch custom event to sync other video players
+    window.dispatchEvent(new CustomEvent('sync-video-mute', { detail: { muted: newMutedState } }));
   };
+
+  // Sync mute state across all video instances
+  useEffect(() => {
+    const handleSyncMute = (e) => {
+      const shouldMute = e.detail.muted;
+      setIsMuted(shouldMute);
+      globalMutedState = shouldMute;
+      if (videoRef.current) {
+        videoRef.current.muted = shouldMute;
+      }
+    };
+    window.addEventListener('sync-video-mute', handleSyncMute);
+    return () => window.removeEventListener('sync-video-mute', handleSyncMute);
+  }, []);
 
   // Dragging logic for progress bar
   const handlePointerDown = (e) => {
