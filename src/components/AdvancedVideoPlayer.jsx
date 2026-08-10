@@ -13,6 +13,7 @@ import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, RotateCcw, Loader2 }
 let globalMutedState = true;
 
 const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted = true, minimal = false, objectFit = "cover", className = '' }) => {
+  const playerIdRef = useRef(Math.random().toString(36).substring(2, 9));
   const videoRef = useRef(null);
   const containerRef = useRef(null);
   const progressContainerRef = useRef(null);
@@ -96,6 +97,9 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
     return () => {
       if (containerRef.current) observer.unobserve(containerRef.current);
       if (playTimeoutRef.current) clearTimeout(playTimeoutRef.current);
+      if (videoRef.current && !videoRef.current.paused) {
+        videoRef.current.pause();
+      }
     };
   }, [isEnded, autoPlay]);
 
@@ -136,8 +140,30 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
         videoRef.current.muted = shouldMute;
       }
     };
+
+    // Sync play state to ensure only one video plays at a time
+    const handleSyncPlay = (e) => {
+      if (e.detail.id !== playerIdRef.current && videoRef.current && !videoRef.current.paused) {
+        videoRef.current.pause();
+      }
+    };
+    
+    // Pause when app goes to background or tab is hidden
+    const handleVisibilityChange = () => {
+      if (document.hidden && videoRef.current && !videoRef.current.paused) {
+        videoRef.current.pause();
+      }
+    };
+
     window.addEventListener('sync-video-mute', handleSyncMute);
-    return () => window.removeEventListener('sync-video-mute', handleSyncMute);
+    window.addEventListener('sync-video-play', handleSyncPlay);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    
+    return () => {
+      window.removeEventListener('sync-video-mute', handleSyncMute);
+      window.removeEventListener('sync-video-play', handleSyncPlay);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
   }, []);
 
   // Dragging logic for progress bar
@@ -265,7 +291,12 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
           playsInline
           webkit-playsinline="true"
           onTimeUpdate={updateProgress}
-          onPlay={() => { setIsPlaying(true); setIsEnded(false); setIsLoading(false); }}
+          onPlay={() => { 
+            setIsPlaying(true); 
+            setIsEnded(false); 
+            setIsLoading(false); 
+            window.dispatchEvent(new CustomEvent('sync-video-play', { detail: { id: playerIdRef.current } }));
+          }}
           onPause={() => setIsPlaying(false)}
           onEnded={() => { setIsPlaying(false); setIsEnded(true); }}
           onPlaying={() => setIsLoading(false)}
