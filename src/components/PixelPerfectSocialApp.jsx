@@ -30,7 +30,8 @@ import {
   AlertCircle,
   Settings,
   GitBranch,
-  Atom
+  Atom,
+  Shield
 } from 'lucide-react';
 
 import { useAlgorithmMemory } from '../hooks/useAlgorithmMemory';
