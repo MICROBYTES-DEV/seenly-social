@@ -1,6 +1,6 @@
 {
   "name": "seenly-social",
-  "version": "1.0.652",
+  "version": "1.0.657",
   "author": "Microbytes PREETAM VIDROHI",
   "engines": {
     "node": ">=22.0.0"
@@ -12,7 +12,7 @@
     "@aws-sdk/s3-request-presigner": "^3.1043.0",
     "@capacitor/android": "^8.4.1",
     "@capacitor/app": "^8.1.0",
-    "@capacitor/core": "^8.4.1",
+    "@capacitor/core": "^8.5.0",
     "@capacitor/haptics": "^8.0.2",
     "@capacitor/keyboard": "^8.0.5",
     "@capacitor/splash-screen": "^8.0.1",
@@ -88,7 +88,7 @@
     ]
   },
   "devDependencies": {
-    "@capacitor/cli": "^8.4.1",
+    "@capacitor/cli": "^8.5.0",
     "supabase": "^2.109.1"
   }
 }
