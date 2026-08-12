@@ -39,28 +39,28 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
             console.error('Error fetching Supabase music:', error);
           }
 
-          // Fetch from Jamendo API
-          let jamendoTracks = [];
+          // Fetch from iTunes API
+          let itunesTracks = [];
           try {
-            const jamendoRes = await fetch('https://api.jamendo.com/v3.0/tracks/?client_id=56d30c95&format=json&limit=50&hasimage=true&tags=background');
-            const jamendoData = await jamendoRes.json();
+            const itunesRes = await fetch('https://itunes.apple.com/search?term=trending&entity=song&limit=50');
+            const itunesData = await itunesRes.json();
             
-            if (jamendoData && jamendoData.results) {
-              jamendoTracks = jamendoData.results.map(t => ({
-                _id: `jamendo_${t.id}`,
-                title: t.name,
-                artist: t.artist_name,
-                audio_url: t.audio,
-                cover_image_url: t.image,
-                source: 'jamendo'
+            if (itunesData && itunesData.results) {
+              itunesTracks = itunesData.results.map(t => ({
+                _id: `itunes_${t.trackId}`,
+                title: t.trackName,
+                artist: t.artistName,
+                audio_url: t.previewUrl,
+                cover_image_url: t.artworkUrl100,
+                source: 'itunes'
               }));
             }
-          } catch (jamendoErr) {
-            console.error('Error fetching from Jamendo:', jamendoErr);
+          } catch (itunesErr) {
+            console.error('Error fetching from iTunes:', itunesErr);
           }
 
           // Merge and set tracks
-          setTracks([...formattedDbTracks, ...jamendoTracks]);
+          setTracks([...formattedDbTracks, ...itunesTracks]);
         } catch (err) {
           console.error('Error in music fetch:', err);
         } finally {
@@ -172,9 +172,9 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
                 <div className="flex-1 min-w-0" onClick={() => handleSelect(track)}>
                   <div className="flex items-center gap-2">
                     <h3 className="font-bold text-gray-900 text-[15px] truncate cursor-pointer hover:text-purple-600">{track.title}</h3>
-                    {track.source === 'jamendo' && (
+                    {track.source === 'itunes' && (
                       <span className="flex items-center gap-1 bg-pink-100 text-pink-700 text-[10px] font-bold px-2 py-0.5 rounded-full">
-                        <Globe size={10} /> Jamendo
+                        <Globe size={10} /> iTunes
                       </span>
                     )}
                     {track.source === 'database' && (
