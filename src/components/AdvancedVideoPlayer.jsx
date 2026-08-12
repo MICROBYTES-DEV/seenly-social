@@ -34,6 +34,7 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
   const playTimeoutRef = useRef(null);
   const lastTapRef = useRef({ time: 0, x: 0 });
   const isDraggingRef = useRef(false);
+  const hasSeekedForPoster = useRef(false);
 
   const updateProgress = () => {
     if (videoRef.current && progressRef.current && !isDraggingRef.current) {
@@ -291,7 +292,17 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
           playsInline
           webkit-playsinline="true"
           onTimeUpdate={updateProgress}
+          onLoadedData={() => {
+            if (!poster && videoRef.current && videoRef.current.currentTime === 0 && !isPlaying) {
+              videoRef.current.currentTime = 0.5;
+              hasSeekedForPoster.current = true;
+            }
+          }}
           onPlay={() => { 
+            if (hasSeekedForPoster.current && videoRef.current) {
+              videoRef.current.currentTime = 0;
+              hasSeekedForPoster.current = false;
+            }
             setIsPlaying(true); 
             setIsEnded(false); 
             setIsLoading(false); 
