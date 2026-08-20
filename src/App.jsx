@@ -18,11 +18,7 @@ function App() {
   const [currentRoute, setCurrentRoute] = useState('main');
   const [viewMode, setViewMode] = useState(() => {
     if (window.innerWidth <= 768) return 'phone';
-    try {
-      return localStorage.getItem('seen.ly_view_mode') || 'desktop';
-    } catch (e) {
-      return 'desktop';
-    }
+    return 'desktop';
   });
 
   const handleToggleViewMode = (mode) => {
