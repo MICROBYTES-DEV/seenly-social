@@ -19,9 +19,9 @@ function App() {
   const [viewMode, setViewMode] = useState(() => {
     if (window.innerWidth <= 768) return 'phone';
     try {
-      return localStorage.getItem('seen.ly_view_mode') || 'phone';
+      return localStorage.getItem('seen.ly_view_mode') || 'desktop';
     } catch (e) {
-      return 'phone';
+      return 'desktop';
     }
   });
 
