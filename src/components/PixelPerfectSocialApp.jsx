@@ -1102,14 +1102,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                 Explore Trending Clips
               </h2>
 
-              <div onWheel={(e) => { 
-                if (viewMode === 'desktop' && e.deltaY !== 0) { 
-                  e.stopPropagation(); 
-                  e.currentTarget.scrollLeft += (e.deltaY * 1.5); 
-                } 
-              }} 
-              className="flex overflow-x-auto gap-4 py-2 px-1 scrollbar-hide snap-x snap-mandatory transform-gpu" 
-              style={{ WebkitOverflowScrolling: 'touch', scrollBehavior: 'auto' }}>
+              <div className="flex overflow-x-auto gap-4 py-2 px-1 glassy-scrollbar snap-x snap-mandatory transform-gpu pb-4" 
+              style={{ WebkitOverflowScrolling: 'touch', scrollBehavior: 'smooth' }}>
 
                 {/* Status List */}
                 {statuses.length > 0 ? (

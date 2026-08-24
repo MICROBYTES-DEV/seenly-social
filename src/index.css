@@ -204,3 +204,21 @@ code {
 
 body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 
+
+/* Minimal Glassy Horizontal Scrollbar */
+.glassy-scrollbar::-webkit-scrollbar {
+  height: 8px;
+}
+.glassy-scrollbar::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.03);
+  border-radius: 10px;
+  margin: 0 4px;
+}
+.glassy-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(58, 18, 94, 0.15);
+  border-radius: 10px;
+  backdrop-filter: blur(4px);
+}
+.glassy-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(58, 18, 94, 0.3);
+}
