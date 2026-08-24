@@ -983,29 +983,29 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           
           {/* DESKTOP SIDEBAR - AUTHENTIC SEENLY DESIGN */}
           {viewMode === 'desktop' && activeTab !== 'stories' && activeTab !== 'messages' && (
-            <aside className="w-[280px] border-r border-[#2B2315]/10 flex flex-col shrink-0 bg-[#FAF7EE] h-[100dvh] overflow-y-auto hidden md:flex pb-[env(safe-area-inset-bottom)] z-50">
+            <aside className="w-[280px] border-r border-white/50 flex flex-col shrink-0 bg-[#F4F9FF]/80 backdrop-blur-2xl h-[100dvh] overflow-y-auto hidden md:flex pb-[env(safe-area-inset-bottom)] z-50 shadow-[4px_0_24px_rgba(0,10,30,0.03)]">
               <div className="pl-8 pt-8 pb-6 cursor-pointer" onClick={() => setActiveTab('home')}>
                 <img src={seenlyLogo} alt="Seen.Ly Logo" className="h-[36px] object-contain mix-blend-multiply" draggable="false" />
               </div>
               
               <nav className="flex flex-col gap-1 px-4 flex-1 mt-2">
-                <button onClick={() => { setSelectedProfileId(null); setActiveTab('home'); }} className={`flex items-center gap-4 px-4 py-3 rounded-full transition-all ${activeTab === 'home' ? 'font-black text-[#3A125E]' : 'font-bold text-[#3A125E]/70 hover:bg-[#3A125E]/5'}`}>
+                <button onClick={() => { setSelectedProfileId(null); setActiveTab('home'); }} className={`flex items-center gap-4 px-4 py-3 rounded-full transition-all ${activeTab === 'home' ? 'bg-gradient-to-br from-white/90 to-white/40 border border-white/60 shadow-[2px_6px_16px_rgba(58,18,94,0.08),_inset_1px_1px_2px_rgba(255,255,255,1)] text-[#3A125E] font-black transform scale-[1.02] rounded-2xl' : 'font-bold text-[#3A125E]/60 hover:bg-white/50 hover:shadow-[0_4px_12px_rgba(58,18,94,0.04)] hover:text-[#3A125E]/90 hover:scale-[1.01] rounded-2xl'}`}>
                   <Home size={26} strokeWidth={activeTab === 'home' ? 2.5 : 2} /> <span className="text-[19px]">Home</span>
                 </button>
-                <button onClick={() => { setViewingMedia('reel'); setActiveStoryIndex(0); setActiveTab('stories'); }} className={`flex items-center gap-4 px-4 py-3 rounded-full transition-all ${activeTab === 'stories' ? 'font-black text-[#3A125E]' : 'font-bold text-[#3A125E]/70 hover:bg-[#3A125E]/5'}`}>
+                <button onClick={() => { setViewingMedia('reel'); setActiveStoryIndex(0); setActiveTab('stories'); }} className={`flex items-center gap-4 px-4 py-3 rounded-full transition-all ${activeTab === 'stories' ? 'bg-gradient-to-br from-white/90 to-white/40 border border-white/60 shadow-[2px_6px_16px_rgba(58,18,94,0.08),_inset_1px_1px_2px_rgba(255,255,255,1)] text-[#3A125E] font-black transform scale-[1.02] rounded-2xl' : 'font-bold text-[#3A125E]/60 hover:bg-white/50 hover:shadow-[0_4px_12px_rgba(58,18,94,0.04)] hover:text-[#3A125E]/90 hover:scale-[1.01] rounded-2xl'}`}>
                   <Film size={26} strokeWidth={activeTab === 'stories' ? 2.5 : 2} /> <span className="text-[19px]">Clips</span>
                 </button>
-                <button onClick={() => requireValidProfile(() => setActiveTab('add'))} className={`flex items-center gap-4 px-4 py-3 rounded-full transition-all ${activeTab === 'add' ? 'font-black text-[#3A125E]' : 'font-bold text-[#3A125E]/70 hover:bg-[#3A125E]/5'}`}>
+                <button onClick={() => requireValidProfile(() => setActiveTab('add'))} className={`flex items-center gap-4 px-4 py-3 rounded-full transition-all ${activeTab === 'add' ? 'bg-gradient-to-br from-white/90 to-white/40 border border-white/60 shadow-[2px_6px_16px_rgba(58,18,94,0.08),_inset_1px_1px_2px_rgba(255,255,255,1)] text-[#3A125E] font-black transform scale-[1.02] rounded-2xl' : 'font-bold text-[#3A125E]/60 hover:bg-white/50 hover:shadow-[0_4px_12px_rgba(58,18,94,0.04)] hover:text-[#3A125E]/90 hover:scale-[1.01] rounded-2xl'}`}>
                   <PlusSquare size={26} strokeWidth={activeTab === 'add' ? 2.5 : 2} /> <span className="text-[19px]">Create</span>
                 </button>
-                <button onClick={() => setActiveTab('search')} className={`flex items-center gap-4 px-4 py-3 rounded-full transition-all ${activeTab === 'search' ? 'font-black text-[#3A125E]' : 'font-bold text-[#3A125E]/70 hover:bg-[#3A125E]/5'}`}>
+                <button onClick={() => setActiveTab('search')} className={`flex items-center gap-4 px-4 py-3 rounded-full transition-all ${activeTab === 'search' ? 'bg-gradient-to-br from-white/90 to-white/40 border border-white/60 shadow-[2px_6px_16px_rgba(58,18,94,0.08),_inset_1px_1px_2px_rgba(255,255,255,1)] text-[#3A125E] font-black transform scale-[1.02] rounded-2xl' : 'font-bold text-[#3A125E]/60 hover:bg-white/50 hover:shadow-[0_4px_12px_rgba(58,18,94,0.04)] hover:text-[#3A125E]/90 hover:scale-[1.01] rounded-2xl'}`}>
                   <Search size={26} strokeWidth={activeTab === 'search' ? 2.5 : 2} /> <span className="text-[19px]">Discover</span>
                 </button>
-                <button onClick={() => { setSelectedProfileId(null); setActiveTab('profile'); }} className={`flex items-center gap-4 px-4 py-3 rounded-full transition-all ${activeTab === 'profile' ? 'font-black text-[#3A125E]' : 'font-bold text-[#3A125E]/70 hover:bg-[#3A125E]/5'}`}>
+                <button onClick={() => { setSelectedProfileId(null); setActiveTab('profile'); }} className={`flex items-center gap-4 px-4 py-3 rounded-full transition-all ${activeTab === 'profile' ? 'bg-gradient-to-br from-white/90 to-white/40 border border-white/60 shadow-[2px_6px_16px_rgba(58,18,94,0.08),_inset_1px_1px_2px_rgba(255,255,255,1)] text-[#3A125E] font-black transform scale-[1.02] rounded-2xl' : 'font-bold text-[#3A125E]/60 hover:bg-white/50 hover:shadow-[0_4px_12px_rgba(58,18,94,0.04)] hover:text-[#3A125E]/90 hover:scale-[1.01] rounded-2xl'}`}>
                   <User size={26} strokeWidth={activeTab === 'profile' ? 2.5 : 2} /> <span className="text-[19px]">Profile</span>
                 </button>
                 
-                <button onClick={() => requireValidProfile(() => setActiveTab('messages'))} className={`flex items-center gap-4 px-4 py-3 rounded-full transition-all ${activeTab === 'messages' ? 'font-black text-[#3A125E]' : 'font-bold text-[#3A125E]/70 hover:bg-[#3A125E]/5'}`}>
+                <button onClick={() => requireValidProfile(() => setActiveTab('messages'))} className={`flex items-center gap-4 px-4 py-3 rounded-full transition-all ${activeTab === 'messages' ? 'bg-gradient-to-br from-white/90 to-white/40 border border-white/60 shadow-[2px_6px_16px_rgba(58,18,94,0.08),_inset_1px_1px_2px_rgba(255,255,255,1)] text-[#3A125E] font-black transform scale-[1.02] rounded-2xl' : 'font-bold text-[#3A125E]/60 hover:bg-white/50 hover:shadow-[0_4px_12px_rgba(58,18,94,0.04)] hover:text-[#3A125E]/90 hover:scale-[1.01] rounded-2xl'}`}>
                   <div className="relative">
                     <MessageSquare size={26} strokeWidth={activeTab === 'messages' ? 2.5 : 2} />
                     <span className="absolute -top-1 -right-1.5 bg-[#FFD700] text-[#3A125E] text-[10px] font-extrabold w-4.5 h-4.5 rounded-full flex items-center justify-center border border-[#FAF7EE]">1</span>
@@ -1016,7 +1016,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               
               {setViewMode && (
                 <div className="p-6">
-                  <button onClick={() => setViewMode('phone')} className="w-full py-3.5 rounded-full bg-[#3A125E]/5 text-[#3A125E] font-bold flex items-center justify-center gap-2 hover:bg-[#3A125E]/10 transition-all text-[15px]">
+                  <button onClick={() => setViewMode('phone')} className="w-full py-3.5 rounded-2xl bg-white/50 border border-white/50 shadow-[0_2px_8px_rgba(58,18,94,0.04)] text-[#3A125E] font-bold flex items-center justify-center gap-2 hover:bg-white/80 hover:shadow-[2px_4px_12px_rgba(58,18,94,0.08)] hover:scale-[1.02] transition-all text-[15px]">
                     📱 Switch to Mobile View
                   </button>
                 </div>
@@ -1024,7 +1024,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             </aside>
           )}
 
-          <div className={`flex-1 flex flex-col relative h-[100dvh] ${viewMode === 'desktop' ? 'bg-[#FAF7EE] overflow-y-auto overflow-x-hidden glassy-scrollbar' : 'bg-gray-100 overflow-hidden'}`}>
+          <div className={`flex-1 flex flex-col relative h-[100dvh] ${viewMode === 'desktop' ? 'bg-[#F8FBFF] overflow-y-auto overflow-x-hidden glassy-scrollbar' : 'bg-gray-100 overflow-hidden'}`}>
             <div className={`w-full mx-auto flex flex-col min-h-full relative ${viewMode === 'desktop' ? 'px-1 lg:px-2 pb-8 pt-2' : ''}`}>
 
       {/* 1. Global Header */}
