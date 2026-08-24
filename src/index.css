@@ -205,9 +205,21 @@ code {
 body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 
 
-/* Minimal Glassy Horizontal Scrollbar */
+/* Minimal Glassy Scrollbar */
 .glassy-scrollbar::-webkit-scrollbar {
-  height: 8px;
+  width: 6px;
+  height: 6px;
+}
+.glassy-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 4px;
+}
+.glassy-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(58, 18, 94, 0.12);
+  border-radius: 10px;
+}
+.glassy-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(58, 18, 94, 0.35);
 }
 .glassy-scrollbar::-webkit-scrollbar-track {
   background: rgba(0, 0, 0, 0.03);

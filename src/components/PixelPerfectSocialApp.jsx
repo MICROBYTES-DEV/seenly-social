@@ -1024,8 +1024,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             </aside>
           )}
 
-          <div className={`flex-1 flex flex-col relative h-[100dvh] ${viewMode === 'desktop' ? 'bg-[#FAF7EE] overflow-y-auto overflow-x-hidden' : 'bg-gray-100 overflow-hidden'}`}>
-            <div className={`w-full mx-auto flex flex-col min-h-full relative ${viewMode === 'desktop' ? 'px-2 lg:px-4 pb-8 pt-2' : ''}`}>
+          <div className={`flex-1 flex flex-col relative h-[100dvh] ${viewMode === 'desktop' ? 'bg-[#FAF7EE] overflow-y-auto overflow-x-hidden glassy-scrollbar' : 'bg-gray-100 overflow-hidden'}`}>
+            <div className={`w-full mx-auto flex flex-col min-h-full relative ${viewMode === 'desktop' ? 'px-1 lg:px-2 pb-8 pt-2' : ''}`}>
 
       {/* 1. Global Header */}
       {viewMode !== 'desktop' && activeTab !== 'stories' && activeTab !== 'add' && activeTab !== 'messages' && (
