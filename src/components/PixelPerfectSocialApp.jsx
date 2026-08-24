@@ -132,6 +132,29 @@ const getSmokeGradient = (story) => {
   return `radial-gradient(circle at center, hsla(${hue1}, 90%, 60%, 0.75) 0%, hsla(${hue2}, 85%, 50%, 0.6) 45%, transparent 80%)`;
 };
 
+
+const SeenlyClipsIcon = ({ size = 24, strokeWidth = 2, className = '' }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={strokeWidth}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    style={{ overflow: 'visible' }}
+  >
+    {/* Outer Eye Shape - The Vision */}
+    <path d="M2 12s4-7.5 10-7.5 10 7.5 10 7.5-4 7.5-10 7.5-10-7.5-10-7.5Z" />
+    {/* Inner 'S' Shape - The Core/Pupil */}
+    <path d="M14 9.5c-1-1-3-1-4 0-1.5 1.5.5 2.5 2 3.5s3.5 2 2 3.5c-1 1-3 1-4 0" />
+    {/* Tiny play triangle accent to emphasize it's for 'Clips/Video' */}
+    <polygon points="10 12 11.5 13 10 14 10 12" fill="currentColor" stroke="none" />
+  </svg>
+);
+
 export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMode }) {
   const { rankFeed } = useAlgorithmMemory();
   const getRefinedAvatar = (nameOrHandle, avatarUrl) => {
