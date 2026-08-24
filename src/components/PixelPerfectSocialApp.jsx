@@ -7,7 +7,7 @@
  */
 
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import {  
+import {   
   MessageSquare, 
   Bell, 
   BadgeCheck, 
@@ -32,7 +32,7 @@ import {
   GitBranch,
   Atom,
   Shield
-, PlaySquare, PlusCircle, Compass, MessageCircle } from 'lucide-react';
+, PlaySquare, PlusCircle, Compass, MessageCircle , Clapperboard } from 'lucide-react';
 
 import { useAlgorithmMemory } from '../hooks/useAlgorithmMemory';
 import ReelsViewer from './ReelsViewer';
@@ -997,13 +997,13 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               
               <nav className="flex flex-col gap-1 px-4 flex-1 mt-2">
                 <button onClick={() => { setSelectedProfileId(null); setActiveTab('home'); }} className={`flex items-center gap-4 px-4 py-3 rounded-full transition-all ${activeTab === 'home' ? 'bg-gradient-to-br from-white/80 to-white/40 border border-white/70 shadow-[0_4px_20px_rgba(30,10,60,0.05),_inset_0_2px_5px_rgba(255,255,255,0.9)] text-[#15052A] font-extrabold tracking-wide transform scale-[1.02] rounded-2xl' : 'font-semibold text-[#15052A]/60 tracking-wide hover:bg-white/40 hover:shadow-[0_4px_12px_rgba(30,10,60,0.03)] hover:text-[#15052A]/90 hover:scale-[1.01] rounded-2xl transition-all duration-300'}`}>
-                  <Home size={24} strokeWidth={activeTab === 'home' ? 2.5 : 2.2} fill={activeTab === 'home' ? 'currentColor' : 'none'} /> <span className="text-[17px] ml-1">Home</span>
+                  <Home size={24} strokeWidth={activeTab === 'home' ? 3 : 2.2} /> <span className="text-[17px] ml-1">Home</span>
                 </button>
                 <button onClick={() => { setViewingMedia('reel'); setActiveStoryIndex(0); setActiveTab('stories'); }} className={`flex items-center gap-4 px-4 py-3 rounded-full transition-all ${activeTab === 'stories' ? 'bg-gradient-to-br from-white/80 to-white/40 border border-white/70 shadow-[0_4px_20px_rgba(30,10,60,0.05),_inset_0_2px_5px_rgba(255,255,255,0.9)] text-[#15052A] font-extrabold tracking-wide transform scale-[1.02] rounded-2xl' : 'font-semibold text-[#15052A]/60 tracking-wide hover:bg-white/40 hover:shadow-[0_4px_12px_rgba(30,10,60,0.03)] hover:text-[#15052A]/90 hover:scale-[1.01] rounded-2xl transition-all duration-300'}`}>
-                  <PlaySquare size={24} strokeWidth={activeTab === 'stories' ? 2.5 : 2.2} fill={activeTab === 'stories' ? 'currentColor' : 'none'} /> <span className="text-[23px] ml-1 mt-0.5" style={{ fontFamily: "'Dancing Script', cursive", fontWeight: 700, letterSpacing: '0.5px' }}>Clips</span>
+                  <Clapperboard size={24} strokeWidth={activeTab === 'stories' ? 3 : 2.2} /> <span className="text-[23px] ml-1 mt-0.5" style={{ fontFamily: "'Dancing Script', cursive", fontWeight: 700, letterSpacing: '0.5px' }}>Clips</span>
                 </button>
                 <button onClick={() => requireValidProfile(() => setActiveTab('add'))} className={`flex items-center gap-4 px-4 py-3 rounded-full transition-all ${activeTab === 'add' ? 'bg-gradient-to-br from-white/80 to-white/40 border border-white/70 shadow-[0_4px_20px_rgba(30,10,60,0.05),_inset_0_2px_5px_rgba(255,255,255,0.9)] text-[#15052A] font-extrabold tracking-wide transform scale-[1.02] rounded-2xl' : 'font-semibold text-[#15052A]/60 tracking-wide hover:bg-white/40 hover:shadow-[0_4px_12px_rgba(30,10,60,0.03)] hover:text-[#15052A]/90 hover:scale-[1.01] rounded-2xl transition-all duration-300'}`}>
-                  <PlusCircle size={24} strokeWidth={activeTab === 'add' ? 2.5 : 2.2} fill={activeTab === 'add' ? 'currentColor' : 'none'} /> <span className="text-[17px] ml-1">Create</span>
+                  <PlusSquare size={24} strokeWidth={activeTab === 'add' ? 3 : 2.2} /> <span className="text-[17px] ml-1">Create</span>
                 </button>
                 <button onClick={() => setActiveTab('search')} className={`flex items-center gap-4 px-4 py-3 rounded-full transition-all ${activeTab === 'search' ? 'bg-gradient-to-br from-white/80 to-white/40 border border-white/70 shadow-[0_4px_20px_rgba(30,10,60,0.05),_inset_0_2px_5px_rgba(255,255,255,0.9)] text-[#15052A] font-extrabold tracking-wide transform scale-[1.02] rounded-2xl' : 'font-semibold text-[#15052A]/60 tracking-wide hover:bg-white/40 hover:shadow-[0_4px_12px_rgba(30,10,60,0.03)] hover:text-[#15052A]/90 hover:scale-[1.01] rounded-2xl transition-all duration-300'}`}>
                   <Compass size={24} strokeWidth={activeTab === 'search' ? 2.5 : 2.2} fill={activeTab === 'search' ? 'currentColor' : 'none'} /> <span className="text-[17px] ml-1">Discover</span>
