@@ -1024,8 +1024,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             </aside>
           )}
 
-          <div className={`flex-1 flex flex-col relative h-[100dvh] overflow-hidden ${viewMode === 'desktop' ? 'bg-[#FAF7EE]' : 'bg-gray-100'}`}>
-            <div className={`w-full mx-auto flex flex-col h-full relative ${viewMode === 'desktop' ? 'px-4 lg:px-12 pb-8 pt-4 overflow-y-auto' : ''}`}>
+          <div className={`flex-1 flex flex-col relative h-[100dvh] ${viewMode === 'desktop' ? 'bg-[#FAF7EE] overflow-y-auto overflow-x-hidden' : 'bg-gray-100 overflow-hidden'}`}>
+            <div className={`w-full mx-auto flex flex-col min-h-full relative ${viewMode === 'desktop' ? 'px-2 lg:px-4 pb-8 pt-2' : ''}`}>
 
       {/* 1. Global Header */}
       {viewMode !== 'desktop' && activeTab !== 'stories' && activeTab !== 'add' && activeTab !== 'messages' && (
@@ -1102,7 +1102,14 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                 Explore Trending Clips
               </h2>
 
-              <div onWheel={(e) => { if (viewMode === 'desktop') { e.currentTarget.scrollBy({ left: e.deltaY > 0 ? 300 : -300, behavior: 'smooth' }); } }} className="flex overflow-x-auto gap-4 py-2 px-1 scrollbar-hide scroll-smooth snap-x snap-mandatory transform-gpu" style={{ WebkitOverflowScrolling: 'touch' }}>
+              <div onWheel={(e) => { 
+                if (viewMode === 'desktop' && e.deltaY !== 0) { 
+                  e.stopPropagation(); 
+                  e.currentTarget.scrollLeft += (e.deltaY * 1.5); 
+                } 
+              }} 
+              className="flex overflow-x-auto gap-4 py-2 px-1 scrollbar-hide snap-x snap-mandatory transform-gpu" 
+              style={{ WebkitOverflowScrolling: 'touch', scrollBehavior: 'auto' }}>
 
                 {/* Status List */}
                 {statuses.length > 0 ? (
