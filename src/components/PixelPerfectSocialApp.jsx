@@ -146,12 +146,14 @@ const SeenlyClipsIcon = ({ size = 24, strokeWidth = 2, className = '' }) => (
     className={className}
     style={{ overflow: 'visible' }}
   >
-    {/* Outer Eye Shape - The Vision */}
-    <path d="M2 12s4-7.5 10-7.5 10 7.5 10 7.5-4 7.5-10 7.5-10-7.5-10-7.5Z" />
-    {/* Inner 'S' Shape - The Core/Pupil */}
-    <path d="M14 9.5c-1-1-3-1-4 0-1.5 1.5.5 2.5 2 3.5s3.5 2 2 3.5c-1 1-3 1-4 0" />
-    {/* Tiny play triangle accent to emphasize it's for 'Clips/Video' */}
-    <polygon points="10 12 11.5 13 10 14 10 12" fill="currentColor" stroke="none" />
+    {/* The Upper 'S' part morphed into a beautiful Eye */}
+    <path d="M 12 12 C 17 12 21 8.5 21 8.5 C 21 8.5 17 5 12 5 C 7 5 3 8.5 3 8.5 C 3 8.5 7 12 12 12 Z" />
+    
+    {/* The rest of the 'S' emerging from the Eye and sweeping down */}
+    <path d="M 12 12 C 12 17.5 21 15 21 20 C 21 23.5 17 23.5 12 23.5 C 7 23.5 4 21.5 4 19" />
+    
+    {/* Play button acting as the pupil (reels/clips theme) */}
+    <polygon points="10.5 6.5, 14.5 8.5, 10.5 10.5" fill="currentColor" stroke="none" />
   </svg>
 );
 
