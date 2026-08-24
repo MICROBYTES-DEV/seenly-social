@@ -979,11 +979,11 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       )}
       
       {(!isLoading || isFadingOutSplash) && (
-        <div className={`relative w-full mx-auto h-[100dvh] flex ${viewMode === 'desktop' ? 'flex-row w-[100dvw] bg-white' : 'flex-col md:max-w-[420px] bg-gray-100'} overflow-hidden font-sans md:shadow-2xl md:border-x md:border-gray-200 overscroll-none overscroll-y-none`}>
+        <div className={`relative w-full mx-auto h-[100dvh] flex ${viewMode === 'desktop' ? 'flex-row w-[100dvw] bg-gradient-to-br from-[#f8f7fa] via-[#f0eff5] to-[#e8e6ef]' : 'flex-col md:max-w-[420px] bg-gray-100'} overflow-hidden font-sans md:shadow-2xl md:border-x md:border-gray-200 overscroll-none overscroll-y-none`}>
           
           {/* DESKTOP SIDEBAR */}
           {viewMode === 'desktop' && activeTab !== 'stories' && activeTab !== 'messages' && (
-            <aside className="w-[300px] border-r border-gray-200 flex flex-col shrink-0 bg-white h-[100dvh] overflow-y-auto hidden md:flex pb-[env(safe-area-inset-bottom)] shadow-sm z-50 relative">
+            <aside className="w-[300px] border-r border-white/40 flex flex-col shrink-0 bg-white/70 backdrop-blur-2xl h-[100dvh] overflow-y-auto hidden md:flex pb-[env(safe-area-inset-bottom)] shadow-lg z-50 relative">
               <div className="p-6 cursor-pointer mt-4" onClick={() => setActiveTab('home')}>
                 <img src={seenlyLogo} alt="Seen.Ly Logo" className="h-[44px] object-contain mix-blend-multiply" draggable="false" />
               </div>
@@ -1025,7 +1025,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           )}
 
           <div className={`flex-1 flex flex-col relative h-[100dvh] overflow-hidden ${viewMode === 'desktop' ? 'bg-[#FAFAFA]' : 'bg-gray-100'}`}>
-            <div className={`w-full mx-auto flex flex-col h-full relative ${viewMode === 'desktop' ? 'max-w-[720px] bg-white border-x border-gray-200/60 shadow-[0_0_40px_rgba(0,0,0,0.03)]' : ''}`}>
+            <div className={`w-full mx-auto flex flex-col h-full relative ${viewMode === 'desktop' ? 'max-w-[720px] bg-white/90 backdrop-blur-md border-x border-white/60 shadow-[0_8px_32px_rgba(0,0,0,0.04)]' : ''}`}>
 
       {/* 1. Global Header */}
       {activeTab !== 'stories' && activeTab !== 'add' && activeTab !== 'messages' && (
@@ -1879,6 +1879,77 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       )}
 
                   </div>
+
+            {/* RIGHT SIDEBAR (SUGGESTIONS & TRENDING) */}
+            {viewMode === 'desktop' && activeTab === 'home' && (
+              <aside className="hidden xl:flex flex-col w-[350px] shrink-0 h-[100dvh] overflow-y-auto px-6 py-8 border-l border-white/40 bg-white/40 backdrop-blur-xl">
+                
+                {/* Search Bar in Right Sidebar */}
+                <div className="relative mb-8 group">
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <Search size={18} className="text-gray-400 group-focus-within:text-[#3A125E] transition-colors" />
+                  </div>
+                  <input 
+                    type="text" 
+                    placeholder="Search Seen.Ly..." 
+                    className="w-full bg-white border border-gray-200/80 rounded-full py-3.5 pl-11 pr-4 text-sm font-medium text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#3A125E]/20 focus:border-[#3A125E]/40 transition-all shadow-sm"
+                  />
+                </div>
+
+                {/* Trending Section */}
+                <div className="bg-white rounded-3xl border border-gray-100 shadow-sm p-5 mb-6">
+                  <h3 className="font-extrabold text-lg text-gray-900 mb-4 px-1">Trending for you</h3>
+                  
+                  {[
+                    { tag: '#DanceTrends', posts: '12.4K', category: 'Entertainment' },
+                    { tag: '#ViralChoreo', posts: '8.2K', category: 'Dance' },
+                    { tag: '#ReactJS', posts: '5.1K', category: 'Technology' },
+                    { tag: '#HipHopWeekly', posts: '15.9K', category: 'Music' }
+                  ].map((trend, i) => (
+                    <div key={i} className="flex flex-col gap-0.5 py-3 px-2 hover:bg-gray-50 rounded-xl cursor-pointer transition-colors">
+                      <span className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">{trend.category}</span>
+                      <span className="font-bold text-gray-900">{trend.tag}</span>
+                      <span className="text-xs text-gray-500">{trend.posts} posts</span>
+                    </div>
+                  ))}
+                  
+                  <button className="w-full text-left px-2 pt-4 pb-1 text-[#3A125E] font-bold text-sm hover:underline">
+                    Show more
+                  </button>
+                </div>
+
+                {/* Suggested Users */}
+                <div className="bg-white rounded-3xl border border-gray-100 shadow-sm p-5">
+                  <h3 className="font-extrabold text-lg text-gray-900 mb-4 px-1">Who to follow</h3>
+                  
+                  {allUsers && allUsers.slice(0, 3).map((u, i) => (
+                    <div key={i} className="flex items-center justify-between py-3 px-1">
+                      <div className="flex items-center gap-3">
+                        <img src={getRefinedAvatar(u.name, u.avatar_url)} alt={u.name} className="w-10 h-10 rounded-full object-cover border border-gray-100" />
+                        <div className="flex flex-col">
+                          <span className="font-bold text-sm text-gray-900 line-clamp-1">{u.name}</span>
+                          <span className="text-xs text-gray-500">@{u.username}</span>
+                        </div>
+                      </div>
+                      <button className="bg-black hover:bg-gray-800 text-white text-xs font-bold py-1.5 px-4 rounded-full transition-colors">
+                        Follow
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Footer Links */}
+                <div className="flex flex-wrap gap-x-3 gap-y-1 mt-6 px-2 text-[11px] text-gray-400 font-medium">
+                  <a href="#" className="hover:underline">Terms of Service</a>
+                  <a href="#" className="hover:underline">Privacy Policy</a>
+                  <a href="#" className="hover:underline">Cookie Policy</a>
+                  <a href="#" className="hover:underline">Accessibility</a>
+                  <a href="#" className="hover:underline">Ads info</a>
+                  <span>© 2026 Microbytes Inc.</span>
+                </div>
+              </aside>
+            )}
+
           </div>
 
       {/* Edit Profile Modal */}
