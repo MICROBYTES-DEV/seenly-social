@@ -1880,56 +1880,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
 
                   </div>
 
-            {/* RIGHT SIDEBAR (AUTHENTIC SUGGESTIONS) */}
-            {viewMode === 'desktop' && activeTab === 'home' && (
-              <aside className="hidden xl:flex flex-col w-[350px] shrink-0 h-[100dvh] overflow-y-auto px-6 py-6 border-l border-[#2B2315]/10 bg-[#FAF7EE]">
-                
-                {/* Search Bar */}
-                <div className="relative mb-6 group">
-                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                    <Search size={18} className="text-[#3A125E]/40 group-focus-within:text-[#3A125E] transition-colors" />
-                  </div>
-                  <input 
-                    type="text" 
-                    placeholder="Search Seen.Ly..." 
-                    className="w-full bg-[#3A125E]/5 border border-transparent rounded-full py-3.5 pl-11 pr-4 text-[15px] font-medium text-[#3A125E] placeholder-[#3A125E]/50 focus:outline-none focus:bg-white focus:border-[#3A125E]/20 focus:ring-1 focus:ring-[#3A125E]/20 transition-all"
-                  />
-                </div>
-
-                {/* Suggested Creators (Real Data mapped to pristine UI) */}
-                <div className="bg-white rounded-3xl border border-[#2B2315]/10 p-5 mt-2">
-                  <h3 className="font-black text-[18px] text-[#3A125E] mb-4 px-1">Suggested Creators</h3>
-                  
-                  {allUsers && allUsers.slice(0, 5).map((u, i) => (
-                    <div key={i} className="flex items-center justify-between py-3 px-1 hover:bg-[#3A125E]/5 -mx-2 px-3 rounded-2xl cursor-pointer transition-colors">
-                      <div className="flex items-center gap-3">
-                        <img src={getRefinedAvatar(u.name, u.avatar_url)} alt={u.name} className="w-11 h-11 rounded-full object-cover border border-[#2B2315]/5" />
-                        <div className="flex flex-col">
-                          <span className="font-bold text-[15px] text-[#3A125E] line-clamp-1">{u.name}</span>
-                          <span className="text-[13px] text-[#3A125E]/60">@{u.username}</span>
-                        </div>
-                      </div>
-                      <button className="bg-[#3A125E] hover:bg-[#2A0D45] text-[#FAF7EE] text-[13px] font-bold py-1.5 px-4 rounded-full transition-colors">
-                        Follow
-                      </button>
-                    </div>
-                  ))}
-                  
-                  <button className="w-full text-left px-2 pt-4 pb-1 text-[#3A125E] font-bold text-[14px] hover:underline">
-                    Show more
-                  </button>
-                </div>
-
-                {/* Footer Links */}
-                <div className="flex flex-wrap gap-x-3 gap-y-1 mt-6 px-2 text-[12px] text-[#3A125E]/40 font-semibold">
-                  <a href="#" className="hover:underline">Terms</a>
-                  <a href="#" className="hover:underline">Privacy Policy</a>
-                  <a href="#" className="hover:underline">Cookie Policy</a>
-                  <a href="#" className="hover:underline">Accessibility</a>
-                  <span>© 2026 Microbytes Inc.</span>
-                </div>
-              </aside>
-            )}
+            
 
           </div>
 
