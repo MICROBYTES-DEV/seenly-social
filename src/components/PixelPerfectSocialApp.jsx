@@ -1025,10 +1025,10 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           )}
 
           <div className={`flex-1 flex flex-col relative h-[100dvh] overflow-hidden ${viewMode === 'desktop' ? 'bg-[#FAF7EE]' : 'bg-gray-100'}`}>
-            <div className={`w-full mx-auto flex flex-col h-full relative ${viewMode === 'desktop' ? 'px-4 lg:px-12 py-8 overflow-y-auto' : ''}`}>
+            <div className={`w-full mx-auto flex flex-col h-full relative ${viewMode === 'desktop' ? 'px-4 lg:px-12 pb-8 pt-4 overflow-y-auto' : ''}`}>
 
       {/* 1. Global Header */}
-      {activeTab !== 'stories' && activeTab !== 'add' && activeTab !== 'messages' && (
+      {viewMode !== 'desktop' && activeTab !== 'stories' && activeTab !== 'add' && activeTab !== 'messages' && (
         <header className="sticky top-0 z-50 bg-white border-b border-gray-200 pr-4 pl-2 py-2 flex justify-between items-center shrink-0">
           <div className={`flex items-center cursor-pointer select-none ${viewMode === 'desktop' ? 'md:hidden' : ''}`} onClick={() => setActiveTab('home')}>
               <img src={seenlyLogo} alt="Seen.Ly Logo" draggable="false" onContextMenu={(e) => e.preventDefault()} className="h-[36px] object-contain mix-blend-multiply pointer-events-none" style={{ WebkitFontSmoothing: 'antialiased', WebkitTouchCallout: 'none', WebkitUserSelect: 'none' }} />
@@ -1102,7 +1102,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                 Explore Trending Clips
               </h2>
 
-              <div className="flex overflow-x-auto gap-4 py-2 px-1 scrollbar-hide scroll-smooth snap-x snap-mandatory transform-gpu" style={{ WebkitOverflowScrolling: 'touch' }}>
+              <div onWheel={(e) => { if (viewMode === 'desktop') { e.currentTarget.scrollBy({ left: e.deltaY > 0 ? 300 : -300, behavior: 'smooth' }); } }} className="flex overflow-x-auto gap-4 py-2 px-1 scrollbar-hide scroll-smooth snap-x snap-mandatory transform-gpu" style={{ WebkitOverflowScrolling: 'touch' }}>
 
                 {/* Status List */}
                 {statuses.length > 0 ? (
