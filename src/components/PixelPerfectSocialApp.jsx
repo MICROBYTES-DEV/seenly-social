@@ -1025,16 +1025,17 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                   <Home size={24} strokeWidth={activeTab === 'home' ? 3 : 2.2} /> <span className="text-[17px] ml-1">Home</span>
                 </button>
                 <button onClick={() => { setViewingMedia('reel'); setActiveStoryIndex(0); setActiveTab('stories'); }} className={`flex items-center gap-4 px-4 py-3 rounded-full transition-all ${activeTab === 'stories' ? 'bg-gradient-to-br from-white/80 to-white/40 border border-white/70 shadow-[0_4px_20px_rgba(30,10,60,0.05),_inset_0_2px_5px_rgba(255,255,255,0.9)] text-[#15052A] font-extrabold tracking-wide transform scale-[1.02] rounded-2xl' : 'font-semibold text-[#15052A]/60 tracking-wide hover:bg-white/40 hover:shadow-[0_4px_12px_rgba(30,10,60,0.03)] hover:text-[#15052A]/90 hover:scale-[1.01] rounded-2xl transition-all duration-300'}`}>
-                  <div 
-    className={`w-[24px] h-[24px] shrink-0 transition-all ${activeTab === 'stories' ? 'drop-shadow-md scale-110' : 'grayscale opacity-70'}`}
-    style={{ 
-      backgroundImage: `url(${seenlyLogo})`, 
-      backgroundSize: 'auto 180%',
-      backgroundPosition: '0% 50%',
-      backgroundRepeat: 'no-repeat',
-      mixBlendMode: 'multiply'
-    }}
-  /> <span className="text-[23px] ml-1 mt-0.5" style={{ fontFamily: "'Dancing Script', cursive", fontWeight: 700, letterSpacing: '0.5px' }}>Clips</span>
+                  <div className={`w-[24px] h-[24px] shrink-0 flex items-center justify-start transition-all ${activeTab === 'stories' ? 'drop-shadow-md scale-110' : 'opacity-80 grayscale'}`}>
+    <div 
+      className="w-[20px] h-[24px]"
+      style={{ 
+        backgroundImage: `url(${seenlyLogo})`, 
+        backgroundSize: 'auto 100%',
+        backgroundPosition: 'left center',
+        backgroundRepeat: 'no-repeat'
+      }}
+    />
+  </div> <span className="text-[23px] ml-1 mt-0.5" style={{ fontFamily: "'Dancing Script', cursive", fontWeight: 700, letterSpacing: '0.5px' }}>Clips</span>
                 </button>
                 <button onClick={() => requireValidProfile(() => setActiveTab('add'))} className={`flex items-center gap-4 px-4 py-3 rounded-full transition-all ${activeTab === 'add' ? 'bg-gradient-to-br from-white/80 to-white/40 border border-white/70 shadow-[0_4px_20px_rgba(30,10,60,0.05),_inset_0_2px_5px_rgba(255,255,255,0.9)] text-[#15052A] font-extrabold tracking-wide transform scale-[1.02] rounded-2xl' : 'font-semibold text-[#15052A]/60 tracking-wide hover:bg-white/40 hover:shadow-[0_4px_12px_rgba(30,10,60,0.03)] hover:text-[#15052A]/90 hover:scale-[1.01] rounded-2xl transition-all duration-300'}`}>
                   <PlusSquare size={24} strokeWidth={activeTab === 'add' ? 3 : 2.2} /> <span className="text-[17px] ml-1">Create</span>
