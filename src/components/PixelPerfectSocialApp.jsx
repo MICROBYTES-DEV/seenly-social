@@ -1025,7 +1025,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           )}
 
           <div className={`flex-1 flex flex-col relative h-[100dvh] overflow-hidden ${viewMode === 'desktop' ? 'bg-[#FAF7EE]' : 'bg-gray-100'}`}>
-            <div className={`w-full mx-auto flex flex-col h-full relative ${viewMode === 'desktop' ? 'max-w-[600px] bg-[#FAF7EE] border-x border-[#2B2315]/10' : ''}`}>
+            <div className={`w-full mx-auto flex flex-col h-full relative ${viewMode === 'desktop' ? 'px-4 lg:px-12 py-8 overflow-y-auto' : ''}`}>
 
       {/* 1. Global Header */}
       {activeTab !== 'stories' && activeTab !== 'add' && activeTab !== 'messages' && (
@@ -1225,7 +1225,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             </div>
 
             {/* News Feed Post Cards */}
-            <div className="flex flex-col gap-5">
+            <div className={`grid gap-6 ${viewMode === 'desktop' ? 'grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 items-start' : 'grid-cols-1'}`}>
               {feed.length > 0 ? (
                 feed.map((post, i) => {
                   const authorId = post.author_id || post.creator_id || 'anonymous';
