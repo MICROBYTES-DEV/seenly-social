@@ -983,7 +983,14 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           
           {/* DESKTOP SIDEBAR - AUTHENTIC SEENLY DESIGN */}
           {viewMode === 'desktop' && activeTab !== 'stories' && activeTab !== 'messages' && (
-            <aside className="w-[280px] border-r border-white/50 flex flex-col shrink-0 bg-[#F4F9FF]/80 backdrop-blur-2xl h-[100dvh] overflow-y-auto hidden md:flex pb-[env(safe-area-inset-bottom)] z-50 shadow-[4px_0_24px_rgba(0,10,30,0.03)]">
+            <aside 
+              className="w-[280px] border-r border-white/40 flex flex-col shrink-0 h-[100dvh] overflow-y-auto hidden md:flex pb-[env(safe-area-inset-bottom)] z-50 shadow-[4px_0_24px_rgba(0,10,30,0.03)]"
+              style={{
+                background: 'linear-gradient(140deg, rgba(224,242,254,0.85) 0%, rgba(255,255,255,0.95) 25%, rgba(252,231,243,0.85) 50%, rgba(219,234,254,0.85) 75%, rgba(15,23,42,0.08) 100%)',
+                backdropFilter: 'blur(24px)',
+                WebkitBackdropFilter: 'blur(24px)'
+              }}
+            >
               <div className="pl-8 pt-8 pb-6 cursor-pointer" onClick={() => setActiveTab('home')}>
                 <img src={seenlyLogo} alt="Seen.Ly Logo" className="h-[36px] object-contain mix-blend-multiply" draggable="false" />
               </div>
@@ -1024,7 +1031,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             </aside>
           )}
 
-          <div className={`flex-1 flex flex-col relative h-[100dvh] ${viewMode === 'desktop' ? 'bg-[#F8FBFF] overflow-y-auto overflow-x-hidden glassy-scrollbar' : 'bg-gray-100 overflow-hidden'}`}>
+          <div className={`flex-1 flex flex-col relative h-[100dvh] ${viewMode === 'desktop' ? 'bg-[#FAF7EE] overflow-y-auto overflow-x-hidden glassy-scrollbar' : 'bg-gray-100 overflow-hidden'}`}>
             <div className={`w-full mx-auto flex flex-col min-h-full relative ${viewMode === 'desktop' ? 'px-1 lg:px-2 pb-8 pt-2' : ''}`}>
 
       {/* 1. Global Header */}
