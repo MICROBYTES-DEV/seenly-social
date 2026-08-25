@@ -10,9 +10,10 @@ export default defineConfig({
       registerType: 'autoUpdate',
       injectRegister: 'auto',
       workbox: {
-        maximumFileSizeToCacheInBytes: 5000000, // 5MB
+        maximumFileSizeToCacheInBytes: 30000000, // 30MB
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webp}'],
-        navigateFallbackDenylist: [/^\/api\//, /\.(?:mp4|webm|ogg)$/i],
+        globIgnores: ['**/seenly-editor/**'],
+        navigateFallbackDenylist: [/^\/api\//, /^\/seenly-editor\//, /\.(?:mp4|webm|ogg)$/i],
         runtimeCaching: [
           {
             urlPattern: /\.(?:mp4|webm|ogg)$/i,
