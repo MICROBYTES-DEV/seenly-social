@@ -133,3 +133,9 @@ yarn-debug.log*
 # Render CLI
 /render-cli/
 /render.exe
+SeenlyEditor/
+pnpm-standalone/
+*.log
+*.txt
+*.cjs
+*.ps1
