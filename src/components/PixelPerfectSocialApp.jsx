@@ -1026,16 +1026,16 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                   <Home size={24} strokeWidth={activeTab === 'home' ? 3 : 2.2} /> <span className="text-[17px] ml-1">Home</span>
                 </button>
                 <button onClick={() => { setViewingMedia('reel'); setActiveStoryIndex(0); setActiveTab('stories'); }} className={`flex items-center gap-4 px-4 py-3 rounded-full transition-all ${activeTab === 'stories' ? 'bg-gradient-to-br from-white/80 to-white/40 border border-white/70 shadow-[0_4px_20px_rgba(30,10,60,0.05),_inset_0_2px_5px_rgba(255,255,255,0.9)] text-[#15052A] font-extrabold tracking-wide transform scale-[1.02] rounded-2xl' : 'font-semibold text-[#15052A]/60 tracking-wide hover:bg-white/40 hover:shadow-[0_4px_12px_rgba(30,10,60,0.03)] hover:text-[#15052A]/90 hover:scale-[1.01] rounded-2xl transition-all duration-300'}`}>
-                  <div className={`shrink-0 border-[1.5px] border-[#15052A] rounded-[6px] flex items-center justify-center transition-all ${activeTab === 'stories' ? 'drop-shadow-md scale-110 bg-white/50' : ''}`} style={{ width: '30px', height: '34px' }}>
+                  <div className={`shrink-0 border-[1.5px] border-[#15052A] rounded-[6px] bg-white flex items-center justify-center transition-all ${activeTab === 'stories' ? 'drop-shadow-md scale-110 border-purple-400' : ''}`} style={{ width: '26px', height: '30px' }}>
     <div 
-      className="w-[26px] h-[30px]"
+      className="w-[20px] h-[24px]"
       style={{ 
         backgroundImage: `url(${seenlyLogoSvg})`, 
-        backgroundSize: 'auto 140%',
-        backgroundPosition: '-16px center',
+        backgroundSize: 'auto 100%',
+        backgroundPosition: 'left center',
         backgroundRepeat: 'no-repeat',
-        // ADVANCED POLYGON MASK
-        clipPath: 'polygon(0% 0%, 100% 0%, 100% 40%, 65% 40%, 65% 100%, 0% 100%)'
+        // ADVANCED POLYGON MASK (Tuned to 20% to hide the 'mota dot' above 'e')
+        clipPath: 'polygon(0% 0%, 100% 0%, 100% 20%, 65% 20%, 65% 100%, 0% 100%)'
       }}
     />
   </div> <span className="text-[23px] ml-1 mt-0.5" style={{ fontFamily: "'Dancing Script', cursive", fontWeight: 700, letterSpacing: '0.5px' }}>Clips</span>
