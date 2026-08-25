@@ -1,21 +1,6 @@
-import { kg as createLucideIcon, kf as jsxRuntimeExports, lc as cn, kh as reactExports, e as exportSettingsRequireNativeEncoder, ly as ToolcraftDialog, lz as ToolcraftLayout, lA as ToolcraftLayoutFooter, kx as TriangleAlert, kp as ToolcraftButton, l6 as Clock, lB as Zap, lb as Play, lC as ToolcraftLayoutContent, lD as ToolcraftSegmentedControl, lE as Download, lh as ToolcraftSelectableCard, lF as Video, ki as ToolcraftText, ko as ToolcraftSelectControl, lG as ToolcraftNumberInputControl, lH as ToolcraftSliderControl, lI as ToolcraftSwitchControl, lJ as Info, lK as ToolcraftDialogHeader, kl as useProjectStore, k$ as React, li as ToolcraftClickableCard, lp as ToolcraftTextInputControl, kv as ToolcraftIconButton, lq as Eye, l4 as ToolcraftCard, lL as isMasterPasswordSet, km as isSessionUnlocked, lM as listSecrets, lN as setupMasterPassword, ls as toast, lO as unlockSession, lP as changeMasterPassword, lQ as saveSecret, lR as deleteSecret, kn as getSecret, lS as lockSession, lT as ToolcraftLink, lU as ExternalLink, ky as Trash2, lr as Copy, lV as Tabs, lW as TabsList, lX as TabsTrigger, kk as create, lY as subscribeWithSelector, lZ as persist, l8 as useEngineStore, ai as getVideoEffectsEngine, at as createTransitionEngine } from './index-NojElVij.js';
-import { C as COMPRESSION_SIZE_PRESETS, c as computeCompressionPlan, e as estimateCompressedBytes, a as compressionPlanToExportSettings, g as getDeviceProfile, b as getCodecRecommendations, h as estimateExportTime, r as runBenchmark, f as formatDeviceSummary, i as shouldRecommendBenchmark } from './compression-BKstDTIw.js';
-import { d as Settings, f as Music, M as Monitor, h as Star, u as useSettingsStore, i as SERVICE_REGISTRY, E as EyeOff, L as Lock, g as LockOpen, P as Plus, j as RefreshCw } from './Icon-mM077mYv.js';
-
-/**
- * @license lucide-react v0.555.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-
-
-const __iconNode$e = [
-  ["rect", { width: "20", height: "5", x: "2", y: "3", rx: "1", key: "1wp1u1" }],
-  ["path", { d: "M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8", key: "1s80jp" }],
-  ["path", { d: "M10 12h4", key: "a56b0p" }]
-];
-const Archive = createLucideIcon("archive", __iconNode$e);
+import { kh as createLucideIcon, kg as jsxRuntimeExports, le as cn, ki as reactExports, e as exportSettingsRequireNativeEncoder, lC as ToolcraftDialog, lD as ToolcraftLayout, lE as ToolcraftLayoutFooter, ky as TriangleAlert, kq as ToolcraftButton, l7 as Clock, lA as Zap, lc as Play, lF as ToolcraftLayoutContent, lG as ToolcraftSegmentedControl, lw as Download, lj as ToolcraftSelectableCard, lq as Settings, lx as Music, ld as Monitor, lH as Video, lu as Star, kj as ToolcraftText, kp as ToolcraftSelectControl, lI as ToolcraftNumberInputControl, lJ as ToolcraftSliderControl, lK as ToolcraftSwitchControl, lL as Info, lM as ToolcraftDialogHeader, km as useProjectStore, l0 as React, lm as ToolcraftClickableCard, lN as ToolcraftTextInputControl, kw as ToolcraftIconButton, lO as Eye, l5 as ToolcraftCard, lP as isMasterPasswordSet, kn as isSessionUnlocked, lQ as listSecrets, lR as setupMasterPassword, lS as toast, lT as unlockSession, lU as changeMasterPassword, lV as saveSecret, lW as deleteSecret, ko as getSecret, lX as lockSession, lY as ToolcraftLink, lZ as ExternalLink, kz as Trash2, lv as Copy, l_ as Tabs, l$ as TabsList, m0 as TabsTrigger, kl as create, lr as subscribeWithSelector, ls as persist, l9 as useEngineStore, aj as getVideoEffectsEngine, au as createTransitionEngine } from './index-D54wqBQf.js';
+import { C as COMPRESSION_SIZE_PRESETS, c as computeCompressionPlan, e as estimateCompressedBytes, a as compressionPlanToExportSettings, g as getDeviceProfile, b as getCodecRecommendations, h as estimateExportTime, r as runBenchmark, f as formatDeviceSummary, i as shouldRecommendBenchmark } from './compression-CJ8sFvs0.js';
+import { u as useSettingsStore, d as SERVICE_REGISTRY, E as EyeOff, L as Lock, f as LockOpen, P as Plus, R as RefreshCw } from './Icon-CdlTmDkF.js';
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -26,10 +11,11 @@ const Archive = createLucideIcon("archive", __iconNode$e);
 
 
 const __iconNode$d = [
-  ["path", { d: "M21.801 10A10 10 0 1 1 17 3.335", key: "yps3ct" }],
-  ["path", { d: "m9 11 3 3L22 4", key: "1pflzl" }]
+  ["rect", { width: "20", height: "5", x: "2", y: "3", rx: "1", key: "1wp1u1" }],
+  ["path", { d: "M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8", key: "1s80jp" }],
+  ["path", { d: "M10 12h4", key: "a56b0p" }]
 ];
-const CircleCheckBig = createLucideIcon("circle-check-big", __iconNode$d);
+const Archive = createLucideIcon("archive", __iconNode$d);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -40,6 +26,20 @@ const CircleCheckBig = createLucideIcon("circle-check-big", __iconNode$d);
 
 
 const __iconNode$c = [
+  ["path", { d: "M21.801 10A10 10 0 1 1 17 3.335", key: "yps3ct" }],
+  ["path", { d: "m9 11 3 3L22 4", key: "1pflzl" }]
+];
+const CircleCheckBig = createLucideIcon("circle-check-big", __iconNode$c);
+
+/**
+ * @license lucide-react v0.555.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const __iconNode$b = [
   ["path", { d: "M12 20v2", key: "1lh1kg" }],
   ["path", { d: "M12 2v2", key: "tus03m" }],
   ["path", { d: "M17 20v2", key: "1rnc9c" }],
@@ -55,21 +55,7 @@ const __iconNode$c = [
   ["rect", { x: "4", y: "4", width: "16", height: "16", rx: "2", key: "1vbyd7" }],
   ["rect", { x: "8", y: "8", width: "8", height: "8", rx: "1", key: "z9xiuo" }]
 ];
-const Cpu = createLucideIcon("cpu", __iconNode$c);
-
-/**
- * @license lucide-react v0.555.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-
-
-const __iconNode$b = [
-  ["path", { d: "m12 14 4-4", key: "9kzdfg" }],
-  ["path", { d: "M3.34 19a10 10 0 1 1 17.32 0", key: "19p75a" }]
-];
-const Gauge = createLucideIcon("gauge", __iconNode$b);
+const Cpu = createLucideIcon("cpu", __iconNode$b);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -80,11 +66,10 @@ const Gauge = createLucideIcon("gauge", __iconNode$b);
 
 
 const __iconNode$a = [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["path", { d: "M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20", key: "13o1zl" }],
-  ["path", { d: "M2 12h20", key: "9i4pu4" }]
+  ["path", { d: "m12 14 4-4", key: "9kzdfg" }],
+  ["path", { d: "M3.34 19a10 10 0 1 1 17.32 0", key: "19p75a" }]
 ];
-const Globe = createLucideIcon("globe", __iconNode$a);
+const Gauge = createLucideIcon("gauge", __iconNode$a);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -95,6 +80,21 @@ const Globe = createLucideIcon("globe", __iconNode$a);
 
 
 const __iconNode$9 = [
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["path", { d: "M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20", key: "13o1zl" }],
+  ["path", { d: "M2 12h20", key: "9i4pu4" }]
+];
+const Globe = createLucideIcon("globe", __iconNode$9);
+
+/**
+ * @license lucide-react v0.555.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const __iconNode$8 = [
   ["line", { x1: "22", x2: "2", y1: "12", y2: "12", key: "1y58io" }],
   [
     "path",
@@ -106,27 +106,7 @@ const __iconNode$9 = [
   ["line", { x1: "6", x2: "6.01", y1: "16", y2: "16", key: "sgf278" }],
   ["line", { x1: "10", x2: "10.01", y1: "16", y2: "16", key: "1l4acy" }]
 ];
-const HardDrive = createLucideIcon("hard-drive", __iconNode$9);
-
-/**
- * @license lucide-react v0.555.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-
-
-const __iconNode$8 = [
-  [
-    "path",
-    {
-      d: "M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z",
-      key: "1s6t7t"
-    }
-  ],
-  ["circle", { cx: "16.5", cy: "7.5", r: ".5", fill: "currentColor", key: "w0ekpg" }]
-];
-const KeyRound = createLucideIcon("key-round", __iconNode$8);
+const HardDrive = createLucideIcon("hard-drive", __iconNode$8);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -137,11 +117,16 @@ const KeyRound = createLucideIcon("key-round", __iconNode$8);
 
 
 const __iconNode$7 = [
-  ["path", { d: "m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4", key: "g0fldk" }],
-  ["path", { d: "m21 2-9.6 9.6", key: "1j0ho8" }],
-  ["circle", { cx: "7.5", cy: "15.5", r: "5.5", key: "yqb3hr" }]
+  [
+    "path",
+    {
+      d: "M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z",
+      key: "1s6t7t"
+    }
+  ],
+  ["circle", { cx: "16.5", cy: "7.5", r: ".5", fill: "currentColor", key: "w0ekpg" }]
 ];
-const Key = createLucideIcon("key", __iconNode$7);
+const KeyRound = createLucideIcon("key-round", __iconNode$7);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -152,12 +137,11 @@ const Key = createLucideIcon("key", __iconNode$7);
 
 
 const __iconNode$6 = [
-  ["path", { d: "m14 10 7-7", key: "oa77jy" }],
-  ["path", { d: "M20 10h-6V4", key: "mjg0md" }],
-  ["path", { d: "m3 21 7-7", key: "tjx5ai" }],
-  ["path", { d: "M4 14h6v6", key: "rmj7iw" }]
+  ["path", { d: "m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4", key: "g0fldk" }],
+  ["path", { d: "m21 2-9.6 9.6", key: "1j0ho8" }],
+  ["circle", { cx: "7.5", cy: "15.5", r: "5.5", key: "yqb3hr" }]
 ];
-const Minimize2 = createLucideIcon("minimize-2", __iconNode$6);
+const Key = createLucideIcon("key", __iconNode$6);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -168,12 +152,12 @@ const Minimize2 = createLucideIcon("minimize-2", __iconNode$6);
 
 
 const __iconNode$5 = [
-  ["path", { d: "M12 22v-5", key: "1ega77" }],
-  ["path", { d: "M9 8V2", key: "14iosj" }],
-  ["path", { d: "M15 8V2", key: "18g5xt" }],
-  ["path", { d: "M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z", key: "osxo6l" }]
+  ["path", { d: "m14 10 7-7", key: "oa77jy" }],
+  ["path", { d: "M20 10h-6V4", key: "mjg0md" }],
+  ["path", { d: "m3 21 7-7", key: "tjx5ai" }],
+  ["path", { d: "M4 14h6v6", key: "rmj7iw" }]
 ];
-const Plug = createLucideIcon("plug", __iconNode$5);
+const Minimize2 = createLucideIcon("minimize-2", __iconNode$5);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -184,13 +168,12 @@ const Plug = createLucideIcon("plug", __iconNode$5);
 
 
 const __iconNode$4 = [
-  ["circle", { cx: "18", cy: "5", r: "3", key: "gq8acd" }],
-  ["circle", { cx: "6", cy: "12", r: "3", key: "w7nqdw" }],
-  ["circle", { cx: "18", cy: "19", r: "3", key: "1xt0gg" }],
-  ["line", { x1: "8.59", x2: "15.42", y1: "13.51", y2: "17.49", key: "47mynk" }],
-  ["line", { x1: "15.41", x2: "8.59", y1: "6.51", y2: "10.49", key: "1n3mei" }]
+  ["path", { d: "M12 22v-5", key: "1ega77" }],
+  ["path", { d: "M9 8V2", key: "14iosj" }],
+  ["path", { d: "M15 8V2", key: "18g5xt" }],
+  ["path", { d: "M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z", key: "osxo6l" }]
 ];
-const Share2 = createLucideIcon("share-2", __iconNode$4);
+const Plug = createLucideIcon("plug", __iconNode$4);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -201,16 +184,13 @@ const Share2 = createLucideIcon("share-2", __iconNode$4);
 
 
 const __iconNode$3 = [
-  [
-    "path",
-    {
-      d: "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",
-      key: "oel41y"
-    }
-  ],
-  ["path", { d: "m9 12 2 2 4-4", key: "dzmm74" }]
+  ["circle", { cx: "18", cy: "5", r: "3", key: "gq8acd" }],
+  ["circle", { cx: "6", cy: "12", r: "3", key: "w7nqdw" }],
+  ["circle", { cx: "18", cy: "19", r: "3", key: "1xt0gg" }],
+  ["line", { x1: "8.59", x2: "15.42", y1: "13.51", y2: "17.49", key: "47mynk" }],
+  ["line", { x1: "15.41", x2: "8.59", y1: "6.51", y2: "10.49", key: "1n3mei" }]
 ];
-const ShieldCheck = createLucideIcon("shield-check", __iconNode$3);
+const Share2 = createLucideIcon("share-2", __iconNode$3);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -227,9 +207,10 @@ const __iconNode$2 = [
       d: "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",
       key: "oel41y"
     }
-  ]
+  ],
+  ["path", { d: "m9 12 2 2 4-4", key: "dzmm74" }]
 ];
-const Shield = createLucideIcon("shield", __iconNode$2);
+const ShieldCheck = createLucideIcon("shield-check", __iconNode$2);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -240,10 +221,15 @@ const Shield = createLucideIcon("shield", __iconNode$2);
 
 
 const __iconNode$1 = [
-  ["rect", { width: "14", height: "20", x: "5", y: "2", rx: "2", ry: "2", key: "1yt0o3" }],
-  ["path", { d: "M12 18h.01", key: "mhygvu" }]
+  [
+    "path",
+    {
+      d: "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",
+      key: "oel41y"
+    }
+  ]
 ];
-const Smartphone = createLucideIcon("smartphone", __iconNode$1);
+const Shield = createLucideIcon("shield", __iconNode$1);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -4872,4 +4858,4 @@ const PanelErrorBoundary = ({
   }
 );
 
-export { CircleCheckBig as C, ExportDialog as E, HardDrive as H, Key as K, Minimize2 as M, PanelErrorBoundary as P, ShieldCheck as S, ToolcraftBadge as T, ZOOM_PRESETS as Z, initializeRenderBridge as a, Smartphone as b, ErrorBoundary as c, deriveSourceExportMatch as d, SettingsDialog as e, getPlaybackBridge as f, getRenderBridge as g, disposePlaybackBridge as h, initializePlaybackBridge as i, disposeRenderBridge as j, useTimelineStore as u };
+export { CircleCheckBig as C, ExportDialog as E, HardDrive as H, Key as K, Minimize2 as M, PanelErrorBoundary as P, ShieldCheck as S, ToolcraftBadge as T, ZOOM_PRESETS as Z, initializeRenderBridge as a, ErrorBoundary as b, SettingsDialog as c, deriveSourceExportMatch as d, getPlaybackBridge as e, disposePlaybackBridge as f, getRenderBridge as g, disposeRenderBridge as h, initializePlaybackBridge as i, useTimelineStore as u };

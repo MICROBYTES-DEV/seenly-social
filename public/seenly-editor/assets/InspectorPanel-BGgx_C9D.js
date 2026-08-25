@@ -1,7 +1,7 @@
-import { kg as createLucideIcon, kh as reactExports, kf as jsxRuntimeExports, lc as cn, mD as Checkbox, mE as Collapsible, mF as CollapsibleTrigger, kq as ChevronRight, mG as CollapsibleContent, ly as ToolcraftDialog, lz as ToolcraftLayout, lA as ToolcraftLayoutFooter, kp as ToolcraftButton, lC as ToolcraftLayoutContent, l4 as ToolcraftCard, ki as ToolcraftText, lK as ToolcraftDialogHeader, kl as useProjectStore, l9 as useUIStore, cj as splitCaptionIntoSingleLineCues, cg as SUBTITLE_STYLE_PRESETS, ko as ToolcraftSelectControl, ks as Check, lE as Download, md as CircleAlert, kt as LoaderCircle, lH as ToolcraftSliderControl, lI as ToolcraftSwitchControl, km as isSessionUnlocked, kn as getSecret, mH as OPENREEL_TTS_URL, kk as create, lh as ToolcraftSelectableCard, kv as ToolcraftIconButton, lb as Play, l$ as Search, lw as ChevronDown, lp as ToolcraftTextInputControl, li as ToolcraftClickableCard, ku as ToolcraftTextAreaControl, ls as toast, kx as TriangleAlert, bf as getPresetsByCategory, mA as Palette, be as FILTER_CATEGORIES, mB as WandSparkles, bd as FILTER_PRESETS, l8 as useEngineStore, lB as Zap, l6 as Clock, mI as OPENREEL_CLOUD_URL, mx as Upload, m0 as RotateCcw, lF as Video, ln as Type, lm as Layers, ky as Trash2, lG as ToolcraftNumberInputControl, mz as CircleCheck, mf as useRouter, kZ as getTransitionBridge, k$ as React, mJ as kieaiPostForm, mK as IMAGE_MODELS, mL as useKieAIStore, mM as createImageTask, mN as v4, cx as EMOJI_CATEGORIES, cz as stickerLibrary, mO as saveFileHandle, mP as saveDirectoryHandle, mQ as loadMediaBlob, kw as Square, mc as Circle, lt as FileCode, bF as getAudioEffectsEngine, hl as getMotionShaderDef, hp as defaultMotionShaderParams, lq as Eye, lr as Copy, hm as getMotionShaderEffectDefs, ax as boundsPathFromTransform, aE as getSpeedEngine, aF as SPEED_CURVE_PRESETS, aC as SPEED_MAX, aB as SPEED_MIN, la as Move, bO as resolveAudibleAudioTarget, bS as extractAudioSegment, bT as autoLearnNoiseProfile, bQ as SpectralNoiseReducer, jP as DEFAULT_BACKGROUND_SETTINGS, jS as initializeBackgroundRemovalEngine, lJ as Info, jR as getBackgroundRemovalEngine, aS as getVidstabEngine, mb as ToolcraftFileDropControl, kr as X, aj as DEFAULT_COLOR_WHEELS, al as DEFAULT_HSL, ak as DEFAULT_CURVES$1, mR as registerCustomFont, mS as FONT_FILE_ACCEPT, mT as useCustomFonts, mU as FONT_CATEGORIES, ho as getMotionShaderTextDefs, hn as getMotionShaderFillDefs, lD as ToolcraftSegmentedControl, cq as TEXT_ANIMATION_PRESETS, bB as getAudioEngine, bY as AudioDucker, aT as KeyframeEngine, k4 as EASING_CATEGORIES, k6 as getGSAPEngine, ka as generateDefaultControlPoints, mV as getMotionTrackingBridge, jU as getPersonSegmentationEngine, lU as ExternalLink, ke as getParticleEngine, ml as ToolcraftEmptyState, mW as OPENREEL_TRANSCRIBE_URL, mX as applyHighlightRanges, mY as useGpuJobStore, mZ as getWebGpuClient, m_ as submitSelectedClipJob, m$ as AI_KINDS, n0 as isWebSupported, n1 as kindMatchesClipType, n2 as AI_KIND_GROUPS, n3 as isGpuAvailable, n4 as isDesktopGpuAvailable, aX as ChromaKeyEngine } from './index-NojElVij.js';
-import { H as HardDrive, b as Smartphone, u as useTimelineStore, T as ToolcraftBadge, K as Key, C as CircleCheckBig } from './ErrorBoundary-AjkUGVn1.js';
-import { a as Sparkles, u as useSettingsStore, h as Star, d as Settings, P as Plus, F as Film, f as Music, U as Undo2, q as Images, r as Share, l as SlidersHorizontal, B as Box, j as RefreshCw, E as EyeOff, s as Minus, C as Crosshair, D as Diamond, M as Monitor } from './Icon-mM077mYv.js';
-import { Q as loadAudioBuffer, a as apiFetch, P as Pause, b as Volume2, C as Camera, H as Settings2, I as Image, f as ChevronLeft, G as Folder, q as Shuffle, S as Shapes, U as ToolcraftPanelSection, A as ArrowUp, n as ArrowDown, d as ToolcraftPopover, l as ShaderPreviewBrowser, W as ColorSelector, z as Pentagon, O as LayoutGrid, T as TextAlignStart, J as TextAlignCenter, L as TextAlignEnd, s as AlignHorizontalJustifyCenter, v as AlignVerticalJustifyCenter, r as AlignHorizontalJustifyStart, t as AlignHorizontalJustifyEnd, u as AlignVerticalJustifyStart, w as AlignVerticalJustifyEnd, V as VolumeX, c as Scissors, Z as ZoomIn, e as ZoomOut, R as RotateCw, D as Route, m as ClipboardPaste } from './ShaderPreviewBrowser-BouIdQPG.js';
+import { kh as createLucideIcon, ki as reactExports, kg as jsxRuntimeExports, le as cn, mS as Checkbox, mT as Collapsible, mU as CollapsibleTrigger, kr as ChevronRight, mV as CollapsibleContent, lC as ToolcraftDialog, lD as ToolcraftLayout, lE as ToolcraftLayoutFooter, kq as ToolcraftButton, lF as ToolcraftLayoutContent, l5 as ToolcraftCard, kj as ToolcraftText, lM as ToolcraftDialogHeader, km as useProjectStore, la as useUIStore, ck as splitCaptionIntoSingleLineCues, ch as SUBTITLE_STYLE_PRESETS, kp as ToolcraftSelectControl, kt as Check, lw as Download, ml as CircleAlert, ku as LoaderCircle, lJ as ToolcraftSliderControl, lK as ToolcraftSwitchControl, kn as isSessionUnlocked, ko as getSecret, mW as OPENREEL_TTS_URL, kl as create, lj as ToolcraftSelectableCard, lu as Star, kw as ToolcraftIconButton, lc as Play, ly as Search, lz as ChevronDown, lN as ToolcraftTextInputControl, lq as Settings, lm as ToolcraftClickableCard, kv as ToolcraftTextAreaControl, lS as toast, ky as TriangleAlert, bg as getPresetsByCategory, mM as Palette, bf as FILTER_CATEGORIES, mN as WandSparkles, lk as Film, be as FILTER_PRESETS, l9 as useEngineStore, lx as Music, lA as Zap, l7 as Clock, mX as templateCloudService, mJ as Upload, lB as RotateCcw, lH as Video, m3 as Image, m2 as Type, mo as FolderOpen, mY as Briefcase, ll as Smartphone, m1 as Layers, kz as Trash2, lI as ToolcraftNumberInputControl, mL as CircleCheck, mp as useRouter, k_ as getTransitionBridge, l0 as React, mZ as kieaiPostForm, m_ as IMAGE_MODELS, m$ as useKieAIStore, n0 as createImageTask, n1 as v4, cy as EMOJI_CATEGORIES, cA as stickerLibrary, n2 as saveFileHandle, n3 as saveDirectoryHandle, n4 as loadMediaBlob, kx as Square, mk as Circle, n5 as ArrowRight, m5 as FileCode, bG as getAudioEffectsEngine, hm as getMotionShaderDef, hq as defaultMotionShaderParams, lO as Eye, lv as Copy, hn as getMotionShaderEffectDefs, ay as boundsPathFromTransform, aF as getSpeedEngine, aG as SPEED_CURVE_PRESETS, aD as SPEED_MAX, aC as SPEED_MIN, lb as Move, mR as LayoutGrid, bP as resolveAudibleAudioTarget, bT as extractAudioSegment, bU as autoLearnNoiseProfile, bR as SpectralNoiseReducer, jQ as DEFAULT_BACKGROUND_SETTINGS, jT as initializeBackgroundRemovalEngine, lL as Info, jS as getBackgroundRemovalEngine, aT as getVidstabEngine, mj as ToolcraftFileDropControl, ks as X, ak as DEFAULT_COLOR_WHEELS, am as DEFAULT_HSL, al as DEFAULT_CURVES$1, n6 as registerCustomFont, n7 as FONT_FILE_ACCEPT, n8 as useCustomFonts, n9 as FONT_CATEGORIES, hp as getMotionShaderTextDefs, ho as getMotionShaderFillDefs, lG as ToolcraftSegmentedControl, cr as TEXT_ANIMATION_PRESETS, bC as getAudioEngine, bZ as AudioDucker, aU as KeyframeEngine, k5 as EASING_CATEGORIES, k7 as getGSAPEngine, kb as generateDefaultControlPoints, na as getMotionTrackingBridge, ld as Monitor, jV as getPersonSegmentationEngine, lZ as ExternalLink, kf as getParticleEngine, mx as ToolcraftEmptyState, nb as OPENREEL_TRANSCRIBE_URL, nc as applyHighlightRanges, nd as useGpuJobStore, ne as getWebGpuClient, nf as submitSelectedClipJob, ng as AI_KINDS, nh as isWebSupported, ni as kindMatchesClipType, nj as AI_KIND_GROUPS, nk as isGpuAvailable, nl as isDesktopGpuAvailable, aY as ChromaKeyEngine } from './index-D54wqBQf.js';
+import { H as HardDrive, u as useTimelineStore, T as ToolcraftBadge, K as Key, C as CircleCheckBig } from './ErrorBoundary-8FKRahqZ.js';
+import { a as Sparkles, u as useSettingsStore, P as Plus, U as Undo2, n as Images, o as Share, i as SlidersHorizontal, B as Box, R as RefreshCw, E as EyeOff, M as Minus, C as Crosshair, D as Diamond } from './Icon-CdlTmDkF.js';
+import { M as loadAudioBuffer, a as apiFetch, P as Pause, b as Volume2, C as Camera, G as Settings2, f as ChevronLeft, D as Folder, p as Shuffle, S as Shapes, O as ToolcraftPanelSection, A as ArrowUp, m as ArrowDown, d as ToolcraftPopover, k as ShaderPreviewBrowser, Q as ColorSelector, y as Pentagon, T as TextAlignStart, H as TextAlignCenter, K as TextAlignEnd, r as AlignHorizontalJustifyCenter, u as AlignVerticalJustifyCenter, q as AlignHorizontalJustifyStart, s as AlignHorizontalJustifyEnd, t as AlignVerticalJustifyStart, v as AlignVerticalJustifyEnd, V as VolumeX, c as Scissors, Z as ZoomIn, e as ZoomOut, R as RotateCw, z as Route, l as ClipboardPaste } from './ShaderPreviewBrowser-CObvKnms.js';
 import { M as MUSIC_GENRES, S as SFX_CATEGORIES, a as MOOD_TAGS, T as TEMPLATE_CATEGORIES, E as EDITING_TEMPLATE_CATEGORIES, l as DEFAULT_BEAT_SYNC_CONFIG, n as getBeatSyncEngine, o as SVG_ANIMATION_PRESETS, b as getAvailableBlendModes, c as getBlendModeName, q as DEFAULT_REFRAME_SETTINGS, u as initializeAutoReframeEngine, p as ASPECT_RATIO_PRESETS, P as PLATFORM_PRESETS, t as getAutoReframeEngine, y as createEffectFromPreset, w as PARTICLE_PRESETS, e as getBeatDetectionEngine, g as getAutoEditService, f as analyzeAudioForHighlights, i as getTranscriptionService, j as initializeTranscriptionService, C as CAPTION_ANIMATION_STYLES, k as getAnimationStyleDisplayName } from './particle-presets-BTTfrv3S.js';
 
 /**
@@ -12,55 +12,11 @@ import { M as MUSIC_GENRES, S as SFX_CATEGORIES, a as MOOD_TAGS, T as TEMPLATE_C
  */
 
 
-const __iconNode$C = [
+const __iconNode$z = [
   ["path", { d: "m12 19-7-7 7-7", key: "1l729n" }],
   ["path", { d: "M19 12H5", key: "x3x0zl" }]
 ];
-const ArrowLeft = createLucideIcon("arrow-left", __iconNode$C);
-
-/**
- * @license lucide-react v0.555.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-
-
-const __iconNode$B = [
-  ["path", { d: "M5 12h14", key: "1ays0h" }],
-  ["path", { d: "m12 5 7 7-7 7", key: "xquz4c" }]
-];
-const ArrowRight = createLucideIcon("arrow-right", __iconNode$B);
-
-/**
- * @license lucide-react v0.555.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-
-
-const __iconNode$A = [
-  [
-    "path",
-    { d: "M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8", key: "mg9rjx" }
-  ]
-];
-const Bold = createLucideIcon("bold", __iconNode$A);
-
-/**
- * @license lucide-react v0.555.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-
-
-const __iconNode$z = [
-  ["path", { d: "M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16", key: "jecpp" }],
-  ["rect", { width: "20", height: "14", x: "2", y: "6", rx: "2", key: "i6l2r4" }]
-];
-const Briefcase = createLucideIcon("briefcase", __iconNode$z);
+const ArrowLeft = createLucideIcon("arrow-left", __iconNode$z);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -71,10 +27,12 @@ const Briefcase = createLucideIcon("briefcase", __iconNode$z);
 
 
 const __iconNode$y = [
-  ["rect", { width: "18", height: "14", x: "3", y: "5", rx: "2", ry: "2", key: "12ruh7" }],
-  ["path", { d: "M7 15h4M15 15h2M7 11h2M13 11h4", key: "1ueiar" }]
+  [
+    "path",
+    { d: "M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8", key: "mg9rjx" }
+  ]
 ];
-const Captions = createLucideIcon("captions", __iconNode$y);
+const Bold = createLucideIcon("bold", __iconNode$y);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -85,9 +43,10 @@ const Captions = createLucideIcon("captions", __iconNode$y);
 
 
 const __iconNode$x = [
-  ["path", { d: "M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z", key: "p7xjir" }]
+  ["rect", { width: "18", height: "14", x: "3", y: "5", rx: "2", ry: "2", key: "12ruh7" }],
+  ["path", { d: "M7 15h4M15 15h2M7 11h2M13 11h4", key: "1ueiar" }]
 ];
-const Cloud = createLucideIcon("cloud", __iconNode$x);
+const Captions = createLucideIcon("captions", __iconNode$x);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -98,10 +57,9 @@ const Cloud = createLucideIcon("cloud", __iconNode$x);
 
 
 const __iconNode$w = [
-  ["path", { d: "M6 2v14a2 2 0 0 0 2 2h14", key: "ron5a4" }],
-  ["path", { d: "M18 22V8a2 2 0 0 0-2-2H2", key: "7s9ehn" }]
+  ["path", { d: "M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z", key: "p7xjir" }]
 ];
-const Crop = createLucideIcon("crop", __iconNode$w);
+const Cloud = createLucideIcon("cloud", __iconNode$w);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -112,15 +70,10 @@ const Crop = createLucideIcon("crop", __iconNode$w);
 
 
 const __iconNode$v = [
-  [
-    "path",
-    {
-      d: "M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z",
-      key: "c7niix"
-    }
-  ]
+  ["path", { d: "M6 2v14a2 2 0 0 0 2 2h14", key: "ron5a4" }],
+  ["path", { d: "M18 22V8a2 2 0 0 0-2-2H2", key: "7s9ehn" }]
 ];
-const Droplet = createLucideIcon("droplet", __iconNode$v);
+const Crop = createLucideIcon("crop", __iconNode$v);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -131,6 +84,25 @@ const Droplet = createLucideIcon("droplet", __iconNode$v);
 
 
 const __iconNode$u = [
+  [
+    "path",
+    {
+      d: "M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z",
+      key: "c7niix"
+    }
+  ]
+];
+const Droplet = createLucideIcon("droplet", __iconNode$u);
+
+/**
+ * @license lucide-react v0.555.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const __iconNode$t = [
   [
     "path",
     {
@@ -146,27 +118,7 @@ const __iconNode$u = [
     }
   ]
 ];
-const Droplets = createLucideIcon("droplets", __iconNode$u);
-
-/**
- * @license lucide-react v0.555.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-
-
-const __iconNode$t = [
-  [
-    "path",
-    { d: "M12 6a2 2 0 0 1 3.414-1.414l6 6a2 2 0 0 1 0 2.828l-6 6A2 2 0 0 1 12 18z", key: "b19h5q" }
-  ],
-  [
-    "path",
-    { d: "M2 6a2 2 0 0 1 3.414-1.414l6 6a2 2 0 0 1 0 2.828l-6 6A2 2 0 0 1 2 18z", key: "h7h5ge" }
-  ]
-];
-const FastForward = createLucideIcon("fast-forward", __iconNode$t);
+const Droplets = createLucideIcon("droplets", __iconNode$t);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -177,17 +129,16 @@ const FastForward = createLucideIcon("fast-forward", __iconNode$t);
 
 
 const __iconNode$s = [
-  ["path", { d: "M11 21a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1", key: "likhh7" }],
-  ["path", { d: "M16 16a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1", key: "17ky3x" }],
   [
     "path",
-    {
-      d: "M21 6a2 2 0 0 0-.586-1.414l-2-2A2 2 0 0 0 17 2h-3a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1z",
-      key: "1hyeo0"
-    }
+    { d: "M12 6a2 2 0 0 1 3.414-1.414l6 6a2 2 0 0 1 0 2.828l-6 6A2 2 0 0 1 12 18z", key: "b19h5q" }
+  ],
+  [
+    "path",
+    { d: "M2 6a2 2 0 0 1 3.414-1.414l6 6a2 2 0 0 1 0 2.828l-6 6A2 2 0 0 1 2 18z", key: "h7h5ge" }
   ]
 ];
-const FileStack = createLucideIcon("file-stack", __iconNode$s);
+const FastForward = createLucideIcon("fast-forward", __iconNode$s);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -198,19 +149,17 @@ const FileStack = createLucideIcon("file-stack", __iconNode$s);
 
 
 const __iconNode$r = [
+  ["path", { d: "M11 21a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1", key: "likhh7" }],
+  ["path", { d: "M16 16a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1", key: "17ky3x" }],
   [
     "path",
     {
-      d: "M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z",
-      key: "1oefj6"
+      d: "M21 6a2 2 0 0 0-.586-1.414l-2-2A2 2 0 0 0 17 2h-3a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1z",
+      key: "1hyeo0"
     }
-  ],
-  ["path", { d: "M14 2v5a1 1 0 0 0 1 1h5", key: "wfsgrz" }],
-  ["path", { d: "M10 9H8", key: "b1mrlr" }],
-  ["path", { d: "M16 13H8", key: "t4e002" }],
-  ["path", { d: "M16 17H8", key: "z1uh3a" }]
+  ]
 ];
-const FileText = createLucideIcon("file-text", __iconNode$r);
+const FileStack = createLucideIcon("file-stack", __iconNode$r);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -224,12 +173,16 @@ const __iconNode$q = [
   [
     "path",
     {
-      d: "m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2",
-      key: "usdka0"
+      d: "M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z",
+      key: "1oefj6"
     }
-  ]
+  ],
+  ["path", { d: "M14 2v5a1 1 0 0 0 1 1h5", key: "wfsgrz" }],
+  ["path", { d: "M10 9H8", key: "b1mrlr" }],
+  ["path", { d: "M16 13H8", key: "t4e002" }],
+  ["path", { d: "M16 17H8", key: "z1uh3a" }]
 ];
-const FolderOpen = createLucideIcon("folder-open", __iconNode$q);
+const FileText = createLucideIcon("file-text", __iconNode$q);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -3706,118 +3659,6 @@ const MusicLibraryPanel = () => {
     ] })
   ] });
 };
-
-const CLOUD_API_URL = OPENREEL_CLOUD_URL;
-class TemplateCloudService {
-  apiUrl;
-  constructor(apiUrl = CLOUD_API_URL) {
-    this.apiUrl = apiUrl;
-  }
-  async listTemplates() {
-    try {
-      const response = await fetch(`${this.apiUrl}/templates`);
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      const data = await response.json();
-      return data.templates || [];
-    } catch (error) {
-      console.error("Failed to list templates from cloud:", error);
-      return [];
-    }
-  }
-  async getTemplate(id) {
-    try {
-      const response = await fetch(`${this.apiUrl}/templates/${id}`);
-      if (!response.ok) {
-        if (response.status === 404) return null;
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      return await response.json();
-    } catch (error) {
-      console.error(`Failed to get template ${id} from cloud:`, error);
-      return null;
-    }
-  }
-  async uploadTemplate(template) {
-    try {
-      const response = await fetch(`${this.apiUrl}/templates`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(template)
-      });
-      const data = await response.json();
-      if (!response.ok) {
-        return { success: false, error: data.error || "Upload failed" };
-      }
-      return { success: true };
-    } catch (error) {
-      console.error("Failed to upload template to cloud:", error);
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : "Upload failed"
-      };
-    }
-  }
-  async deleteTemplate(id) {
-    try {
-      const response = await fetch(`${this.apiUrl}/templates/${id}`, {
-        method: "DELETE"
-      });
-      const data = await response.json();
-      if (!response.ok) {
-        return { success: false, error: data.error || "Delete failed" };
-      }
-      return { success: true };
-    } catch (error) {
-      console.error(`Failed to delete template ${id} from cloud:`, error);
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : "Delete failed"
-      };
-    }
-  }
-  async checkHealth() {
-    try {
-      const response = await fetch(`${this.apiUrl}/health`);
-      return response.ok;
-    } catch {
-      return false;
-    }
-  }
-  async listScriptableTemplates() {
-    try {
-      const response = await fetch(`${this.apiUrl}/templates/scriptable`);
-      if (!response.ok) {
-        return [];
-      }
-      const data = await response.json();
-      return data.templates || [];
-    } catch (error) {
-      console.error("Failed to list scriptable templates from cloud:", error);
-      return [];
-    }
-  }
-  async getScriptableTemplate(id) {
-    try {
-      const response = await fetch(`${this.apiUrl}/templates/scriptable/${id}`);
-      if (!response.ok) {
-        if (response.status === 404) return null;
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      return await response.json();
-    } catch (error) {
-      console.error(
-        `Failed to get scriptable template ${id} from cloud:`,
-        error
-      );
-      return null;
-    }
-  }
-}
-const templateCloudService = new TemplateCloudService();
 
 const SaveTemplateDialog = ({
   isOpen,
@@ -32294,4 +32135,4 @@ const InspectorPanel = () => {
   );
 };
 
-export { AssetsPanel as A, EFFECT_DRAG_MIME as E, FolderOpen as F, InspectorPanel as I, Maximize2 as M, PROCESSING_TYPE_LABELS as P, Smile as S, ToolcraftProgressBar as T, User as U, TRANSITION_DRAG_MIME as a, getSplittableTimelineItemIds as b, duplicateTimelineItem as c, deleteTimelineItem as d, getTimelineMarqueeSelection as e, trimLinkedCaptions as f, getTimelineTrackSelection as g, getTimelineItemRanges as h, Mic as i, Sun as j, Moon as k, getTimelineSelectionItem as l, moveLinkedCaptions as m, getTimelineItemKind as n, getTimelineSelectionItems as o, parseEditorEffectDropPayload as p, AIPanel as q, splitTimelineItem as s, trimTimelineItemToPlayhead as t, useProcessingStore as u };
+export { AssetsPanel as A, EFFECT_DRAG_MIME as E, InspectorPanel as I, Maximize2 as M, PROCESSING_TYPE_LABELS as P, Smile as S, ToolcraftProgressBar as T, User as U, TRANSITION_DRAG_MIME as a, getSplittableTimelineItemIds as b, duplicateTimelineItem as c, deleteTimelineItem as d, getTimelineMarqueeSelection as e, trimLinkedCaptions as f, getTimelineTrackSelection as g, getTimelineItemRanges as h, Mic as i, Sun as j, Moon as k, getTimelineSelectionItem as l, moveLinkedCaptions as m, getTimelineItemKind as n, getTimelineSelectionItems as o, parseEditorEffectDropPayload as p, AIPanel as q, splitTimelineItem as s, trimTimelineItemToPlayhead as t, useProcessingStore as u };

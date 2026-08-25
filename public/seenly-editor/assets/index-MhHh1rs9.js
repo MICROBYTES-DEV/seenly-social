@@ -1,11 +1,11 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./index-NojElVij.js","./index-DLVcmvFa.css"])))=>i.map(i=>d[i]);
-import { a1 as nativeMediaAvailable, a4 as extractAudioWavViaNative, kj as __vitePreload, n5 as NoAudioStreamError, M as MediaBunnyEngine, K as getMediaEngine, L as SUPPORTED_VIDEO_FORMATS, O as SUPPORTED_AUDIO_FORMATS, Q as SUPPORTED_IMAGE_FORMATS, R as isSupportedFormat, U as inferMediaType, X as FFmpegFallback, Y as getFFmpegFallback, Z as PROXY_PRESETS, _ as PROXY_THRESHOLDS, $ as getBridge, a0 as materializeToTemp, a2 as proxyViaNative, a3 as transcodeViaNative, a5 as probeAudioStreamCountViaNative, a6 as MediaImportService, a7 as getMediaImportService, a8 as initializeMediaImportService, a9 as WaveformGenerator, aa as getWaveformGenerator, ab as WAVEFORM_RESOLUTIONS, ac as createGifFrameCache, ad as getGifFrameAtTime, ae as isAnimatedGif } from './index-NojElVij.js';
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./index-D54wqBQf.js","./index-DLVcmvFa.css"])))=>i.map(i=>d[i]);
+import { a2 as nativeMediaAvailable, a5 as extractAudioWavViaNative, kk as __vitePreload, nm as NoAudioStreamError, M as MediaBunnyEngine, L as getMediaEngine, O as SUPPORTED_VIDEO_FORMATS, Q as SUPPORTED_AUDIO_FORMATS, R as SUPPORTED_IMAGE_FORMATS, U as isSupportedFormat, X as inferMediaType, Y as FFmpegFallback, Z as getFFmpegFallback, _ as PROXY_PRESETS, $ as PROXY_THRESHOLDS, a0 as getBridge, a1 as materializeToTemp, a3 as proxyViaNative, a4 as transcodeViaNative, a6 as probeAudioStreamCountViaNative, a7 as MediaImportService, a8 as getMediaImportService, a9 as initializeMediaImportService, aa as WaveformGenerator, ab as getWaveformGenerator, ac as WAVEFORM_RESOLUTIONS, ad as createGifFrameCache, ae as getGifFrameAtTime, af as isAnimatedGif } from './index-D54wqBQf.js';
 
 async function extractAudioWav(file, audioTrackIndex = 0, options) {
   if (nativeMediaAvailable()) {
     return extractAudioWavViaNative(file, audioTrackIndex);
   }
-  const { getFFmpegFallback } = await __vitePreload(async () => { const { getFFmpegFallback } = await import('./index-NojElVij.js').then(n => n.n6);return { getFFmpegFallback }},true?__vite__mapDeps([0,1]):void 0,import.meta.url);
+  const { getFFmpegFallback } = await __vitePreload(async () => { const { getFFmpegFallback } = await import('./index-D54wqBQf.js').then(n => n.nn);return { getFFmpegFallback }},true?__vite__mapDeps([0,1]):void 0,import.meta.url);
   return getFFmpegFallback().extractAudioAsWav(
     file,
     audioTrackIndex,

@@ -1,13 +1,13 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./index-BSAaJfAK.js","./index-NojElVij.js","./index-DLVcmvFa.css"])))=>i.map(i=>d[i]);
-import { kg as createLucideIcon, kz as WebGLRenderer, kA as Scene, kB as OrthographicCamera, kC as AmbientLight, kD as DirectionalLight, kE as CanvasTexture, kF as AdditiveBlending, kG as NormalBlending, kH as SubtractiveBlending, kI as MultiplyBlending, kJ as MeshBasicMaterial, kK as DoubleSide, kL as PlaneGeometry, kM as Mesh, kN as Group, kO as TextGeometry, kP as MeshStandardMaterial, kQ as Color, kR as IcosahedronGeometry, kS as CylinderGeometry, kT as ConeGeometry, kU as TorusGeometry, kV as SphereGeometry, kW as BoxGeometry, kX as Material, kY as FontLoader, kZ as getTransitionBridge, jR as getBackgroundRemovalEngine, k_ as getEffectsBridge, ar as isNeutralColorGrading, au as AnimationEngine, ce as textAnimationEngine, cc as titleEngine, kh as reactExports, kf as jsxRuntimeExports, kp as ToolcraftButton, kv as ToolcraftIconButton, kr as X, ks as Check, k9 as generateBezierPath, k$ as React, ke as getParticleEngine, l0 as BufferGeometry, l1 as BufferAttribute, l2 as PointsMaterial, l3 as Points, l4 as ToolcraftCard, kt as LoaderCircle, ki as ToolcraftText, l5 as CircleX, l6 as Clock, bI as getPreviewAudioEffects, bK as splitProfileAwareNoiseReductionEffects, bG as initializeAudioEffectsEngine, bM as resolveClipAudioEffects, bN as resolveClipVolumeAutomation, l7 as useThemeStore, kl as useProjectStore, l8 as useEngineStore, l9 as useUIStore, cZ as MotionRenderer, b_ as getRealtimeAudioGraph, aE as getSpeedEngine, by as getTrackTransitionAudioFades, aS as getVidstabEngine, c7 as getMasterClock, la as Move, lb as Play, b1 as RendererFactory, a$ as isWebGPUSupported, jU as getPersonSegmentationEngine, kj as __vitePreload, aQ as getStabilizedTransform, jV as createMotionAwareOcclusionMask } from './index-NojElVij.js';
-import { C as CircleCheckBig, u as useTimelineStore, g as getRenderBridge, M as Minimize2 } from './ErrorBoundary-AjkUGVn1.js';
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./index-MhHh1rs9.js","./index-D54wqBQf.js","./index-DLVcmvFa.css"])))=>i.map(i=>d[i]);
+import { kh as createLucideIcon, kA as WebGLRenderer, kB as Scene, kC as OrthographicCamera, kD as AmbientLight, kE as DirectionalLight, kF as CanvasTexture, kG as AdditiveBlending, kH as NormalBlending, kI as SubtractiveBlending, kJ as MultiplyBlending, kK as MeshBasicMaterial, kL as DoubleSide, kM as PlaneGeometry, kN as Mesh, kO as Group, kP as TextGeometry, kQ as MeshStandardMaterial, kR as Color, kS as IcosahedronGeometry, kT as CylinderGeometry, kU as ConeGeometry, kV as TorusGeometry, kW as SphereGeometry, kX as BoxGeometry, kY as Material, kZ as FontLoader, k_ as getTransitionBridge, jS as getBackgroundRemovalEngine, k$ as getEffectsBridge, as as isNeutralColorGrading, av as AnimationEngine, cf as textAnimationEngine, cd as titleEngine, ki as reactExports, kg as jsxRuntimeExports, kq as ToolcraftButton, kw as ToolcraftIconButton, ks as X, kt as Check, ka as generateBezierPath, l0 as React, kf as getParticleEngine, l1 as BufferGeometry, l2 as BufferAttribute, l3 as PointsMaterial, l4 as Points, l5 as ToolcraftCard, ku as LoaderCircle, kj as ToolcraftText, l6 as CircleX, l7 as Clock, bJ as getPreviewAudioEffects, bL as splitProfileAwareNoiseReductionEffects, bH as initializeAudioEffectsEngine, bN as resolveClipAudioEffects, bO as resolveClipVolumeAutomation, l8 as useThemeStore, km as useProjectStore, l9 as useEngineStore, la as useUIStore, c_ as MotionRenderer, b$ as getRealtimeAudioGraph, aF as getSpeedEngine, bz as getTrackTransitionAudioFades, aT as getVidstabEngine, c8 as getMasterClock, lb as Move, lc as Play, ld as Monitor, b2 as RendererFactory, b0 as isWebGPUSupported, jV as getPersonSegmentationEngine, kk as __vitePreload, aR as getStabilizedTransform, jW as createMotionAwareOcclusionMask } from './index-D54wqBQf.js';
+import { C as CircleCheckBig, u as useTimelineStore, g as getRenderBridge, M as Minimize2 } from './ErrorBoundary-8FKRahqZ.js';
 import { r as renderAnimatedCaption } from './particle-presets-BTTfrv3S.js';
-import { M as Maximize2, u as useProcessingStore, T as ToolcraftProgressBar, P as PROCESSING_TYPE_LABELS } from './InspectorPanel-6AvaDaDk.js';
-import { S as SkipBack, a as SkipForward } from './skip-forward-DaXAyotL.js';
-import { P as Pause, V as VolumeX, b as Volume2, Z as ZoomIn } from './ShaderPreviewBrowser-BouIdQPG.js';
-import { M as Magnet } from './magnet-D8kL6XZf.js';
-import { M as Monitor } from './Icon-mM077mYv.js';
-import './compression-BKstDTIw.js';
+import { M as Maximize2, u as useProcessingStore, T as ToolcraftProgressBar, P as PROCESSING_TYPE_LABELS } from './InspectorPanel-BGgx_C9D.js';
+import { S as SkipBack, a as SkipForward } from './skip-forward-C1-EQ79o.js';
+import { P as Pause, V as VolumeX, b as Volume2, Z as ZoomIn } from './ShaderPreviewBrowser-CObvKnms.js';
+import { M as Magnet } from './magnet-D4Ar66vi.js';
+import './compression-CJ8sFvs0.js';
+import './Icon-CdlTmDkF.js';
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -4232,7 +4232,7 @@ const Preview = () => {
   const getAudioBufferCacheKey = (mediaId, audioTrackIndex) => `${mediaId}:${audioTrackIndex ?? 0}`;
   const loadAudioBuffer = async (audioContext, blob, audioTrackIndex = 0) => {
     try {
-      const { extractAudioWav } = await __vitePreload(async () => { const { extractAudioWav } = await import('./index-BSAaJfAK.js').then(n => n.i);return { extractAudioWav }},true?__vite__mapDeps([0,1,2]):void 0,import.meta.url);
+      const { extractAudioWav } = await __vitePreload(async () => { const { extractAudioWav } = await import('./index-MhHh1rs9.js').then(n => n.i);return { extractAudioWav }},true?__vite__mapDeps([0,1,2]):void 0,import.meta.url);
       const wavBlob = await extractAudioWav(blob, audioTrackIndex);
       const arrayBuffer = await wavBlob.arrayBuffer();
       return await audioContext.decodeAudioData(arrayBuffer);

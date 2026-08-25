@@ -1,32 +1,17 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./ChatPanel-DFGf7LXu.js","./index-NojElVij.js","./index-DLVcmvFa.css","./host-singleton-B-nxd_JO.js","./Icon-mM077mYv.js","./models-CR94fH6t.js","./ShaderPreviewBrowser-BouIdQPG.js","./InspectorPanel-6AvaDaDk.js","./ErrorBoundary-AjkUGVn1.js","./compression-BKstDTIw.js","./particle-presets-BTTfrv3S.js"])))=>i.map(i=>d[i]);
-import { kg as createLucideIcon, kf as jsxRuntimeExports, m7 as TooltipProvider, m8 as Tooltip, m9 as TooltipTrigger, ma as TooltipContent, K as getMediaEngine, kh as reactExports, d as downloadBlob, ly as ToolcraftDialog, lz as ToolcraftLayout, lA as ToolcraftLayoutFooter, kp as ToolcraftButton, lC as ToolcraftLayoutContent, mb as ToolcraftFileDropControl, lD as ToolcraftSegmentedControl, lh as ToolcraftSelectableCard, ki as ToolcraftText, lG as ToolcraftNumberInputControl, l4 as ToolcraftCard, kt as LoaderCircle, lK as ToolcraftDialogHeader, lF as Video, kk as create, kv as ToolcraftIconButton, lb as Play, kw as Square, kr as X, mc as Circle, md as CircleAlert, ko as ToolcraftSelectControl, lI as ToolcraftSwitchControl, kl as useProjectStore, li as ToolcraftClickableCard, lw as ChevronDown, kq as ChevronRight, ky as Trash2, lp as ToolcraftTextInputControl, lt as FileCode, ln as Type, me as FilePlay, ks as Check, l6 as Clock, ll as autoSaveManager, l9 as useUIStore, mf as useRouter, g as getExportEngine, ls as toast, lv as ToolcraftDropdownMenu, mg as ToolcraftDropdownMenuItem, mh as motion, mi as AnimatePresence, l7 as useThemeStore, k2 as EASING_FUNCTIONS, lr as Copy, mj as ToolcraftSlider, b_ as getRealtimeAudioGraph, mk as ToolcraftKbd, l$ as Search, m0 as RotateCcw, ml as ToolcraftEmptyState, k$ as React, l8 as useEngineStore, mm as disposeMediaBridge, mn as disposeEffectsBridge, mo as disposeTransitionBridge, kj as __vitePreload, ld as initializeMediaBridge, le as initializeEffectsBridge, lf as initializeTransitionBridge } from './index-NojElVij.js';
-import { C as COMPRESSION_SIZE_PRESETS, c as computeCompressionPlan, e as estimateCompressedBytes, g as getDeviceProfile, h as estimateExportTime } from './compression-BKstDTIw.js';
-import { M as Minimize2, E as ExportDialog, d as deriveSourceExportMatch, e as SettingsDialog, u as useTimelineStore, P as PanelErrorBoundary, i as initializePlaybackBridge, a as initializeRenderBridge, h as disposePlaybackBridge, j as disposeRenderBridge } from './ErrorBoundary-AjkUGVn1.js';
-import { T as ToolcraftProgressBar, i as Mic, S as Smile, F as FolderOpen, j as Sun, k as Moon, h as getTimelineItemRanges, d as deleteTimelineItem, l as getTimelineSelectionItem, c as duplicateTimelineItem, n as getTimelineItemKind, b as getSplittableTimelineItemIds, s as splitTimelineItem, t as trimTimelineItemToPlayhead, o as getTimelineSelectionItems, A as AssetsPanel, I as InspectorPanel, q as AIPanel } from './InspectorPanel-6AvaDaDk.js';
-import { M as Monitor, d as Settings, U as Undo2, R as Redo2, P as Plus, b as useExportRunner, c as exportFilename, w as writeBlobToWritable, e as extForFormat, W as WorkspaceModeTabs, I as Icon, a as Sparkles, u as useSettingsStore } from './Icon-mM077mYv.js';
-import { P as Pause, b as Volume2, V as VolumeX, C as Camera, S as Shapes, f as ChevronLeft } from './ShaderPreviewBrowser-BouIdQPG.js';
-import { P as Pencil } from './pencil-Bjwkt1bO.js';
-import { Preview } from './Preview-SQGLukln.js';
-import { Timeline } from './Timeline-ucWTYmH7.js';
-import { L as Lightbulb } from './lightbulb-GHnqrDz0.js';
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./ChatPanel-DM33GvMj.js","./index-D54wqBQf.js","./index-DLVcmvFa.css","./host-singleton-Bf81pKb2.js","./Icon-CdlTmDkF.js","./models-DyTUVwzW.js","./ShaderPreviewBrowser-CObvKnms.js","./InspectorPanel-BGgx_C9D.js","./ErrorBoundary-8FKRahqZ.js","./compression-CJ8sFvs0.js","./particle-presets-BTTfrv3S.js"])))=>i.map(i=>d[i]);
+import { kh as createLucideIcon, kg as jsxRuntimeExports, mf as TooltipProvider, mg as Tooltip, mh as TooltipTrigger, mi as TooltipContent, L as getMediaEngine, ki as reactExports, d as downloadBlob, lC as ToolcraftDialog, lD as ToolcraftLayout, lE as ToolcraftLayoutFooter, kq as ToolcraftButton, lF as ToolcraftLayoutContent, mj as ToolcraftFileDropControl, lG as ToolcraftSegmentedControl, lj as ToolcraftSelectableCard, kj as ToolcraftText, lI as ToolcraftNumberInputControl, l5 as ToolcraftCard, ku as LoaderCircle, lM as ToolcraftDialogHeader, lH as Video, kl as create, kw as ToolcraftIconButton, lc as Play, kx as Square, ks as X, mk as Circle, ml as CircleAlert, ld as Monitor, kp as ToolcraftSelectControl, lq as Settings, lK as ToolcraftSwitchControl, km as useProjectStore, lm as ToolcraftClickableCard, lz as ChevronDown, kr as ChevronRight, mm as Bookmark, kz as Trash2, lN as ToolcraftTextInputControl, m5 as FileCode, m2 as Type, mn as FilePlay, kt as Check, l7 as Clock, mo as FolderOpen, lp as autoSaveManager, la as useUIStore, mp as useRouter, mq as useAnalytics, mr as AnalyticsEvents, g as getExportEngine, lS as toast, m7 as ToolcraftDropdownMenu, ms as ToolcraftDropdownMenuItem, mt as motion, mu as AnimatePresence, l8 as useThemeStore, k3 as EASING_FUNCTIONS, lv as Copy, mv as ToolcraftSlider, b$ as getRealtimeAudioGraph, mw as ToolcraftKbd, ly as Search, lB as RotateCcw, mx as ToolcraftEmptyState, l0 as React, l9 as useEngineStore, my as disposeMediaBridge, mz as disposeEffectsBridge, mA as disposeTransitionBridge, kk as __vitePreload, lf as initializeMediaBridge, lg as initializeEffectsBridge, lh as initializeTransitionBridge } from './index-D54wqBQf.js';
+import { C as COMPRESSION_SIZE_PRESETS, c as computeCompressionPlan, e as estimateCompressedBytes, g as getDeviceProfile, h as estimateExportTime } from './compression-CJ8sFvs0.js';
+import { M as Minimize2, E as ExportDialog, d as deriveSourceExportMatch, c as SettingsDialog, u as useTimelineStore, P as PanelErrorBoundary, i as initializePlaybackBridge, a as initializeRenderBridge, f as disposePlaybackBridge, h as disposeRenderBridge } from './ErrorBoundary-8FKRahqZ.js';
+import { T as ToolcraftProgressBar, i as Mic, S as Smile, j as Sun, k as Moon, h as getTimelineItemRanges, d as deleteTimelineItem, l as getTimelineSelectionItem, c as duplicateTimelineItem, n as getTimelineItemKind, b as getSplittableTimelineItemIds, s as splitTimelineItem, t as trimTimelineItemToPlayhead, o as getTimelineSelectionItems, A as AssetsPanel, I as InspectorPanel, q as AIPanel } from './InspectorPanel-BGgx_C9D.js';
+import { U as Undo2, g as Redo2, P as Plus, b as useExportRunner, c as exportFilename, w as writeBlobToWritable, e as extForFormat, W as WorkspaceModeTabs, I as Icon, a as Sparkles, u as useSettingsStore } from './Icon-CdlTmDkF.js';
+import { P as Pause, b as Volume2, V as VolumeX, C as Camera, S as Shapes, f as ChevronLeft } from './ShaderPreviewBrowser-CObvKnms.js';
+import { P as Pencil } from './pencil-CiEgPJUY.js';
+import { Preview } from './Preview-B1_5j4fK.js';
+import { Timeline } from './Timeline-DelcEi8h.js';
+import { L as Lightbulb } from './lightbulb-Tbg9F58u.js';
 import './particle-presets-BTTfrv3S.js';
-import './skip-forward-DaXAyotL.js';
-import './magnet-D8kL6XZf.js';
-
-/**
- * @license lucide-react v0.555.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-
-
-const __iconNode$a = [
-  ["path", { d: "m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z", key: "1fy3hk" }],
-  ["line", { x1: "12", x2: "12", y1: "7", y2: "13", key: "1cppfj" }],
-  ["line", { x1: "15", x2: "9", y1: "10", y2: "10", key: "1gty7f" }]
-];
-const BookmarkPlus = createLucideIcon("bookmark-plus", __iconNode$a);
+import './skip-forward-C1-EQ79o.js';
+import './magnet-D4Ar66vi.js';
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -37,9 +22,11 @@ const BookmarkPlus = createLucideIcon("bookmark-plus", __iconNode$a);
 
 
 const __iconNode$9 = [
-  ["path", { d: "m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z", key: "1fy3hk" }]
+  ["path", { d: "m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z", key: "1fy3hk" }],
+  ["line", { x1: "12", x2: "12", y1: "7", y2: "13", key: "1cppfj" }],
+  ["line", { x1: "15", x2: "9", y1: "10", y2: "10", key: "1gty7f" }]
 ];
-const Bookmark = createLucideIcon("bookmark", __iconNode$9);
+const BookmarkPlus = createLucideIcon("bookmark-plus", __iconNode$9);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -2007,36 +1994,6 @@ const ProjectSwitcher = () => {
       }
     )
   ] });
-};
-
-const analyticsKey = undefined                                       ;
-function getAnalyticsClient() {
-  return Promise.resolve(null);
-}
-function useAnalytics() {
-  const track = reactExports.useCallback(
-    (event, properties) => {
-      void getAnalyticsClient().then((client) => client?.capture(event, properties));
-    },
-    []
-  );
-  const identify = reactExports.useCallback(
-    (userId, properties) => {
-      void getAnalyticsClient().then((client) => client?.identify(userId, properties));
-    },
-    []
-  );
-  return { track, identify, isEnabled: Boolean(analyticsKey) };
-}
-const AnalyticsEvents = {
-  PROJECT_CREATED: "project_created",
-  PROJECT_OPENED: "project_opened",
-  PROJECT_EXPORTED: "project_exported",
-  CLIP_ADDED: "clip_added",
-  TEXT_ADDED: "text_added",
-  EFFECT_APPLIED: "effect_applied",
-  PARTICLE_EFFECT_ADDED: "particle_effect_added",
-  TEMPLATE_USED: "template_used"
 };
 
 const Toolbar = () => {
@@ -5918,7 +5875,7 @@ function useKeyboardShortcuts() {
 }
 
 const ChatPanel = React.lazy(
-  () => __vitePreload(() => import('./ChatPanel-DFGf7LXu.js'),true?__vite__mapDeps([0,1,2,3,4,5,6,7,8,9,10]):void 0,import.meta.url).then((module) => ({ default: module.ChatPanel }))
+  () => __vitePreload(() => import('./ChatPanel-DM33GvMj.js'),true?__vite__mapDeps([0,1,2,3,4,5,6,7,8,9,10]):void 0,import.meta.url).then((module) => ({ default: module.ChatPanel }))
 );
 const DEFAULT_TIMELINE_VH = 42;
 const MIN_TIMELINE_VH = 22;

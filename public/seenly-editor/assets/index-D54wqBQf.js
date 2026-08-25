@@ -1,4 +1,4 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./EditorInterface-BueQLniX.js","./compression-BKstDTIw.js","./ErrorBoundary-AjkUGVn1.js","./Icon-mM077mYv.js","./InspectorPanel-6AvaDaDk.js","./ShaderPreviewBrowser-BouIdQPG.js","./particle-presets-BTTfrv3S.js","./pencil-Bjwkt1bO.js","./Preview-SQGLukln.js","./skip-forward-DaXAyotL.js","./magnet-D8kL6XZf.js","./Timeline-ucWTYmH7.js","./lightbulb-GHnqrDz0.js","./MotionCreatorApp-B9VXb42m.js","./composition-selection-DwQbq81T.js","./host-singleton-B-nxd_JO.js","./models-CR94fH6t.js","./motion-optical-flow-hiuiiEs8.js","./DesktopApp-D62j0vP8.js","./DesktopApp-CevjUcHq.css"])))=>i.map(i=>d[i]);
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./EditorInterface-B0GziVmb.js","./compression-CJ8sFvs0.js","./ErrorBoundary-8FKRahqZ.js","./Icon-CdlTmDkF.js","./InspectorPanel-BGgx_C9D.js","./ShaderPreviewBrowser-CObvKnms.js","./particle-presets-BTTfrv3S.js","./pencil-CiEgPJUY.js","./Preview-B1_5j4fK.js","./skip-forward-C1-EQ79o.js","./magnet-D4Ar66vi.js","./Timeline-DelcEi8h.js","./lightbulb-Tbg9F58u.js","./MotionCreatorApp-CpgspISd.js","./composition-selection-DwQbq81T.js","./host-singleton-Bf81pKb2.js","./models-DyTUVwzW.js","./motion-optical-flow-Di6_U9qi.js","./DesktopApp-Cmw_oDpN.js","./DesktopApp-CevjUcHq.css"])))=>i.map(i=>d[i]);
 function _mergeNamespaces(n, m) {
   for (var i = 0; i < m.length; i++) {
     const e = m[i];
@@ -27372,8 +27372,11 @@ const createLucideIcon$1 = (iconName, iconNode) => {
  */
 
 
-const __iconNode$_ = [["path", { d: "M20 6 9 17l-5-5", key: "1gmf2c" }]];
-const Check$1 = createLucideIcon$1("check", __iconNode$_);
+const __iconNode$1f = [
+  ["path", { d: "M5 12h14", key: "1ays0h" }],
+  ["path", { d: "m12 5 7 7-7 7", key: "xquz4c" }]
+];
+const ArrowRight = createLucideIcon$1("arrow-right", __iconNode$1f);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -27383,8 +27386,11 @@ const Check$1 = createLucideIcon$1("check", __iconNode$_);
  */
 
 
-const __iconNode$Z = [["path", { d: "m6 9 6 6 6-6", key: "qrunsl" }]];
-const ChevronDown$1 = createLucideIcon$1("chevron-down", __iconNode$Z);
+const __iconNode$1e = [
+  ["circle", { cx: "12", cy: "12", r: "4", key: "4exip2" }],
+  ["path", { d: "M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8", key: "7n84p3" }]
+];
+const AtSign = createLucideIcon$1("at-sign", __iconNode$1e);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -27394,8 +27400,10 @@ const ChevronDown$1 = createLucideIcon$1("chevron-down", __iconNode$Z);
  */
 
 
-const __iconNode$Y = [["path", { d: "m9 18 6-6-6-6", key: "mthhwq" }]];
-const ChevronRight$1 = createLucideIcon$1("chevron-right", __iconNode$Y);
+const __iconNode$1d = [
+  ["path", { d: "m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z", key: "1fy3hk" }]
+];
+const Bookmark = createLucideIcon$1("bookmark", __iconNode$1d);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -27405,8 +27413,11 @@ const ChevronRight$1 = createLucideIcon$1("chevron-right", __iconNode$Y);
  */
 
 
-const __iconNode$X = [["path", { d: "m18 15-6-6-6 6", key: "153udz" }]];
-const ChevronUp = createLucideIcon$1("chevron-up", __iconNode$X);
+const __iconNode$1c = [
+  ["path", { d: "M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16", key: "jecpp" }],
+  ["rect", { width: "20", height: "14", x: "2", y: "6", rx: "2", key: "i6l2r4" }]
+];
+const Briefcase = createLucideIcon$1("briefcase", __iconNode$1c);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -27416,12 +27427,56 @@ const ChevronUp = createLucideIcon$1("chevron-up", __iconNode$X);
  */
 
 
-const __iconNode$W = [
+const __iconNode$1b = [["path", { d: "M20 6 9 17l-5-5", key: "1gmf2c" }]];
+const Check$1 = createLucideIcon$1("check", __iconNode$1b);
+
+/**
+ * @license lucide-react v0.555.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const __iconNode$1a = [["path", { d: "m6 9 6 6 6-6", key: "qrunsl" }]];
+const ChevronDown$1 = createLucideIcon$1("chevron-down", __iconNode$1a);
+
+/**
+ * @license lucide-react v0.555.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const __iconNode$19 = [["path", { d: "m9 18 6-6-6-6", key: "mthhwq" }]];
+const ChevronRight$1 = createLucideIcon$1("chevron-right", __iconNode$19);
+
+/**
+ * @license lucide-react v0.555.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const __iconNode$18 = [["path", { d: "m18 15-6-6-6 6", key: "153udz" }]];
+const ChevronUp = createLucideIcon$1("chevron-up", __iconNode$18);
+
+/**
+ * @license lucide-react v0.555.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const __iconNode$17 = [
   ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
   ["line", { x1: "12", x2: "12", y1: "8", y2: "12", key: "1pkeuh" }],
   ["line", { x1: "12", x2: "12.01", y1: "16", y2: "16", key: "4dfq90" }]
 ];
-const CircleAlert = createLucideIcon$1("circle-alert", __iconNode$W);
+const CircleAlert = createLucideIcon$1("circle-alert", __iconNode$17);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -27431,11 +27486,11 @@ const CircleAlert = createLucideIcon$1("circle-alert", __iconNode$W);
  */
 
 
-const __iconNode$V = [
+const __iconNode$16 = [
   ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
   ["path", { d: "m9 12 2 2 4-4", key: "dzmm74" }]
 ];
-const CircleCheck = createLucideIcon$1("circle-check", __iconNode$V);
+const CircleCheck = createLucideIcon$1("circle-check", __iconNode$16);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -27445,12 +27500,12 @@ const CircleCheck = createLucideIcon$1("circle-check", __iconNode$V);
  */
 
 
-const __iconNode$U = [
+const __iconNode$15 = [
   ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
   ["path", { d: "m15 9-6 6", key: "1uzhvr" }],
   ["path", { d: "m9 9 6 6", key: "z0biqf" }]
 ];
-const CircleX$1 = createLucideIcon$1("circle-x", __iconNode$U);
+const CircleX$1 = createLucideIcon$1("circle-x", __iconNode$15);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -27460,8 +27515,8 @@ const CircleX$1 = createLucideIcon$1("circle-x", __iconNode$U);
  */
 
 
-const __iconNode$T = [["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }]];
-const Circle = createLucideIcon$1("circle", __iconNode$T);
+const __iconNode$14 = [["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }]];
+const Circle = createLucideIcon$1("circle", __iconNode$14);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -27471,11 +27526,11 @@ const Circle = createLucideIcon$1("circle", __iconNode$T);
  */
 
 
-const __iconNode$S = [
+const __iconNode$13 = [
   ["path", { d: "M12 6v6l4 2", key: "mmk7yg" }],
   ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }]
 ];
-const Clock$2 = createLucideIcon$1("clock", __iconNode$S);
+const Clock$2 = createLucideIcon$1("clock", __iconNode$13);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -27485,12 +27540,12 @@ const Clock$2 = createLucideIcon$1("clock", __iconNode$S);
  */
 
 
-const __iconNode$R = [
+const __iconNode$12 = [
   ["path", { d: "M12 13v8", key: "1l5pq0" }],
   ["path", { d: "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242", key: "1pljnt" }],
   ["path", { d: "m8 17 4-4 4 4", key: "1quai1" }]
 ];
-const CloudUpload = createLucideIcon$1("cloud-upload", __iconNode$R);
+const CloudUpload = createLucideIcon$1("cloud-upload", __iconNode$12);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -27500,11 +27555,11 @@ const CloudUpload = createLucideIcon$1("cloud-upload", __iconNode$R);
  */
 
 
-const __iconNode$Q = [
+const __iconNode$11 = [
   ["rect", { width: "14", height: "14", x: "8", y: "8", rx: "2", ry: "2", key: "17jyea" }],
   ["path", { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2", key: "zix9uf" }]
 ];
-const Copy$1 = createLucideIcon$1("copy", __iconNode$Q);
+const Copy$1 = createLucideIcon$1("copy", __iconNode$11);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -27514,12 +27569,32 @@ const Copy$1 = createLucideIcon$1("copy", __iconNode$Q);
  */
 
 
-const __iconNode$P = [
+const __iconNode$10 = [
+  [
+    "path",
+    {
+      d: "M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z",
+      key: "1vdc57"
+    }
+  ],
+  ["path", { d: "M5 21h14", key: "11awu3" }]
+];
+const Crown = createLucideIcon$1("crown", __iconNode$10);
+
+/**
+ * @license lucide-react v0.555.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const __iconNode$$ = [
   ["path", { d: "M12 15V3", key: "m9g1x1" }],
   ["path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", key: "ih7n3h" }],
   ["path", { d: "m7 10 5 5 5-5", key: "brsn70" }]
 ];
-const Download = createLucideIcon$1("download", __iconNode$P);
+const Download = createLucideIcon$1("download", __iconNode$$);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -27529,12 +27604,12 @@ const Download = createLucideIcon$1("download", __iconNode$P);
  */
 
 
-const __iconNode$O = [
+const __iconNode$_ = [
   ["path", { d: "M15 3h6v6", key: "1q9fwt" }],
   ["path", { d: "M10 14 21 3", key: "gplh6r" }],
   ["path", { d: "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6", key: "a6xqqp" }]
 ];
-const ExternalLink$1 = createLucideIcon$1("external-link", __iconNode$O);
+const ExternalLink$1 = createLucideIcon$1("external-link", __iconNode$_);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -27544,7 +27619,7 @@ const ExternalLink$1 = createLucideIcon$1("external-link", __iconNode$O);
  */
 
 
-const __iconNode$N = [
+const __iconNode$Z = [
   [
     "path",
     {
@@ -27554,7 +27629,7 @@ const __iconNode$N = [
   ],
   ["circle", { cx: "12", cy: "12", r: "3", key: "1v7zrd" }]
 ];
-const Eye = createLucideIcon$1("eye", __iconNode$N);
+const Eye = createLucideIcon$1("eye", __iconNode$Z);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -27564,7 +27639,7 @@ const Eye = createLucideIcon$1("eye", __iconNode$N);
  */
 
 
-const __iconNode$M = [
+const __iconNode$Y = [
   [
     "path",
     {
@@ -27576,7 +27651,7 @@ const __iconNode$M = [
   ["path", { d: "M10 12.5 8 15l2 2.5", key: "1tg20x" }],
   ["path", { d: "m14 12.5 2 2.5-2 2.5", key: "yinavb" }]
 ];
-const FileCode = createLucideIcon$1("file-code", __iconNode$M);
+const FileCode = createLucideIcon$1("file-code", __iconNode$Y);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -27586,7 +27661,7 @@ const FileCode = createLucideIcon$1("file-code", __iconNode$M);
  */
 
 
-const __iconNode$L = [
+const __iconNode$X = [
   [
     "path",
     {
@@ -27603,7 +27678,7 @@ const __iconNode$L = [
     }
   ]
 ];
-const FilePlay = createLucideIcon$1("file-play", __iconNode$L);
+const FilePlay = createLucideIcon$1("file-play", __iconNode$X);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -27613,14 +27688,34 @@ const FilePlay = createLucideIcon$1("file-play", __iconNode$L);
  */
 
 
-const __iconNode$K = [
+const __iconNode$W = [
+  ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }],
+  ["path", { d: "M7 3v18", key: "bbkbws" }],
+  ["path", { d: "M3 7.5h4", key: "zfgn84" }],
+  ["path", { d: "M3 12h18", key: "1i2n21" }],
+  ["path", { d: "M3 16.5h4", key: "1230mu" }],
+  ["path", { d: "M17 3v18", key: "in4fa5" }],
+  ["path", { d: "M17 7.5h4", key: "myr1c1" }],
+  ["path", { d: "M17 16.5h4", key: "go4c1d" }]
+];
+const Film = createLucideIcon$1("film", __iconNode$W);
+
+/**
+ * @license lucide-react v0.555.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const __iconNode$V = [
   ["circle", { cx: "12", cy: "12", r: "3", key: "1v7zrd" }],
   ["path", { d: "M3 7V5a2 2 0 0 1 2-2h2", key: "aa7l1z" }],
   ["path", { d: "M17 3h2a2 2 0 0 1 2 2v2", key: "4qcy5o" }],
   ["path", { d: "M21 17v2a2 2 0 0 1-2 2h-2", key: "6vwrx8" }],
   ["path", { d: "M7 21H5a2 2 0 0 1-2-2v-2", key: "ioqczr" }]
 ];
-const Focus = createLucideIcon$1("focus", __iconNode$K);
+const Focus = createLucideIcon$1("focus", __iconNode$V);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -27630,12 +27725,62 @@ const Focus = createLucideIcon$1("focus", __iconNode$K);
  */
 
 
-const __iconNode$J = [
+const __iconNode$U = [
+  [
+    "path",
+    {
+      d: "m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2",
+      key: "usdka0"
+    }
+  ]
+];
+const FolderOpen = createLucideIcon$1("folder-open", __iconNode$U);
+
+/**
+ * @license lucide-react v0.555.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const __iconNode$T = [
+  ["line", { x1: "4", x2: "20", y1: "9", y2: "9", key: "4lhtct" }],
+  ["line", { x1: "4", x2: "20", y1: "15", y2: "15", key: "vyu0kd" }],
+  ["line", { x1: "10", x2: "8", y1: "3", y2: "21", key: "1ggp8o" }],
+  ["line", { x1: "16", x2: "14", y1: "3", y2: "21", key: "weycgp" }]
+];
+const Hash = createLucideIcon$1("hash", __iconNode$T);
+
+/**
+ * @license lucide-react v0.555.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const __iconNode$S = [
+  ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", ry: "2", key: "1m3agn" }],
+  ["circle", { cx: "9", cy: "9", r: "2", key: "af1f0g" }],
+  ["path", { d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21", key: "1xmnt7" }]
+];
+const Image$1 = createLucideIcon$1("image", __iconNode$S);
+
+/**
+ * @license lucide-react v0.555.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const __iconNode$R = [
   ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
   ["path", { d: "M12 16v-4", key: "1dtifu" }],
   ["path", { d: "M12 8h.01", key: "e9boi3" }]
 ];
-const Info$1 = createLucideIcon$1("info", __iconNode$J);
+const Info$1 = createLucideIcon$1("info", __iconNode$R);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -27645,7 +27790,7 @@ const Info$1 = createLucideIcon$1("info", __iconNode$J);
  */
 
 
-const __iconNode$I = [
+const __iconNode$Q = [
   [
     "path",
     {
@@ -27668,7 +27813,7 @@ const __iconNode$I = [
     }
   ]
 ];
-const Layers$1 = createLucideIcon$1("layers", __iconNode$I);
+const Layers$1 = createLucideIcon$1("layers", __iconNode$Q);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -27678,8 +27823,13 @@ const Layers$1 = createLucideIcon$1("layers", __iconNode$I);
  */
 
 
-const __iconNode$H = [["path", { d: "M21 12a9 9 0 1 1-6.219-8.56", key: "13zald" }]];
-const LoaderCircle = createLucideIcon$1("loader-circle", __iconNode$H);
+const __iconNode$P = [
+  ["rect", { width: "7", height: "7", x: "3", y: "3", rx: "1", key: "1g98yp" }],
+  ["rect", { width: "7", height: "7", x: "14", y: "3", rx: "1", key: "6d4xhi" }],
+  ["rect", { width: "7", height: "7", x: "14", y: "14", rx: "1", key: "nxv5o0" }],
+  ["rect", { width: "7", height: "7", x: "3", y: "14", rx: "1", key: "1bb6yr" }]
+];
+const LayoutGrid = createLucideIcon$1("layout-grid", __iconNode$P);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -27689,7 +27839,33 @@ const LoaderCircle = createLucideIcon$1("loader-circle", __iconNode$H);
  */
 
 
-const __iconNode$G = [
+const __iconNode$O = [["path", { d: "M21 12a9 9 0 1 1-6.219-8.56", key: "13zald" }]];
+const LoaderCircle = createLucideIcon$1("loader-circle", __iconNode$O);
+
+/**
+ * @license lucide-react v0.555.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const __iconNode$N = [
+  ["rect", { width: "20", height: "14", x: "2", y: "3", rx: "2", key: "48i651" }],
+  ["line", { x1: "8", x2: "16", y1: "21", y2: "21", key: "1svkeh" }],
+  ["line", { x1: "12", x2: "12", y1: "17", y2: "21", key: "vw1qmm" }]
+];
+const Monitor = createLucideIcon$1("monitor", __iconNode$N);
+
+/**
+ * @license lucide-react v0.555.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const __iconNode$M = [
   ["path", { d: "M12 2v20", key: "t6zp3m" }],
   ["path", { d: "m15 19-3 3-3-3", key: "11eu04" }],
   ["path", { d: "m19 9 3 3-3 3", key: "1mg7y2" }],
@@ -27697,7 +27873,7 @@ const __iconNode$G = [
   ["path", { d: "m5 9-3 3 3 3", key: "j64kie" }],
   ["path", { d: "m9 5 3-3 3 3", key: "l8vdw6" }]
 ];
-const Move = createLucideIcon$1("move", __iconNode$G);
+const Move = createLucideIcon$1("move", __iconNode$M);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -27707,11 +27883,11 @@ const Move = createLucideIcon$1("move", __iconNode$G);
  */
 
 
-const __iconNode$F = [
+const __iconNode$L = [
   ["circle", { cx: "8", cy: "18", r: "4", key: "1fc0mg" }],
   ["path", { d: "M12 18V2l7 4", key: "g04rme" }]
 ];
-const Music2 = createLucideIcon$1("music-2", __iconNode$F);
+const Music2 = createLucideIcon$1("music-2", __iconNode$L);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -27721,7 +27897,22 @@ const Music2 = createLucideIcon$1("music-2", __iconNode$F);
  */
 
 
-const __iconNode$E = [
+const __iconNode$K = [
+  ["path", { d: "M9 18V5l12-2v13", key: "1jmyc2" }],
+  ["circle", { cx: "6", cy: "18", r: "3", key: "fqmcym" }],
+  ["circle", { cx: "18", cy: "16", r: "3", key: "1hluhg" }]
+];
+const Music = createLucideIcon$1("music", __iconNode$K);
+
+/**
+ * @license lucide-react v0.555.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const __iconNode$J = [
   [
     "path",
     {
@@ -27734,7 +27925,85 @@ const __iconNode$E = [
   ["circle", { cx: "6.5", cy: "12.5", r: ".5", fill: "currentColor", key: "qy21gx" }],
   ["circle", { cx: "8.5", cy: "7.5", r: ".5", fill: "currentColor", key: "fotxhn" }]
 ];
-const Palette = createLucideIcon$1("palette", __iconNode$E);
+const Palette = createLucideIcon$1("palette", __iconNode$J);
+
+/**
+ * @license lucide-react v0.555.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const __iconNode$I = [
+  [
+    "path",
+    {
+      d: "M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z",
+      key: "10ikf1"
+    }
+  ]
+];
+const Play = createLucideIcon$1("play", __iconNode$I);
+
+/**
+ * @license lucide-react v0.555.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const __iconNode$H = [
+  ["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8", key: "1357e3" }],
+  ["path", { d: "M3 3v5h5", key: "1xhq8a" }]
+];
+const RotateCcw = createLucideIcon$1("rotate-ccw", __iconNode$H);
+
+/**
+ * @license lucide-react v0.555.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const __iconNode$G = [
+  ["path", { d: "m21 21-4.34-4.34", key: "14j7rj" }],
+  ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }]
+];
+const Search$1 = createLucideIcon$1("search", __iconNode$G);
+
+/**
+ * @license lucide-react v0.555.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const __iconNode$F = [
+  [
+    "path",
+    {
+      d: "M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915",
+      key: "1i5ecw"
+    }
+  ],
+  ["circle", { cx: "12", cy: "12", r: "3", key: "1v7zrd" }]
+];
+const Settings = createLucideIcon$1("settings", __iconNode$F);
+
+/**
+ * @license lucide-react v0.555.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const __iconNode$E = [["path", { d: "M22 2 2 22", key: "y4kqgn" }]];
+const Slash = createLucideIcon$1("slash", __iconNode$E);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -27745,64 +28014,6 @@ const Palette = createLucideIcon$1("palette", __iconNode$E);
 
 
 const __iconNode$D = [
-  [
-    "path",
-    {
-      d: "M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z",
-      key: "10ikf1"
-    }
-  ]
-];
-const Play = createLucideIcon$1("play", __iconNode$D);
-
-/**
- * @license lucide-react v0.555.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-
-
-const __iconNode$C = [
-  ["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8", key: "1357e3" }],
-  ["path", { d: "M3 3v5h5", key: "1xhq8a" }]
-];
-const RotateCcw = createLucideIcon$1("rotate-ccw", __iconNode$C);
-
-/**
- * @license lucide-react v0.555.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-
-
-const __iconNode$B = [
-  ["path", { d: "m21 21-4.34-4.34", key: "14j7rj" }],
-  ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }]
-];
-const Search$1 = createLucideIcon$1("search", __iconNode$B);
-
-/**
- * @license lucide-react v0.555.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-
-
-const __iconNode$A = [["path", { d: "M22 2 2 22", key: "y4kqgn" }]];
-const Slash = createLucideIcon$1("slash", __iconNode$A);
-
-/**
- * @license lucide-react v0.555.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-
-
-const __iconNode$z = [
   ["path", { d: "M10 8h4", key: "1sr2af" }],
   ["path", { d: "M12 21v-9", key: "17s77i" }],
   ["path", { d: "M12 8V3", key: "13r4qs" }],
@@ -27813,7 +28024,67 @@ const __iconNode$z = [
   ["path", { d: "M5 10V3", key: "cb8scm" }],
   ["path", { d: "M5 21v-7", key: "1w1uti" }]
 ];
-const SlidersVertical = createLucideIcon$1("sliders-vertical", __iconNode$z);
+const SlidersVertical = createLucideIcon$1("sliders-vertical", __iconNode$D);
+
+/**
+ * @license lucide-react v0.555.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const __iconNode$C = [
+  ["rect", { width: "14", height: "20", x: "5", y: "2", rx: "2", ry: "2", key: "1yt0o3" }],
+  ["path", { d: "M12 18h.01", key: "mhygvu" }]
+];
+const Smartphone = createLucideIcon$1("smartphone", __iconNode$C);
+
+/**
+ * @license lucide-react v0.555.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const __iconNode$B = [
+  ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }]
+];
+const Square$1 = createLucideIcon$1("square", __iconNode$B);
+
+/**
+ * @license lucide-react v0.555.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const __iconNode$A = [
+  [
+    "path",
+    {
+      d: "M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z",
+      key: "r04s7s"
+    }
+  ]
+];
+const Star = createLucideIcon$1("star", __iconNode$A);
+
+/**
+ * @license lucide-react v0.555.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const __iconNode$z = [
+  ["circle", { cx: "9", cy: "12", r: "3", key: "u3jwor" }],
+  ["rect", { width: "20", height: "14", x: "2", y: "5", rx: "7", key: "g7kal2" }]
+];
+const ToggleLeft = createLucideIcon$1("toggle-left", __iconNode$z);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -27824,9 +28095,13 @@ const SlidersVertical = createLucideIcon$1("sliders-vertical", __iconNode$z);
 
 
 const __iconNode$y = [
-  ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }]
+  ["path", { d: "M10 11v6", key: "nco0om" }],
+  ["path", { d: "M14 11v6", key: "outv1u" }],
+  ["path", { d: "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6", key: "miytrc" }],
+  ["path", { d: "M3 6h18", key: "d0wm0j" }],
+  ["path", { d: "M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2", key: "e791ji" }]
 ];
-const Square$1 = createLucideIcon$1("square", __iconNode$y);
+const Trash2 = createLucideIcon$1("trash-2", __iconNode$y);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -27837,23 +28112,6 @@ const Square$1 = createLucideIcon$1("square", __iconNode$y);
 
 
 const __iconNode$x = [
-  ["path", { d: "M10 11v6", key: "nco0om" }],
-  ["path", { d: "M14 11v6", key: "outv1u" }],
-  ["path", { d: "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6", key: "miytrc" }],
-  ["path", { d: "M3 6h18", key: "d0wm0j" }],
-  ["path", { d: "M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2", key: "e791ji" }]
-];
-const Trash2 = createLucideIcon$1("trash-2", __iconNode$x);
-
-/**
- * @license lucide-react v0.555.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-
-
-const __iconNode$w = [
   [
     "path",
     {
@@ -27864,7 +28122,22 @@ const __iconNode$w = [
   ["path", { d: "M12 9v4", key: "juzpu7" }],
   ["path", { d: "M12 17h.01", key: "p32p05" }]
 ];
-const TriangleAlert$1 = createLucideIcon$1("triangle-alert", __iconNode$w);
+const TriangleAlert$1 = createLucideIcon$1("triangle-alert", __iconNode$x);
+
+/**
+ * @license lucide-react v0.555.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+
+
+const __iconNode$w = [
+  ["path", { d: "M12 4v16", key: "1654pz" }],
+  ["path", { d: "M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2", key: "e0r10z" }],
+  ["path", { d: "M9 20h6", key: "s66wpe" }]
+];
+const Type = createLucideIcon$1("type", __iconNode$w);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -27875,11 +28148,11 @@ const TriangleAlert$1 = createLucideIcon$1("triangle-alert", __iconNode$w);
 
 
 const __iconNode$v = [
-  ["path", { d: "M12 4v16", key: "1654pz" }],
-  ["path", { d: "M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2", key: "e0r10z" }],
-  ["path", { d: "M9 20h6", key: "s66wpe" }]
+  ["path", { d: "M12 3v12", key: "1x0j5s" }],
+  ["path", { d: "m17 8-5-5-5 5", key: "7q97r8" }],
+  ["path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", key: "ih7n3h" }]
 ];
-const Type = createLucideIcon$1("type", __iconNode$v);
+const Upload = createLucideIcon$1("upload", __iconNode$v);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -27890,11 +28163,12 @@ const Type = createLucideIcon$1("type", __iconNode$v);
 
 
 const __iconNode$u = [
-  ["path", { d: "M12 3v12", key: "1x0j5s" }],
-  ["path", { d: "m17 8-5-5-5 5", key: "7q97r8" }],
-  ["path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", key: "ih7n3h" }]
+  ["path", { d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", key: "1yyitq" }],
+  ["path", { d: "M16 3.128a4 4 0 0 1 0 7.744", key: "16gr8j" }],
+  ["path", { d: "M22 21v-2a4 4 0 0 0-3-3.87", key: "kshegd" }],
+  ["circle", { cx: "9", cy: "7", r: "4", key: "nufk8" }]
 ];
-const Upload = createLucideIcon$1("upload", __iconNode$u);
+const Users = createLucideIcon$1("users", __iconNode$u);
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -60126,6 +60400,39 @@ const SOCIAL_MEDIA_PRESETS = {
     frameRate: 30
   }
 };
+const SOCIAL_MEDIA_CATEGORY_INFO = [
+  { id: "tiktok", name: "TikTok", icon: "smartphone", platform: "TikTok" },
+  { id: "instagram-reels", name: "Reels", icon: "film", platform: "Instagram" },
+  {
+    id: "instagram-stories",
+    name: "Stories",
+    icon: "clock",
+    platform: "Instagram"
+  },
+  { id: "instagram-post", name: "Post", icon: "square", platform: "Instagram" },
+  {
+    id: "youtube-shorts",
+    name: "Shorts",
+    icon: "smartphone",
+    platform: "YouTube"
+  },
+  { id: "youtube-video", name: "Video", icon: "monitor", platform: "YouTube" },
+  { id: "facebook", name: "Facebook", icon: "users", platform: "Facebook" },
+  { id: "twitter", name: "Twitter/X", icon: "at-sign", platform: "Twitter" },
+  { id: "linkedin", name: "LinkedIn", icon: "briefcase", platform: "LinkedIn" },
+  {
+    id: "pinterest",
+    name: "Pinterest",
+    icon: "bookmark",
+    platform: "Pinterest"
+  },
+  { id: "intro", name: "Intro", icon: "play", platform: "General" },
+  { id: "outro", name: "Outro", icon: "square", platform: "General" },
+  { id: "promo", name: "Promo", icon: "megaphone", platform: "General" },
+  { id: "lower-third", name: "Lower Third", icon: "type", platform: "General" },
+  { id: "slideshow", name: "Slideshow", icon: "images", platform: "General" },
+  { id: "custom", name: "Custom", icon: "settings", platform: "Custom" }
+];
 
 function serializeProject(project) {
   return JSON.stringify(project, null, 2);
@@ -193530,7 +193837,7 @@ class AudioEngine {
   async extractAudioFromVideo(mediaItem, context, audioTrackIndex = 0) {
     if (!mediaItem.blob) return null;
     try {
-      const { extractAudioWav } = await __vitePreload(async () => { const { extractAudioWav } = await import('./index-BSAaJfAK.js').then(n => n.a);return { extractAudioWav }},true?[]:void 0,import.meta.url);
+      const { extractAudioWav } = await __vitePreload(async () => { const { extractAudioWav } = await import('./index-MhHh1rs9.js').then(n => n.a);return { extractAudioWav }},true?[]:void 0,import.meta.url);
       const wavBlob = await extractAudioWav(mediaItem.blob, audioTrackIndex);
       const arrayBuffer = await wavBlob.arrayBuffer();
       return await context.decodeAudioData(arrayBuffer);
@@ -216280,7 +216587,7 @@ function createClipSlice(set, get) {
       let audioTrackCount = mediaItem.metadata.audioTrackCount ?? 1;
       if (audioTrackCount <= 1 && mediaItem.blob) {
         try {
-          const { getFFmpegFallback } = await __vitePreload(async () => { const { getFFmpegFallback } = await import('./index-BSAaJfAK.js').then(n => n.i);return { getFFmpegFallback }},true?[]:void 0,import.meta.url);
+          const { getFFmpegFallback } = await __vitePreload(async () => { const { getFFmpegFallback } = await import('./index-MhHh1rs9.js').then(n => n.i);return { getFFmpegFallback }},true?[]:void 0,import.meta.url);
           const ffmpeg = getFFmpegFallback();
           const probeResult = await ffmpeg.probeAudioStreams(mediaItem.blob);
           if (probeResult.audioStreamCount > 1) {
@@ -224056,6 +224363,1620 @@ const SearchModal = ({
   );
 };
 
+const OPENREEL_CLOUD_URL = "https://api.seenly.com";
+const OPENREEL_TTS_URL = ("https://cloud.seenly.com");
+const OPENREEL_TRANSCRIBE_URL = "https://cloud.seenly.com";
+
+const CLOUD_API_URL = OPENREEL_CLOUD_URL;
+class TemplateCloudService {
+  apiUrl;
+  constructor(apiUrl = CLOUD_API_URL) {
+    this.apiUrl = apiUrl;
+  }
+  async listTemplates() {
+    try {
+      const response = await fetch(`${this.apiUrl}/templates`);
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      const data = await response.json();
+      return data.templates || [];
+    } catch (error) {
+      console.error("Failed to list templates from cloud:", error);
+      return [];
+    }
+  }
+  async getTemplate(id) {
+    try {
+      const response = await fetch(`${this.apiUrl}/templates/${id}`);
+      if (!response.ok) {
+        if (response.status === 404) return null;
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      return await response.json();
+    } catch (error) {
+      console.error(`Failed to get template ${id} from cloud:`, error);
+      return null;
+    }
+  }
+  async uploadTemplate(template) {
+    try {
+      const response = await fetch(`${this.apiUrl}/templates`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(template)
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        return { success: false, error: data.error || "Upload failed" };
+      }
+      return { success: true };
+    } catch (error) {
+      console.error("Failed to upload template to cloud:", error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : "Upload failed"
+      };
+    }
+  }
+  async deleteTemplate(id) {
+    try {
+      const response = await fetch(`${this.apiUrl}/templates/${id}`, {
+        method: "DELETE"
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        return { success: false, error: data.error || "Delete failed" };
+      }
+      return { success: true };
+    } catch (error) {
+      console.error(`Failed to delete template ${id} from cloud:`, error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : "Delete failed"
+      };
+    }
+  }
+  async checkHealth() {
+    try {
+      const response = await fetch(`${this.apiUrl}/health`);
+      return response.ok;
+    } catch {
+      return false;
+    }
+  }
+  async listScriptableTemplates() {
+    try {
+      const response = await fetch(`${this.apiUrl}/templates/scriptable`);
+      if (!response.ok) {
+        return [];
+      }
+      const data = await response.json();
+      return data.templates || [];
+    } catch (error) {
+      console.error("Failed to list scriptable templates from cloud:", error);
+      return [];
+    }
+  }
+  async getScriptableTemplate(id) {
+    try {
+      const response = await fetch(`${this.apiUrl}/templates/scriptable/${id}`);
+      if (!response.ok) {
+        if (response.status === 404) return null;
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      return await response.json();
+    } catch (error) {
+      console.error(
+        `Failed to get scriptable template ${id} from cloud:`,
+        error
+      );
+      return null;
+    }
+  }
+}
+const templateCloudService = new TemplateCloudService();
+
+const CATEGORY_ICONS$1 = {
+  tiktok: Smartphone,
+  "instagram-reels": Smartphone,
+  "instagram-stories": Smartphone,
+  "instagram-post": Square$1,
+  "youtube-shorts": Smartphone,
+  "youtube-video": Monitor,
+  facebook: Users,
+  twitter: AtSign,
+  linkedin: Briefcase,
+  pinterest: Bookmark,
+  intro: Play,
+  outro: Play,
+  promo: Star,
+  "lower-third": Type,
+  slideshow: Layers$1,
+  custom: Settings,
+  all: LayoutGrid
+};
+const PLATFORMS = ["TikTok", "Instagram", "YouTube", "General"];
+const PLATFORM_CATEGORIES = {
+  TikTok: ["tiktok"],
+  Instagram: ["instagram-reels", "instagram-stories", "instagram-post"],
+  YouTube: ["youtube-shorts", "youtube-video"],
+  General: ["intro", "outro", "promo", "lower-third", "slideshow", "custom"]
+};
+const CategoryTabs = ({
+  selectedCategory,
+  onSelectCategory,
+  categoryStats
+}) => {
+  const [expandedPlatform, setExpandedPlatform] = React$4.useState(
+    null
+  );
+  const handlePlatformClick = (platform) => {
+    if (expandedPlatform === platform) {
+      setExpandedPlatform(null);
+    } else {
+      setExpandedPlatform(platform);
+      const categories = PLATFORM_CATEGORIES[platform];
+      if (categories && categories.length === 1) {
+        onSelectCategory(categories[0]);
+      }
+    }
+  };
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 overflow-x-auto pb-1", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        ToolcraftButton,
+        {
+          label: "All",
+          onClick: () => {
+            onSelectCategory("all");
+            setExpandedPlatform(null);
+          },
+          variant: selectedCategory === "all" ? "primary" : "secondary",
+          size: "sm",
+          icon: /* @__PURE__ */ jsxRuntimeExports.jsx(LayoutGrid, { size: 14, "aria-hidden": true }),
+          endContent: /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "span",
+            {
+              className: `text-xs ${selectedCategory === "all" ? "text-black/60" : "text-text-muted"}`,
+              children: categoryStats.all || 0
+            }
+          ),
+          className: `flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200 ${selectedCategory === "all" ? "bg-primary text-black" : "bg-background-tertiary text-text-secondary hover:text-text-primary hover:bg-background-elevated"}`
+        }
+      ),
+      PLATFORMS.map((platform) => {
+        const categories = PLATFORM_CATEGORIES[platform];
+        const isExpanded = expandedPlatform === platform;
+        const isActive = categories.includes(
+          selectedCategory
+        );
+        const Icon = CATEGORY_ICONS$1[categories[0]] || Square$1;
+        const count = categories.reduce(
+          (sum, cat) => sum + (categoryStats[cat] || 0),
+          0
+        );
+        return /* @__PURE__ */ jsxRuntimeExports.jsx(
+          ToolcraftButton,
+          {
+            label: platform,
+            onClick: () => handlePlatformClick(platform),
+            variant: isActive || isExpanded ? "primary" : "secondary",
+            size: "sm",
+            icon: /* @__PURE__ */ jsxRuntimeExports.jsx(Icon, { size: 14, "aria-hidden": true }),
+            endContent: count > 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "span",
+              {
+                className: `text-xs ${isActive || isExpanded ? "text-black/60" : "text-text-muted"}`,
+                children: count
+              }
+            ) : void 0,
+            className: `flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200 ${isActive || isExpanded ? "bg-primary text-black" : "bg-background-tertiary text-text-secondary hover:text-text-primary hover:bg-background-elevated"}`
+          },
+          platform
+        );
+      })
+    ] }),
+    expandedPlatform && PLATFORM_CATEGORIES[expandedPlatform].length > 1 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex items-center gap-2 pl-2 overflow-x-auto pb-1", children: PLATFORM_CATEGORIES[expandedPlatform].map((category) => {
+      const info = SOCIAL_MEDIA_CATEGORY_INFO.find(
+        (c) => c.id === category
+      );
+      const count = categoryStats[category] || 0;
+      const Icon = CATEGORY_ICONS$1[category] || Square$1;
+      return /* @__PURE__ */ jsxRuntimeExports.jsx(
+        ToolcraftButton,
+        {
+          label: info?.name || category,
+          onClick: () => onSelectCategory(category),
+          variant: selectedCategory === category ? "primary" : "secondary",
+          size: "sm",
+          icon: /* @__PURE__ */ jsxRuntimeExports.jsx(Icon, { size: 12, "aria-hidden": true }),
+          endContent: count > 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "span",
+            {
+              className: `text-[10px] ${selectedCategory === category ? "text-primary/70" : "text-text-muted"}`,
+              children: count
+            }
+          ) : void 0,
+          className: `flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-all duration-200 ${selectedCategory === category ? "bg-primary/20 text-primary border border-primary/30" : "bg-background text-text-muted hover:text-text-secondary hover:bg-background-tertiary"}`
+        },
+        category
+      );
+    }) })
+  ] });
+};
+
+const CATEGORY_ICONS = {
+  tiktok: Smartphone,
+  "instagram-reels": Smartphone,
+  "instagram-stories": Smartphone,
+  "instagram-post": Square$1,
+  "youtube-shorts": Smartphone,
+  "youtube-video": Monitor,
+  facebook: Square$1,
+  twitter: Monitor,
+  linkedin: Monitor,
+  pinterest: Smartphone,
+  intro: Play,
+  outro: Play,
+  promo: Star,
+  "lower-third": Monitor,
+  slideshow: Layers$1,
+  custom: Square$1
+};
+const CATEGORY_GRADIENTS = {
+  tiktok: "from-emerald-500 to-cyan-500",
+  "instagram-reels": "from-emerald-500 to-teal-500",
+  "instagram-stories": "from-amber-500 to-emerald-500",
+  "instagram-post": "from-emerald-500 to-teal-500",
+  "youtube-shorts": "from-red-500 to-orange-500",
+  "youtube-video": "from-red-600 to-red-400",
+  facebook: "from-blue-600 to-blue-400",
+  twitter: "from-sky-500 to-blue-500",
+  linkedin: "from-blue-700 to-blue-500",
+  pinterest: "from-red-500 to-rose-400",
+  intro: "from-emerald-500 to-green-500",
+  outro: "from-green-500 to-emerald-500",
+  promo: "from-amber-500 to-orange-500",
+  "lower-third": "from-emerald-500 to-teal-500",
+  slideshow: "from-teal-500 to-cyan-500",
+  custom: "from-zinc-500 to-zinc-400"
+};
+const TemplateCard = ({
+  template,
+  onClick
+}) => {
+  const [isHovered, setIsHovered] = reactExports.useState(false);
+  const category = template.socialCategory || "custom";
+  const preset = SOCIAL_MEDIA_PRESETS[category];
+  const isVertical = preset && preset.height > preset.width;
+  const Icon = CATEGORY_ICONS[category] || Square$1;
+  const gradient = CATEGORY_GRADIENTS[category] || "from-primary to-emerald-500";
+  const formatDuration = (seconds) => {
+    if (seconds < 60) return `${seconds}s`;
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return secs > 0 ? `${mins}m ${secs}s` : `${mins}m`;
+  };
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+    ToolcraftClickableCard,
+    {
+      label: template.name,
+      onClick,
+      onMouseEnter: () => setIsHovered(true),
+      onMouseLeave: () => setIsHovered(false),
+      padding: 0,
+      variant: "muted",
+      className: "group relative flex flex-col rounded-xl bg-background-tertiary border border-border overflow-hidden transition-all duration-200 hover:bg-background-elevated hover:border-border-hover hover:shadow-lg hover:-translate-y-0.5",
+      children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "div",
+          {
+            className: `relative flex items-center justify-center overflow-hidden ${isVertical ? "aspect-[9/16] max-h-48" : "aspect-video"}`,
+            children: [
+              template.thumbnailUrl ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "img",
+                {
+                  src: template.thumbnailUrl,
+                  alt: template.name,
+                  className: "w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                }
+              ) : /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "div",
+                {
+                  className: `w-full h-full bg-gradient-to-br ${gradient} opacity-40 flex items-center justify-center`,
+                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    Icon,
+                    {
+                      size: 32,
+                      className: "text-text-primary opacity-60 group-hover:opacity-80 transition-all duration-200"
+                    }
+                  )
+                }
+              ),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "div",
+                {
+                  className: `absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent transition-opacity duration-200 ${isHovered ? "opacity-100" : "opacity-0"}`
+                }
+              ),
+              template.previewVideoUrl && isHovered && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "absolute inset-0 flex items-center justify-center", children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "w-11 h-11 rounded-full bg-background/80 backdrop-blur-sm flex items-center justify-center border border-border", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                Play,
+                {
+                  size: 18,
+                  className: "text-text-primary ml-0.5",
+                  fill: "currentColor"
+                }
+              ) }) }),
+              template.featured && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "absolute top-2 left-2 px-2 py-0.5 bg-amber-500 text-black text-[10px] font-semibold rounded-full flex items-center gap-1", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Star, { size: 10, fill: "currentColor" }),
+                "Featured"
+              ] }),
+              template.premium && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "absolute top-2 right-2 px-2 py-0.5 bg-primary text-black text-[10px] font-semibold rounded-full flex items-center gap-1", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Crown, { size: 10 }) })
+            ]
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-3 text-left", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(ToolcraftText, { type: "supporting", color: "primary", weight: "medium", className: "text-sm text-text-primary truncate group-hover:text-primary transition-colors", children: template.name }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3 mt-1.5", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5 text-[11px] text-text-muted", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Clock$2, { size: 11 }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: formatDuration(template.timeline.duration) })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5 text-[11px] text-text-muted", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Layers$1, { size: 11 }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
+                template.placeholders.length,
+                " editable"
+              ] })
+            ] })
+          ] }),
+          template.tags.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5 mt-2 overflow-hidden", children: [
+            template.tags.slice(0, 2).map((tag) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "span",
+              {
+                className: "px-1.5 py-0.5 text-[10px] bg-background rounded text-text-muted",
+                children: tag
+              },
+              tag
+            )),
+            template.tags.length > 2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-[10px] text-text-muted", children: [
+              "+",
+              template.tags.length - 2
+            ] })
+          ] })
+        ] })
+      ]
+    }
+  );
+};
+
+const analyticsKey = undefined                                       ;
+function getAnalyticsClient() {
+  return Promise.resolve(null);
+}
+function useAnalytics() {
+  const track = reactExports.useCallback(
+    (event, properties) => {
+      void getAnalyticsClient().then((client) => client?.capture(event, properties));
+    },
+    []
+  );
+  const identify = reactExports.useCallback(
+    (userId, properties) => {
+      void getAnalyticsClient().then((client) => client?.identify(userId, properties));
+    },
+    []
+  );
+  return { track, identify, isEnabled: Boolean(analyticsKey) };
+}
+const AnalyticsEvents = {
+  PROJECT_CREATED: "project_created",
+  PROJECT_OPENED: "project_opened",
+  PROJECT_EXPORTED: "project_exported",
+  CLIP_ADDED: "clip_added",
+  TEXT_ADDED: "text_added",
+  EFFECT_APPLIED: "effect_applied",
+  PARTICLE_EFFECT_ADDED: "particle_effect_added",
+  TEMPLATE_USED: "template_used"
+};
+
+const PLACEHOLDER_ICONS = {
+  text: Type,
+  media: Image$1,
+  subtitle: Type,
+  shape: Layers$1,
+  effect: SlidersVertical,
+  transform: SlidersVertical,
+  keyframe: SlidersVertical,
+  color: Palette,
+  number: Hash,
+  boolean: ToggleLeft,
+  audio: Music,
+  style: Palette,
+  font: Type,
+  animation: Play
+};
+const TemplatePreviewModal = ({
+  template,
+  onClose,
+  onApply
+}) => {
+  const getTemplateEngine = useEngineStore((state) => state.getTemplateEngine);
+  const getTitleEngine = useEngineStore((state) => state.getTitleEngine);
+  const loadProject = useProjectStore((state) => state.loadProject);
+  const { track } = useAnalytics();
+  const [values, setValues] = reactExports.useState({});
+  const [isApplying, setIsApplying] = reactExports.useState(false);
+  const [error, setError] = reactExports.useState(null);
+  const [showAdvanced, setShowAdvanced] = reactExports.useState(false);
+  const groupedPlaceholders = reactExports.useMemo(() => {
+    const groups = {
+      main: [],
+      advanced: []
+    };
+    for (const placeholder of template.placeholders) {
+      if (placeholder.uiHints?.advanced) {
+        groups.advanced.push(placeholder);
+      } else {
+        groups.main.push(placeholder);
+      }
+    }
+    return groups;
+  }, [template.placeholders]);
+  const handleValueChange = reactExports.useCallback(
+    (placeholderId, value, type) => {
+      setValues((prev) => ({
+        ...prev,
+        [placeholderId]: { type, value }
+      }));
+    },
+    []
+  );
+  const handleApply = reactExports.useCallback(async () => {
+    setIsApplying(true);
+    setError(null);
+    try {
+      const templateEngine = await getTemplateEngine();
+      const titleEngine = getTitleEngine();
+      const effectiveValues = { ...values };
+      for (const placeholder of template.placeholders) {
+        if (!effectiveValues[placeholder.id] && placeholder.defaultValue !== void 0) {
+          effectiveValues[placeholder.id] = {
+            type: placeholder.type,
+            value: placeholder.defaultValue
+          };
+        }
+      }
+      const { project, result, textClips } = templateEngine.applyScriptableTemplate(template, effectiveValues);
+      if (!result.success && result.errors.length > 0) {
+        setError(result.errors.map((e) => e.message).join(", "));
+        setIsApplying(false);
+        return;
+      }
+      if (titleEngine && textClips.length > 0) {
+        for (const textClip of textClips) {
+          const placeholder = template.placeholders.find(
+            (p) => p.id === textClip.placeholderId
+          );
+          const isTitle = placeholder?.label?.toLowerCase().includes("title") || placeholder?.label?.toLowerCase().includes("headline");
+          titleEngine.createTextClip({
+            id: textClip.id,
+            trackId: textClip.trackId,
+            text: textClip.text,
+            startTime: textClip.startTime,
+            duration: textClip.duration,
+            style: {
+              fontFamily: "Inter",
+              fontSize: isTitle ? 48 : 32,
+              fontWeight: 600,
+              fontStyle: "normal",
+              color: "#ffffff",
+              textAlign: "center",
+              verticalAlign: "middle",
+              letterSpacing: 0,
+              lineHeight: 1.2
+            },
+            transform: textClip.transform,
+            animation: {
+              preset: "fade",
+              params: { easing: "ease-out" },
+              inDuration: 0.5,
+              outDuration: 0.3
+            }
+          });
+        }
+      }
+      loadProject({ ...project, modifiedAt: Date.now() });
+      track(AnalyticsEvents.TEMPLATE_USED, {
+        templateId: template.id,
+        templateName: template.name,
+        category: template.category,
+        placeholderCount: template.placeholders.length
+      });
+      onApply();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to apply template");
+    } finally {
+      setIsApplying(false);
+    }
+  }, [
+    getTemplateEngine,
+    getTitleEngine,
+    loadProject,
+    template,
+    values,
+    onApply,
+    track
+  ]);
+  const formatDuration = (seconds) => {
+    if (seconds < 60) return `${seconds}s`;
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return secs > 0 ? `${mins}m ${secs}s` : `${mins}m`;
+  };
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(
+    ToolcraftDialog,
+    {
+      isOpen: true,
+      onOpenChange: (open) => !open && onClose(),
+      width: 768,
+      purpose: "form",
+      children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+        ToolcraftLayout,
+        {
+          header: /* @__PURE__ */ jsxRuntimeExports.jsx(
+            ToolcraftDialogHeader,
+            {
+              title: template.name,
+              onOpenChange: (open) => !open && onClose(),
+              subtitle: `${formatDuration(template.timeline.duration)} · ${template.placeholders.length} editable fields`
+            }
+          ),
+          content: /* @__PURE__ */ jsxRuntimeExports.jsx(ToolcraftLayoutContent, { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid md:grid-cols-2 gap-6", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "aspect-video bg-background rounded-xl overflow-hidden mb-4 border border-border", children: template.thumbnailUrl ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "img",
+                {
+                  src: template.thumbnailUrl,
+                  alt: template.name,
+                  className: "w-full h-full object-cover"
+                }
+              ) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "w-full h-full bg-gradient-to-br from-primary/20 to-emerald-500/20 flex items-center justify-center", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Play, { size: 40, className: "text-text-muted" }) }) }),
+              template.description && /* @__PURE__ */ jsxRuntimeExports.jsx(ToolcraftText, { type: "supporting", color: "secondary", className: "text-sm text-text-secondary mb-4", children: template.description }),
+              template.scenes && template.scenes.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(ToolcraftText, { type: "label", color: "secondary", weight: "medium", className: "text-xs text-text-muted uppercase tracking-wide", children: "Scenes" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-wrap gap-2", children: template.scenes.map((scene) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                  "div",
+                  {
+                    className: "flex items-center gap-2 px-3 py-1.5 bg-background-tertiary rounded-lg text-xs border border-border",
+                    children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(
+                        "div",
+                        {
+                          className: "w-2 h-2 rounded-full",
+                          style: { backgroundColor: scene.color || "#22c55e" }
+                        }
+                      ),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-text-secondary", children: scene.label }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-text-muted", children: [
+                        "(",
+                        formatDuration(scene.endTime - scene.startTime),
+                        ")"
+                      ] })
+                    ]
+                  },
+                  scene.id
+                )) })
+              ] })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(ToolcraftText, { type: "label", color: "primary", weight: "medium", className: "text-sm text-text-primary", children: "Customize Template" }),
+              groupedPlaceholders.main.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-4", children: groupedPlaceholders.main.map((placeholder) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+                PlaceholderInput,
+                {
+                  placeholder,
+                  value: values[placeholder.id]?.value,
+                  onChange: (value) => handleValueChange(
+                    placeholder.id,
+                    value,
+                    placeholder.type
+                  )
+                },
+                placeholder.id
+              )) }),
+              groupedPlaceholders.advanced.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  ToolcraftButton,
+                  {
+                    label: `Advanced Options (${groupedPlaceholders.advanced.length})`,
+                    variant: "ghost",
+                    size: "sm",
+                    onClick: () => setShowAdvanced((value) => !value),
+                    icon: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      ChevronRight$1,
+                      {
+                        size: 12,
+                        className: `transition-transform ${showAdvanced ? "rotate-90" : ""}`,
+                        "aria-hidden": true
+                      }
+                    ),
+                    className: "text-xs text-text-muted cursor-pointer hover:text-text-secondary transition-colors"
+                  }
+                ),
+                showAdvanced && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-4 space-y-4 pl-4 border-l border-border", children: groupedPlaceholders.advanced.map((placeholder) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  PlaceholderInput,
+                  {
+                    placeholder,
+                    value: values[placeholder.id]?.value,
+                    onChange: (value) => handleValueChange(
+                      placeholder.id,
+                      value,
+                      placeholder.type
+                    )
+                  },
+                  placeholder.id
+                )) })
+              ] }),
+              error && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "p-3 bg-red-500/10 border border-red-500/30 rounded-lg", children: /* @__PURE__ */ jsxRuntimeExports.jsx(ToolcraftText, { type: "supporting", className: "text-sm text-red-400", children: error }) })
+            ] })
+          ] }) }),
+          footer: /* @__PURE__ */ jsxRuntimeExports.jsxs(ToolcraftLayoutFooter, { children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(ToolcraftButton, { label: "Cancel", variant: "ghost", onClick: onClose }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              ToolcraftButton,
+              {
+                label: isApplying ? "Applying..." : "Use Template",
+                icon: isApplying ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight$1, { size: 16, "aria-hidden": true }),
+                variant: "primary",
+                onClick: handleApply,
+                isDisabled: isApplying,
+                className: "shadow-glow"
+              }
+            )
+          ] })
+        }
+      )
+    }
+  );
+};
+const PlaceholderInput = ({
+  placeholder,
+  value,
+  onChange
+}) => {
+  const Icon = PLACEHOLDER_ICONS[placeholder.type] || Type;
+  const displayValue = value ?? placeholder.defaultValue ?? "";
+  const renderInput = () => {
+    switch (placeholder.type) {
+      case "text":
+      case "subtitle": {
+        const maxLength = placeholder.constraints?.maxLength;
+        return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            ToolcraftTextAreaControl,
+            {
+              label: placeholder.label,
+              isLabelHidden: true,
+              value: String(displayValue),
+              onChange,
+              maxLength,
+              rows: 2,
+              placeholder: String(placeholder.defaultValue || ""),
+              inputClassName: "w-full px-3 py-2.5 text-sm bg-background-tertiary border border-border rounded-lg focus:border-primary focus:outline-none text-text-primary placeholder:text-text-muted resize-none transition-colors"
+            }
+          ),
+          maxLength && /* @__PURE__ */ jsxRuntimeExports.jsxs(ToolcraftText, { type: "supporting", color: "secondary", className: "text-[10px] text-text-muted text-right", children: [
+            String(displayValue).length,
+            "/",
+            maxLength
+          ] })
+        ] });
+      }
+      case "number": {
+        const min = placeholder.constraints?.min ?? 0;
+        const max = placeholder.constraints?.max ?? 100;
+        const step = placeholder.constraints?.step || 1;
+        const inputType = placeholder.uiHints?.inputType;
+        if (inputType === "slider") {
+          return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              ToolcraftSliderControl,
+              {
+                label: placeholder.label,
+                isLabelHidden: true,
+                value: Number(displayValue) || 0,
+                onChange,
+                min,
+                max,
+                step,
+                valueDisplay: "none",
+                className: "flex-1"
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs text-text-muted w-12 text-right font-mono", children: Number(displayValue).toFixed(step < 1 ? 1 : 0) })
+          ] });
+        }
+        return /* @__PURE__ */ jsxRuntimeExports.jsx(
+          ToolcraftNumberInputControl,
+          {
+            label: placeholder.label,
+            isLabelHidden: true,
+            value: Number(displayValue) || 0,
+            onChange: (next) => onChange(next ?? 0),
+            min,
+            max,
+            step,
+            className: "bg-background-tertiary border-border text-text-primary"
+          }
+        );
+      }
+      case "boolean":
+        return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex items-center gap-3", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+          ToolcraftSwitchControl,
+          {
+            label: placeholder.description || "Enabled",
+            checked: Boolean(displayValue),
+            onCheckedChange: (checked) => onChange(checked)
+          }
+        ) });
+      case "color":
+        return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "div",
+            {
+              className: "h-10 w-10 rounded-lg border border-border",
+              style: { backgroundColor: String(displayValue) || "#000000" }
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            ToolcraftTextInputControl,
+            {
+              label: placeholder.label,
+              isLabelHidden: true,
+              value: String(displayValue) || "#000000",
+              onChange,
+              placeholder: "#000000",
+              className: "flex-1 bg-background-tertiary border-border text-text-primary font-mono"
+            }
+          )
+        ] });
+      default:
+        return /* @__PURE__ */ jsxRuntimeExports.jsx(
+          ToolcraftTextInputControl,
+          {
+            label: placeholder.label,
+            isLabelHidden: true,
+            value: String(displayValue),
+            onChange,
+            placeholder: String(placeholder.defaultValue || ""),
+            className: "bg-background-tertiary border-border text-text-primary"
+          }
+        );
+    }
+  };
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(Icon, { size: 14, className: "text-text-muted" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(ToolcraftText, { type: "label", color: "primary", weight: "medium", className: "text-sm text-text-primary", children: placeholder.label }),
+      placeholder.required && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-red-400 text-xs", children: "*" })
+    ] }),
+    placeholder.description && placeholder.type !== "boolean" && /* @__PURE__ */ jsxRuntimeExports.jsx(ToolcraftText, { type: "supporting", color: "secondary", className: "text-xs text-text-muted", children: placeholder.description }),
+    renderInput()
+  ] });
+};
+
+const TemplateGallery = ({
+  onTemplateApplied
+}) => {
+  const getTemplateEngine = useEngineStore((state) => state.getTemplateEngine);
+  const [templates, setTemplates] = reactExports.useState([]);
+  const [isLoading, setIsLoading] = reactExports.useState(true);
+  const [searchQuery, setSearchQuery] = reactExports.useState("");
+  const [selectedCategory, setSelectedCategory] = reactExports.useState("all");
+  const [selectedTemplate, setSelectedTemplate] = reactExports.useState(null);
+  const [showPreview, setShowPreview] = reactExports.useState(false);
+  reactExports.useEffect(() => {
+    const loadTemplates = async () => {
+      setIsLoading(true);
+      try {
+        const templateEngine = await getTemplateEngine();
+        await templateEngine.initialize();
+        const builtinTemplates = templateEngine.getBuiltinTemplates();
+        const cloudTemplates = await templateCloudService.listScriptableTemplates();
+        const allTemplates = [
+          ...builtinTemplates.map((t) => {
+            const placeholderClipMap = /* @__PURE__ */ new Map();
+            for (const track of t.timeline.tracks) {
+              for (const clip of track.clips) {
+                const pClip = clip;
+                if (pClip.isPlaceholder && pClip.placeholderId) {
+                  placeholderClipMap.set(pClip.placeholderId, {
+                    clipId: clip.id,
+                    trackId: track.id
+                  });
+                }
+              }
+            }
+            return {
+              ...t,
+              placeholders: t.placeholders.map((p) => {
+                const clipInfo = placeholderClipMap.get(p.id);
+                return {
+                  ...p,
+                  targets: clipInfo ? [
+                    {
+                      clipId: clipInfo.clipId,
+                      trackId: clipInfo.trackId,
+                      property: "content"
+                    }
+                  ] : [],
+                  defaultValue: p.defaultValue
+                };
+              }),
+              socialCategory: mapCategoryToSocial(t.category)
+            };
+          }),
+          ...cloudTemplates
+        ];
+        const unique = Array.from(
+          new Map(allTemplates.map((t) => [t.id, t])).values()
+        );
+        setTemplates(unique);
+      } catch (error) {
+        console.error("Failed to load templates:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    loadTemplates();
+  }, [getTemplateEngine]);
+  const filteredTemplates = reactExports.useMemo(() => {
+    let result = templates;
+    if (selectedCategory !== "all") {
+      result = result.filter(
+        (t) => t.socialCategory === selectedCategory || t.category === selectedCategory
+      );
+    }
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase();
+      result = result.filter(
+        (t) => t.name.toLowerCase().includes(query) || t.description.toLowerCase().includes(query) || t.tags.some((tag) => tag.toLowerCase().includes(query))
+      );
+    }
+    return result;
+  }, [templates, selectedCategory, searchQuery]);
+  const handleSelectTemplate = reactExports.useCallback((template) => {
+    setSelectedTemplate(template);
+    setShowPreview(true);
+  }, []);
+  const handleClosePreview = reactExports.useCallback(() => {
+    setShowPreview(false);
+    setSelectedTemplate(null);
+  }, []);
+  const handleApplyTemplate = reactExports.useCallback(() => {
+    handleClosePreview();
+    onTemplateApplied?.();
+  }, [handleClosePreview, onTemplateApplied]);
+  const categoryStats = reactExports.useMemo(() => {
+    const stats = { all: templates.length };
+    for (const category of SOCIAL_MEDIA_CATEGORY_INFO) {
+      stats[category.id] = templates.filter(
+        (t) => t.socialCategory === category.id || t.category === category.id
+      ).length;
+    }
+    return stats;
+  }, [templates]);
+  if (isLoading) {
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col items-center justify-center py-20", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "absolute inset-0 bg-primary/20 rounded-full blur-xl" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "relative w-10 h-10 text-primary animate-spin" })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(ToolcraftText, { type: "supporting", color: "secondary", className: "text-sm text-text-muted mt-6", children: "Loading templates..." })
+    ] });
+  }
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-6", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex items-center gap-4", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative flex-1 max-w-md", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        Search$1,
+        {
+          size: 18,
+          className: "absolute left-4 top-1/2 -translate-y-1/2 text-text-muted z-10"
+        }
+      ),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        ToolcraftTextInputControl,
+        {
+          label: "Search templates",
+          isLabelHidden: true,
+          value: searchQuery,
+          onChange: setSearchQuery,
+          placeholder: "Search templates...",
+          className: "pl-11 bg-background-tertiary border-border rounded-xl text-text-primary"
+        }
+      )
+    ] }) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      CategoryTabs,
+      {
+        selectedCategory,
+        onSelectCategory: setSelectedCategory,
+        categoryStats
+      }
+    ),
+    filteredTemplates.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col items-center justify-center py-16", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "w-14 h-14 rounded-2xl bg-background-tertiary flex items-center justify-center mb-4", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Layers$1, { size: 24, className: "text-text-muted" }) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(ToolcraftText, { type: "supporting", color: "primary", weight: "medium", className: "text-base text-text-primary mb-1", children: "No templates found" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(ToolcraftText, { type: "supporting", color: "secondary", className: "text-sm text-text-muted", children: "Try adjusting your search or filter" })
+    ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4", children: filteredTemplates.map((template) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+      TemplateCard,
+      {
+        template,
+        onClick: () => handleSelectTemplate(template)
+      },
+      template.id
+    )) }),
+    showPreview && selectedTemplate && /* @__PURE__ */ jsxRuntimeExports.jsx(
+      TemplatePreviewModal,
+      {
+        template: selectedTemplate,
+        onClose: handleClosePreview,
+        onApply: handleApplyTemplate
+      }
+    )
+  ] });
+};
+function mapCategoryToSocial(category) {
+  const mapping = {
+    "social-media": "tiktok",
+    youtube: "youtube-video",
+    tiktok: "tiktok",
+    instagram: "instagram-reels",
+    business: "promo",
+    personal: "custom",
+    slideshow: "slideshow",
+    "intro-outro": "intro",
+    "lower-third": "lower-third",
+    custom: "custom"
+  };
+  return mapping[category] || "custom";
+}
+
+const RecentProjects = ({
+  onProjectSelected
+}) => {
+  const [recentProjects, setRecentProjects] = reactExports.useState([]);
+  const [isLoading, setIsLoading] = reactExports.useState(true);
+  const [loadingProjectId, setLoadingProjectId] = reactExports.useState(null);
+  const recoverFromAutoSave = useProjectStore(
+    (state) => state.recoverFromAutoSave
+  );
+  const { track } = useAnalytics();
+  reactExports.useEffect(() => {
+    async function loadProjects() {
+      try {
+        const saves = await checkForRecovery();
+        const projectMap = /* @__PURE__ */ new Map();
+        for (const save of saves) {
+          if (!projectMap.has(save.projectId)) {
+            projectMap.set(save.projectId, save);
+          }
+        }
+        const projects = Array.from(projectMap.values()).sort((a, b) => b.timestamp - a.timestamp).slice(0, 10).map((save) => ({
+          id: save.projectId,
+          saveId: save.id,
+          name: save.projectName,
+          lastModified: save.timestamp
+        }));
+        setRecentProjects(projects);
+      } catch (error) {
+        console.error("Failed to load recent projects:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    loadProjects();
+  }, []);
+  const handleSelectProject = reactExports.useCallback(
+    async (project) => {
+      setLoadingProjectId(project.id);
+      try {
+        const success = await recoverFromAutoSave(project.saveId);
+        if (success) {
+          track(AnalyticsEvents.PROJECT_OPENED, {
+            source: "recent_projects"
+          });
+          onProjectSelected?.();
+        }
+      } catch (error) {
+        console.error("Failed to load project:", error);
+      } finally {
+        setLoadingProjectId(null);
+      }
+    },
+    [recoverFromAutoSave, onProjectSelected, track]
+  );
+  const handleRemoveProject = reactExports.useCallback(
+    (projectId, event) => {
+      event.stopPropagation();
+      setRecentProjects((prev) => prev.filter((p) => p.id !== projectId));
+    },
+    []
+  );
+  const formatDate = (timestamp) => {
+    const date = new Date(timestamp);
+    const now = /* @__PURE__ */ new Date();
+    const diffDays = Math.floor(
+      (now.getTime() - date.getTime()) / (1e3 * 60 * 60 * 24)
+    );
+    if (diffDays === 0) return "Today";
+    if (diffDays === 1) return "Yesterday";
+    if (diffDays < 7) return `${diffDays} days ago`;
+    if (diffDays < 30) return `${Math.floor(diffDays / 7)} weeks ago`;
+    return date.toLocaleDateString();
+  };
+  if (isLoading) {
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col items-center justify-center py-20", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "w-8 h-8 border-2 border-primary/30 border-t-primary rounded-full animate-spin mb-4" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(ToolcraftText, { type: "supporting", color: "secondary", className: "text-sm text-text-secondary", children: "Loading recent projects..." })
+    ] });
+  }
+  if (recentProjects.length === 0) {
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col items-center justify-center py-16", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "w-14 h-14 rounded-2xl bg-background-tertiary flex items-center justify-center mb-4", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Clock$2, { size: 24, className: "text-text-muted" }) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(ToolcraftText, { type: "body", color: "primary", weight: "medium", className: "text-base text-text-primary mb-2", children: "No Recent Projects" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(ToolcraftText, { type: "supporting", color: "secondary", className: "text-sm text-text-muted text-center max-w-md", children: "Your recently opened projects will appear here. Start a new project or use a template to get started." })
+    ] });
+  }
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-6", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex items-center justify-between", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(ToolcraftText, { type: "label", color: "primary", weight: "medium", className: "text-sm text-text-primary", children: [
+      "Recent Projects (",
+      recentProjects.length,
+      ")"
+    ] }) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4", children: recentProjects.map((project) => {
+      const isLoadingThis = loadingProjectId === project.id;
+      return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "div",
+        {
+          className: "group relative flex flex-col bg-background-tertiary rounded-xl border border-border hover:border-primary/40 hover:bg-background-elevated transition-all overflow-hidden",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              ToolcraftClickableCard,
+              {
+                label: `Open ${project.name}`,
+                onClick: () => handleSelectProject(project),
+                isDisabled: isLoadingThis,
+                padding: 0,
+                variant: "muted",
+                className: "flex flex-col flex-1 text-left disabled:opacity-70",
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "aspect-video w-full bg-background flex items-center justify-center border-b border-border", children: isLoadingThis ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "w-8 h-8 border-2 border-primary/30 border-t-primary rounded-full animate-spin" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Film, { size: 32, className: "text-text-muted/50 group-hover:text-primary/50 transition-colors" }) }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "p-3 flex-1", children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(ToolcraftText, { type: "supporting", color: "primary", weight: "medium", className: "text-sm text-text-primary truncate group-hover:text-primary transition-colors", children: project.name }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5 mt-1.5 text-xs text-text-muted", children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(Clock$2, { size: 11 }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: formatDate(project.lastModified) })
+                    ] })
+                  ] })
+                ]
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              ToolcraftIconButton,
+              {
+                label: "Remove from recent",
+                onClick: (e) => handleRemoveProject(project.id, e),
+                icon: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { size: 14, "aria-hidden": true }),
+                size: "sm",
+                variant: "ghost",
+                className: "absolute top-2 right-2 p-1.5 text-text-muted hover:text-red-400 opacity-0 group-hover:opacity-100 transition-all rounded-lg bg-background/80 hover:bg-red-500/10 backdrop-blur-sm"
+              }
+            )
+          ]
+        },
+        project.id
+      );
+    }) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(ToolcraftText, { type: "supporting", color: "secondary", className: "text-xs text-text-muted text-center", children: "Recent projects are stored locally in your browser" })
+  ] });
+};
+
+function parseHash(hash) {
+  const cleanHash = hash.replace(/^#\/?/, "");
+  const [path, queryString] = cleanHash.split("?");
+  const params = {};
+  if (queryString) {
+    const searchParams = new URLSearchParams(queryString);
+    searchParams.forEach((value, key) => {
+      params[key] = value;
+    });
+  }
+  const pathParts = path.split("/");
+  let route = pathParts[0] || "welcome";
+  const validRoutes = [
+    "welcome",
+    "editor",
+    "new",
+    "templates",
+    "recent",
+    "share",
+    "motion"
+  ];
+  if (route === "share" && pathParts[1]) {
+    params.shareId = pathParts[1];
+  }
+  return {
+    route: validRoutes.includes(route) ? route : "welcome",
+    params
+  };
+}
+function buildHash(route, params) {
+  let hash = `#/${route}`;
+  if (params && Object.keys(params).length > 0) {
+    const searchParams = new URLSearchParams();
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== void 0 && value !== null) {
+        searchParams.set(key, String(value));
+      }
+    });
+    const queryString = searchParams.toString();
+    if (queryString) {
+      hash += `?${queryString}`;
+    }
+  }
+  return hash;
+}
+function useRouter() {
+  const [state, setState] = reactExports.useState(() => {
+    if (typeof window !== "undefined") {
+      return parseHash(window.location.hash);
+    }
+    return { route: "welcome", params: {} };
+  });
+  reactExports.useEffect(() => {
+    const handleHashChange = () => {
+      setState(parseHash(window.location.hash));
+    };
+    window.addEventListener("hashchange", handleHashChange);
+    return () => window.removeEventListener("hashchange", handleHashChange);
+  }, []);
+  const navigate = reactExports.useCallback((route, params) => {
+    const hash = buildHash(route, params);
+    window.location.hash = hash;
+  }, []);
+  const updateParams = reactExports.useCallback(
+    (newParams) => {
+      const hash = buildHash(state.route, { ...state.params, ...newParams });
+      window.location.hash = hash;
+    },
+    [state.route, state.params]
+  );
+  const clearParams = reactExports.useCallback(() => {
+    const hash = buildHash(state.route);
+    window.location.hash = hash;
+  }, [state.route]);
+  const parsedDimensions = reactExports.useMemo(() => {
+    const { dimensions, width, height } = state.params;
+    if (dimensions) {
+      const match = dimensions.match(/^(\d+)x(\d+)$/i);
+      if (match) {
+        return {
+          width: parseInt(match[1], 10),
+          height: parseInt(match[2], 10)
+        };
+      }
+    }
+    if (width && height) {
+      return { width: parseInt(width, 10), height: parseInt(height, 10) };
+    }
+    return null;
+  }, [state.params]);
+  const fps = reactExports.useMemo(() => {
+    const { fps: fps2 } = state.params;
+    if (fps2) {
+      const parsed = parseInt(fps2, 10);
+      if (!isNaN(parsed) && parsed > 0 && parsed <= 120) {
+        return parsed;
+      }
+    }
+    return 30;
+  }, [state.params]);
+  return {
+    route: state.route,
+    params: state.params,
+    navigate,
+    updateParams,
+    clearParams,
+    parsedDimensions,
+    fps
+  };
+}
+
+let preloadStarted = false;
+function useEditorPreload(shouldPreload) {
+  const hasPreloaded = reactExports.useRef(false);
+  reactExports.useEffect(() => {
+    if (hasPreloaded.current || preloadStarted) {
+      return;
+    }
+    preloadStarted = true;
+    hasPreloaded.current = true;
+    const preload = () => {
+      __vitePreload(() => import('./EditorInterface-B0GziVmb.js'),true?__vite__mapDeps([0,1,2,3,4,5,6,7,8,9,10,11,12]):void 0,import.meta.url);
+    };
+    if ("requestIdleCallback" in window) {
+      window.requestIdleCallback(preload, { timeout: 2e3 });
+    } else {
+      setTimeout(preload, 100);
+    }
+  }, [shouldPreload]);
+}
+
+const FORMAT_OPTIONS = [
+  {
+    id: "vertical",
+    preset: "tiktok",
+    label: "Vertical",
+    description: "TikTok, Reels, Shorts",
+    dimensions: "1080 × 1920",
+    icon: Smartphone,
+    gradient: "from-emerald-500/20 to-teal-500/20"
+  },
+  {
+    id: "horizontal",
+    preset: "youtube-video",
+    label: "Horizontal",
+    description: "YouTube, Vimeo, Web",
+    dimensions: "1920 × 1080",
+    icon: Monitor,
+    gradient: "from-blue-500/20 to-cyan-500/20"
+  },
+  {
+    id: "square",
+    preset: "instagram-post",
+    label: "Square",
+    description: "Instagram, Facebook",
+    dimensions: "1080 × 1080",
+    icon: Square$1,
+    gradient: "from-orange-500/20 to-rose-500/20"
+  }
+];
+const SeenlyEditorLogo = ({ className = "" }) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+  "svg",
+  {
+    viewBox: "0 0 490 490",
+    fill: "none",
+    xmlns: "http://www.w3.org/2000/svg",
+    className,
+    children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "path",
+        {
+          d: "M245 24.5C123.223 24.5 24.5 123.223 24.5 245s98.723 220.5 220.5 220.5 220.5-98.723 220.5-220.5S366.777 24.5 245 24.5Z",
+          stroke: "currentColor",
+          strokeWidth: "30.625"
+        }
+      ),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("g", { children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "path",
+          {
+            d: "M245 98v73.5",
+            stroke: "currentColor",
+            strokeWidth: "24.5",
+            strokeLinecap: "round"
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "path",
+          {
+            d: "M392 245h-73.5",
+            stroke: "currentColor",
+            strokeWidth: "24.5",
+            strokeLinecap: "round"
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "path",
+          {
+            d: "M245 392v-73.5",
+            stroke: "currentColor",
+            strokeWidth: "24.5",
+            strokeLinecap: "round"
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "path",
+          {
+            d: "M98 245h73.5",
+            stroke: "currentColor",
+            strokeWidth: "24.5",
+            strokeLinecap: "round"
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "path",
+          {
+            d: "m348.941 141.059-51.965 51.965",
+            stroke: "currentColor",
+            strokeWidth: "24.5",
+            strokeLinecap: "round"
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "path",
+          {
+            d: "m348.941 348.941-51.965-51.965",
+            stroke: "currentColor",
+            strokeWidth: "24.5",
+            strokeLinecap: "round"
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "path",
+          {
+            d: "m141.059 348.941 51.965-51.965",
+            stroke: "currentColor",
+            strokeWidth: "24.5",
+            strokeLinecap: "round"
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "path",
+          {
+            d: "m141.059 141.059 51.965 51.965",
+            stroke: "currentColor",
+            strokeWidth: "24.5",
+            strokeLinecap: "round"
+          }
+        )
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "path",
+        {
+          d: "M294 245a49 49 0 0 1-49 49 49 49 0 0 1-49-49 49 49 0 0 1 98 0",
+          fill: "currentColor"
+        }
+      )
+    ]
+  }
+);
+const WelcomeScreen = ({ initialTab }) => {
+  const setSkipWelcomeScreen = useUIStore(
+    (state) => state.setSkipWelcomeScreen
+  );
+  const skipWelcomeScreen = useUIStore((state) => state.skipWelcomeScreen);
+  const createNewProject = useProjectStore((state) => state.createNewProject);
+  const { navigate } = useRouter();
+  const { track } = useAnalytics();
+  const [viewMode, setViewMode] = reactExports.useState(initialTab ?? "home");
+  const [hoveredFormat, setHoveredFormat] = reactExports.useState(null);
+  useEditorPreload(true);
+  const handleCreateProject = reactExports.useCallback(
+    (option) => {
+      const preset = SOCIAL_MEDIA_PRESETS[option.preset];
+      createNewProject(`New ${option.label} Video`, {
+        width: preset.width,
+        height: preset.height,
+        frameRate: preset.frameRate
+      });
+      track(AnalyticsEvents.PROJECT_CREATED, {
+        preset: option.preset,
+        width: preset.width,
+        height: preset.height,
+        frameRate: preset.frameRate ?? 30,
+        source: "quick_start"
+      });
+      navigate("editor");
+    },
+    [createNewProject, navigate, track]
+  );
+  const handleTemplateApplied = reactExports.useCallback(() => {
+    navigate("editor");
+  }, [navigate]);
+  const handleProjectSelected = reactExports.useCallback(() => {
+    navigate("editor");
+  }, [navigate]);
+  reactExports.useEffect(() => {
+    if (skipWelcomeScreen) {
+      navigate("editor");
+    }
+  }, [skipWelcomeScreen, navigate]);
+  reactExports.useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        if (viewMode !== "home") {
+          setViewMode("home");
+        } else {
+          navigate("editor");
+        }
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [navigate, viewMode]);
+  if (viewMode === "templates") {
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "fixed inset-0 z-50 bg-background flex flex-col", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: "flex items-center justify-between px-6 py-4 border-b border-border", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          ToolcraftButton,
+          {
+            label: "Back",
+            variant: "ghost",
+            size: "sm",
+            icon: /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowRight, { className: "rotate-180", size: 16, "aria-hidden": true }),
+            onClick: () => setViewMode("home")
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(ToolcraftText, { type: "label", color: "primary", weight: "medium", className: "text-sm text-text-primary", children: "Templates" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "w-16" })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex-1 overflow-y-auto p-6", children: /* @__PURE__ */ jsxRuntimeExports.jsx(TemplateGallery, { onTemplateApplied: handleTemplateApplied }) })
+    ] });
+  }
+  if (viewMode === "recent") {
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "fixed inset-0 z-50 bg-background flex flex-col", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: "flex items-center justify-between px-6 py-4 border-b border-border", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          ToolcraftButton,
+          {
+            label: "Back",
+            variant: "ghost",
+            size: "sm",
+            icon: /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowRight, { className: "rotate-180", size: 16, "aria-hidden": true }),
+            onClick: () => setViewMode("home")
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(ToolcraftText, { type: "label", color: "primary", weight: "medium", className: "text-sm text-text-primary", children: "Recent Projects" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "w-16" })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex-1 overflow-y-auto p-6", children: /* @__PURE__ */ jsxRuntimeExports.jsx(RecentProjects, { onProjectSelected: handleProjectSelected }) })
+    ] });
+  }
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "fixed inset-0 z-50 bg-background overflow-hidden", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(34,197,94,0.05),transparent_60%)]" }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_right,rgba(34,197,94,0.03),transparent_50%)]" }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative h-full flex flex-col items-center justify-center px-6", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "w-full max-w-3xl", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col items-center text-center mb-12", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3 mb-6", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "w-12 h-12 text-primary", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SeenlyEditorLogo, { className: "w-full h-full" }) }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(ToolcraftText, { type: "body", color: "primary", weight: "semibold", className: "text-xl text-text-primary tracking-tight", children: "Seenly Editor Video" })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(ToolcraftText, { type: "body", color: "primary", weight: "bold", className: "text-4xl sm:text-5xl text-text-primary tracking-tight mb-3", children: "From idea to export." }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(ToolcraftText, { type: "supporting", color: "secondary", className: "text-xl text-text-secondary mb-8", children: "In your browser." }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(ToolcraftText, { type: "supporting", color: "secondary", className: "text-base text-text-muted max-w-md", children: "Pick a format and start creating. You can change this anytime." })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-3 gap-4 mb-10", children: FORMAT_OPTIONS.map((option) => {
+          const Icon = option.icon;
+          const isHovered = hoveredFormat === option.id;
+          return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            ToolcraftClickableCard,
+            {
+              label: `Create ${option.label} project`,
+              onClick: () => handleCreateProject(option),
+              onMouseEnter: () => setHoveredFormat(option.id),
+              onMouseLeave: () => setHoveredFormat(null),
+              padding: 6,
+              variant: "muted",
+              className: `
+                    group relative flex flex-col items-center p-6 rounded-2xl
+                    bg-background-secondary border border-border
+                    hover:border-primary/40 hover:bg-background-tertiary
+                    transition-all duration-200
+                    ${isHovered ? "scale-[1.02] shadow-lg shadow-primary/5" : ""}
+                  `,
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  "div",
+                  {
+                    className: `
+                    absolute inset-0 rounded-2xl bg-gradient-to-br ${option.gradient}
+                    opacity-0 group-hover:opacity-100 transition-opacity duration-300
+                  `
+                  }
+                ),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative z-10 flex flex-col items-center", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    "div",
+                    {
+                      className: `
+                      w-16 h-16 mb-4 rounded-xl flex items-center justify-center
+                      bg-background-tertiary group-hover:bg-primary/10
+                      transition-colors duration-200
+                    `,
+                      children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                        Icon,
+                        {
+                          size: 28,
+                          className: "text-text-muted group-hover:text-primary transition-colors"
+                        }
+                      )
+                    }
+                  ),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(ToolcraftText, { type: "body", color: "primary", weight: "semibold", className: "text-lg text-text-primary mb-1", children: option.label }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(ToolcraftText, { type: "supporting", color: "secondary", className: "text-sm text-text-muted mb-3", children: option.description }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-mono text-text-muted/70 bg-background-tertiary px-2 py-1 rounded", children: option.dimensions })
+                ] }),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                  "div",
+                  {
+                    className: `
+                    absolute bottom-4 left-1/2 -translate-x-1/2
+                    flex items-center gap-1 text-sm font-medium text-primary
+                    opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0
+                    transition-all duration-200
+                  `,
+                    children: [
+                      "Start creating",
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowRight, { size: 14 })
+                    ]
+                  }
+                )
+              ]
+            },
+            option.id
+          );
+        }) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-center gap-3", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            ToolcraftButton,
+            {
+              label: "Browse templates",
+              variant: "secondary",
+              icon: /* @__PURE__ */ jsxRuntimeExports.jsx(Layers$1, { size: 16, "aria-hidden": true }),
+              onClick: () => setViewMode("templates"),
+              className: "rounded-xl"
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            ToolcraftButton,
+            {
+              label: "Recent projects",
+              variant: "secondary",
+              icon: /* @__PURE__ */ jsxRuntimeExports.jsx(Clock$2, { size: 16, "aria-hidden": true }),
+              onClick: () => setViewMode("recent"),
+              className: "rounded-xl"
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            ToolcraftButton,
+            {
+              label: "Open editor",
+              variant: "secondary",
+              icon: /* @__PURE__ */ jsxRuntimeExports.jsx(FolderOpen, { size: 16, "aria-hidden": true }),
+              onClick: () => navigate("editor"),
+              className: "rounded-xl"
+            }
+          )
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-4", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex items-center gap-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+          ToolcraftSwitchControl,
+          {
+            label: "Skip on startup",
+            checked: skipWelcomeScreen,
+            onCheckedChange: setSkipWelcomeScreen
+          }
+        ) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-text-muted/30", children: "·" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(ToolcraftText, { type: "supporting", color: "secondary", className: "text-xs text-text-muted/60", children: [
+          "Press",
+          " ",
+          /* @__PURE__ */ jsxRuntimeExports.jsx("kbd", { className: "px-1.5 py-0.5 bg-background-tertiary border border-border rounded text-text-muted font-mono text-[10px]", children: "Esc" }),
+          " ",
+          "to skip"
+        ] })
+      ] })
+    ] })
+  ] });
+};
+
 function formatTimeAgo(timestamp) {
   const seconds = Math.floor((Date.now() - timestamp) / 1e3);
   if (seconds < 60) return "just now";
@@ -224225,10 +226146,6 @@ const RecoveryDialog = ({
     }
   );
 };
-
-const OPENREEL_CLOUD_URL = "https://api.seenly.com";
-const OPENREEL_TTS_URL = ("https://cloud.seenly.com");
-const OPENREEL_TRANSCRIBE_URL = "https://cloud.seenly.com";
 
 async function getShareInfo(shareId) {
   try {
@@ -224423,117 +226340,6 @@ const SharePage = ({ shareId }) => {
     ] }) })
   ] }) });
 };
-
-function parseHash(hash) {
-  const cleanHash = hash.replace(/^#\/?/, "");
-  const [path, queryString] = cleanHash.split("?");
-  const params = {};
-  if (queryString) {
-    const searchParams = new URLSearchParams(queryString);
-    searchParams.forEach((value, key) => {
-      params[key] = value;
-    });
-  }
-  const pathParts = path.split("/");
-  let route = pathParts[0] || "editor";
-  const validRoutes = [
-    "welcome",
-    "editor",
-    "new",
-    "templates",
-    "recent",
-    "share",
-    "motion"
-  ];
-  if (route === "share" && pathParts[1]) {
-    params.shareId = pathParts[1];
-  }
-  return {
-    route: validRoutes.includes(route) ? route : "editor",
-    params
-  };
-}
-function buildHash(route, params) {
-  let hash = `#/${route}`;
-  if (params && Object.keys(params).length > 0) {
-    const searchParams = new URLSearchParams();
-    Object.entries(params).forEach(([key, value]) => {
-      if (value !== void 0 && value !== null) {
-        searchParams.set(key, String(value));
-      }
-    });
-    const queryString = searchParams.toString();
-    if (queryString) {
-      hash += `?${queryString}`;
-    }
-  }
-  return hash;
-}
-function useRouter() {
-  const [state, setState] = reactExports.useState(() => {
-    if (typeof window !== "undefined") {
-      return parseHash(window.location.hash);
-    }
-    return { route: "editor", params: {} };
-  });
-  reactExports.useEffect(() => {
-    const handleHashChange = () => {
-      setState(parseHash(window.location.hash));
-    };
-    window.addEventListener("hashchange", handleHashChange);
-    return () => window.removeEventListener("hashchange", handleHashChange);
-  }, []);
-  const navigate = reactExports.useCallback((route, params) => {
-    const hash = buildHash(route, params);
-    window.location.hash = hash;
-  }, []);
-  const updateParams = reactExports.useCallback(
-    (newParams) => {
-      const hash = buildHash(state.route, { ...state.params, ...newParams });
-      window.location.hash = hash;
-    },
-    [state.route, state.params]
-  );
-  const clearParams = reactExports.useCallback(() => {
-    const hash = buildHash(state.route);
-    window.location.hash = hash;
-  }, [state.route]);
-  const parsedDimensions = reactExports.useMemo(() => {
-    const { dimensions, width, height } = state.params;
-    if (dimensions) {
-      const match = dimensions.match(/^(\d+)x(\d+)$/i);
-      if (match) {
-        return {
-          width: parseInt(match[1], 10),
-          height: parseInt(match[2], 10)
-        };
-      }
-    }
-    if (width && height) {
-      return { width: parseInt(width, 10), height: parseInt(height, 10) };
-    }
-    return null;
-  }, [state.params]);
-  const fps = reactExports.useMemo(() => {
-    const { fps: fps2 } = state.params;
-    if (fps2) {
-      const parsed = parseInt(fps2, 10);
-      if (!isNaN(parsed) && parsed > 0 && parsed <= 120) {
-        return parsed;
-      }
-    }
-    return 30;
-  }, [state.params]);
-  return {
-    route: state.route,
-    params: state.params,
-    navigate,
-    updateParams,
-    clearParams,
-    parsedDimensions,
-    fps
-  };
-}
 
 function useProjectRecovery() {
   const [state, setState] = reactExports.useState({
@@ -226315,12 +228121,12 @@ function useGpuJobPoller() {
 }
 
 const EditorInterface = reactExports.lazy(
-  () => __vitePreload(() => import('./EditorInterface-BueQLniX.js'),true?__vite__mapDeps([0,1,2,3,4,5,6,7,8,9,10,11,12]):void 0,import.meta.url).then((m) => ({
+  () => __vitePreload(() => import('./EditorInterface-B0GziVmb.js'),true?__vite__mapDeps([0,1,2,3,4,5,6,7,8,9,10,11,12]):void 0,import.meta.url).then((m) => ({
     default: m.EditorInterface
   }))
 );
 const MotionCreatorApp = reactExports.lazy(
-  () => __vitePreload(() => import('./MotionCreatorApp-B9VXb42m.js'),true?__vite__mapDeps([13,14,3,15,5,7,16,17,9,12,10]):void 0,import.meta.url).then((module) => ({
+  () => __vitePreload(() => import('./MotionCreatorApp-CpgspISd.js'),true?__vite__mapDeps([13,14,3,15,5,7,16,17,9,12,10]):void 0,import.meta.url).then((module) => ({
     default: module.MotionCreatorApp
   }))
 );
@@ -226420,9 +228226,11 @@ function App() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [handleKeyDown]);
+  const showWelcome = ["welcome", "templates", "recent"].includes(route) && !skipWelcomeScreen;
+  const initialTab = route === "templates" ? "templates" : route === "recent" ? "recent" : void 0;
   const isSharePage = route === "share" && params.shareId;
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "h-screen w-screen bg-background text-text-primary overflow-hidden", children: [
-    isMotionSurface ? /* @__PURE__ */ jsxRuntimeExports.jsx(reactExports.Suspense, { fallback: /* @__PURE__ */ jsxRuntimeExports.jsx(LoadingSpinner, { message: "Loading Motion Creator..." }), children: /* @__PURE__ */ jsxRuntimeExports.jsx(MotionCreatorApp, {}) }) : isSharePage ? /* @__PURE__ */ jsxRuntimeExports.jsx(SharePage, { shareId: params.shareId }) : /* @__PURE__ */ jsxRuntimeExports.jsx(reactExports.Suspense, { fallback: /* @__PURE__ */ jsxRuntimeExports.jsx(LoadingSpinner, { message: "Loading Seenly Editor..." }), children: /* @__PURE__ */ jsxRuntimeExports.jsx(EditorInterface, {}) }),
+    isMotionSurface ? /* @__PURE__ */ jsxRuntimeExports.jsx(reactExports.Suspense, { fallback: /* @__PURE__ */ jsxRuntimeExports.jsx(LoadingSpinner, { message: "Loading Motion Creator..." }), children: /* @__PURE__ */ jsxRuntimeExports.jsx(MotionCreatorApp, {}) }) : isSharePage ? /* @__PURE__ */ jsxRuntimeExports.jsx(SharePage, { shareId: params.shareId }) : showWelcome ? /* @__PURE__ */ jsxRuntimeExports.jsx(WelcomeScreen, { initialTab }) : /* @__PURE__ */ jsxRuntimeExports.jsx(reactExports.Suspense, { fallback: /* @__PURE__ */ jsxRuntimeExports.jsx(LoadingSpinner, { message: "Loading Seenly Editor..." }), children: /* @__PURE__ */ jsxRuntimeExports.jsx(EditorInterface, {}) }),
     /* @__PURE__ */ jsxRuntimeExports.jsx(ToastContainer, {}),
     /* @__PURE__ */ jsxRuntimeExports.jsx(
       ScriptViewDialog,
@@ -229195,7 +231003,7 @@ class NativeFFmpegBackend {
 }
 
 const DesktopApp = React$4.lazy(
-  () => __vitePreload(() => import('./DesktopApp-D62j0vP8.js'),true?__vite__mapDeps([18,3,2,1,15,14,19]):void 0,import.meta.url).then((module) => ({
+  () => __vitePreload(() => import('./DesktopApp-Cmw_oDpN.js'),true?__vite__mapDeps([18,3,2,1,15,14,19]):void 0,import.meta.url).then((module) => ({
     default: module.DesktopApp
   }))
 );
@@ -229219,4 +231027,4 @@ async function renderApplication() {
 }
 void renderApplication();
 
-export { getBridge$1 as $, AUDIO_EFFECT_TYPES as A, normalizeProjectGeneratedShaderFields as B, CODEC_MAP as C, DEFAULT_VIDEO_SETTINGS as D, ExportEngine as E, normalizeProjectStoredFields as F, createProjectSerializer as G, getNestedSequenceEngine as H, InverseActionGenerator as I, calculateProjectDuration as J, getMediaEngine as K, SUPPORTED_VIDEO_FORMATS as L, MediaBunnyEngine as M, NestedSequenceEngine as N, SUPPORTED_AUDIO_FORMATS as O, ProjectSerializer as P, SUPPORTED_IMAGE_FORMATS as Q, isSupportedFormat as R, SOCIAL_MEDIA_PRESETS as S, TRANSITION_TYPES as T, inferMediaType as U, VIDEO_QUALITY_PRESETS as V, WebCodecsBackend as W, FFmpegFallback as X, getFFmpegFallback as Y, PROXY_PRESETS as Z, PROXY_THRESHOLDS as _, DEFAULT_AUDIO_SETTINGS as a, isWebGPUSupported as a$, materializeToTemp as a0, nativeMediaAvailable as a1, proxyViaNative as a2, transcodeViaNative as a3, extractAudioWavViaNative as a4, probeAudioStreamCountViaNative as a5, MediaImportService as a6, getMediaImportService as a7, initializeMediaImportService as a8, WaveformGenerator as a9, MaskEngine as aA, SPEED_MIN as aB, SPEED_MAX as aC, SpeedEngine as aD, getSpeedEngine as aE, SPEED_CURVE_PRESETS as aF, FrameInterpolationEngine as aG, getFrameInterpolationEngine as aH, OpticalFlowGPU as aI, OpticalFlowCPU as aJ, FlowFieldCache as aK, INTERPOLATION_QUALITY_PRESETS as aL, DEFAULT_STABILIZATION_CONFIG as aM, STABILIZATION_ANALYSIS_VERSION as aN, StabilizationEngine as aO, getStabilizationEngine as aP, getStabilizedTransform as aQ, VidstabEngine as aR, getVidstabEngine as aS, KeyframeEngine as aT, keyframeEngine as aU, DEFAULT_CHROMA_KEY_SETTINGS as aV, createDefaultChromaKeySettings as aW, ChromaKeyEngine as aX, MotionTrackingEngine as aY, getMotionTrackingEngine as aZ, BLEND_MODES as a_, getWaveformGenerator as aa, WAVEFORM_RESOLUTIONS as ab, createGifFrameCache as ac, getGifFrameAtTime as ad, isAnimatedGif as ae, VideoEngine as af, getVideoEngine as ag, VideoEffectsEngine as ah, getVideoEffectsEngine as ai, DEFAULT_COLOR_WHEELS as aj, DEFAULT_CURVES as ak, DEFAULT_HSL as al, ColorGradingEngine as am, isNeutralColorWheels as an, isNeutralCurves as ao, isNeutralLut as ap, isNeutralHsl as aq, isNeutralColorGrading as ar, TransitionEngine as as, createTransitionEngine as at, AnimationEngine as au, shapeToPath as av, createDefaultPath as aw, boundsPathFromTransform as ax, interpolatePaths as ay, applyEasing as az, DEFAULT_IMAGE_SETTINGS as b, initializeRealtimeAudioGraph as b$, getBestRendererType as b0, RendererFactory as b1, getRendererFactory as b2, ParallelFrameDecoder as b3, getParallelFrameDecoder as b4, decodeWorkerCode as b5, createDecodeWorkerBlob as b6, createDecodeWorkerUrl as b7, FrameRingBuffer as b8, CompositeFrameBuffer as b9, AudioEngine as bA, getAudioEngine as bB, createProfileBasedNoiseReductionFilters as bC, createNoiseReductionNodeChain as bD, AudioEffectsEngine as bE, getAudioEffectsEngine as bF, initializeAudioEffectsEngine as bG, isSerializedNoiseProfile as bH, getPreviewAudioEffects as bI, getPanFromAudioEffects as bJ, splitProfileAwareNoiseReductionEffects as bK, getLinkedAudioClips as bL, resolveClipAudioEffects as bM, resolveClipVolumeAutomation as bN, resolveAudibleAudioTarget as bO, DEFAULT_NOISE_REDUCTION_CONFIG as bP, SpectralNoiseReducer as bQ, detectNoiseSegments as bR, extractAudioSegment as bS, autoLearnNoiseProfile as bT, VOLUME_MIN as bU, VOLUME_MAX as bV, clampVolume as bW, VolumeAutomation as bX, AudioDucker as bY, RealtimeAudioGraph as bZ, getRealtimeAudioGraph as b_, getCompositeFrameBuffer as ba, GPUCompositor as bb, initializeGPUCompositor as bc, FILTER_PRESETS as bd, FILTER_CATEGORIES as be, getPresetsByCategory as bf, MultiCamEngine as bg, multicamEngine as bh, AdjustmentLayerEngine as bi, getAdjustmentLayerEngine as bj, UpscalingEngine as bk, getUpscalingEngine as bl, lanczosShaderSource as bm, edgeDetectShaderSource as bn, edgeDirectedShaderSource as bo, sharpenShaderSource as bp, createLanczosDimensionsBuffer as bq, createEdgeDimensionsBuffer as br, createSharpenUniformsBuffer as bs, DEFAULT_AUDIO_CONFIG as bt, getVolumeAutomationPointsForRange as bu, scheduleVolumeAutomationOnGain as bv, getClipFadeEnvelopePoints as bw, scheduleClipFadeEnvelope as bx, getTrackTransitionAudioFades as by, FFT as bz, EASING_TYPES as c, getMotionTransformAtTime as c$, SoundLibraryEngine as c0, SoundGenerator as c1, getSoundGenerator as c2, DEFAULT_PLAYBACK_CONFIG as c3, PlaybackController as c4, getPlaybackController as c5, MasterTimelineClock as c6, getMasterClock as c7, initializeMasterClock as c8, DEFAULT_TEXT_STYLE as c9, DEFAULT_LAYER_TRANSFORM as cA, DEFAULT_BLEND_MODE as cB, DEFAULT_LAYER_OPACITY as cC, PhotoEngine as cD, getPhotoEngine as cE, BUILT_IN_EDITING_TEMPLATES as cF, getBuiltInEditingTemplates as cG, getBuiltInEditingTemplate as cH, isEditingTemplateBinding as cI, getEditingTemplateDefaultControlValues as cJ, resolveEditingTemplateControlValues as cK, resolveEditingTemplate as cL, resolveTemplateVariables as cM, resolveOverlayTiming as cN, BUILTIN_TEMPLATES as cO, TemplateEngine as cP, MOTION_SHAPE_MODIFIER_TYPES as cQ, DEFAULT_MOTION_TRANSFORM as cR, DEFAULT_MOTION_BLUR_SETTINGS as cS, DEFAULT_MOTION_INSTANCE_TRANSFORM as cT, MotionEngine as cU, motionEngine as cV, positionMotionShaderPattern as cW, resolveTextShaderPass as cX, resolveMotionSupersample as cY, MotionRenderer as cZ, resolveMotionShaderFillParams as c_, DEFAULT_TEXT_TRANSFORM as ca, TitleEngine as cb, titleEngine as cc, TextAnimationEngine as cd, textAnimationEngine as ce, DEFAULT_SUBTITLE_STYLE$2 as cf, SUBTITLE_STYLE_PRESETS as cg, parseSRTTimestamp as ch, subtitleMarkupToText as ci, splitCaptionIntoSingleLineCues as cj, formatSRTTimestamp as ck, parseSRT as cl, exportSRT as cm, SubtitleEngine as cn, SpeechToTextEngine as co, calculateUnitAnimationState as cp, TEXT_ANIMATION_PRESETS as cq, CharacterAnimator as cr, SHAPE_TYPES as cs, DEFAULT_SHAPE_STYLE as ct, DEFAULT_GRAPHIC_TRANSFORM as cu, GraphicsEngine as cv, graphicsEngine as cw, EMOJI_CATEGORIES as cx, StickerLibrary as cy, stickerLibrary as cz, downloadBlob as d, getMotionLayerPropertyValue as d$, motionRenderer as d0, DEFAULT_MOTION_RENDER_QUALITY as d1, getMotionCanvas3DProjection as d2, projectMotion3DPosition as d3, hasMotion3DRotation as d4, projectMotion3DPlanePoint as d5, hasMotion3DTransform as d6, motionLayerMayUse3D as d7, DEFAULT_MOTION_CAMERA_PERSPECTIVE as d8, MOTION_CAMERA_PROPERTY_IDS as d9, MOTION_COMPOSITION_PROPERTY_IDS as dA, MOTION_PARTICLE_PROPERTY_IDS as dB, MOTION_MASK_PROPERTY_NAMES as dC, MOTION_PUPPET_PROPERTY_NAMES as dD, MOTION_SCENE_CAMERA_PROPERTY_NAMES as dE, MOTION_SCENE_OBJECT_PROPERTY_NAMES as dF, MOTION_CONTENTS_TRANSFORM_FIELDS as dG, MOTION_ANIMATABLE_PROPERTIES as dH, getMotionMaskKeyframeProperty as dI, getMotionMaskPathKeyframeProperty as dJ, getMotionPuppetPinKeyframeProperty as dK, parseMotionMaskKeyframeProperty as dL, parseMotionMaskPathKeyframeProperty as dM, parseMotionPuppetKeyframeProperty as dN, parseMotionSceneCameraKeyframeProperty as dO, parseMotionSceneObjectKeyframeProperty as dP, parseMotionShaderFillKeyframeProperty as dQ, getMotionLayerShaderFillPropertyDescriptors as dR, getMotionLayerMaskPropertyDescriptors as dS, getMotionLayerPuppetPropertyDescriptors as dT, getMotionLayerEffectPropertyDescriptors as dU, getMotionLayerShapeModifierPropertyDescriptors as dV, parseContentsPropertyId as dW, resolveShapeContentsAtTime as dX, getMotionLayerContentsPropertyDescriptors as dY, getMotionPropertyDescriptor as dZ, isMotionAnimatableProperty as d_, MOTION_CAMERA_PROPERTY_DESCRIPTORS as da, createDefaultMotionCamera as db, normalizeMotionCamera as dc, getMotionCameraAtTime as dd, hasActiveMotionCamera as de, applyMotionCameraToTransform as df, getMotionCameraWorldDelta as dg, isMotionCameraProperty as dh, getMotionCameraPropertyDescriptor as di, getMotionCameraPropertyValue as dj, setMotionCameraPropertyValue as dk, setMotionCameraDepthOfFieldEnabled as dl, getMotionCameraDepthOfFieldBlur as dm, buildMotionCameraDepthOfFieldCanvasFilter as dn, getMotionCameraPropertyKeyframes as dp, findMotionCameraKeyframeAtTime as dq, upsertMotionCameraKeyframe as dr, removeMotionCameraKeyframe as ds, removeMotionCameraPropertyKeyframes as dt, MOTION_ANIMATION_PRESETS as du, getMotionAnimationPreset as dv, canApplyMotionAnimationPreset as dw, applyMotionAnimationPreset as dx, MOTION_TRANSFORM_PROPERTY_IDS as dy, MOTION_SHAPE_STYLE_PROPERTY_IDS as dz, exportSettingsRequireNativeEncoder as e, getMotionShaderParameterDescriptors as e$, getMotionLayerPropertyValueAtTime as e0, setMotionLayerPropertyValue as e1, getMotionParticleEmitterAtTime as e2, evaluateMotionPuppetPinsAtTime as e3, getMotionCompositionLayerLinearTime as e4, getMotionLayerPropertyKeyframes as e5, findMotionLayerKeyframeAtTime as e6, upsertMotionLayerKeyframe as e7, removeMotionLayerKeyframe as e8, moveMotionLayerKeyframe as e9, toggleMotionLayerExpression as eA, getMotionLayerExpression as eB, evaluateMotionPropertyValueAtTime as eC, MOTION_EXPRESSION_SCOPE_KEYS as eD, getMotionExpressionError as eE, clearMotionExpressionError as eF, MOTION_EFFECT_PRESETS as eG, createMotionEffect as eH, createMotionShaderEffect as eI, addMotionLayerEffect as eJ, updateMotionLayerEffect as eK, removeMotionLayerEffect as eL, transferMotionEffectStack as eM, duplicateMotionLayerEffect as eN, clearMotionEffectStack as eO, toggleMotionLayerEffect as eP, reorderMotionLayerEffect as eQ, getEnabledMotionEffects as eR, isMotionExpressionControlEffect as eS, nextMotionControlName as eT, isMotionPixelEffect as eU, layerHasMotionPixelEffects as eV, layerHasMotionShaderEffects as eW, layerHasMotionShaderFill as eX, layerNeedsBufferedEffects as eY, getMotionBackdropBlurRadius as eZ, applyMotionPixelEffectsToBuffer as e_, removeMotionLayerPropertyKeyframes as ea, copyMotionPropertyKeyframes as eb, pasteMotionPropertyKeyframes as ec, pasteMotionLayerPropertyKeyframes as ed, duplicateMotionPropertyKeyframes as ee, duplicateMotionLayerPropertyKeyframes as ef, reverseMotionPropertyKeyframes as eg, reverseMotionLayerPropertyKeyframes as eh, scaleMotionPropertyKeyframeTimes as ei, scaleMotionLayerPropertyKeyframeTimes as ej, redistributeRovingKeyframeTimes as ek, setMotionKeyframeRoving as el, sortMotionKeyframes as em, getMotionSoloLayerIds as en, isMotionLayerTreeVisible as eo, isMotionLayerContentVisible as ep, isMotionGuideLayer as eq, normalizeMotionBlurSettings as er, getMotionBlurSampleTimes as es, getMotionBlurSamplePlanAtTime as et, registerMotionExpressionBaseValueResolver as eu, MOTION_EXPRESSION_PRESETS as ev, createMotionExpression as ew, addMotionLayerExpression as ex, updateMotionLayerExpression as ey, removeMotionLayerExpression as ez, EFFECT_DEFINITIONS as f, getMotionMaskPathPoints as f$, getMotionEffectParameterDescriptors as f0, getMotionEffectParameterDescriptor as f1, getMotionEffectKeyframeProperty as f2, parseMotionEffectKeyframeProperty as f3, getMotionEffectParameterValue as f4, getMotionEffectParameterValueAtTime as f5, setMotionEffectParameterValue as f6, evaluateMotionEffectAtTime as f7, evaluateMotionEffectsAtTime as f8, buildMotionCssFilter as f9, normalizeMotionLayerHierarchy as fA, MOTION_LIGHT_PROPERTY_IDS as fB, MOTION_LIGHT_PROPERTY_DESCRIPTORS as fC, createMotionLight as fD, normalizeMotionLight as fE, normalizeMotionLights as fF, hasActiveMotionLights as fG, addMotionCompositionLight as fH, updateMotionCompositionLight as fI, removeMotionCompositionLight as fJ, toggleMotionCompositionLight as fK, getMotionLightAtTime as fL, getMotionLightingForLayer as fM, buildMotionLightingCanvasFilter as fN, isMotionLightProperty as fO, getMotionLightPropertyDescriptor as fP, getMotionLightPropertyValue as fQ, setMotionLightPropertyValue as fR, getMotionLightPropertyKeyframes as fS, findMotionLightKeyframeAtTime as fT, upsertMotionLightKeyframe as fU, removeMotionLightKeyframe as fV, removeMotionLightPropertyKeyframes as fW, createMaskId as fX, MOTION_MASK_PRESETS as fY, DEFAULT_MOTION_MASK_POLYGON_POINTS as fZ, getMotionMaskPolygonPoints as f_, buildMotionCanvasFilter as fa, getPrimaryMotionShadow as fb, buildMotionLevelsLut as fc, applyMotionLevels as fd, applyMotionPosterize as fe, applyMotionNoise as ff, applyMotionSharpen as fg, applyMotionDirectionalBlur as fh, applyMotionRadialBlur as fi, applyMotionDisplace as fj, applyMotionThreshold as fk, applyMotionMosaic as fl, applyMotionChromaticAberration as fm, applyMotionVignette as fn, getMotionLayerById as fo, getMotionLayerChildren as fp, getMotionRootLayers as fq, getMotionLayerDescendantIds as fr, getMotionLayerParentChain as fs, canParentMotionLayer as ft, setMotionLayerParent as fu, parentMotionLayers as fv, clearMotionLayerParents as fw, createMotionNullControllerForLayers as fx, groupMotionLayers as fy, ungroupMotionLayers as fz, getExportEngine as g, isInvertedMotionTrackMatte as g$, normalizeMaskKeyframeTime as g0, getMotionMaskPathPointsAtTime as g1, upsertMotionMaskPathKeyframe as g2, removeMotionMaskPathKeyframe as g3, createMotionMask as g4, addMotionLayerMask as g5, transferMotionMaskStack as g6, updateMotionLayerMask as g7, removeMotionLayerMask as g8, toggleMotionLayerMask as g9, normalizeMotionPuppetPin as gA, applyMotionPuppetPinsToPoints as gB, MOTION_COMPOSITION_TIME_PROPERTY as gC, getMotionCompositionById as gD, isMotionCompositionLayer as gE, getNestedMotionCompositionIds as gF, getMotionCompositionDescendantIds as gG, canNestMotionComposition as gH, getMotionCompositionLayerSource as gI, getMotionCompositionLayerLocalTime as gJ, getMotionCompositionLayerPlaybackTime as gK, isMotionCompositionTimeRemapped as gL, enableMotionCompositionTimeRemap as gM, clearMotionCompositionTimeRemap as gN, precomposeMotionLayers as gO, applyMotionInstanceOverrides as gP, addMotionComponentInstance as gQ, getMotionVideoLayerSourceTime as gR, orderMotionLayersForRender as gS, getMotionLayerRenderDepth as gT, MOTION_TRACK_MATTE_PRESETS as gU, getAvailableMotionTrackMatteSources as gV, getMotionTrackMatteSource as gW, setMotionLayerTrackMatte as gX, updateMotionLayerTrackMatte as gY, toggleMotionLayerTrackMatte as gZ, clearMotionLayerTrackMatte as g_, reorderMotionLayerMask as ga, getEnabledMotionMasks as gb, isAdvancedMotionMask as gc, layerUsesAdvancedMotionMasks as gd, layerMayUseAdvancedMotionMasks as ge, evaluateMotionLayerMasksAtTime as gf, getMotionLayerVisualBounds as gg, buildMotionCssClipPath as gh, applyMotionLayerMasksToCanvas as gi, paintMotionLayerMaskAlphaToCanvas as gj, createMotionNullLayer as gk, normalizeMotionNullLayer as gl, createMotionParticleLayer as gm, normalizeMotionParticleEmitter as gn, getMotionParticlesAtTime as go, getMotionParticleEmitterBounds as gp, MOTION_PARTICLE_PRESETS as gq, getMotionParticlePreset as gr, applyMotionParticlePreset as gs, scaleMotionParticleEmitter as gt, createMotionPuppetPin as gu, addMotionPuppetPin as gv, updateMotionPuppetPin as gw, removeMotionPuppetPin as gx, clearMotionPuppetPins as gy, normalizeMotionPuppetPins as gz, VIDEO_FILTER_TYPES as h, addMotionShapeModifier as h$, isLumaMotionTrackMatte as h0, MOTION_BLEND_MODE_OPTIONS as h1, getMotionCanvasBlendMode as h2, buildMotionCssBlendMode as h3, MOTION_GPU_BLEND_INDEX as h4, motionBlendIndex as h5, buildMotionBlendWgsl as h6, isMotionGpuCompositorSupported as h7, MotionGpuCompositor as h8, compositionRequiresCanvas2dCompositing as h9, PAPER_SHADER_DEFS as hA, PAPER_VERTEX_SHADER as hB, renderAuroraPreviewToImageBitmap as hC, MOTION_SHAPE_PATH_DATA_PROPERTY as hD, parseMotionPathData as hE, parseMotionPathSegments as hF, getMotionPathDrawCommands as hG, getMotionShapePathKeyframes as hH, findMotionShapePathKeyframeAtTime as hI, upsertMotionShapePathKeyframe as hJ, getMotionShapePathDataAtTime as hK, getEditableMotionShapePathPoints as hL, setMotionShapePathPoints as hM, setMotionShapePathPoint as hN, setMotionShapePathPointHandle as hO, insertMotionShapePathPoint as hP, removeMotionShapePathPoint as hQ, interpolateMotionPathPoints as hR, morphMotionPathData as hS, resampleMotionPathPoints as hT, buildMotionPathData as hU, getMotionPathBounds as hV, centerMotionPathData as hW, isClosedPath as hX, MOTION_SHAPE_MODIFIER_PROPERTY_NAMES as hY, MOTION_SHAPE_MODIFIER_PRESETS as hZ, createMotionShapeModifier as h_, parseMotionBackgroundColor as ha, MotionHighQualityRenderer as hb, DEFAULT_ENVIRONMENT_INTENSITY as hc, mergeMotionRenderQuality as hd, resolveMotionToneMapping as he, resolveEnvironmentPreset as hf, classifyEnvironmentUrl as hg, resolveEnvironmentSource as hh, MotionThreeRenderer as hi, sampleMotionObjectMeshFrame as hj, MOTION_SHADER_LIBRARY as hk, getMotionShaderDef as hl, getMotionShaderEffectDefs as hm, getMotionShaderFillDefs as hn, getMotionShaderTextDefs as ho, defaultMotionShaderParams as hp, EFFECT_SHADERS as hq, FILL_SHADERS as hr, TEXT_SHADERS as hs, registerMotionShader as ht, unregisterMotionShader as hu, clearGeneratedMotionShaders as hv, listGeneratedMotionShaders as hw, generatedShaderById as hx, isBuiltinMotionShaderId as hy, registerProjectGeneratedShaders as hz, generateId$5 as i, clampMotionCornerRadii as i$, updateMotionShapeModifier as i0, removeMotionShapeModifier as i1, toggleMotionShapeModifier as i2, getMotionTrimPathsModifier as i3, getMotionRepeaterModifier as i4, getMotionZigZagModifier as i5, getMotionRoundCornersModifier as i6, getMotionWigglePathsModifier as i7, getMotionOffsetPathsModifier as i8, getMotionPuckerBloatModifier as i9, moveShapeItem as iA, createShapeGroupItem as iB, createShapePathItem as iC, materializeShapeContents as iD, SHAPE_IDENTITY_MATRIX as iE, multiplyShapeMatrices as iF, shapeGroupTransformToMatrix as iG, shapePathItemTranslationMatrix as iH, collectShapeItemRings as iI, shouldMergeShapeGroup as iJ, normalizeMotionGradientStops as iK, getMotionLinearGradientLine as iL, getMotionRadialGradientSpec as iM, normalizeMotionStroke as iN, isGradientFill as iO, createDefaultMotionGradientFill as iP, createSolidMotionFill as iQ, createDefaultMotionShaderFill as iR, hasAdvancedMotionShapeStyle as iS, evaluateMotionShapeLayerStyleAtTime as iT, parseMotionColor as iU, motionRgbaToCss as iV, applyMotionStopOpacity as iW, resolveMotionGradientStops as iX, getMotionGradientCenter as iY, getMotionConicAngleRadians as iZ, expandMotionShadowColor as i_, getMotionTwistModifier as ia, getMotionShapeModifierKeyframeProperty as ib, parseMotionShapeModifierKeyframeProperty as ic, getMotionShapeModifierPropertyDescriptors as id, getMotionShapeModifierPropertyDescriptor$1 as ie, getMotionShapeModifierPropertyValue as ig, setMotionShapeModifierPropertyValue as ih, evaluateMotionShapeModifiersAtTime as ii, getMotionRepeaterCopies as ij, buildMotionShapePolyline as ik, getTrimmedMotionPathPoints as il, buildMotionSvgPathData as im, drawMotionPath as io, applyMotionOffsetPathsToPoints as ip, applyMotionPuckerBloatToPoints as iq, applyMotionTwistToPoints as ir, applyMotionShapeOperatorStack as is, hasExplicitShapeContents as it, getMotionShapeContents as iu, findShapeItem as iv, collectShapeItemIds as iw, addShapeItem as ix, updateShapeItem as iy, removeShapeItem as iz, serializeProject as j, artifactIsAudio as j$, wrapMotionTextLines as j0, buildMotionGradientStops as j1, buildMotionFillStyle as j2, buildMotionStrokeStyle as j3, buildMotionShapeStyle as j4, buildMotionTextStyle as j5, buildMotionUiLayer as j6, buildMotionUiLayers as j7, computeMotionStackPositions as j8, computeMotionGridPositions as j9, resolveMotionLayerVariableBindings as jA, isMotionVariableBindingCompatible as jB, DEFAULT_MOTION_TRACK_POINT_COLOR as jC, createMotionTrack as jD, normalizeMotionTracks as jE, addMotionTrack as jF, updateMotionTrack as jG, removeMotionTrack as jH, addMotionTrackPointFrame as jI, getMotionTrackPointAtTime as jJ, smoothMotionTrack as jK, applyMotionTrackToLayer as jL, MOTION_PRESETS as jM, getMotionPreset as jN, getMotionPresetCategories as jO, DEFAULT_BACKGROUND_SETTINGS as jP, BackgroundRemovalEngine as jQ, getBackgroundRemovalEngine as jR, initializeBackgroundRemovalEngine as jS, PersonSegmentationEngine as jT, getPersonSegmentationEngine as jU, createMotionAwareOcclusionMask as jV, AI_CLOUD_JOB_KINDS as jW, isTerminalStatus as jX, MEDIA_OPTIONAL_KINDS as jY, artifactIsImage as jZ, artifactIsVideo as j_, arrangeMotionLayersInStack as ja, reflowMotionGroupAutoLayout as jb, reflowMotionAutoLayoutGroups as jc, setMotionGroupAutoLayout as jd, arrangeMotionLayersInGrid as je, buildMotionUiComponent as jf, MOTION_UI_COMPONENT_TYPES as jg, MOTION_UI_LAYOUT_MODES as jh, MOTION_TEXT_ANIMATOR_PRESETS as ji, createMotionTextAnimator as jj, addMotionTextAnimator as jk, updateMotionTextAnimator as jl, removeMotionTextAnimator as jm, toggleMotionTextAnimator as jn, getMotionTextAnimatorRuns as jo, hasEnabledMotionTextAnimators as jp, sanitizeMotionTextAnimator as jq, getMotionTextShaderAnimator as jr, getMotionTextAnimatorGlyphProgress as js, getMotionTextAnimatorRunProgress as jt, layerHasMotionShaderTextAnimator as ju, MOTION_VARIABLE_BINDING_TARGETS as jv, getMotionVariableBindingTargetDefinition as jw, getCompatibleMotionVariableBindingTargets as jx, addMotionLayerVariableBinding as jy, removeMotionLayerVariableBinding as jz, deserializeProject as k, React$4 as k$, normalizeResultManifest as k0, primaryArtifact as k1, EASING_FUNCTIONS as k2, cubicBezier as k3, EASING_CATEGORIES as k4, GSAPAnimationEngine as k5, getGSAPEngine as k6, sampleMotionPath as k7, catmullRomInterpolate as k8, generateBezierPath as k9, Scene as kA, OrthographicCamera as kB, AmbientLight as kC, DirectionalLight as kD, CanvasTexture as kE, AdditiveBlending as kF, NormalBlending as kG, SubtractiveBlending as kH, MultiplyBlending as kI, MeshBasicMaterial as kJ, DoubleSide as kK, PlaneGeometry as kL, Mesh as kM, Group as kN, TextGeometry as kO, MeshStandardMaterial as kP, Color as kQ, IcosahedronGeometry as kR, CylinderGeometry as kS, ConeGeometry as kT, TorusGeometry as kU, SphereGeometry as kV, BoxGeometry as kW, Material as kX, FontLoader as kY, getTransitionBridge as kZ, getEffectsBridge as k_, generateDefaultControlPoints as ka, evaluateKeyframesAt as kb, getStaticDescriptor as kc, ParticleEngine as kd, getParticleEngine as ke, jsxRuntimeExports as kf, createLucideIcon$1 as kg, reactExports as kh, ToolcraftText as ki, __vitePreload as kj, create$1 as kk, useProjectStore as kl, isSessionUnlocked as km, getSecret as kn, ToolcraftSelectControl as ko, ToolcraftButton as kp, ChevronRight$1 as kq, X$1 as kr, Check$1 as ks, LoaderCircle as kt, ToolcraftTextAreaControl as ku, ToolcraftIconButton as kv, Square$1 as kw, TriangleAlert$1 as kx, Trash2 as ky, WebGLRenderer as kz, ActionValidator as l, Search$1 as l$, BufferGeometry as l0, BufferAttribute as l1, PointsMaterial as l2, Points as l3, ToolcraftCard as l4, CircleX$1 as l5, Clock$2 as l6, useThemeStore as l7, useEngineStore as l8, useUIStore as l9, ToolcraftLayoutFooter as lA, Zap as lB, ToolcraftLayoutContent as lC, ToolcraftSegmentedControl as lD, Download as lE, Video as lF, ToolcraftNumberInputControl as lG, ToolcraftSliderControl as lH, ToolcraftSwitchControl as lI, Info$1 as lJ, ToolcraftDialogHeader as lK, isMasterPasswordSet as lL, listSecrets as lM, setupMasterPassword as lN, unlockSession as lO, changeMasterPassword as lP, saveSecret as lQ, deleteSecret as lR, lockSession as lS, ToolcraftLink as lT, ExternalLink$1 as lU, Tabs as lV, TabsList as lW, TabsTrigger as lX, subscribeWithSelector as lY, persist as lZ, onSessionLock as l_, Move as la, Play as lb, cn as lc, initializeMediaBridge as ld, initializeEffectsBridge as le, initializeTransitionBridge as lf, checkForRecovery as lg, ToolcraftSelectableCard as lh, ToolcraftClickableCard as li, NativeFFmpegBackend as lj, useGpuJobPoller as lk, autoSaveManager as ll, Layers$1 as lm, Type as ln, ToolcraftContextMenu as lo, ToolcraftTextInputControl as lp, Eye as lq, Copy$1 as lr, toast as ls, FileCode as lt, reactDomExports as lu, ToolcraftDropdownMenu as lv, ChevronDown$1 as lw, ChevronUp as lx, ToolcraftDialog as ly, ToolcraftLayout as lz, ActionExecutor as m, AI_KINDS as m$, RotateCcw as m0, Popover as m1, PopoverTrigger as m2, PopoverContent as m3, ColorPicker as m4, Button as m5, MotionShaderRenderer as m6, TooltipProvider as m7, Tooltip as m8, TooltipTrigger as m9, Palette as mA, WandSparkles as mB, Music2 as mC, Checkbox as mD, Collapsible as mE, CollapsibleTrigger as mF, CollapsibleContent as mG, OPENREEL_TTS_URL as mH, OPENREEL_CLOUD_URL as mI, kieaiPostForm as mJ, IMAGE_MODELS as mK, useKieAIStore as mL, createImageTask as mM, v4 as mN, saveFileHandle as mO, saveDirectoryHandle as mP, loadMediaBlob as mQ, registerCustomFont as mR, FONT_FILE_ACCEPT as mS, useCustomFonts as mT, FONT_CATEGORIES as mU, getMotionTrackingBridge as mV, OPENREEL_TRANSCRIBE_URL as mW, applyHighlightRanges as mX, useGpuJobStore as mY, getWebGpuClient as mZ, submitSelectedClipJob as m_, TooltipContent as ma, ToolcraftFileDropControl as mb, Circle as mc, CircleAlert as md, FilePlay as me, useRouter as mf, ToolcraftDropdownMenuItem as mg, motion$1 as mh, AnimatePresence$1 as mi, ToolcraftSlider as mj, ToolcraftKbd as mk, ToolcraftEmptyState as ml, disposeMediaBridge as mm, disposeEffectsBridge as mn, disposeTransitionBridge as mo, encodePng as mp, validateCreationState as mq, summarizeCreationState as mr, GLTFLoader as ms, Box3 as mt, Vector3 as mu, Texture as mv, resolveCreationMotionSceneBinding as mw, Upload as mx, findRecoverableScene3DLayers as my, CircleCheck as mz, ActionHistory as n, isWebSupported as n0, kindMatchesClipType as n1, AI_KIND_GROUPS as n2, isGpuAvailable as n3, isDesktopGpuAvailable as n4, NoAudioStreamError as n5, ffmpegFallback as n6, CAPABILITY_MANIFEST as o, DB_VERSION$1 as p, DB_NAME$1 as q, STORES as r, setEncoderBackendFactory as s, StorageEngine as t, createStorageEngine as u, normalizeGeneratedShaders as v, SCHEMA_VERSION as w, normalizeMotionComposition as x, normalizeProjectMotionFields as y, normalizeProjectCreationFields as z };
+export { PROXY_THRESHOLDS as $, AUDIO_EFFECT_TYPES as A, normalizeProjectCreationFields as B, CODEC_MAP as C, DEFAULT_VIDEO_SETTINGS as D, ExportEngine as E, normalizeProjectGeneratedShaderFields as F, normalizeProjectStoredFields as G, createProjectSerializer as H, InverseActionGenerator as I, getNestedSequenceEngine as J, calculateProjectDuration as K, getMediaEngine as L, MediaBunnyEngine as M, NestedSequenceEngine as N, SUPPORTED_VIDEO_FORMATS as O, ProjectSerializer as P, SUPPORTED_AUDIO_FORMATS as Q, SUPPORTED_IMAGE_FORMATS as R, SOCIAL_MEDIA_PRESETS as S, TRANSITION_TYPES as T, isSupportedFormat as U, VIDEO_QUALITY_PRESETS as V, WebCodecsBackend as W, inferMediaType as X, FFmpegFallback as Y, getFFmpegFallback as Z, PROXY_PRESETS as _, DEFAULT_AUDIO_SETTINGS as a, BLEND_MODES as a$, getBridge$1 as a0, materializeToTemp as a1, nativeMediaAvailable as a2, proxyViaNative as a3, transcodeViaNative as a4, extractAudioWavViaNative as a5, probeAudioStreamCountViaNative as a6, MediaImportService as a7, getMediaImportService as a8, initializeMediaImportService as a9, applyEasing as aA, MaskEngine as aB, SPEED_MIN as aC, SPEED_MAX as aD, SpeedEngine as aE, getSpeedEngine as aF, SPEED_CURVE_PRESETS as aG, FrameInterpolationEngine as aH, getFrameInterpolationEngine as aI, OpticalFlowGPU as aJ, OpticalFlowCPU as aK, FlowFieldCache as aL, INTERPOLATION_QUALITY_PRESETS as aM, DEFAULT_STABILIZATION_CONFIG as aN, STABILIZATION_ANALYSIS_VERSION as aO, StabilizationEngine as aP, getStabilizationEngine as aQ, getStabilizedTransform as aR, VidstabEngine as aS, getVidstabEngine as aT, KeyframeEngine as aU, keyframeEngine as aV, DEFAULT_CHROMA_KEY_SETTINGS as aW, createDefaultChromaKeySettings as aX, ChromaKeyEngine as aY, MotionTrackingEngine as aZ, getMotionTrackingEngine as a_, WaveformGenerator as aa, getWaveformGenerator as ab, WAVEFORM_RESOLUTIONS as ac, createGifFrameCache as ad, getGifFrameAtTime as ae, isAnimatedGif as af, VideoEngine as ag, getVideoEngine as ah, VideoEffectsEngine as ai, getVideoEffectsEngine as aj, DEFAULT_COLOR_WHEELS as ak, DEFAULT_CURVES as al, DEFAULT_HSL as am, ColorGradingEngine as an, isNeutralColorWheels as ao, isNeutralCurves as ap, isNeutralLut as aq, isNeutralHsl as ar, isNeutralColorGrading as as, TransitionEngine as at, createTransitionEngine as au, AnimationEngine as av, shapeToPath as aw, createDefaultPath as ax, boundsPathFromTransform as ay, interpolatePaths as az, DEFAULT_IMAGE_SETTINGS as b, getRealtimeAudioGraph as b$, isWebGPUSupported as b0, getBestRendererType as b1, RendererFactory as b2, getRendererFactory as b3, ParallelFrameDecoder as b4, getParallelFrameDecoder as b5, decodeWorkerCode as b6, createDecodeWorkerBlob as b7, createDecodeWorkerUrl as b8, FrameRingBuffer as b9, FFT as bA, AudioEngine as bB, getAudioEngine as bC, createProfileBasedNoiseReductionFilters as bD, createNoiseReductionNodeChain as bE, AudioEffectsEngine as bF, getAudioEffectsEngine as bG, initializeAudioEffectsEngine as bH, isSerializedNoiseProfile as bI, getPreviewAudioEffects as bJ, getPanFromAudioEffects as bK, splitProfileAwareNoiseReductionEffects as bL, getLinkedAudioClips as bM, resolveClipAudioEffects as bN, resolveClipVolumeAutomation as bO, resolveAudibleAudioTarget as bP, DEFAULT_NOISE_REDUCTION_CONFIG as bQ, SpectralNoiseReducer as bR, detectNoiseSegments as bS, extractAudioSegment as bT, autoLearnNoiseProfile as bU, VOLUME_MIN as bV, VOLUME_MAX as bW, clampVolume as bX, VolumeAutomation as bY, AudioDucker as bZ, RealtimeAudioGraph as b_, CompositeFrameBuffer as ba, getCompositeFrameBuffer as bb, GPUCompositor as bc, initializeGPUCompositor as bd, FILTER_PRESETS as be, FILTER_CATEGORIES as bf, getPresetsByCategory as bg, MultiCamEngine as bh, multicamEngine as bi, AdjustmentLayerEngine as bj, getAdjustmentLayerEngine as bk, UpscalingEngine as bl, getUpscalingEngine as bm, lanczosShaderSource as bn, edgeDetectShaderSource as bo, edgeDirectedShaderSource as bp, sharpenShaderSource as bq, createLanczosDimensionsBuffer as br, createEdgeDimensionsBuffer as bs, createSharpenUniformsBuffer as bt, DEFAULT_AUDIO_CONFIG as bu, getVolumeAutomationPointsForRange as bv, scheduleVolumeAutomationOnGain as bw, getClipFadeEnvelopePoints as bx, scheduleClipFadeEnvelope as by, getTrackTransitionAudioFades as bz, EASING_TYPES as c, resolveMotionShaderFillParams as c$, initializeRealtimeAudioGraph as c0, SoundLibraryEngine as c1, SoundGenerator as c2, getSoundGenerator as c3, DEFAULT_PLAYBACK_CONFIG as c4, PlaybackController as c5, getPlaybackController as c6, MasterTimelineClock as c7, getMasterClock as c8, initializeMasterClock as c9, stickerLibrary as cA, DEFAULT_LAYER_TRANSFORM as cB, DEFAULT_BLEND_MODE as cC, DEFAULT_LAYER_OPACITY as cD, PhotoEngine as cE, getPhotoEngine as cF, BUILT_IN_EDITING_TEMPLATES as cG, getBuiltInEditingTemplates as cH, getBuiltInEditingTemplate as cI, isEditingTemplateBinding as cJ, getEditingTemplateDefaultControlValues as cK, resolveEditingTemplateControlValues as cL, resolveEditingTemplate as cM, resolveTemplateVariables as cN, resolveOverlayTiming as cO, BUILTIN_TEMPLATES as cP, TemplateEngine as cQ, MOTION_SHAPE_MODIFIER_TYPES as cR, DEFAULT_MOTION_TRANSFORM as cS, DEFAULT_MOTION_BLUR_SETTINGS as cT, DEFAULT_MOTION_INSTANCE_TRANSFORM as cU, MotionEngine as cV, motionEngine as cW, positionMotionShaderPattern as cX, resolveTextShaderPass as cY, resolveMotionSupersample as cZ, MotionRenderer as c_, DEFAULT_TEXT_STYLE as ca, DEFAULT_TEXT_TRANSFORM as cb, TitleEngine as cc, titleEngine as cd, TextAnimationEngine as ce, textAnimationEngine as cf, DEFAULT_SUBTITLE_STYLE$2 as cg, SUBTITLE_STYLE_PRESETS as ch, parseSRTTimestamp as ci, subtitleMarkupToText as cj, splitCaptionIntoSingleLineCues as ck, formatSRTTimestamp as cl, parseSRT as cm, exportSRT as cn, SubtitleEngine as co, SpeechToTextEngine as cp, calculateUnitAnimationState as cq, TEXT_ANIMATION_PRESETS as cr, CharacterAnimator as cs, SHAPE_TYPES as ct, DEFAULT_SHAPE_STYLE as cu, DEFAULT_GRAPHIC_TRANSFORM as cv, GraphicsEngine as cw, graphicsEngine as cx, EMOJI_CATEGORIES as cy, StickerLibrary as cz, downloadBlob as d, isMotionAnimatableProperty as d$, getMotionTransformAtTime as d0, motionRenderer as d1, DEFAULT_MOTION_RENDER_QUALITY as d2, getMotionCanvas3DProjection as d3, projectMotion3DPosition as d4, hasMotion3DRotation as d5, projectMotion3DPlanePoint as d6, hasMotion3DTransform as d7, motionLayerMayUse3D as d8, DEFAULT_MOTION_CAMERA_PERSPECTIVE as d9, MOTION_SHAPE_STYLE_PROPERTY_IDS as dA, MOTION_COMPOSITION_PROPERTY_IDS as dB, MOTION_PARTICLE_PROPERTY_IDS as dC, MOTION_MASK_PROPERTY_NAMES as dD, MOTION_PUPPET_PROPERTY_NAMES as dE, MOTION_SCENE_CAMERA_PROPERTY_NAMES as dF, MOTION_SCENE_OBJECT_PROPERTY_NAMES as dG, MOTION_CONTENTS_TRANSFORM_FIELDS as dH, MOTION_ANIMATABLE_PROPERTIES as dI, getMotionMaskKeyframeProperty as dJ, getMotionMaskPathKeyframeProperty as dK, getMotionPuppetPinKeyframeProperty as dL, parseMotionMaskKeyframeProperty as dM, parseMotionMaskPathKeyframeProperty as dN, parseMotionPuppetKeyframeProperty as dO, parseMotionSceneCameraKeyframeProperty as dP, parseMotionSceneObjectKeyframeProperty as dQ, parseMotionShaderFillKeyframeProperty as dR, getMotionLayerShaderFillPropertyDescriptors as dS, getMotionLayerMaskPropertyDescriptors as dT, getMotionLayerPuppetPropertyDescriptors as dU, getMotionLayerEffectPropertyDescriptors as dV, getMotionLayerShapeModifierPropertyDescriptors as dW, parseContentsPropertyId as dX, resolveShapeContentsAtTime as dY, getMotionLayerContentsPropertyDescriptors as dZ, getMotionPropertyDescriptor as d_, MOTION_CAMERA_PROPERTY_IDS as da, MOTION_CAMERA_PROPERTY_DESCRIPTORS as db, createDefaultMotionCamera as dc, normalizeMotionCamera as dd, getMotionCameraAtTime as de, hasActiveMotionCamera as df, applyMotionCameraToTransform as dg, getMotionCameraWorldDelta as dh, isMotionCameraProperty as di, getMotionCameraPropertyDescriptor as dj, getMotionCameraPropertyValue as dk, setMotionCameraPropertyValue as dl, setMotionCameraDepthOfFieldEnabled as dm, getMotionCameraDepthOfFieldBlur as dn, buildMotionCameraDepthOfFieldCanvasFilter as dp, getMotionCameraPropertyKeyframes as dq, findMotionCameraKeyframeAtTime as dr, upsertMotionCameraKeyframe as ds, removeMotionCameraKeyframe as dt, removeMotionCameraPropertyKeyframes as du, MOTION_ANIMATION_PRESETS as dv, getMotionAnimationPreset as dw, canApplyMotionAnimationPreset as dx, applyMotionAnimationPreset as dy, MOTION_TRANSFORM_PROPERTY_IDS as dz, exportSettingsRequireNativeEncoder as e, applyMotionPixelEffectsToBuffer as e$, getMotionLayerPropertyValue as e0, getMotionLayerPropertyValueAtTime as e1, setMotionLayerPropertyValue as e2, getMotionParticleEmitterAtTime as e3, evaluateMotionPuppetPinsAtTime as e4, getMotionCompositionLayerLinearTime as e5, getMotionLayerPropertyKeyframes as e6, findMotionLayerKeyframeAtTime as e7, upsertMotionLayerKeyframe as e8, removeMotionLayerKeyframe as e9, removeMotionLayerExpression as eA, toggleMotionLayerExpression as eB, getMotionLayerExpression as eC, evaluateMotionPropertyValueAtTime as eD, MOTION_EXPRESSION_SCOPE_KEYS as eE, getMotionExpressionError as eF, clearMotionExpressionError as eG, MOTION_EFFECT_PRESETS as eH, createMotionEffect as eI, createMotionShaderEffect as eJ, addMotionLayerEffect as eK, updateMotionLayerEffect as eL, removeMotionLayerEffect as eM, transferMotionEffectStack as eN, duplicateMotionLayerEffect as eO, clearMotionEffectStack as eP, toggleMotionLayerEffect as eQ, reorderMotionLayerEffect as eR, getEnabledMotionEffects as eS, isMotionExpressionControlEffect as eT, nextMotionControlName as eU, isMotionPixelEffect as eV, layerHasMotionPixelEffects as eW, layerHasMotionShaderEffects as eX, layerHasMotionShaderFill as eY, layerNeedsBufferedEffects as eZ, getMotionBackdropBlurRadius as e_, moveMotionLayerKeyframe as ea, removeMotionLayerPropertyKeyframes as eb, copyMotionPropertyKeyframes as ec, pasteMotionPropertyKeyframes as ed, pasteMotionLayerPropertyKeyframes as ee, duplicateMotionPropertyKeyframes as ef, duplicateMotionLayerPropertyKeyframes as eg, reverseMotionPropertyKeyframes as eh, reverseMotionLayerPropertyKeyframes as ei, scaleMotionPropertyKeyframeTimes as ej, scaleMotionLayerPropertyKeyframeTimes as ek, redistributeRovingKeyframeTimes as el, setMotionKeyframeRoving as em, sortMotionKeyframes as en, getMotionSoloLayerIds as eo, isMotionLayerTreeVisible as ep, isMotionLayerContentVisible as eq, isMotionGuideLayer as er, normalizeMotionBlurSettings as es, getMotionBlurSampleTimes as et, getMotionBlurSamplePlanAtTime as eu, registerMotionExpressionBaseValueResolver as ev, MOTION_EXPRESSION_PRESETS as ew, createMotionExpression as ex, addMotionLayerExpression as ey, updateMotionLayerExpression as ez, EFFECT_DEFINITIONS as f, getMotionMaskPolygonPoints as f$, getMotionShaderParameterDescriptors as f0, getMotionEffectParameterDescriptors as f1, getMotionEffectParameterDescriptor as f2, getMotionEffectKeyframeProperty as f3, parseMotionEffectKeyframeProperty as f4, getMotionEffectParameterValue as f5, getMotionEffectParameterValueAtTime as f6, setMotionEffectParameterValue as f7, evaluateMotionEffectAtTime as f8, evaluateMotionEffectsAtTime as f9, ungroupMotionLayers as fA, normalizeMotionLayerHierarchy as fB, MOTION_LIGHT_PROPERTY_IDS as fC, MOTION_LIGHT_PROPERTY_DESCRIPTORS as fD, createMotionLight as fE, normalizeMotionLight as fF, normalizeMotionLights as fG, hasActiveMotionLights as fH, addMotionCompositionLight as fI, updateMotionCompositionLight as fJ, removeMotionCompositionLight as fK, toggleMotionCompositionLight as fL, getMotionLightAtTime as fM, getMotionLightingForLayer as fN, buildMotionLightingCanvasFilter as fO, isMotionLightProperty as fP, getMotionLightPropertyDescriptor as fQ, getMotionLightPropertyValue as fR, setMotionLightPropertyValue as fS, getMotionLightPropertyKeyframes as fT, findMotionLightKeyframeAtTime as fU, upsertMotionLightKeyframe as fV, removeMotionLightKeyframe as fW, removeMotionLightPropertyKeyframes as fX, createMaskId as fY, MOTION_MASK_PRESETS as fZ, DEFAULT_MOTION_MASK_POLYGON_POINTS as f_, buildMotionCssFilter as fa, buildMotionCanvasFilter as fb, getPrimaryMotionShadow as fc, buildMotionLevelsLut as fd, applyMotionLevels as fe, applyMotionPosterize as ff, applyMotionNoise as fg, applyMotionSharpen as fh, applyMotionDirectionalBlur as fi, applyMotionRadialBlur as fj, applyMotionDisplace as fk, applyMotionThreshold as fl, applyMotionMosaic as fm, applyMotionChromaticAberration as fn, applyMotionVignette as fo, getMotionLayerById as fp, getMotionLayerChildren as fq, getMotionRootLayers as fr, getMotionLayerDescendantIds as fs, getMotionLayerParentChain as ft, canParentMotionLayer as fu, setMotionLayerParent as fv, parentMotionLayers as fw, clearMotionLayerParents as fx, createMotionNullControllerForLayers as fy, groupMotionLayers as fz, getExportEngine as g, clearMotionLayerTrackMatte as g$, getMotionMaskPathPoints as g0, normalizeMaskKeyframeTime as g1, getMotionMaskPathPointsAtTime as g2, upsertMotionMaskPathKeyframe as g3, removeMotionMaskPathKeyframe as g4, createMotionMask as g5, addMotionLayerMask as g6, transferMotionMaskStack as g7, updateMotionLayerMask as g8, removeMotionLayerMask as g9, normalizeMotionPuppetPins as gA, normalizeMotionPuppetPin as gB, applyMotionPuppetPinsToPoints as gC, MOTION_COMPOSITION_TIME_PROPERTY as gD, getMotionCompositionById as gE, isMotionCompositionLayer as gF, getNestedMotionCompositionIds as gG, getMotionCompositionDescendantIds as gH, canNestMotionComposition as gI, getMotionCompositionLayerSource as gJ, getMotionCompositionLayerLocalTime as gK, getMotionCompositionLayerPlaybackTime as gL, isMotionCompositionTimeRemapped as gM, enableMotionCompositionTimeRemap as gN, clearMotionCompositionTimeRemap as gO, precomposeMotionLayers as gP, applyMotionInstanceOverrides as gQ, addMotionComponentInstance as gR, getMotionVideoLayerSourceTime as gS, orderMotionLayersForRender as gT, getMotionLayerRenderDepth as gU, MOTION_TRACK_MATTE_PRESETS as gV, getAvailableMotionTrackMatteSources as gW, getMotionTrackMatteSource as gX, setMotionLayerTrackMatte as gY, updateMotionLayerTrackMatte as gZ, toggleMotionLayerTrackMatte as g_, toggleMotionLayerMask as ga, reorderMotionLayerMask as gb, getEnabledMotionMasks as gc, isAdvancedMotionMask as gd, layerUsesAdvancedMotionMasks as ge, layerMayUseAdvancedMotionMasks as gf, evaluateMotionLayerMasksAtTime as gg, getMotionLayerVisualBounds as gh, buildMotionCssClipPath as gi, applyMotionLayerMasksToCanvas as gj, paintMotionLayerMaskAlphaToCanvas as gk, createMotionNullLayer as gl, normalizeMotionNullLayer as gm, createMotionParticleLayer as gn, normalizeMotionParticleEmitter as go, getMotionParticlesAtTime as gp, getMotionParticleEmitterBounds as gq, MOTION_PARTICLE_PRESETS as gr, getMotionParticlePreset as gs, applyMotionParticlePreset as gt, scaleMotionParticleEmitter as gu, createMotionPuppetPin as gv, addMotionPuppetPin as gw, updateMotionPuppetPin as gx, removeMotionPuppetPin as gy, clearMotionPuppetPins as gz, VIDEO_FILTER_TYPES as h, createMotionShapeModifier as h$, isInvertedMotionTrackMatte as h0, isLumaMotionTrackMatte as h1, MOTION_BLEND_MODE_OPTIONS as h2, getMotionCanvasBlendMode as h3, buildMotionCssBlendMode as h4, MOTION_GPU_BLEND_INDEX as h5, motionBlendIndex as h6, buildMotionBlendWgsl as h7, isMotionGpuCompositorSupported as h8, MotionGpuCompositor as h9, registerProjectGeneratedShaders as hA, PAPER_SHADER_DEFS as hB, PAPER_VERTEX_SHADER as hC, renderAuroraPreviewToImageBitmap as hD, MOTION_SHAPE_PATH_DATA_PROPERTY as hE, parseMotionPathData as hF, parseMotionPathSegments as hG, getMotionPathDrawCommands as hH, getMotionShapePathKeyframes as hI, findMotionShapePathKeyframeAtTime as hJ, upsertMotionShapePathKeyframe as hK, getMotionShapePathDataAtTime as hL, getEditableMotionShapePathPoints as hM, setMotionShapePathPoints as hN, setMotionShapePathPoint as hO, setMotionShapePathPointHandle as hP, insertMotionShapePathPoint as hQ, removeMotionShapePathPoint as hR, interpolateMotionPathPoints as hS, morphMotionPathData as hT, resampleMotionPathPoints as hU, buildMotionPathData as hV, getMotionPathBounds as hW, centerMotionPathData as hX, isClosedPath as hY, MOTION_SHAPE_MODIFIER_PROPERTY_NAMES as hZ, MOTION_SHAPE_MODIFIER_PRESETS as h_, compositionRequiresCanvas2dCompositing as ha, parseMotionBackgroundColor as hb, MotionHighQualityRenderer as hc, DEFAULT_ENVIRONMENT_INTENSITY as hd, mergeMotionRenderQuality as he, resolveMotionToneMapping as hf, resolveEnvironmentPreset as hg, classifyEnvironmentUrl as hh, resolveEnvironmentSource as hi, MotionThreeRenderer as hj, sampleMotionObjectMeshFrame as hk, MOTION_SHADER_LIBRARY as hl, getMotionShaderDef as hm, getMotionShaderEffectDefs as hn, getMotionShaderFillDefs as ho, getMotionShaderTextDefs as hp, defaultMotionShaderParams as hq, EFFECT_SHADERS as hr, FILL_SHADERS as hs, TEXT_SHADERS as ht, registerMotionShader as hu, unregisterMotionShader as hv, clearGeneratedMotionShaders as hw, listGeneratedMotionShaders as hx, generatedShaderById as hy, isBuiltinMotionShaderId as hz, SOCIAL_MEDIA_CATEGORY_INFO as i, expandMotionShadowColor as i$, addMotionShapeModifier as i0, updateMotionShapeModifier as i1, removeMotionShapeModifier as i2, toggleMotionShapeModifier as i3, getMotionTrimPathsModifier as i4, getMotionRepeaterModifier as i5, getMotionZigZagModifier as i6, getMotionRoundCornersModifier as i7, getMotionWigglePathsModifier as i8, getMotionOffsetPathsModifier as i9, removeShapeItem as iA, moveShapeItem as iB, createShapeGroupItem as iC, createShapePathItem as iD, materializeShapeContents as iE, SHAPE_IDENTITY_MATRIX as iF, multiplyShapeMatrices as iG, shapeGroupTransformToMatrix as iH, shapePathItemTranslationMatrix as iI, collectShapeItemRings as iJ, shouldMergeShapeGroup as iK, normalizeMotionGradientStops as iL, getMotionLinearGradientLine as iM, getMotionRadialGradientSpec as iN, normalizeMotionStroke as iO, isGradientFill as iP, createDefaultMotionGradientFill as iQ, createSolidMotionFill as iR, createDefaultMotionShaderFill as iS, hasAdvancedMotionShapeStyle as iT, evaluateMotionShapeLayerStyleAtTime as iU, parseMotionColor as iV, motionRgbaToCss as iW, applyMotionStopOpacity as iX, resolveMotionGradientStops as iY, getMotionGradientCenter as iZ, getMotionConicAngleRadians as i_, getMotionPuckerBloatModifier as ia, getMotionTwistModifier as ib, getMotionShapeModifierKeyframeProperty as ic, parseMotionShapeModifierKeyframeProperty as id, getMotionShapeModifierPropertyDescriptors as ie, getMotionShapeModifierPropertyDescriptor$1 as ig, getMotionShapeModifierPropertyValue as ih, setMotionShapeModifierPropertyValue as ii, evaluateMotionShapeModifiersAtTime as ij, getMotionRepeaterCopies as ik, buildMotionShapePolyline as il, getTrimmedMotionPathPoints as im, buildMotionSvgPathData as io, drawMotionPath as ip, applyMotionOffsetPathsToPoints as iq, applyMotionPuckerBloatToPoints as ir, applyMotionTwistToPoints as is, applyMotionShapeOperatorStack as it, hasExplicitShapeContents as iu, getMotionShapeContents as iv, findShapeItem as iw, collectShapeItemIds as ix, addShapeItem as iy, updateShapeItem as iz, generateId$5 as j, artifactIsVideo as j$, clampMotionCornerRadii as j0, wrapMotionTextLines as j1, buildMotionGradientStops as j2, buildMotionFillStyle as j3, buildMotionStrokeStyle as j4, buildMotionShapeStyle as j5, buildMotionTextStyle as j6, buildMotionUiLayer as j7, buildMotionUiLayers as j8, computeMotionStackPositions as j9, removeMotionLayerVariableBinding as jA, resolveMotionLayerVariableBindings as jB, isMotionVariableBindingCompatible as jC, DEFAULT_MOTION_TRACK_POINT_COLOR as jD, createMotionTrack as jE, normalizeMotionTracks as jF, addMotionTrack as jG, updateMotionTrack as jH, removeMotionTrack as jI, addMotionTrackPointFrame as jJ, getMotionTrackPointAtTime as jK, smoothMotionTrack as jL, applyMotionTrackToLayer as jM, MOTION_PRESETS as jN, getMotionPreset as jO, getMotionPresetCategories as jP, DEFAULT_BACKGROUND_SETTINGS as jQ, BackgroundRemovalEngine as jR, getBackgroundRemovalEngine as jS, initializeBackgroundRemovalEngine as jT, PersonSegmentationEngine as jU, getPersonSegmentationEngine as jV, createMotionAwareOcclusionMask as jW, AI_CLOUD_JOB_KINDS as jX, isTerminalStatus as jY, MEDIA_OPTIONAL_KINDS as jZ, artifactIsImage as j_, computeMotionGridPositions as ja, arrangeMotionLayersInStack as jb, reflowMotionGroupAutoLayout as jc, reflowMotionAutoLayoutGroups as jd, setMotionGroupAutoLayout as je, arrangeMotionLayersInGrid as jf, buildMotionUiComponent as jg, MOTION_UI_COMPONENT_TYPES as jh, MOTION_UI_LAYOUT_MODES as ji, MOTION_TEXT_ANIMATOR_PRESETS as jj, createMotionTextAnimator as jk, addMotionTextAnimator as jl, updateMotionTextAnimator as jm, removeMotionTextAnimator as jn, toggleMotionTextAnimator as jo, getMotionTextAnimatorRuns as jp, hasEnabledMotionTextAnimators as jq, sanitizeMotionTextAnimator as jr, getMotionTextShaderAnimator as js, getMotionTextAnimatorGlyphProgress as jt, getMotionTextAnimatorRunProgress as ju, layerHasMotionShaderTextAnimator as jv, MOTION_VARIABLE_BINDING_TARGETS as jw, getMotionVariableBindingTargetDefinition as jx, getCompatibleMotionVariableBindingTargets as jy, addMotionLayerVariableBinding as jz, serializeProject as k, getEffectsBridge as k$, artifactIsAudio as k0, normalizeResultManifest as k1, primaryArtifact as k2, EASING_FUNCTIONS as k3, cubicBezier as k4, EASING_CATEGORIES as k5, GSAPAnimationEngine as k6, getGSAPEngine as k7, sampleMotionPath as k8, catmullRomInterpolate as k9, WebGLRenderer as kA, Scene as kB, OrthographicCamera as kC, AmbientLight as kD, DirectionalLight as kE, CanvasTexture as kF, AdditiveBlending as kG, NormalBlending as kH, SubtractiveBlending as kI, MultiplyBlending as kJ, MeshBasicMaterial as kK, DoubleSide as kL, PlaneGeometry as kM, Mesh as kN, Group as kO, TextGeometry as kP, MeshStandardMaterial as kQ, Color as kR, IcosahedronGeometry as kS, CylinderGeometry as kT, ConeGeometry as kU, TorusGeometry as kV, SphereGeometry as kW, BoxGeometry as kX, Material as kY, FontLoader as kZ, getTransitionBridge as k_, generateBezierPath as ka, generateDefaultControlPoints as kb, evaluateKeyframesAt as kc, getStaticDescriptor as kd, ParticleEngine as ke, getParticleEngine as kf, jsxRuntimeExports as kg, createLucideIcon$1 as kh, reactExports as ki, ToolcraftText as kj, __vitePreload as kk, create$1 as kl, useProjectStore as km, isSessionUnlocked as kn, getSecret as ko, ToolcraftSelectControl as kp, ToolcraftButton as kq, ChevronRight$1 as kr, X$1 as ks, Check$1 as kt, LoaderCircle as ku, ToolcraftTextAreaControl as kv, ToolcraftIconButton as kw, Square$1 as kx, TriangleAlert$1 as ky, Trash2 as kz, deserializeProject as l, TabsList as l$, React$4 as l0, BufferGeometry as l1, BufferAttribute as l2, PointsMaterial as l3, Points as l4, ToolcraftCard as l5, CircleX$1 as l6, Clock$2 as l7, useThemeStore as l8, useEngineStore as l9, Zap as lA, RotateCcw as lB, ToolcraftDialog as lC, ToolcraftLayout as lD, ToolcraftLayoutFooter as lE, ToolcraftLayoutContent as lF, ToolcraftSegmentedControl as lG, Video as lH, ToolcraftNumberInputControl as lI, ToolcraftSliderControl as lJ, ToolcraftSwitchControl as lK, Info$1 as lL, ToolcraftDialogHeader as lM, ToolcraftTextInputControl as lN, Eye as lO, isMasterPasswordSet as lP, listSecrets as lQ, setupMasterPassword as lR, toast as lS, unlockSession as lT, changeMasterPassword as lU, saveSecret as lV, deleteSecret as lW, lockSession as lX, ToolcraftLink as lY, ExternalLink$1 as lZ, Tabs as l_, useUIStore as la, Move as lb, Play as lc, Monitor as ld, cn as le, initializeMediaBridge as lf, initializeEffectsBridge as lg, initializeTransitionBridge as lh, checkForRecovery as li, ToolcraftSelectableCard as lj, Film as lk, Smartphone as ll, ToolcraftClickableCard as lm, NativeFFmpegBackend as ln, useGpuJobPoller as lo, autoSaveManager as lp, Settings as lq, subscribeWithSelector as lr, persist as ls, onSessionLock as lt, Star as lu, Copy$1 as lv, Download as lw, Music as lx, Search$1 as ly, ChevronDown$1 as lz, ActionValidator as m, useKieAIStore as m$, TabsTrigger as m0, Layers$1 as m1, Type as m2, Image$1 as m3, ToolcraftContextMenu as m4, FileCode as m5, reactDomExports as m6, ToolcraftDropdownMenu as m7, ChevronUp as m8, Popover as m9, disposeTransitionBridge as mA, encodePng as mB, validateCreationState as mC, summarizeCreationState as mD, GLTFLoader as mE, Box3 as mF, Vector3 as mG, Texture as mH, resolveCreationMotionSceneBinding as mI, Upload as mJ, findRecoverableScene3DLayers as mK, CircleCheck as mL, Palette as mM, WandSparkles as mN, Music2 as mO, ToggleLeft as mP, Hash as mQ, LayoutGrid as mR, Checkbox as mS, Collapsible as mT, CollapsibleTrigger as mU, CollapsibleContent as mV, OPENREEL_TTS_URL as mW, templateCloudService as mX, Briefcase as mY, kieaiPostForm as mZ, IMAGE_MODELS as m_, PopoverTrigger as ma, PopoverContent as mb, ColorPicker as mc, Button as md, MotionShaderRenderer as me, TooltipProvider as mf, Tooltip as mg, TooltipTrigger as mh, TooltipContent as mi, ToolcraftFileDropControl as mj, Circle as mk, CircleAlert as ml, Bookmark as mm, FilePlay as mn, FolderOpen as mo, useRouter as mp, useAnalytics as mq, AnalyticsEvents as mr, ToolcraftDropdownMenuItem as ms, motion$1 as mt, AnimatePresence$1 as mu, ToolcraftSlider as mv, ToolcraftKbd as mw, ToolcraftEmptyState as mx, disposeMediaBridge as my, disposeEffectsBridge as mz, ActionExecutor as n, createImageTask as n0, v4 as n1, saveFileHandle as n2, saveDirectoryHandle as n3, loadMediaBlob as n4, ArrowRight as n5, registerCustomFont as n6, FONT_FILE_ACCEPT as n7, useCustomFonts as n8, FONT_CATEGORIES as n9, getMotionTrackingBridge as na, OPENREEL_TRANSCRIBE_URL as nb, applyHighlightRanges as nc, useGpuJobStore as nd, getWebGpuClient as ne, submitSelectedClipJob as nf, AI_KINDS as ng, isWebSupported as nh, kindMatchesClipType as ni, AI_KIND_GROUPS as nj, isGpuAvailable as nk, isDesktopGpuAvailable as nl, NoAudioStreamError as nm, ffmpegFallback as nn, ActionHistory as o, CAPABILITY_MANIFEST as p, DB_VERSION$1 as q, DB_NAME$1 as r, setEncoderBackendFactory as s, STORES as t, StorageEngine as u, createStorageEngine as v, normalizeGeneratedShaders as w, SCHEMA_VERSION as x, normalizeMotionComposition as y, normalizeProjectMotionFields as z };

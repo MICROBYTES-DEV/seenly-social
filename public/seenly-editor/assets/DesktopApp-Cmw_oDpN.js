@@ -1,10 +1,10 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./EditPage-y33ASHou.js","./index-NojElVij.js","./index-DLVcmvFa.css","./InspectorPanel-6AvaDaDk.js","./ErrorBoundary-AjkUGVn1.js","./compression-BKstDTIw.js","./Icon-mM077mYv.js","./ShaderPreviewBrowser-BouIdQPG.js","./particle-presets-BTTfrv3S.js","./MotionPage-D4xDWio3.js","./MotionCreatorApp-B9VXb42m.js","./composition-selection-DwQbq81T.js","./host-singleton-B-nxd_JO.js","./pencil-Bjwkt1bO.js","./models-CR94fH6t.js","./motion-optical-flow-hiuiiEs8.js","./skip-forward-DaXAyotL.js","./lightbulb-GHnqrDz0.js","./magnet-D8kL6XZf.js"])))=>i.map(i=>d[i]);
-import { kh as reactExports, lc as cn, kf as jsxRuntimeExports, kv as ToolcraftIconButton, l8 as useEngineStore, ld as initializeMediaBridge, kl as useProjectStore, le as initializeEffectsBridge, lf as initializeTransitionBridge, l9 as useUIStore, kj as __vitePreload, lg as checkForRecovery, ki as ToolcraftText, lh as ToolcraftSelectableCard, kw as Square, li as ToolcraftClickableCard, l4 as ToolcraftCard, s as setEncoderBackendFactory, W as WebCodecsBackend, lj as NativeFFmpegBackend, kp as ToolcraftButton, g as getExportEngine, lk as useGpuJobPoller, ll as autoSaveManager } from './index-NojElVij.js';
-import { I as Icon, W as WorkspaceModeTabs, F as Film, B as Box, M as Monitor, b as useExportRunner, e as extForFormat, c as exportFilename, u as useSettingsStore, d as Settings } from './Icon-mM077mYv.js';
-import { i as initializePlaybackBridge, a as initializeRenderBridge, b as Smartphone, T as ToolcraftBadge, E as ExportDialog, d as deriveSourceExportMatch, c as ErrorBoundary, e as SettingsDialog } from './ErrorBoundary-AjkUGVn1.js';
-import { ah as toMcpTools, a7 as isDestructive, a8 as isExpensive, ag as runExclusive, aa as executeTool, ad as getLiveEditorHost, a9 as getTool, ai as useMotionStore, aj as renderMotionCompositionFrameToDataUrl } from './host-singleton-B-nxd_JO.js';
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./EditPage-BKzKIe8a.js","./index-D54wqBQf.js","./index-DLVcmvFa.css","./InspectorPanel-BGgx_C9D.js","./ErrorBoundary-8FKRahqZ.js","./compression-CJ8sFvs0.js","./Icon-CdlTmDkF.js","./ShaderPreviewBrowser-CObvKnms.js","./particle-presets-BTTfrv3S.js","./MotionPage-CziULSrG.js","./MotionCreatorApp-CpgspISd.js","./composition-selection-DwQbq81T.js","./host-singleton-Bf81pKb2.js","./pencil-CiEgPJUY.js","./models-DyTUVwzW.js","./motion-optical-flow-Di6_U9qi.js","./skip-forward-C1-EQ79o.js","./lightbulb-Tbg9F58u.js","./magnet-D4Ar66vi.js"])))=>i.map(i=>d[i]);
+import { ki as reactExports, le as cn, kg as jsxRuntimeExports, kw as ToolcraftIconButton, l9 as useEngineStore, lf as initializeMediaBridge, km as useProjectStore, lg as initializeEffectsBridge, lh as initializeTransitionBridge, la as useUIStore, kk as __vitePreload, li as checkForRecovery, kj as ToolcraftText, lj as ToolcraftSelectableCard, lk as Film, kx as Square, ld as Monitor, ll as Smartphone, lm as ToolcraftClickableCard, l5 as ToolcraftCard, s as setEncoderBackendFactory, W as WebCodecsBackend, ln as NativeFFmpegBackend, kq as ToolcraftButton, g as getExportEngine, lo as useGpuJobPoller, lp as autoSaveManager, lq as Settings } from './index-D54wqBQf.js';
+import { I as Icon, W as WorkspaceModeTabs, B as Box, b as useExportRunner, e as extForFormat, c as exportFilename, u as useSettingsStore } from './Icon-CdlTmDkF.js';
+import { i as initializePlaybackBridge, a as initializeRenderBridge, T as ToolcraftBadge, E as ExportDialog, d as deriveSourceExportMatch, b as ErrorBoundary, c as SettingsDialog } from './ErrorBoundary-8FKRahqZ.js';
+import { ah as toMcpTools, a7 as isDestructive, a8 as isExpensive, ag as runExclusive, aa as executeTool, ad as getLiveEditorHost, a9 as getTool, ai as useMotionStore, aj as renderMotionCompositionFrameToDataUrl } from './host-singleton-Bf81pKb2.js';
 import { r as resolveMotionCreatorPreviewTime } from './composition-selection-DwQbq81T.js';
-import './compression-BKstDTIw.js';
+import './compression-CJ8sFvs0.js';
 
 function ToolcraftHeading({
   children,
@@ -330,10 +330,10 @@ function EditorBootstrapGate({
 }
 
 const EditPage = reactExports.lazy(
-  () => __vitePreload(() => import('./EditPage-y33ASHou.js'),true?__vite__mapDeps([0,1,2,3,4,5,6,7,8]):void 0,import.meta.url).then((module) => ({ default: module.EditPage }))
+  () => __vitePreload(() => import('./EditPage-BKzKIe8a.js'),true?__vite__mapDeps([0,1,2,3,4,5,6,7,8]):void 0,import.meta.url).then((module) => ({ default: module.EditPage }))
 );
 const MotionPage = reactExports.lazy(
-  () => __vitePreload(() => import('./MotionPage-D4xDWio3.js'),true?__vite__mapDeps([9,1,2,10,11,6,12,7,13,14,15,16,17,18]):void 0,import.meta.url).then((module) => ({ default: module.MotionPage }))
+  () => __vitePreload(() => import('./MotionPage-CziULSrG.js'),true?__vite__mapDeps([9,1,2,10,11,6,12,7,13,14,15,16,17,18]):void 0,import.meta.url).then((module) => ({ default: module.MotionPage }))
 );
 function Workspace() {
   const desktopPage = useUIStore((state) => state.desktopPage);

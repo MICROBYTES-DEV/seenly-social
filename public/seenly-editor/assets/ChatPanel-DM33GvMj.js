@@ -1,12 +1,12 @@
-import { kg as createLucideIcon, kk as create, kl as useProjectStore, km as isSessionUnlocked, kn as getSecret, kf as jsxRuntimeExports, ko as ToolcraftSelectControl, kh as reactExports, kp as ToolcraftButton, kq as ChevronRight, kr as X, ks as Check, kt as LoaderCircle, ku as ToolcraftTextAreaControl, kv as ToolcraftIconButton, kw as Square, kx as TriangleAlert, ki as ToolcraftText, ky as Trash2 } from './index-NojElVij.js';
-import { a7 as isDestructive, a8 as isExpensive, a9 as getTool, aa as executeTool, ab as serializeEditorState, ac as toCapabilityDoc, ad as getLiveEditorHost, ae as toAnthropicTools, af as toOpenAITools, ag as runExclusive } from './host-singleton-B-nxd_JO.js';
-import { m as modelsFor, d as defaultModelFor, a as makeBYOKClient } from './models-CR94fH6t.js';
-import { u as useSettingsStore, S as Send, U as Undo2, a as Sparkles } from './Icon-mM077mYv.js';
-import { U as User } from './InspectorPanel-6AvaDaDk.js';
-import { S as ShieldCheck } from './ErrorBoundary-AjkUGVn1.js';
-import './ShaderPreviewBrowser-BouIdQPG.js';
+import { kh as createLucideIcon, kl as create, km as useProjectStore, kn as isSessionUnlocked, ko as getSecret, kg as jsxRuntimeExports, kp as ToolcraftSelectControl, ki as reactExports, kq as ToolcraftButton, kr as ChevronRight, ks as X, kt as Check, ku as LoaderCircle, kv as ToolcraftTextAreaControl, kw as ToolcraftIconButton, kx as Square, ky as TriangleAlert, kj as ToolcraftText, kz as Trash2 } from './index-D54wqBQf.js';
+import { a7 as isDestructive, a8 as isExpensive, a9 as getTool, aa as executeTool, ab as serializeEditorState, ac as toCapabilityDoc, ad as getLiveEditorHost, ae as toAnthropicTools, af as toOpenAITools, ag as runExclusive } from './host-singleton-Bf81pKb2.js';
+import { m as modelsFor, d as defaultModelFor, a as makeBYOKClient } from './models-DyTUVwzW.js';
+import { u as useSettingsStore, S as Send, U as Undo2, a as Sparkles } from './Icon-CdlTmDkF.js';
+import { U as User } from './InspectorPanel-BGgx_C9D.js';
+import { S as ShieldCheck } from './ErrorBoundary-8FKRahqZ.js';
+import './ShaderPreviewBrowser-CObvKnms.js';
 import './particle-presets-BTTfrv3S.js';
-import './compression-BKstDTIw.js';
+import './compression-CJ8sFvs0.js';
 
 /**
  * @license lucide-react v0.555.0 - ISC
