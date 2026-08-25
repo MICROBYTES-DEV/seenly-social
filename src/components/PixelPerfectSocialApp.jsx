@@ -1036,7 +1036,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         // ADVANCED POLYGON MASK:
         // Keeps the top part full width (100%) so the eye overlapping the 'e' is not cut.
         // Cuts the bottom part inward to 72% width to completely hide the small 'e'.
-        clipPath: 'polygon(0% 0%, 100% 0%, 100% 42%, 72% 42%, 72% 100%, 0% 100%)'
+        clipPath: 'polygon(0% 0%, 100% 0%, 100% 28%, 68% 28%, 68% 100%, 0% 100%)'
       }}
     />
   </div> <span className="text-[23px] ml-1 mt-0.5" style={{ fontFamily: "'Dancing Script', cursive", fontWeight: 700, letterSpacing: '0.5px' }}>Clips</span>
