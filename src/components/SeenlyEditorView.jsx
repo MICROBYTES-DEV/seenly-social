@@ -141,7 +141,7 @@ const SeenlyEditorView = ({ onClose, onExportComplete }) => {
       <div className="flex-1 w-full h-full relative">
         <iframe 
           ref={iframeRef}
-          src="/seenly-editor/index.html" 
+          src="/seenly-editor/index.html?mode=social" 
           title="Seenly Editor"
           className="w-full h-full border-0 bg-[#0b0314]"
           allow="cross-origin-isolated; autoplay; camera; microphone; display-capture"
