@@ -1026,19 +1026,16 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                   <Home size={24} strokeWidth={activeTab === 'home' ? 3 : 2.2} /> <span className="text-[17px] ml-1">Home</span>
                 </button>
                 <button onClick={() => { setViewingMedia('reel'); setActiveStoryIndex(0); setActiveTab('stories'); }} className={`flex items-center gap-4 px-4 py-3 rounded-full transition-all ${activeTab === 'stories' ? 'bg-gradient-to-br from-white/80 to-white/40 border border-white/70 shadow-[0_4px_20px_rgba(30,10,60,0.05),_inset_0_2px_5px_rgba(255,255,255,0.9)] text-[#15052A] font-extrabold tracking-wide transform scale-[1.02] rounded-2xl' : 'font-semibold text-[#15052A]/60 tracking-wide hover:bg-white/40 hover:shadow-[0_4px_12px_rgba(30,10,60,0.03)] hover:text-[#15052A]/90 hover:scale-[1.01] rounded-2xl transition-all duration-300'}`}>
-                  <div className={`w-[30px] h-[30px] shrink-0 rounded-[8px] bg-white border border-gray-200 flex items-center justify-center transition-all ${activeTab === 'stories' ? 'drop-shadow-md scale-110 border-purple-300' : ''}`}>
+                  <div className={`shrink-0 border-[1.5px] border-[#15052A] rounded-[5px] flex items-center justify-center transition-all ${activeTab === 'stories' ? 'drop-shadow-md scale-110 bg-white/50' : ''}`} style={{ width: '24px', height: '30px' }}>
     <div 
-      className="w-full h-full rounded-[8px]"
+      className="w-[20px] h-[20px]"
       style={{ 
         backgroundImage: `url(${seenlyLogoSvg})`, 
-        backgroundSize: 'auto 95%',
+        backgroundSize: 'auto 100%',
         backgroundPosition: 'left center',
         backgroundRepeat: 'no-repeat',
-        // ADVANCED POLYGON MASK:
-        // Keeps the top part full width (100%) so the eye overlapping the 'e' is not cut.
-        // Cuts the bottom part inward to 68% width to completely hide the small 'e'.
-        // Raised height cut from 28% to 18% to ensure no top dot of 'e' is visible.
-        clipPath: 'polygon(0% 0%, 100% 0%, 100% 18%, 68% 18%, 68% 100%, 0% 100%)'
+        // ADVANCED POLYGON MASK (Restored to 40% because 18% cut the eye too much)
+        clipPath: 'polygon(0% 0%, 100% 0%, 100% 40%, 65% 40%, 65% 100%, 0% 100%)'
       }}
     />
   </div> <span className="text-[23px] ml-1 mt-0.5" style={{ fontFamily: "'Dancing Script', cursive", fontWeight: 700, letterSpacing: '0.5px' }}>Clips</span>
