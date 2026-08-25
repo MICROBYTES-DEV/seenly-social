@@ -40,7 +40,7 @@ const SeenlyEditorView = ({ onClose, onExportComplete }) => {
       
       <div className="flex-1 w-full h-full relative">
         <iframe 
-          src="https://openreel.video" 
+          src="/seenly-editor/index.html" 
           title="Seenly Editor"
           className="w-full h-full border-0 bg-[#15052A]"
           allow="cross-origin-isolated"
