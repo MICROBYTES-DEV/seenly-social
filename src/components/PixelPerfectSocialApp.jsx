@@ -37,7 +37,6 @@ import {
 import { useAlgorithmMemory } from '../hooks/useAlgorithmMemory';
 import ReelsViewer from './ReelsViewer';
 import FirebaseLogin from './FirebaseLogin';
-import CameraUpload from './CameraUpload';
 import DeveloperControlPanel from './DeveloperControlPanel';
 import PYQAssistant from './PYQAssistant';
 import ChatMessenger from './ChatMessenger';
@@ -1772,7 +1771,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         {/* Create/Add Tab (New Snapchat/Insta style camera) */}
         {activeTab === 'add' && (
           <div className="fixed inset-0 z-[100] h-[100dvh] w-[100dvw] bg-black animate-in zoom-in-95 duration-200">
-            <CameraUpload token={token} onComplete={handleUploadPanelComplete} onClose={() => setActiveTab('home')} />
+            <SeenlyEditorView onClose={() => setActiveTab('home')} />
           </div>
         )}
 
