@@ -1,4 +1,4 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./EditorInterface-B0GziVmb.js","./compression-CJ8sFvs0.js","./ErrorBoundary-8FKRahqZ.js","./Icon-CdlTmDkF.js","./InspectorPanel-BGgx_C9D.js","./ShaderPreviewBrowser-CObvKnms.js","./particle-presets-BTTfrv3S.js","./pencil-CiEgPJUY.js","./Preview-B1_5j4fK.js","./skip-forward-C1-EQ79o.js","./magnet-D4Ar66vi.js","./Timeline-DelcEi8h.js","./lightbulb-Tbg9F58u.js","./MotionCreatorApp-CpgspISd.js","./composition-selection-DwQbq81T.js","./host-singleton-Bf81pKb2.js","./models-DyTUVwzW.js","./motion-optical-flow-Di6_U9qi.js","./DesktopApp-Cmw_oDpN.js","./DesktopApp-CevjUcHq.css"])))=>i.map(i=>d[i]);
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./EditorInterface-BoiecQbI.js","./compression-DIAvPqrU.js","./ErrorBoundary-Bu9tPNsK.js","./Icon-Dt_DtKfO.js","./InspectorPanel-Dk4__EnW.js","./ShaderPreviewBrowser-BRnkIeEE.js","./particle-presets-BTTfrv3S.js","./pencil-VFKYMqm9.js","./Preview-Ceusv1K-.js","./skip-forward-Cem3ZR_1.js","./magnet-DZ6T4Tl7.js","./Timeline-BZ1Z24Y8.js","./lightbulb-C3j2xWG7.js","./MotionCreatorApp-Oa4NjBWb.js","./composition-selection-DwQbq81T.js","./host-singleton-DJu-NOMz.js","./models-DYjjFvu5.js","./motion-optical-flow-B3ks7JSx.js","./DesktopApp-oKmICfPZ.js","./DesktopApp-CevjUcHq.css"])))=>i.map(i=>d[i]);
 function _mergeNamespaces(n, m) {
   for (var i = 0; i < m.length; i++) {
     const e = m[i];
@@ -193837,7 +193837,7 @@ class AudioEngine {
   async extractAudioFromVideo(mediaItem, context, audioTrackIndex = 0) {
     if (!mediaItem.blob) return null;
     try {
-      const { extractAudioWav } = await __vitePreload(async () => { const { extractAudioWav } = await import('./index-MhHh1rs9.js').then(n => n.a);return { extractAudioWav }},true?[]:void 0,import.meta.url);
+      const { extractAudioWav } = await __vitePreload(async () => { const { extractAudioWav } = await import('./index-1HEo9h3l.js').then(n => n.a);return { extractAudioWav }},true?[]:void 0,import.meta.url);
       const wavBlob = await extractAudioWav(mediaItem.blob, audioTrackIndex);
       const arrayBuffer = await wavBlob.arrayBuffer();
       return await context.decodeAudioData(arrayBuffer);
@@ -216587,7 +216587,7 @@ function createClipSlice(set, get) {
       let audioTrackCount = mediaItem.metadata.audioTrackCount ?? 1;
       if (audioTrackCount <= 1 && mediaItem.blob) {
         try {
-          const { getFFmpegFallback } = await __vitePreload(async () => { const { getFFmpegFallback } = await import('./index-MhHh1rs9.js').then(n => n.i);return { getFFmpegFallback }},true?[]:void 0,import.meta.url);
+          const { getFFmpegFallback } = await __vitePreload(async () => { const { getFFmpegFallback } = await import('./index-1HEo9h3l.js').then(n => n.i);return { getFFmpegFallback }},true?[]:void 0,import.meta.url);
           const ffmpeg = getFFmpegFallback();
           const probeResult = await ffmpeg.probeAudioStreams(mediaItem.blob);
           if (probeResult.audioStreamCount > 1) {
@@ -225606,7 +225606,7 @@ function useEditorPreload(shouldPreload) {
     preloadStarted = true;
     hasPreloaded.current = true;
     const preload = () => {
-      __vitePreload(() => import('./EditorInterface-B0GziVmb.js'),true?__vite__mapDeps([0,1,2,3,4,5,6,7,8,9,10,11,12]):void 0,import.meta.url);
+      __vitePreload(() => import('./EditorInterface-BoiecQbI.js'),true?__vite__mapDeps([0,1,2,3,4,5,6,7,8,9,10,11,12]):void 0,import.meta.url);
     };
     if ("requestIdleCallback" in window) {
       window.requestIdleCallback(preload, { timeout: 2e3 });
@@ -225645,106 +225645,6 @@ const FORMAT_OPTIONS = [
     gradient: "from-orange-500/20 to-rose-500/20"
   }
 ];
-const SeenlyEditorLogo = ({ className = "" }) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
-  "svg",
-  {
-    viewBox: "0 0 490 490",
-    fill: "none",
-    xmlns: "http://www.w3.org/2000/svg",
-    className,
-    children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(
-        "path",
-        {
-          d: "M245 24.5C123.223 24.5 24.5 123.223 24.5 245s98.723 220.5 220.5 220.5 220.5-98.723 220.5-220.5S366.777 24.5 245 24.5Z",
-          stroke: "currentColor",
-          strokeWidth: "30.625"
-        }
-      ),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("g", { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(
-          "path",
-          {
-            d: "M245 98v73.5",
-            stroke: "currentColor",
-            strokeWidth: "24.5",
-            strokeLinecap: "round"
-          }
-        ),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(
-          "path",
-          {
-            d: "M392 245h-73.5",
-            stroke: "currentColor",
-            strokeWidth: "24.5",
-            strokeLinecap: "round"
-          }
-        ),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(
-          "path",
-          {
-            d: "M245 392v-73.5",
-            stroke: "currentColor",
-            strokeWidth: "24.5",
-            strokeLinecap: "round"
-          }
-        ),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(
-          "path",
-          {
-            d: "M98 245h73.5",
-            stroke: "currentColor",
-            strokeWidth: "24.5",
-            strokeLinecap: "round"
-          }
-        ),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(
-          "path",
-          {
-            d: "m348.941 141.059-51.965 51.965",
-            stroke: "currentColor",
-            strokeWidth: "24.5",
-            strokeLinecap: "round"
-          }
-        ),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(
-          "path",
-          {
-            d: "m348.941 348.941-51.965-51.965",
-            stroke: "currentColor",
-            strokeWidth: "24.5",
-            strokeLinecap: "round"
-          }
-        ),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(
-          "path",
-          {
-            d: "m141.059 348.941 51.965-51.965",
-            stroke: "currentColor",
-            strokeWidth: "24.5",
-            strokeLinecap: "round"
-          }
-        ),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(
-          "path",
-          {
-            d: "m141.059 141.059 51.965 51.965",
-            stroke: "currentColor",
-            strokeWidth: "24.5",
-            strokeLinecap: "round"
-          }
-        )
-      ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(
-        "path",
-        {
-          d: "M294 245a49 49 0 0 1-49 49 49 49 0 0 1-49-49 49 49 0 0 1 98 0",
-          fill: "currentColor"
-        }
-      )
-    ]
-  }
-);
 const WelcomeScreen = ({ initialTab }) => {
   const setSkipWelcomeScreen = useUIStore(
     (state) => state.setSkipWelcomeScreen
@@ -225844,7 +225744,7 @@ const WelcomeScreen = ({ initialTab }) => {
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "w-full max-w-3xl", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col items-center text-center mb-12", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3 mb-6", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "w-12 h-12 text-primary", children: /* @__PURE__ */ jsxRuntimeExports.jsx(SeenlyEditorLogo, { className: "w-full h-full" }) }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "w-14 h-14", children: /* @__PURE__ */ jsxRuntimeExports.jsx("img", { src: "./icons/seenly-logo-hd.png", alt: "Seenly Logo", className: "w-full h-full object-contain drop-shadow-[0_4px_12px_rgba(6,182,212,0.3)]" }) }),
             /* @__PURE__ */ jsxRuntimeExports.jsx(ToolcraftText, { type: "body", color: "primary", weight: "semibold", className: "text-xl text-text-primary tracking-tight", children: "Seenly Editor Video" })
           ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(ToolcraftText, { type: "body", color: "primary", weight: "bold", className: "text-4xl sm:text-5xl text-text-primary tracking-tight mb-3", children: "From idea to export." }),
@@ -228121,12 +228021,12 @@ function useGpuJobPoller() {
 }
 
 const EditorInterface = reactExports.lazy(
-  () => __vitePreload(() => import('./EditorInterface-B0GziVmb.js'),true?__vite__mapDeps([0,1,2,3,4,5,6,7,8,9,10,11,12]):void 0,import.meta.url).then((m) => ({
+  () => __vitePreload(() => import('./EditorInterface-BoiecQbI.js'),true?__vite__mapDeps([0,1,2,3,4,5,6,7,8,9,10,11,12]):void 0,import.meta.url).then((m) => ({
     default: m.EditorInterface
   }))
 );
 const MotionCreatorApp = reactExports.lazy(
-  () => __vitePreload(() => import('./MotionCreatorApp-CpgspISd.js'),true?__vite__mapDeps([13,14,3,15,5,7,16,17,9,12,10]):void 0,import.meta.url).then((module) => ({
+  () => __vitePreload(() => import('./MotionCreatorApp-Oa4NjBWb.js'),true?__vite__mapDeps([13,14,3,15,5,7,16,17,9,12,10]):void 0,import.meta.url).then((module) => ({
     default: module.MotionCreatorApp
   }))
 );
@@ -231003,7 +230903,7 @@ class NativeFFmpegBackend {
 }
 
 const DesktopApp = React$4.lazy(
-  () => __vitePreload(() => import('./DesktopApp-Cmw_oDpN.js'),true?__vite__mapDeps([18,3,2,1,15,14,19]):void 0,import.meta.url).then((module) => ({
+  () => __vitePreload(() => import('./DesktopApp-oKmICfPZ.js'),true?__vite__mapDeps([18,3,2,1,15,14,19]):void 0,import.meta.url).then((module) => ({
     default: module.DesktopApp
   }))
 );

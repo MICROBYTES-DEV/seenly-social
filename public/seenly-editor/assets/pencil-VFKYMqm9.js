@@ -1,4 +1,4 @@
-import { kh as createLucideIcon } from './index-D54wqBQf.js';
+import { kh as createLucideIcon } from './index-CEL9S8Ui.js';
 
 /**
  * @license lucide-react v0.555.0 - ISC

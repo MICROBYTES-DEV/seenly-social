@@ -1,12 +1,12 @@
-import { kh as createLucideIcon, m1 as Layers, m2 as Type, m3 as Image, lk as Film, kg as jsxRuntimeExports, ki as reactExports, km as useProjectStore, l0 as React, kz as Trash2, m4 as ToolcraftContextMenu, lN as ToolcraftTextInputControl, lO as Eye, la as useUIStore, lx as Music, lv as Copy, k_ as getTransitionBridge, lS as toast, m5 as FileCode, k3 as EASING_FUNCTIONS, m6 as reactDomExports, kw as ToolcraftIconButton, ks as X, kq as ToolcraftButton, l9 as useEngineStore, m7 as ToolcraftDropdownMenu, lz as ChevronDown, kj as ToolcraftText, m8 as ChevronUp } from './index-D54wqBQf.js';
-import { S as Shapes, b as Volume2, T as TextAlignStart, V as VolumeX, c as Scissors, d as ToolcraftPopover, e as ZoomOut, Z as ZoomIn } from './ShaderPreviewBrowser-CObvKnms.js';
-import { u as useTimelineStore, Z as ZOOM_PRESETS, M as Minimize2, e as getPlaybackBridge } from './ErrorBoundary-8FKRahqZ.js';
-import { g as getTimelineTrackSelection, p as parseEditorEffectDropPayload, E as EFFECT_DRAG_MIME, a as TRANSITION_DRAG_MIME, S as Smile, b as getSplittableTimelineItemIds, s as splitTimelineItem, d as deleteTimelineItem, c as duplicateTimelineItem, t as trimTimelineItemToPlayhead, e as getTimelineMarqueeSelection, m as moveLinkedCaptions, f as trimLinkedCaptions, M as Maximize2, h as getTimelineItemRanges } from './InspectorPanel-BGgx_C9D.js';
+import { kh as createLucideIcon, m1 as Layers, m2 as Type, m3 as Image, lk as Film, kg as jsxRuntimeExports, ki as reactExports, km as useProjectStore, l0 as React, kz as Trash2, m4 as ToolcraftContextMenu, lN as ToolcraftTextInputControl, lO as Eye, la as useUIStore, lx as Music, lv as Copy, k_ as getTransitionBridge, lS as toast, m5 as FileCode, k3 as EASING_FUNCTIONS, m6 as reactDomExports, kw as ToolcraftIconButton, ks as X, kq as ToolcraftButton, l9 as useEngineStore, m7 as ToolcraftDropdownMenu, lz as ChevronDown, kj as ToolcraftText, m8 as ChevronUp } from './index-CEL9S8Ui.js';
+import { S as Shapes, b as Volume2, T as TextAlignStart, V as VolumeX, c as Scissors, d as ToolcraftPopover, e as ZoomOut, Z as ZoomIn } from './ShaderPreviewBrowser-BRnkIeEE.js';
+import { u as useTimelineStore, Z as ZOOM_PRESETS, M as Minimize2, e as getPlaybackBridge } from './ErrorBoundary-Bu9tPNsK.js';
+import { g as getTimelineTrackSelection, p as parseEditorEffectDropPayload, E as EFFECT_DRAG_MIME, a as TRANSITION_DRAG_MIME, S as Smile, b as getSplittableTimelineItemIds, s as splitTimelineItem, d as deleteTimelineItem, c as duplicateTimelineItem, t as trimTimelineItemToPlayhead, e as getTimelineMarqueeSelection, m as moveLinkedCaptions, f as trimLinkedCaptions, M as Maximize2, h as getTimelineItemRanges } from './InspectorPanel-Dk4__EnW.js';
 import { e as getBeatDetectionEngine } from './particle-presets-BTTfrv3S.js';
-import { P as Pencil, L as Link2, a as ListChecks, F as Flag, C as CornerDownLeft, b as CornerDownRight, D as Delete } from './pencil-CiEgPJUY.js';
-import { E as EyeOff, L as Lock, a as Sparkles, B as Box, U as Undo2, g as Redo2, P as Plus, f as LockOpen } from './Icon-CdlTmDkF.js';
-import { M as Magnet } from './magnet-D4Ar66vi.js';
-import './compression-CJ8sFvs0.js';
+import { P as Pencil, L as Link2, a as ListChecks, F as Flag, C as CornerDownLeft, b as CornerDownRight, D as Delete } from './pencil-VFKYMqm9.js';
+import { E as EyeOff, L as Lock, a as Sparkles, B as Box, U as Undo2, g as Redo2, P as Plus, f as LockOpen } from './Icon-Dt_DtKfO.js';
+import { M as Magnet } from './magnet-DZ6T4Tl7.js';
+import './compression-DIAvPqrU.js';
 
 /**
  * @license lucide-react v0.555.0 - ISC

@@ -1,5 +1,5 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./index-MhHh1rs9.js","./index-D54wqBQf.js","./index-DLVcmvFa.css"])))=>i.map(i=>d[i]);
-import { kh as createLucideIcon, ki as reactExports, kg as jsxRuntimeExports, le as cn, kr as ChevronRight, m9 as Popover, ma as PopoverTrigger, mb as PopoverContent, kk as __vitePreload, mc as ColorPicker, md as Button$1, lG as ToolcraftSegmentedControl, lN as ToolcraftTextInputControl, lI as ToolcraftNumberInputControl, lJ as ToolcraftSliderControl, kv as ToolcraftTextAreaControl, kp as ToolcraftSelectControl, lK as ToolcraftSwitchControl, hq as defaultMotionShaderParams, me as MotionShaderRenderer } from './index-D54wqBQf.js';
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./index-1HEo9h3l.js","./index-CEL9S8Ui.js","./index-B5hI47hX.css"])))=>i.map(i=>d[i]);
+import { kh as createLucideIcon, ki as reactExports, kg as jsxRuntimeExports, le as cn, kr as ChevronRight, m9 as Popover, ma as PopoverTrigger, mb as PopoverContent, kk as __vitePreload, mc as ColorPicker, md as Button$1, lG as ToolcraftSegmentedControl, lN as ToolcraftTextInputControl, lI as ToolcraftNumberInputControl, lJ as ToolcraftSliderControl, kv as ToolcraftTextAreaControl, kp as ToolcraftSelectControl, lK as ToolcraftSwitchControl, hq as defaultMotionShaderParams, me as MotionShaderRenderer } from './index-CEL9S8Ui.js';
 
 /**
  * @license lucide-react v0.555.0 - ISC
@@ -676,7 +676,7 @@ function toCssSize(value) {
 const loadAudioBuffer = async (audioContext, blob, options = {}) => {
   const audioTrackIndex = options.audioTrackIndex ?? 0;
   try {
-    const { extractAudioWav } = await __vitePreload(async () => { const { extractAudioWav } = await import('./index-MhHh1rs9.js').then(n => n.i);return { extractAudioWav }},true?__vite__mapDeps([0,1,2]):void 0,import.meta.url);
+    const { extractAudioWav } = await __vitePreload(async () => { const { extractAudioWav } = await import('./index-1HEo9h3l.js').then(n => n.i);return { extractAudioWav }},true?__vite__mapDeps([0,1,2]):void 0,import.meta.url);
     options.onProgress?.({
       stage: "extracting",
       progress: 0.08,

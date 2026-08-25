@@ -1,5 +1,5 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./native-profile-BnKiSc5E.js","./index-D54wqBQf.js","./index-DLVcmvFa.css"])))=>i.map(i=>d[i]);
-import { kk as __vitePreload } from './index-D54wqBQf.js';
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./native-profile-CLSAPyRI.js","./index-CEL9S8Ui.js","./index-B5hI47hX.css"])))=>i.map(i=>d[i]);
+import { kk as __vitePreload } from './index-CEL9S8Ui.js';
 
 const STORAGE_KEY = "openreel_device_profile";
 function getCpuTier(cores) {
@@ -246,7 +246,7 @@ async function getDeviceProfile(forceRefresh = false) {
   const bridge = globalThis.openreel;
   if (bridge?.platform === "desktop" && typeof bridge.probeHardware === "function") {
     const info = await bridge.probeHardware();
-    const { buildProfileFromNativeSpecs } = await __vitePreload(async () => { const { buildProfileFromNativeSpecs } = await import('./native-profile-BnKiSc5E.js');return { buildProfileFromNativeSpecs }},true?__vite__mapDeps([0,1,2]):void 0,import.meta.url);
+    const { buildProfileFromNativeSpecs } = await __vitePreload(async () => { const { buildProfileFromNativeSpecs } = await import('./native-profile-CLSAPyRI.js');return { buildProfileFromNativeSpecs }},true?__vite__mapDeps([0,1,2]):void 0,import.meta.url);
     cachedProfile = buildProfileFromNativeSpecs(info);
     return cachedProfile;
   }

@@ -1,11 +1,11 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./Preview-B1_5j4fK.js","./index-D54wqBQf.js","./index-DLVcmvFa.css","./ErrorBoundary-8FKRahqZ.js","./compression-CJ8sFvs0.js","./Icon-CdlTmDkF.js","./particle-presets-BTTfrv3S.js","./InspectorPanel-BGgx_C9D.js","./ShaderPreviewBrowser-CObvKnms.js","./skip-forward-C1-EQ79o.js","./magnet-D4Ar66vi.js","./Timeline-DelcEi8h.js","./pencil-CiEgPJUY.js"])))=>i.map(i=>d[i]);
-import { ki as reactExports, kg as jsxRuntimeExports, kj as ToolcraftText, kk as __vitePreload } from './index-D54wqBQf.js';
-import { A as AssetsPanel, I as InspectorPanel } from './InspectorPanel-BGgx_C9D.js';
-import { P as PanelErrorBoundary } from './ErrorBoundary-8FKRahqZ.js';
-import { I as Icon } from './Icon-CdlTmDkF.js';
-import './ShaderPreviewBrowser-CObvKnms.js';
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./Preview-Ceusv1K-.js","./index-CEL9S8Ui.js","./index-B5hI47hX.css","./ErrorBoundary-Bu9tPNsK.js","./compression-DIAvPqrU.js","./Icon-Dt_DtKfO.js","./particle-presets-BTTfrv3S.js","./InspectorPanel-Dk4__EnW.js","./ShaderPreviewBrowser-BRnkIeEE.js","./skip-forward-Cem3ZR_1.js","./magnet-DZ6T4Tl7.js","./Timeline-BZ1Z24Y8.js","./pencil-VFKYMqm9.js"])))=>i.map(i=>d[i]);
+import { ki as reactExports, kg as jsxRuntimeExports, kj as ToolcraftText, kk as __vitePreload } from './index-CEL9S8Ui.js';
+import { A as AssetsPanel, I as InspectorPanel } from './InspectorPanel-Dk4__EnW.js';
+import { P as PanelErrorBoundary } from './ErrorBoundary-Bu9tPNsK.js';
+import { I as Icon } from './Icon-Dt_DtKfO.js';
+import './ShaderPreviewBrowser-BRnkIeEE.js';
 import './particle-presets-BTTfrv3S.js';
-import './compression-CJ8sFvs0.js';
+import './compression-DIAvPqrU.js';
 
 function clampSize(value, min, max) {
   return Math.max(min, Math.min(max, value));
@@ -78,10 +78,10 @@ function useResizable(opts) {
 }
 
 const Preview = reactExports.lazy(
-  () => __vitePreload(() => import('./Preview-B1_5j4fK.js'),true?__vite__mapDeps([0,1,2,3,4,5,6,7,8,9,10]):void 0,import.meta.url).then((m) => ({ default: m.Preview }))
+  () => __vitePreload(() => import('./Preview-Ceusv1K-.js'),true?__vite__mapDeps([0,1,2,3,4,5,6,7,8,9,10]):void 0,import.meta.url).then((m) => ({ default: m.Preview }))
 );
 const Timeline = reactExports.lazy(
-  () => __vitePreload(() => import('./Timeline-DelcEi8h.js'),true?__vite__mapDeps([11,1,2,8,3,4,5,7,6,12,10]):void 0,import.meta.url).then((m) => ({ default: m.Timeline }))
+  () => __vitePreload(() => import('./Timeline-BZ1Z24Y8.js'),true?__vite__mapDeps([11,1,2,8,3,4,5,7,6,12,10]):void 0,import.meta.url).then((m) => ({ default: m.Timeline }))
 );
 function PanelLoading() {
   return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid h-full place-items-center", children: /* @__PURE__ */ jsxRuntimeExports.jsx(ToolcraftText, { type: "supporting", color: "secondary", className: "text-xs", children: "Loading…" }) });

@@ -1,6 +1,6 @@
-import './index-D54wqBQf.js';
-import './host-singleton-Bf81pKb2.js';
-import { a as apiFetch } from './ShaderPreviewBrowser-CObvKnms.js';
+import './index-CEL9S8Ui.js';
+import './host-singleton-DJu-NOMz.js';
+import { a as apiFetch } from './ShaderPreviewBrowser-BRnkIeEE.js';
 
 class LLMHttpError extends Error {
   constructor(message, status, retryAfterMs) {

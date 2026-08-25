@@ -1,5 +1,5 @@
-import { en as sortMotionKeyframes, e6 as getMotionLayerPropertyKeyframes, e1 as getMotionLayerPropertyValueAtTime, e8 as upsertMotionLayerKeyframe } from './index-D54wqBQf.js';
-import { E as getMotionLayerLayoutBounds, D as getMotionGuideSnapPosition } from './host-singleton-Bf81pKb2.js';
+import { en as sortMotionKeyframes, e6 as getMotionLayerPropertyKeyframes, e1 as getMotionLayerPropertyValueAtTime, e8 as upsertMotionLayerKeyframe } from './index-CEL9S8Ui.js';
+import { E as getMotionLayerLayoutBounds, D as getMotionGuideSnapPosition } from './host-singleton-DJu-NOMz.js';
 
 const minimumDuration = (options) => 1 / Math.max(1, options.frameRate ?? 30);
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
