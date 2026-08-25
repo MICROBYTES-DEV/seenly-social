@@ -58,6 +58,7 @@ import OnboardingSetupModal from './OnboardingSetupModal';
 import AdvancedVideoPlayer from './AdvancedVideoPlayer';
 import GlobalLoaderOverlay from './GlobalLoaderOverlay';
 import NetworkStatusBanner from './NetworkStatusBanner';
+import SeenlyEditorView from './SeenlyEditorView';
 import { io } from 'socket.io-client';
 import seenlyLogo from '../assets/seenly-logo.png';
 import seenlyLogoSvg from '../assets/seenly-logo.svg';
@@ -198,6 +199,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
   const [isFadingOutSplash, setIsFadingOutSplash] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState({ users: [], posts: [], reels: [] });
+  const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
   const [recommendations, setRecommendations] = useState({ tags: [], reels: [] });
   const [postLikes, setPostLikes] = useState({});
@@ -1042,6 +1044,9 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                 </button>
                 <button onClick={() => requireValidProfile(() => setActiveTab('add'))} className={`flex items-center gap-4 px-4 py-3 rounded-full transition-all ${activeTab === 'add' ? 'bg-gradient-to-br from-white/80 to-white/40 border border-white/70 shadow-[0_4px_20px_rgba(30,10,60,0.05),_inset_0_2px_5px_rgba(255,255,255,0.9)] text-[#15052A] font-extrabold tracking-wide transform scale-[1.02] rounded-2xl' : 'font-semibold text-[#15052A]/60 tracking-wide hover:bg-white/40 hover:shadow-[0_4px_12px_rgba(30,10,60,0.03)] hover:text-[#15052A]/90 hover:scale-[1.01] rounded-2xl transition-all duration-300'}`}>
                   <PlusSquare size={24} strokeWidth={activeTab === 'add' ? 3 : 2.2} /> <span className="text-[17px] ml-1">Create</span>
+                </button>
+                <button onClick={() => requireValidProfile(() => setIsEditorOpen(true))} className={`flex items-center gap-4 px-4 py-3 rounded-full transition-all ${isEditorOpen ? 'bg-gradient-to-br from-purple-500/20 to-pink-500/20 border border-purple-500/30 shadow-[0_4px_20px_rgba(128,90,213,0.15)] text-[#15052A] font-extrabold tracking-wide transform scale-[1.02] rounded-2xl' : 'font-semibold text-[#15052A]/60 tracking-wide hover:bg-purple-500/10 hover:shadow-[0_4px_12px_rgba(128,90,213,0.05)] hover:text-[#15052A]/90 hover:scale-[1.01] rounded-2xl transition-all duration-300'}`}>
+                  <Film size={24} strokeWidth={isEditorOpen ? 3 : 2.2} className="text-purple-600" /> <span className="text-[17px] ml-1 bg-gradient-to-r from-purple-700 to-pink-600 bg-clip-text text-transparent">Studio</span>
                 </button>
                 <button onClick={() => setActiveTab('search')} className={`flex items-center gap-4 px-4 py-3 rounded-full transition-all ${activeTab === 'search' ? 'bg-gradient-to-br from-white/80 to-white/40 border border-white/70 shadow-[0_4px_20px_rgba(30,10,60,0.05),_inset_0_2px_5px_rgba(255,255,255,0.9)] text-[#15052A] font-extrabold tracking-wide transform scale-[1.02] rounded-2xl' : 'font-semibold text-[#15052A]/60 tracking-wide hover:bg-white/40 hover:shadow-[0_4px_12px_rgba(30,10,60,0.03)] hover:text-[#15052A]/90 hover:scale-[1.01] rounded-2xl transition-all duration-300'}`}>
                   <Compass size={24} strokeWidth={activeTab === 'search' ? 2.5 : 2.2} fill={activeTab === 'search' ? 'currentColor' : 'none'} /> <span className="text-[17px] ml-1">Discover</span>
@@ -2197,6 +2202,19 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           initialLikesCount={postLikes[activeThreadPost.id || activeThreadPost._id]?.count || activeThreadPost.likes || 0}
         />
       )}
+      {/* SEENLY STUDIO / EDITOR VIEW */}
+      {isEditorOpen && (
+        <SeenlyEditorView 
+          onClose={() => setIsEditorOpen(false)} 
+          onExportComplete={(payload) => {
+            console.log("Export from editor:", payload);
+            setIsEditorOpen(false);
+            // Optionally set it in some media state to trigger CameraUpload, but for now just log it or alert
+            alert("Video successfully exported from Seenly Editor!");
+          }}
+        />
+      )}
+
       {/* Global Login Modal Overlay */}
       {showLoginModal && (
         <div className="fixed inset-0 z-[9999] h-[100dvh] w-[100dvw] bg-black animate-in slide-in-from-bottom-full duration-300 touch-none">
