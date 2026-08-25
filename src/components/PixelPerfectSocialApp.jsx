@@ -1028,30 +1028,30 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                 <button onClick={() => { setSelectedProfileId(null); setActiveTab('home'); }} className={`flex items-center gap-4 px-4 py-3 rounded-full transition-all ${activeTab === 'home' ? 'bg-gradient-to-br from-white/80 to-white/40 border border-white/70 shadow-[0_4px_20px_rgba(30,10,60,0.05),_inset_0_2px_5px_rgba(255,255,255,0.9)] text-[#15052A] font-extrabold tracking-wide transform scale-[1.02] rounded-2xl' : 'font-semibold text-[#15052A]/60 tracking-wide hover:bg-white/40 hover:shadow-[0_4px_12px_rgba(30,10,60,0.03)] hover:text-[#15052A]/90 hover:scale-[1.01] rounded-2xl transition-all duration-300'}`}>
                   <Home size={24} strokeWidth={activeTab === 'home' ? 3 : 2.2} /> <span className="text-[17px] ml-1">Home</span>
                 </button>
-                <button onClick={() => { setViewingMedia('reel'); setActiveStoryIndex(0); setActiveTab('stories'); }} className={`flex items-center gap-4 px-4 py-3 rounded-full transition-all ${activeTab === 'stories' ? 'bg-gradient-to-br from-white/80 to-white/40 border border-white/70 shadow-[0_4px_20px_rgba(30,10,60,0.05),_inset_0_2px_5px_rgba(255,255,255,0.9)] text-[#15052A] font-extrabold tracking-wide transform scale-[1.02] rounded-2xl' : 'font-semibold text-[#15052A]/60 tracking-wide hover:bg-white/40 hover:shadow-[0_4px_12px_rgba(30,10,60,0.03)] hover:text-[#15052A]/90 hover:scale-[1.01] rounded-2xl transition-all duration-300'}`}>
-                  <div className={`shrink-0 w-7 h-7 rounded-lg flex items-center justify-center transition-all ${activeTab === 'stories' ? 'drop-shadow-md scale-110' : ''}`}>
+                <button onClick={() => { setViewingMedia('reel'); setActiveStoryIndex(0); setActiveTab('stories'); }} className={`flex items-center gap-3.5 px-4 py-3 rounded-2xl transition-all duration-300 ${activeTab === 'stories' ? 'bg-gradient-to-br from-white/90 to-white/60 border border-white shadow-[0_4px_20px_rgba(30,10,60,0.08),_inset_0_2px_5px_rgba(255,255,255,0.9)] text-[#15052A] font-extrabold tracking-wide transform scale-[1.02]' : 'font-semibold text-[#15052A]/70 tracking-wide hover:bg-white/50 hover:shadow-[0_4px_12px_rgba(30,10,60,0.03)] hover:text-[#15052A] hover:scale-[1.01]'}`}>
+                  <div className={`shrink-0 w-8 h-8 rounded-xl bg-white border border-[#15052A]/10 p-1 flex items-center justify-center transition-all shadow-sm ${activeTab === 'stories' ? 'drop-shadow-md scale-110 border-purple-400' : ''}`}>
                     <img 
                       src={seenlyLogoHd} 
                       alt="Clips" 
-                      className="w-full h-full object-contain drop-shadow-sm" 
+                      className="w-full h-full object-contain" 
                     />
                   </div>
-                  <span className="text-[17px] ml-1 font-bold text-[#15052A]">Clips</span>
+                  <span className="text-[17px] font-extrabold text-[#15052A] tracking-tight">Clips</span>
                 </button>
                 <button onClick={() => requireValidProfile(() => setActiveTab('add'))} className={`flex items-center gap-4 px-4 py-3 rounded-full transition-all ${activeTab === 'add' ? 'bg-gradient-to-br from-white/80 to-white/40 border border-white/70 shadow-[0_4px_20px_rgba(30,10,60,0.05),_inset_0_2px_5px_rgba(255,255,255,0.9)] text-[#15052A] font-extrabold tracking-wide transform scale-[1.02] rounded-2xl' : 'font-semibold text-[#15052A]/60 tracking-wide hover:bg-white/40 hover:shadow-[0_4px_12px_rgba(30,10,60,0.03)] hover:text-[#15052A]/90 hover:scale-[1.01] rounded-2xl transition-all duration-300'}`}>
                   <PlusSquare size={24} strokeWidth={activeTab === 'add' ? 3 : 2.2} /> <span className="text-[17px] ml-1">Create</span>
                 </button>
-                <button onClick={() => requireValidProfile(() => setIsEditorOpen(true))} className={`group flex items-center gap-3.5 px-4 py-3 rounded-2xl transition-all duration-300 ${isEditorOpen ? 'bg-gradient-to-r from-purple-600/20 via-pink-500/20 to-cyan-500/20 border border-purple-500/30 shadow-[0_4px_20px_rgba(147,51,234,0.18)] scale-[1.02]' : 'hover:bg-gradient-to-r hover:from-purple-500/10 hover:to-pink-500/10 hover:shadow-[0_4px_16px_rgba(147,51,234,0.08)] hover:scale-[1.01]'}`}>
-                  <div className="relative shrink-0 w-7 h-7 rounded-xl bg-gradient-to-tr from-[#7928CA] via-[#FF0080] to-[#00DFD8] p-[1.5px] shadow-[0_2px_8px_rgba(255,0,128,0.25)] group-hover:shadow-[0_4px_14px_rgba(0,223,216,0.35)] transition-all">
-                    <div className="w-full h-full bg-[#15052A] rounded-[10px] flex items-center justify-center">
-                      <Clapperboard size={15} className="text-white group-hover:scale-110 transition-transform duration-200" strokeWidth={2.4} />
+                <button onClick={() => requireValidProfile(() => setIsEditorOpen(true))} className={`group flex items-center gap-3.5 px-4 py-3 rounded-2xl transition-all duration-300 ${isEditorOpen ? 'bg-gradient-to-r from-purple-600/25 via-pink-500/25 to-cyan-500/20 border border-purple-500/40 shadow-[0_4px_20px_rgba(147,51,234,0.22)] scale-[1.02]' : 'bg-gradient-to-r from-purple-500/8 to-pink-500/8 border border-purple-400/20 hover:from-purple-500/15 hover:to-pink-500/15 hover:border-purple-400/40 hover:shadow-[0_4px_16px_rgba(147,51,234,0.12)] hover:scale-[1.01]'}`}>
+                  <div className="relative shrink-0 w-8 h-8 rounded-xl bg-gradient-to-tr from-[#7928CA] via-[#FF0080] to-[#00DFD8] p-[1.5px] shadow-[0_2px_8px_rgba(255,0,128,0.3)] group-hover:shadow-[0_4px_14px_rgba(0,223,216,0.45)] transition-all">
+                    <div className="w-full h-full bg-[#15052A] rounded-[9.5px] flex items-center justify-center">
+                      <Clapperboard size={17} className="text-white group-hover:scale-110 transition-transform duration-200" strokeWidth={2.4} />
                     </div>
                   </div>
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="text-[17px] font-bold bg-gradient-to-r from-purple-800 via-pink-600 to-indigo-700 bg-clip-text text-transparent tracking-tight">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="text-[17px] font-extrabold text-[#15052A] tracking-tight whitespace-nowrap">
                       Seenly Editor
                     </span>
-                    <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded-full bg-gradient-to-r from-purple-600 to-pink-600 text-white tracking-wider shadow-sm">
+                    <span className="shrink-0 text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-gradient-to-r from-purple-600 to-pink-500 text-white tracking-wider shadow-sm border border-purple-400/30">
                       PRO
                     </span>
                   </div>
@@ -1884,10 +1884,10 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               }}
               className="flex flex-col items-center justify-center flex-1 h-full relative cursor-pointer gap-[2px]"
             >
-              <div className={`w-[22px] h-[22px] flex items-center justify-center transition-all ${activeTab === 'stories' ? 'scale-110 drop-shadow-[0_2px_6px_rgba(6,182,212,0.3)]' : 'opacity-70'}`}>
+              <div className={`w-[26px] h-[26px] flex items-center justify-center transition-all ${activeTab === 'stories' ? 'scale-110 drop-shadow-[0_2px_8px_rgba(6,182,212,0.4)]' : 'opacity-85'}`}>
                 <img src={seenlyLogoHd} alt="Clips" className="w-full h-full object-contain" />
               </div>
-              <span className={`text-[9px] font-bold ${activeTab === 'stories' ? 'text-[#3A125E]' : 'text-[#3A125E]/60'}`}>Clips</span>
+              <span className={`text-[9px] font-extrabold ${activeTab === 'stories' ? 'text-[#3A125E]' : 'text-[#3A125E]/70'}`}>Clips</span>
             </button>
 
             {/* Tab 3: Add (TikTok Style) */}
