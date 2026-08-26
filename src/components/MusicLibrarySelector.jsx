@@ -534,31 +534,28 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
           <div className="w-12 h-1.5 bg-gray-300 rounded-full mx-auto" />
           
           <div className="flex justify-between items-center">
-            <div>
-              <h2 className="text-[22px] font-black italic font-serif text-[#2B2315] flex items-center gap-2">
-                <Music size={22} className="text-[#3A125E]" /> Music Library
+            <div className="flex flex-col">
+              <h2 className="text-[20px] font-black italic font-serif text-[#2B2315] flex items-center gap-2 tracking-tight">
+                <Music size={20} className="text-[#3A125E]" /> Music Library
               </h2>
-              <span className="text-[10px] font-bold text-gray-500 flex items-center gap-1">
-                {isAdmin ? (
-                  <span className="text-purple-700 font-extrabold flex items-center gap-1">
-                    <ShieldCheck size={11} /> Admin Multi-Engine (Saavn • iTunes • Audius • DB)
-                  </span>
-                ) : (
-                  <span>🎶 Explore Millions of Songs • Trending & Regional</span>
-                )}
+              <span className="text-[10px] font-medium text-gray-500">
+                Explore Millions of Trending & Regional Songs
               </span>
             </div>
             <div className="flex items-center gap-2">
               {isAdmin && (
-                <span className="flex items-center gap-1 bg-[#3A125E]/10 text-[#3A125E] text-[11px] font-extrabold px-2.5 py-1 rounded-full border border-[#3A125E]/20">
-                  <ShieldCheck size={13} /> Admin Mode
-                </span>
+                <div 
+                  title="Admin Mode: Pinning & Ranking Active" 
+                  className="w-8 h-8 rounded-full bg-[#3A125E]/10 text-[#3A125E] border border-[#3A125E]/20 flex items-center justify-center shadow-sm"
+                >
+                  <ShieldCheck size={16} />
+                </div>
               )}
               <button 
                 onClick={onClose} 
-                className="w-9 h-9 bg-gray-100 hover:bg-gray-200 rounded-full text-gray-600 flex items-center justify-center transition-all active:scale-95"
+                className="w-8 h-8 bg-gray-100 hover:bg-gray-200 rounded-full text-gray-600 flex items-center justify-center transition-all active:scale-95 shadow-sm"
               >
-                <X size={18} />
+                <X size={17} />
               </button>
             </div>
           </div>
