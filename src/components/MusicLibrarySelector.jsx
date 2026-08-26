@@ -19,14 +19,14 @@ import {
 const API_URL = import.meta.env.VITE_API_URL || 'https://seenly-go-engine.onrender.com';
 
 const CATEGORIES = [
-  { id: 'all', label: '🌟 All (Mixed)', query: 'Bhojpuri Bollywood Punjabi Hindi Trending 2025' },
-  { id: 'bhojpuri', label: '🔥 Bhojpuri Hits', query: 'Bhojpuri Trending Hits Pawan Khesari Shilpi' },
+  { id: 'lofi', label: '🌙 Lo-Fi / Chill', query: 'Hindi Lo-Fi Chill' },
   { id: 'trending', label: '⚡ Trending', query: 'Bhojpuri Bollywood Viral Trending 2025' },
+  { id: 'all', label: '🌟 All', query: 'Bhojpuri Bollywood Punjabi Hindi Trending 2025' },
   { id: 'bollywood', label: '🇮🇳 Bollywood', query: 'Bollywood Hindi Hits 2025' },
+  { id: 'bhojpuri', label: '🔥 Bhojpuri Hits', query: 'Bhojpuri Trending Hits Pawan Khesari Shilpi' },
   { id: 'punjabi', label: '💃 Punjabi Pop', query: 'Punjabi Pop Hits Sidhu Diljit' },
   { id: 'hiphop', label: '🎧 Hip Hop', query: 'Indian Hip Hop Rap' },
   { id: 'edm', label: '⚡ EDM / Dance', query: 'EDM Dance Party' },
-  { id: 'lofi', label: '🌙 Lo-Fi / Chill', query: 'Hindi Lo-Fi Chill' },
   { id: 'remix', label: '🚀 Viral Remixes', query: 'Trending Viral Remix' },
   { id: 'favorites', label: '❤️ My Favorites', query: '' },
   { id: 'saved', label: '💾 Platform DB', query: '' }

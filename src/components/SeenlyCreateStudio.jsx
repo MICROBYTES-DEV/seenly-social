@@ -54,6 +54,7 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
   const [isRecording, setIsRecording] = useState(false);
   const [recordDuration, setRecordDuration] = useState(0);
   const recordIntervalRef = useRef(null);
+  const timerIntervalRef = useRef(null);
   
   // Audio / Sound State
   const [showMusicModal, setShowMusicModal] = useState(false);
