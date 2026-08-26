@@ -214,9 +214,45 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
         'video/webm',
         'video/mp4'
       ];
-      let selectedMime = mimeTypes.find(type => MediaRecorder.isTypeSupported(type)) || 'video/webm';
+      let recordStream = streamRef.current;
       
-      const recorder = new MediaRecorder(streamRef.current, { mimeType: selectedMime });
+      // Mix Microphone & Selected Background Music into recorded stream
+      if (selectedAudio && bgAudioRef.current && (window.AudioContext || window.webkitAudioContext)) {
+        try {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          const audioCtx = new AudioContextClass();
+          const dest = audioCtx.createMediaStreamDestination();
+          
+          if (streamRef.current && streamRef.current.getAudioTracks().length > 0) {
+            const micSource = audioCtx.createMediaStreamSource(streamRef.current);
+            const micGain = audioCtx.createGain();
+            micGain.gain.value = videoVolume;
+            micSource.connect(micGain);
+            micGain.connect(dest);
+          }
+
+          if (!bgAudioRef.current._sourceConnected) {
+            bgAudioRef.current.crossOrigin = "anonymous";
+            const musicSource = audioCtx.createMediaElementSource(bgAudioRef.current);
+            bgAudioRef.current._sourceConnected = true;
+            const musicGain = audioCtx.createGain();
+            musicGain.gain.value = musicVolume;
+            musicSource.connect(musicGain);
+            musicGain.connect(dest);
+            musicGain.connect(audioCtx.destination);
+          }
+
+          const videoTracks = streamRef.current.getVideoTracks();
+          const mixedAudioTracks = dest.stream.getAudioTracks();
+          if (videoTracks.length > 0 && mixedAudioTracks.length > 0) {
+            recordStream = new MediaStream([videoTracks[0], mixedAudioTracks[0]]);
+          }
+        } catch (e) {
+          console.warn('AudioContext recording mix note:', e);
+        }
+      }
+
+      const recorder = new MediaRecorder(recordStream, { mimeType: selectedMime });
       
       recorder.ondataavailable = (e) => {
         if (e.data && e.data.size > 0) {
@@ -446,6 +482,8 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
           music_url: selectedAudio?.audio_url || '',
           music_cover: selectedAudio?.cover_image_url || '',
           music_start_time: audioStartTime || 0,
+          video_volume: selectedAudio ? videoVolume : 1,
+          music_volume: selectedAudio ? musicVolume : 0,
           user_id: localStorage.getItem('adminId') || currentUser?.id || 'creator',
           author_name: creatorIdentity?.name || 'Seenly Creator',
           author_avatar: creatorIdentity?.avatar_url || localStorage.getItem('userAvatar') || '',
@@ -478,6 +516,9 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
           music_title: selectedAudio?.title || '',
           music_artist: selectedAudio?.artist || '',
           music_url: selectedAudio?.audio_url || '',
+          music_start_time: audioStartTime || 0,
+          video_volume: selectedAudio ? videoVolume : 1,
+          music_volume: selectedAudio ? musicVolume : 0,
           author_name: creatorIdentity?.name || 'Seenly Creator',
           author_avatar: creatorIdentity?.avatar_url || localStorage.getItem('userAvatar') || '',
           type: recordMode === 'text' ? 'thread' : 'photo'

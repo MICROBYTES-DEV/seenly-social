@@ -71,7 +71,7 @@ const resolveMediaUrl = (url) => {
   return `${API_URL}${url.startsWith('/') ? '' : '/'}${url}`;
 };
 
-function HardwareManagedVideo({ src, poster, isActive, isMuted, onLoadedMetadata, onWaiting, onPlaying, onVideoRef }) {
+function HardwareManagedVideo({ src, poster, isActive, isMuted, volume = 1, onLoadedMetadata, onWaiting, onPlaying, onVideoRef }) {
   const videoRef = useRef(null);
   const retryCountRef = useRef(0);
   const stalledTimerRef = useRef(null);
@@ -80,6 +80,12 @@ function HardwareManagedVideo({ src, poster, isActive, isMuted, onLoadedMetadata
   useEffect(() => {
     latestOnVideoRef.current = onVideoRef;
   }, [onVideoRef]);
+
+  useEffect(() => {
+    if (videoRef.current) {
+      videoRef.current.volume = isNaN(volume) ? 1 : Math.max(0, Math.min(1, volume));
+    }
+  }, [volume]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -814,6 +820,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
     const currentItem = (reelItems && reelItems[activeReelIndex]) || (fallbackData && fallbackData[activeReelIndex]);
     const musicUrl = currentItem?.music_url;
     const isPaused = reelPaused.has(activeReelIndex);
+    const activeVideo = reelVideoRefs.current[activeReelIndex];
 
     if (musicUrl && !isPaused && !reelsMuted) {
       if (reelMusicAudioRef.current.src !== musicUrl) {
@@ -824,8 +831,24 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
         } catch (e) {}
       }
       reelMusicAudioRef.current.muted = false;
-      reelMusicAudioRef.current.volume = 1;
+      reelMusicAudioRef.current.volume = currentItem.music_volume !== undefined ? Number(currentItem.music_volume) : 1;
       reelMusicAudioRef.current.play().catch(() => {});
+
+      // Synchronize exact video time with song offset
+      if (activeVideo) {
+        activeVideo.volume = currentItem.video_volume !== undefined ? Number(currentItem.video_volume) : 0;
+        const syncAudio = () => {
+          if (reelMusicAudioRef.current && !reelsMuted) {
+            const offset = Number(currentItem.music_start_time) || 0;
+            const targetTime = offset + activeVideo.currentTime;
+            if (Math.abs(reelMusicAudioRef.current.currentTime - targetTime) > 0.4) {
+              reelMusicAudioRef.current.currentTime = targetTime;
+            }
+          }
+        };
+        activeVideo.addEventListener('timeupdate', syncAudio);
+        return () => activeVideo.removeEventListener('timeupdate', syncAudio);
+      }
     } else {
       if (reelMusicAudioRef.current) {
         reelMusicAudioRef.current.pause();
@@ -1275,9 +1298,11 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                         src={resolveMediaUrl(item.video_url)}
                         isActive={isActive}
                         isMuted={reelsMuted}
+                        volume={item.music_url ? (item.video_volume !== undefined ? Number(item.video_volume) : 0) : 1}
                         poster={item.cover_image_url ? resolveMediaUrl(item.cover_image_url) : undefined}
                         onLoadedMetadata={(event) => {
-                          event.currentTarget.volume = 1;
+                          const v = item.music_url ? (item.video_volume !== undefined ? Number(item.video_volume) : 0) : 1;
+                          event.currentTarget.volume = v;
                         }}
                         onWaiting={(e) => {
                           e.currentTarget.parentElement.classList.add('video-is-buffering');
