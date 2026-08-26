@@ -56,7 +56,7 @@ function interleaveRoundRobin(arrays) {
   return result;
 }
 
-export default function MusicLibrarySelector({ isOpen, onClose, onSelect, mode = 'create' }) {
+export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect, mode = 'create' }) {
   const [tracks, setTracks] = useState([]);
   const [displayLimit, setDisplayLimit] = useState(25);
   const [searchQuery, setSearchQuery] = useState('');
@@ -551,16 +551,10 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect, mode =
   }, [adminPins]);
 
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && tracks.length === 0) {
       fetchAllMusic('', selectedCategory);
-    } else {
-      if (audioRef.current) {
-        audioRef.current.pause();
-      }
-      setIsPlaying(false);
-      setPlayingTrack(null);
     }
-  }, [isOpen, selectedCategory, fetchAllMusic]);
+  }, [isOpen]);
 
   // Audio Playback Toggle
   const togglePlay = (track) => {
@@ -630,6 +624,33 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect, mode =
     const s = Math.floor(secs % 60);
     return `${m}:${s < 10 ? '0' : ''}${s}`;
   };
+
+  useEffect(() => {
+    if ('mediaSession' in navigator && playingTrack) {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: playingTrack.title || 'Unknown Song',
+        artist: playingTrack.artist || 'Unknown Artist',
+        album: 'Seenly Social',
+        artwork: [
+          { src: playingTrack.cover_image_url || 'https://www.seenly.social/favicon.ico', sizes: '512x512', type: 'image/jpeg' }
+        ]
+      });
+
+      navigator.mediaSession.setActionHandler('play', () => {
+        if (audioRef.current) {
+          audioRef.current.play().then(() => setIsPlaying(true)).catch(console.error);
+        }
+      });
+      navigator.mediaSession.setActionHandler('pause', () => {
+        if (audioRef.current) {
+          audioRef.current.pause();
+          setIsPlaying(false);
+        }
+      });
+      navigator.mediaSession.setActionHandler('previoustrack', playPrev);
+      navigator.mediaSession.setActionHandler('nexttrack', playNext);
+    }
+  }, [playingTrack, filteredTracks]);
 
   const playNext = () => {
     if (!playingTrack || filteredTracks.length === 0) return;
@@ -1004,6 +1025,25 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect, mode =
         )}
 
       </div>
+
+      {/* Floating Mini Player (Visible when Modal is closed but music is playing) */}
+      {!isOpen && playingTrack && mode === 'global' && (
+        <div 
+          onClick={onOpen}
+          className="fixed bottom-[80px] right-4 z-[400] bg-white/95 backdrop-blur-md rounded-full p-1.5 pr-4 shadow-2xl border border-purple-200/50 flex items-center gap-3 cursor-pointer hover:scale-105 hover:bg-white transition-all animate-in slide-in-from-bottom-8 fade-in"
+        >
+          <div className="relative w-11 h-11 rounded-full overflow-hidden shrink-0 shadow-md border-2 border-white">
+            <img src={playingTrack.cover_image_url || 'https://www.seenly.social/favicon.ico'} className={`w-full h-full object-cover ${isPlaying ? 'animate-[spin_4s_linear_infinite]' : ''}`} />
+            <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
+               {isPlaying ? <Music size={14} className="text-white drop-shadow-md" /> : <Play size={14} fill="white" className="text-white ml-0.5 drop-shadow-md" />}
+            </div>
+          </div>
+          <div className="flex flex-col max-w-[110px]">
+            <span className="text-xs font-bold text-gray-900 truncate drop-shadow-sm">{playingTrack.title}</span>
+            <span className="text-[10px] font-black text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-pink-500 truncate mt-0.5">TAP TO OPEN</span>
+          </div>
+        </div>
+      )}
     </>
   );
 }

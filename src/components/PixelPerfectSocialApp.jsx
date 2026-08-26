@@ -2282,21 +2282,20 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       )}
         </div>
       )}
-      {/* Global Music Library / Player Hub */}
-      {showGlobalMusicModal && (
-        <MusicLibrarySelector 
-          isOpen={showGlobalMusicModal}
-          mode="global"
-          onClose={() => setShowGlobalMusicModal(false)}
-          onSelect={(audio) => {
-            setShowGlobalMusicModal(false);
-            if (audio) {
-              localStorage.setItem('pending_create_audio', JSON.stringify(audio));
-              setActiveTab('add');
-            }
-          }}
-        />
-      )}
+      {/* Global Music Library / Player Hub (Persistent so audio doesn't stop) */}
+      <MusicLibrarySelector 
+        isOpen={showGlobalMusicModal}
+        mode="global"
+        onClose={() => setShowGlobalMusicModal(false)}
+        onOpen={() => setShowGlobalMusicModal(true)}
+        onSelect={(audio) => {
+          setShowGlobalMusicModal(false);
+          if (audio) {
+            localStorage.setItem('pending_create_audio', JSON.stringify(audio));
+            setActiveTab('add');
+          }
+        }}
+      />
     </>
   );
 }
