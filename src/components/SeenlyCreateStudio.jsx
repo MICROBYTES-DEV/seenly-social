@@ -820,12 +820,7 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
                 >
                   60s Reel
                 </button>
-                <button 
-                  onClick={() => { setRecordMode('text'); setStage('text'); }}
-                  className={`text-xs font-bold tracking-wider uppercase transition-all ${recordMode === 'text' ? 'text-cyan-400 scale-105 drop-shadow-[0_0_8px_rgba(34,211,238,0.6)]' : 'text-gray-400 hover:text-white'}`}
-                >
-                  Text Post
-                </button>
+
               </div>
 
             </div>

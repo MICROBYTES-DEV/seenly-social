@@ -64,6 +64,12 @@ export async function mergeVideoAndAudioInBrowser(videoFileOrBlob, audioUrl, opt
       videoEl.crossOrigin = 'anonymous';
       videoEl.src = URL.createObjectURL(videoFileOrBlob);
 
+      // Crucial: Video must be in DOM (even if hidden) for captureStream to work reliably on some browsers
+      videoEl.style.position = 'absolute';
+      videoEl.style.opacity = '0';
+      videoEl.style.pointerEvents = 'none';
+      document.body.appendChild(videoEl);
+
       // 2. Prepare Audio Element (Optional)
       if (audioUrl) {
         audioEl = document.createElement('audio');
@@ -74,7 +80,11 @@ export async function mergeVideoAndAudioInBrowser(videoFileOrBlob, audioUrl, opt
       // Wait for metadata
       const promises = [
         new Promise((res, rej) => {
-          videoEl.onloadedmetadata = () => res();
+          videoEl.onloadedmetadata = () => {
+            videoEl.style.width = `${videoEl.videoWidth}px`;
+            videoEl.style.height = `${videoEl.videoHeight}px`;
+            res();
+          };
           videoEl.onerror = () => rej(new Error('Failed to load video metadata'));
         })
       ];

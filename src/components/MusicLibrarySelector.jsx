@@ -60,13 +60,8 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect, mode =
   const [tracks, setTracks] = useState([]);
   const [displayLimit, setDisplayLimit] = useState(() => parseInt(sessionStorage.getItem('music_lib_limit')) || 25);
   const [searchQuery, setSearchQuery] = useState(() => sessionStorage.getItem('music_lib_search') || '');
-  const [selectedCategory, setSelectedCategory] = useState(() => sessionStorage.getItem('music_lib_cat') || 'all');
-  const [playingTrack, setPlayingTrack] = useState(() => {
-    try {
-      const saved = sessionStorage.getItem('music_lib_playing');
-      return saved ? JSON.parse(saved) : null;
-    } catch { return null; }
-  });
+  const [selectedCategory, setSelectedCategory] = useState(() => sessionStorage.getItem('music_lib_cat') || 'trending');
+  const [playingTrack, setPlayingTrack] = useState(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [loopMode, setLoopMode] = useState(() => sessionStorage.getItem('music_lib_loop') || 'none'); // 'none', 'all', 'one'
   const [currentTime, setCurrentTime] = useState(0);
@@ -94,10 +89,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect, mode =
   useEffect(() => { sessionStorage.setItem('music_lib_search', searchQuery); }, [searchQuery]);
   useEffect(() => { sessionStorage.setItem('music_lib_cat', selectedCategory); }, [selectedCategory]);
   useEffect(() => { sessionStorage.setItem('music_lib_limit', displayLimit.toString()); }, [displayLimit]);
-  useEffect(() => {
-    if (playingTrack) { sessionStorage.setItem('music_lib_playing', JSON.stringify(playingTrack)); } 
-    else { sessionStorage.removeItem('music_lib_playing'); }
-  }, [playingTrack]);
+
   useEffect(() => { sessionStorage.setItem('music_lib_loop', loopMode); }, [loopMode]);
 
   // Check Admin Status & Load Admin Pins with Cloud Sync
