@@ -310,9 +310,11 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect, mode =
   };
 
   // Multi-Engine Fetch with Robust JioSaavn, iTunes, Audius & DB
-  const fetchAllMusic = useCallback(async (query = '', categoryId = 'all') => {
+  const fetchAllMusic = useCallback(async (query = '', categoryId = 'all', append = false) => {
     setIsLoading(true);
-    setDisplayLimit(25); // Reset page limit
+    if (!append) {
+      setDisplayLimit(25); // Reset page limit only on fresh search
+    }
 
     if (categoryId === 'favorites') {
       try {
@@ -325,7 +327,14 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect, mode =
 
     const activeCat = CATEGORIES.find(c => c.id === categoryId);
     const rawQuery = query.trim();
-    const saavnSearchTerm = rawQuery || (activeCat ? activeCat.query : 'Bhojpuri Bollywood Hindi Hits 2025');
+    // For append, optionally append a random letter/number to mix up generic queries if no raw query
+    const randomize = append && !rawQuery ? ` ${Math.random().toString(36).substring(2, 4)}` : '';
+    const saavnSearchTerm = rawQuery || (activeCat ? activeCat.query + randomize : `Bhojpuri Bollywood Hindi Hits 2025${randomize}`);
+    
+    // Pagination helpers
+    const saavnPage = append ? Math.floor(Math.random() * 5) + 2 : 1;
+    const itunesOffset = append ? Math.floor(Math.random() * 100) + 40 : 0;
+    const audiusOffset = append ? Math.floor(Math.random() * 50) + 30 : 0;
 
     let saavnTracks = [];
     let itunesTracks = [];
@@ -336,8 +345,8 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect, mode =
     if (categoryId !== 'saved') {
       try {
         const saavnEndpoints = [
-          `https://saavn-api-eight.vercel.app/api/search/songs?query=${encodeURIComponent(saavnSearchTerm)}&limit=40`,
-          `https://saavn.dev/api/search/songs?query=${encodeURIComponent(saavnSearchTerm)}&limit=40`
+          `https://saavn-api-eight.vercel.app/api/search/songs?query=${encodeURIComponent(saavnSearchTerm)}&limit=40&page=${saavnPage}`,
+          `https://saavn.dev/api/search/songs?query=${encodeURIComponent(saavnSearchTerm)}&limit=40&page=${saavnPage}`
         ];
 
         for (const ep of saavnEndpoints) {
@@ -381,10 +390,10 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect, mode =
     // 2. ENGINE 2: Apple iTunes Public Catalog (India + Worldwide)
     if (categoryId !== 'saved') {
       try {
-        const itunesQuery = rawQuery || (activeCat ? activeCat.query.split(' ')[0] : 'trending');
+        const itunesQuery = rawQuery || (activeCat ? activeCat.query.split(' ')[0] + randomize : `trending${randomize}`);
         const [itIn, itUs] = await Promise.allSettled([
-          fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(itunesQuery)}&country=in&entity=song&limit=40`),
-          fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(itunesQuery)}&entity=song&limit=25`)
+          fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(itunesQuery)}&country=in&entity=song&limit=40&offset=${itunesOffset}`),
+          fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(itunesQuery)}&entity=song&limit=25&offset=${Math.floor(itunesOffset / 2)}`)
         ]);
 
         let rawItunes = [];
@@ -399,24 +408,25 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect, mode =
 
         itunesTracks = rawItunes.map(t => ({
           _id: `itunes_${t.trackId}`,
-          title: t.trackName || 'Song',
-          artist: t.artistName || 'Artist',
+          title: decodeHtml(t.trackName || 'Song'),
+          artist: decodeHtml(t.artistName || 'Artist'),
           audio_url: t.previewUrl,
-          cover_image_url: t.artworkUrl100?.replace('100x100', '400x400') || t.artworkUrl60 || '',
-          duration: 30,
+          cover_image_url: (t.artworkUrl100 || '').replace('100x100', '480x480'),
+          duration: 30, // iTunes previews are 30s
           source: 'itunes',
-          source_label: 'iTunes Global'
+          source_label: 'Apple Music Preview',
+          is_full_length: false
         })).filter(t => !!t.audio_url);
       } catch (e) {
-        console.warn('iTunes engine note:', e);
+        console.warn('iTunes fetch note:', e);
       }
     }
 
-    // 3. ENGINE 3: Audius Open Protocol (Viral EDM / Remixes)
+    // 3. ENGINE 3: Audius Web3 Catalog (Electronic, Lo-Fi, Remixes)
     if (categoryId !== 'saved') {
       try {
         const audiusTerm = rawQuery || (activeCat?.id === 'bhojpuri' ? 'bhojpuri' : activeCat?.id === 'edm' ? 'dance' : activeCat?.id === 'lofi' ? 'chill' : 'trending');
-        const aRes = await fetch(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(audiusTerm)}&app_name=SEENLY_SOCIAL&limit=30`);
+        const aRes = await fetch(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(audiusTerm + randomize)}&app_name=SEENLY_SOCIAL&limit=30&offset=${audiusOffset}`);
         if (aRes.ok) {
           const aJson = await aRes.json();
           if (Array.isArray(aJson.data)) {
@@ -477,16 +487,20 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect, mode =
       }
     }
     
-    // Shuffle the tracks to keep them fresh and different every time (unless explicitly searching)
+    // Shuffle the tracks to keep them fresh, pushing short songs to the bottom
     if (!rawQuery) {
-      for (let i = uniqueInterleaved.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [uniqueInterleaved[i], uniqueInterleaved[j]] = [uniqueInterleaved[j], uniqueInterleaved[i]];
-      }
+      uniqueInterleaved.forEach(t => {
+        // Give short songs (<60s) a huge weight penalty so they appear at the bottom
+        const isShort = (t.duration || 180) < 60;
+        t._randWeight = Math.random() + (isShort ? 10 : 0);
+      });
+      uniqueInterleaved.sort((a, b) => a._randWeight - b._randWeight);
     }
 
-    // Attach Admin Pinned Tracks at Top ONLY for Trending category without explicit search
-    if (categoryId === 'trending' && !rawQuery) {
+    let finalNewTracks = [];
+
+    // Attach Admin Pinned Tracks at Top ONLY for Trending category without explicit search and ONLY on first load
+    if (categoryId === 'trending' && !rawQuery && !append) {
       const pinnedTracks = [];
       const nonPinnedTracks = [];
       const sortedPins = [...adminPins].sort((a, b) => a.rank - b.rank);
@@ -517,9 +531,19 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect, mode =
           nonPinnedTracks.push(t);
         }
       }
-      setTracks([...pinnedTracks, ...nonPinnedTracks]);
+      finalNewTracks = [...pinnedTracks, ...nonPinnedTracks];
     } else {
-      setTracks(uniqueInterleaved);
+      finalNewTracks = uniqueInterleaved;
+    }
+
+    if (append) {
+      setTracks(prev => {
+        const existingUrls = new Set(prev.map(t => t.audio_url));
+        const filteredNew = finalNewTracks.filter(t => !existingUrls.has(t.audio_url));
+        return [...prev, ...filteredNew];
+      });
+    } else {
+      setTracks(finalNewTracks);
     }
     
     setIsLoading(false);
@@ -547,12 +571,17 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect, mode =
       audio.pause();
       setIsPlaying(false);
     } else {
-      audio.src = track.audio_url;
-      audio.currentTime = 0;
+      if (currentPlayingId !== trackId || !audio.src) {
+        audio.src = track.audio_url;
+        audio.currentTime = 0;
+      }
+      setPlayingTrack(track); // Immediate UI update (fixes perceived latency)
+      setIsPlaying(true);
+      
       audio.play().then(() => {
-        setPlayingTrack(track);
-        setIsPlaying(true);
-        persistTrackToDatabase(track, 'play');
+        if (currentPlayingId !== trackId) {
+          persistTrackToDatabase(track, 'play');
+        }
       }).catch(e => {
         console.warn('Audio play error:', e);
         setIsPlaying(false);
@@ -608,10 +637,11 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect, mode =
       const nextIndex = (currentIndex + 1) % filteredTracks.length;
       const nextTrack = filteredTracks[nextIndex];
       setPlayingTrack(nextTrack);
+      setIsPlaying(true);
       const audio = audioRef.current;
       audio.src = nextTrack.audio_url;
       audio.currentTime = 0;
-      audio.play().then(() => setIsPlaying(true)).catch(console.error);
+      audio.play().catch(console.error);
     }
   };
 
@@ -622,10 +652,11 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect, mode =
       const prevIndex = (currentIndex - 1 + filteredTracks.length) % filteredTracks.length;
       const prevTrack = filteredTracks[prevIndex];
       setPlayingTrack(prevTrack);
+      setIsPlaying(true);
       const audio = audioRef.current;
       audio.src = prevTrack.audio_url;
       audio.currentTime = 0;
-      audio.play().then(() => setIsPlaying(true)).catch(console.error);
+      audio.play().catch(console.error);
     }
   };
 
@@ -809,14 +840,23 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect, mode =
                 );
               })}
 
-              {/* Show More Button (Lightweight progressive pagination) */}
-              {filteredTracks.length > displayLimit && (
+              {/* Show More Button (Dynamic pagination & API Fetch) */}
+              {selectedCategory !== 'favorites' && (
                 <div className="flex flex-col items-center gap-2 pt-3 pb-6">
                   <button 
-                    onClick={() => setDisplayLimit(prev => prev + 25)}
-                    className="flex items-center gap-2 px-6 py-2.5 bg-white hover:bg-gray-50 text-[#3A125E] font-bold text-xs rounded-full border-2 border-purple-200 shadow-md hover:shadow-lg transition-all active:scale-95"
+                    onClick={() => {
+                      if (filteredTracks.length > displayLimit + 10) {
+                        setDisplayLimit(prev => prev + 25);
+                      } else {
+                        setDisplayLimit(prev => prev + 25);
+                        fetchAllMusic(searchQuery, selectedCategory, true);
+                      }
+                    }}
+                    disabled={isLoading}
+                    className="flex items-center gap-2 px-6 py-2.5 bg-white hover:bg-gray-50 text-[#3A125E] font-bold text-xs rounded-full border-2 border-purple-200 shadow-md hover:shadow-lg transition-all active:scale-95 disabled:opacity-50 disabled:active:scale-100"
                   >
-                    <PlusCircle size={15} /> Show More Tracks (+25)
+                    <PlusCircle size={15} className={isLoading ? "animate-spin" : ""} /> 
+                    {isLoading ? "Finding Fresh Tracks..." : "Show More Tracks"}
                   </button>
                   <span className="text-[10px] font-semibold text-gray-400">
                     Showing {visibleTracks.length} of {filteredTracks.length} tracks
