@@ -1061,8 +1061,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                 
                 {/* Global Music Player Button */}
                 <button onClick={() => setShowGlobalMusicModal(true)} className="group flex items-center gap-4 px-4 py-3 rounded-full transition-all font-semibold text-[#15052A]/60 tracking-wide hover:bg-white/40 hover:shadow-[0_4px_12px_rgba(30,10,60,0.03)] hover:text-[#15052A]/90 hover:scale-[1.01] rounded-2xl transition-all duration-300">
-                  <div className="relative shrink-0 w-8 h-8 rounded-full bg-gradient-to-tr from-pink-500 to-purple-600 flex items-center justify-center shadow-md">
-                    <Disc3 size={18} className="text-white group-hover:animate-[spin_3s_linear_infinite]" />
+                  <div className="relative shrink-0 w-8 h-8 rounded-full flex items-center justify-center shadow-md" style={{ background: 'linear-gradient(to top right, #ec4899, #9333ea)' }}>
+                    <Music size={16} className="text-white group-hover:animate-[spin_3s_linear_infinite]" />
                   </div>
                   <span className="text-[17px] ml-1">Music Player</span>
                 </button>
@@ -1111,10 +1111,11 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             
             {/* Global Music Player / Discover Hub Button */}
             <div 
-              className="relative cursor-pointer w-9 h-9 rounded-full bg-gradient-to-tr from-pink-500 to-purple-600 flex items-center justify-center shadow-[0_2px_10px_rgba(236,72,153,0.3)] hover:opacity-90 transition-opacity shrink-0 group"
+              className="relative cursor-pointer w-9 h-9 rounded-full flex items-center justify-center shadow-[0_2px_10px_rgba(236,72,153,0.5)] hover:opacity-90 transition-opacity shrink-0 group"
+              style={{ background: 'linear-gradient(to top right, #ec4899, #9333ea)' }}
               onClick={() => setShowGlobalMusicModal(true)}
             >
-              <Disc3 size={18} className="text-white group-hover:animate-[spin_3s_linear_infinite]" />
+              <Music size={16} className="text-white group-hover:animate-[spin_3s_linear_infinite]" />
             </div>
             <div className="relative cursor-pointer w-9 h-9 rounded-full bg-[#FAF7EE] flex items-center justify-center border border-[#2B2315]/30 hover:bg-black/5 transition-colors shrink-0">
               <Bell size={16} className="text-[#2B2315]" />
