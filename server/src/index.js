@@ -500,6 +500,135 @@ app.post('/api/reels/process', requireAuth, memoryUpload.single('video'), async 
   }
 });
 
+// FFmpeg Video + Background Audio Merge Endpoint
+app.post('/api/video/merge-audio', async (req, res) => {
+  const { video_url, audio_url, music_start_time = 0, video_volume = 0, audio_volume = 1 } = req.body || {};
+  if (!video_url || !audio_url) {
+    return res.status(400).json({ error: 'video_url and audio_url are required' });
+  }
+
+  const uploadsDir = path.join(process.cwd(), 'uploads');
+  if (!fs.existsSync(uploadsDir)) {
+    fs.mkdirSync(uploadsDir, { recursive: true });
+  }
+
+  const tempVideo = path.join(uploadsDir, `merge-vid-${Date.now()}-${Math.random().toString(36).substring(2, 6)}.mp4`);
+  const tempAudio = path.join(uploadsDir, `merge-aud-${Date.now()}-${Math.random().toString(36).substring(2, 6)}.mp3`);
+  const tempOut = path.join(uploadsDir, `merge-out-${Date.now()}-${Math.random().toString(36).substring(2, 6)}.mp4`);
+
+  const cleanTemp = () => {
+    try { if (fs.existsSync(tempVideo)) fs.unlinkSync(tempVideo); } catch(e) {}
+    try { if (fs.existsSync(tempAudio)) fs.unlinkSync(tempAudio); } catch(e) {}
+    try { if (fs.existsSync(tempOut)) fs.unlinkSync(tempOut); } catch(e) {}
+  };
+
+  try {
+    // 1. Download Video
+    const vidRes = await fetch(video_url);
+    if (!vidRes.ok) throw new Error(`Failed to download video: ${vidRes.statusText}`);
+    const vidBuf = Buffer.from(await vidRes.arrayBuffer());
+    fs.writeFileSync(tempVideo, vidBuf);
+
+    // 2. Download Audio
+    const audRes = await fetch(audio_url);
+    if (!audRes.ok) throw new Error(`Failed to download audio: ${audRes.statusText}`);
+    const audBuf = Buffer.from(await audRes.arrayBuffer());
+    fs.writeFileSync(tempAudio, audBuf);
+
+    // 3. Process via FFmpeg
+    const vVol = Math.max(0, Number(video_volume) || 0);
+    const aVol = Math.max(0.1, Number(audio_volume) || 1);
+    const startSec = Math.max(0, Number(music_start_time) || 0);
+
+    await new Promise((resolve, reject) => {
+      const command = ffmpeg()
+        .input(tempVideo)
+        .input(tempAudio)
+        .inputOptions([`-ss ${startSec}`]);
+
+      if (vVol > 0) {
+        command
+          .complexFilter([
+            `[0:a]volume=${vVol}[a0]`,
+            `[1:a]volume=${aVol}[a1]`,
+            `[a0][a1]amix=inputs=2:duration=first[aout]`
+          ])
+          .outputOptions([
+            '-map 0:v',
+            '-map [aout]',
+            '-c:v copy',
+            '-c:a aac',
+            '-b:a 192k',
+            '-shortest',
+            '-movflags +faststart'
+          ]);
+      } else {
+        command
+          .outputOptions([
+            '-map 0:v',
+            '-map 1:a',
+            `-filter:a volume=${aVol}`,
+            '-c:v copy',
+            '-c:a aac',
+            '-b:a 192k',
+            '-shortest',
+            '-movflags +faststart'
+          ]);
+      }
+
+      command
+        .save(tempOut)
+        .on('end', () => resolve())
+        .on('error', (err) => {
+          console.warn('FFmpeg complex filter notice, fallback to direct mapping:', err.message);
+          ffmpeg()
+            .input(tempVideo)
+            .input(tempAudio)
+            .inputOptions([`-ss ${startSec}`])
+            .outputOptions([
+              '-map 0:v',
+              '-map 1:a',
+              `-filter:a volume=${aVol}`,
+              '-c:v copy',
+              '-c:a aac',
+              '-b:a 192k',
+              '-shortest',
+              '-movflags +faststart'
+            ])
+            .save(tempOut)
+            .on('end', () => resolve())
+            .on('error', (err2) => reject(err2));
+        });
+    });
+
+    // 4. Upload merged file to Appwrite storage or host locally
+    const mergedBuf = fs.readFileSync(tempOut);
+    let publicUrl = '';
+
+    try {
+      const { InputFile } = await import('node-appwrite/file');
+      const fileInput = InputFile.fromBuffer(mergedBuf, `seenly_reel_merged_${Date.now()}.mp4`);
+      const appwriteFile = await appwriteStorage.createFile(APPWRITE_BUCKET_ID, ID.unique(), fileInput);
+      publicUrl = buildAppwriteFileViewUrl(APPWRITE_BUCKET_ID, appwriteFile.$id);
+    } catch (uploadErr) {
+      const outFilename = `merged_${Date.now()}_${Math.random().toString(36).substring(2, 6)}.mp4`;
+      const staticDest = path.join(uploadsDir, outFilename);
+      fs.writeFileSync(staticDest, mergedBuf);
+      const host = req.get('host') || 'alok-backend-qyll.onrender.com';
+      const protocol = req.protocol || 'https';
+      publicUrl = `${protocol}://${host}/uploads/${outFilename}`;
+    }
+
+    cleanTemp();
+    console.log('✅ Server FFmpeg video+audio merge completed successfully:', publicUrl);
+    return res.json({ success: true, merged_url: publicUrl });
+  } catch (err) {
+    cleanTemp();
+    console.error('Audio merge error:', err);
+    return res.status(500).json({ error: err.message || 'Failed to merge audio with video' });
+  }
+});
+
 // Appwrite Reverse Proxy Route
 app.all('/v1/*', async (req, res) => {
   try {
