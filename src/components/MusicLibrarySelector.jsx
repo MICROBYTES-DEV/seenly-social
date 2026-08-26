@@ -1,30 +1,96 @@
 /**
  * @project Seenly Social (Dencewance)
  * @component MusicLibrarySelector
- * @description Authentic Seenly Social Music Library with Go API, Supabase, and iTunes search
+ * @description Authentic Seenly Social Music Library with Category Tabs, Auto-DB Sync, iTunes & Supabase Integration
  * @license GPL-3.0
  */
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Play, Pause, Search, Music, X, Globe, Database, Volume2, Check } from 'lucide-react';
+import { Play, Pause, Search, Music, X, Globe, Database, Volume2, Check, Flame, Radio, Sparkles, Disc3 } from 'lucide-react';
 import { supabase } from '../supabase';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://seenly-go-engine.onrender.com';
 
+const CATEGORIES = [
+  { id: 'trending', label: '🔥 Trending', query: 'trending' },
+  { id: 'bollywood', label: '🇮🇳 Bollywood', query: 'bollywood' },
+  { id: 'punjabi', label: '💃 Punjabi Pop', query: 'punjabi' },
+  { id: 'hiphop', label: '🎧 Hip Hop', query: 'hip hop' },
+  { id: 'edm', label: '⚡ EDM / Dance', query: 'edm dance' },
+  { id: 'lofi', label: '🌙 Chill / Lo-Fi', query: 'lofi chill' },
+  { id: 'viral', label: '🚀 Viral Hits', query: 'viral reels hits' },
+  { id: 'saved', label: '💾 Saved DB', query: '' }
+];
+
 export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
   const [tracks, setTracks] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('trending');
   const [playingId, setPlayingId] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const audioRef = useRef(new Audio());
   const debounceTimerRef = useRef(null);
 
-  // Load music from Go Backend, Supabase, and iTunes
-  const fetchAllMusic = useCallback(async (query = '') => {
+  // Auto-Save track to Supabase/DB so site's own library automatically grows
+  const saveTrackToDatabase = async (track) => {
+    if (!track || !track.audio_url || track.source === 'database') return;
+    try {
+      // Check if already in Supabase
+      const { data: existing } = await supabase
+        .from('music_library')
+        .select('id')
+        .eq('audio_url', track.audio_url)
+        .limit(1);
+
+      if (!existing || existing.length === 0) {
+        await supabase.from('music_library').insert([
+          {
+            title: track.title || 'Untitled Track',
+            artist: track.artist || 'Artist',
+            audio_url: track.audio_url,
+            cover_image_url: track.cover_image_url || '',
+            category: selectedCategory || 'trending',
+            source: 'database'
+          }
+        ]);
+        console.log('✅ Track automatically synced to Seenly DB:', track.title);
+      }
+    } catch (e) {
+      console.warn('Auto DB sync note:', e);
+    }
+  };
+
+  // Load tracks from DB and APIs
+  const fetchAllMusic = useCallback(async (query = '', categoryId = 'trending') => {
     setIsLoading(true);
     let allTracks = [];
 
-    // 1. Fetch from Go/Node Backend API (/api/music)
+    // 1. Fetch from Supabase Table
+    try {
+      let sbQuery = supabase.from('music_library').select('*').limit(50);
+      if (query) {
+        sbQuery = sbQuery.ilike('title', `%${query}%`);
+      } else if (categoryId && categoryId !== 'saved' && categoryId !== 'trending') {
+        sbQuery = sbQuery.eq('category', categoryId);
+      }
+      const { data: dbData } = await sbQuery;
+      if (dbData && Array.isArray(dbData)) {
+        const sbTracks = dbData.map(t => ({
+          ...t,
+          _id: `sb_${t.id || t._id}`,
+          title: t.title,
+          artist: t.artist,
+          audio_url: t.audio_url,
+          cover_image_url: t.cover_image_url,
+          source: 'database'
+        }));
+        allTracks = [...allTracks, ...sbTracks];
+      }
+    } catch (e) {
+      console.warn('Supabase music fetch note:', e);
+    }
+
+    // 2. Fetch from Go/Node Backend API (/api/music)
     try {
       const res = await fetch(`${API_URL}/api/music`);
       if (res.ok) {
@@ -46,48 +112,32 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
       console.warn('API music fetch note:', e);
     }
 
-    // 2. Fetch from Supabase Table
-    try {
-      const { data: dbData } = await supabase.from('music_library').select('*').limit(30);
-      if (dbData && Array.isArray(dbData)) {
-        const sbTracks = dbData.map(t => ({
-          ...t,
-          _id: `sb_${t.id || t._id}`,
-          title: t.title,
-          artist: t.artist,
-          audio_url: t.audio_url,
-          cover_image_url: t.cover_image_url,
-          source: 'database'
-        }));
-        allTracks = [...allTracks, ...sbTracks];
-      }
-    } catch (e) {
-      console.warn('Supabase music fetch note:', e);
-    }
-
-    // 3. Fetch from iTunes API
-    try {
-      const searchTerm = encodeURIComponent(query || 'trending viral');
-      const itunesRes = await fetch(`https://itunes.apple.com/search?term=${searchTerm}&entity=song&limit=35`);
-      if (itunesRes.ok) {
-        const itunesData = await itunesRes.json();
-        if (itunesData && Array.isArray(itunesData.results)) {
-          const itTracks = itunesData.results.map(t => ({
-            _id: `itunes_${t.trackId}`,
-            title: t.trackName,
-            artist: t.artistName,
-            audio_url: t.previewUrl,
-            cover_image_url: t.artworkUrl100?.replace('100x100', '300x300') || t.artworkUrl60 || '',
-            source: 'itunes'
-          }));
-          allTracks = [...allTracks, ...itTracks];
+    // 3. If not only "Saved DB", fetch from live iTunes API for rich fresh tracks
+    if (categoryId !== 'saved') {
+      try {
+        const activeCat = CATEGORIES.find(c => c.id === categoryId);
+        const term = query || (activeCat ? activeCat.query : 'trending');
+        const itunesRes = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=song&limit=40`);
+        if (itunesRes.ok) {
+          const itunesData = await itunesRes.json();
+          if (itunesData && Array.isArray(itunesData.results)) {
+            const itTracks = itunesData.results.map(t => ({
+              _id: `itunes_${t.trackId}`,
+              title: t.trackName,
+              artist: t.artistName,
+              audio_url: t.previewUrl,
+              cover_image_url: t.artworkUrl100?.replace('100x100', '300x300') || t.artworkUrl60 || '',
+              source: 'itunes'
+            }));
+            allTracks = [...allTracks, ...itTracks];
+          }
         }
+      } catch (e) {
+        console.warn('iTunes music fetch note:', e);
       }
-    } catch (e) {
-      console.warn('iTunes music fetch note:', e);
     }
 
-    // Deduplicate by title & artist
+    // Deduplicate by title + artist
     const seen = new Set();
     const uniqueTracks = [];
     for (const t of allTracks) {
@@ -104,14 +154,14 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
 
   useEffect(() => {
     if (isOpen) {
-      fetchAllMusic('');
+      fetchAllMusic('', selectedCategory);
     } else {
       if (audioRef.current) {
         audioRef.current.pause();
       }
       setPlayingId(null);
     }
-  }, [isOpen, fetchAllMusic]);
+  }, [isOpen, selectedCategory, fetchAllMusic]);
 
   // Audio Playback Toggle
   const togglePlay = (track) => {
@@ -126,11 +176,20 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
       audio.currentTime = 0;
       audio.play().then(() => {
         setPlayingId(trackId);
+        // Auto-sync playing track to DB in background
+        saveTrackToDatabase(track);
       }).catch(e => {
         console.warn('Audio play error:', e);
         setPlayingId(null);
       });
     }
+  };
+
+  // Category Tab Click
+  const handleCategoryClick = (cat) => {
+    setSelectedCategory(cat.id);
+    setSearchQuery('');
+    fetchAllMusic('', cat.id);
   };
 
   // Search input change handler
@@ -139,10 +198,8 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
     setSearchQuery(val);
     if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
     debounceTimerRef.current = setTimeout(() => {
-      if (val.trim()) {
-        fetchAllMusic(val.trim());
-      }
-    }, 400);
+      fetchAllMusic(val.trim(), selectedCategory);
+    }, 350);
   };
 
   const handleSelect = (track) => {
@@ -150,6 +207,8 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
       audioRef.current.pause();
     }
     setPlayingId(null);
+    // Auto-save selected track to database
+    saveTrackToDatabase(track);
     onSelect(track);
     onClose();
   };
@@ -168,12 +227,13 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
       />
       
       {/* Bottom Sheet Modal with Authentic Seenly Social Palette */}
-      <div className={`fixed bottom-0 left-0 right-0 max-w-[440px] mx-auto bg-[#FAF7EE] rounded-t-[32px] shadow-[0_-10px_40px_rgba(0,0,0,0.35)] z-[301] transition-transform duration-300 ease-out flex flex-col ${isOpen ? 'translate-y-0' : 'translate-y-full'}`} style={{ height: '80vh' }}>
+      <div className={`fixed bottom-0 left-0 right-0 max-w-[440px] mx-auto bg-[#FAF7EE] rounded-t-[32px] shadow-[0_-10px_40px_rgba(0,0,0,0.35)] z-[301] transition-transform duration-300 ease-out flex flex-col ${isOpen ? 'translate-y-0' : 'translate-y-full'}`} style={{ height: '82vh' }}>
         
         {/* Header */}
-        <div className="flex flex-col px-6 pt-4 pb-3 border-b border-gray-200/80 bg-white/70 backdrop-blur rounded-t-[32px] sticky top-0 z-10">
-          <div className="w-12 h-1.5 bg-gray-300 rounded-full mx-auto mb-3" />
-          <div className="flex justify-between items-center mb-3">
+        <div className="flex flex-col px-6 pt-4 pb-3 border-b border-gray-200/80 bg-white/70 backdrop-blur rounded-t-[32px] sticky top-0 z-10 gap-3">
+          <div className="w-12 h-1.5 bg-gray-300 rounded-full mx-auto" />
+          
+          <div className="flex justify-between items-center">
             <h2 className="text-[22px] font-black italic font-serif text-[#2B2315] flex items-center gap-2">
               <Music size={22} className="text-[#3A125E]" /> Music Library
             </h2>
@@ -190,11 +250,24 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
             <input 
               type="text" 
-              placeholder="Search trending songs, artists, Bollywood..."
+              placeholder="Search trending songs, Bollywood, artists..."
               className="w-full bg-white border border-gray-200 rounded-2xl py-3 pl-10 pr-4 text-sm font-semibold text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#3A125E] shadow-sm"
               value={searchQuery}
               onChange={handleSearch}
             />
+          </div>
+
+          {/* Category Filter Pills */}
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+            {CATEGORIES.map(cat => (
+              <button
+                key={cat.id}
+                onClick={() => handleCategoryClick(cat)}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all ${selectedCategory === cat.id ? 'bg-[#3A125E] text-white shadow-sm scale-105' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+              >
+                {cat.label}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -209,7 +282,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
             <div className="text-center text-gray-500 mt-12 font-medium flex flex-col items-center gap-2">
               <Music size={48} className="text-gray-300" />
               <p className="text-sm font-bold text-gray-700">No tracks found</p>
-              <p className="text-xs text-gray-400">Try searching for a different song name or artist</p>
+              <p className="text-xs text-gray-400">Try searching for a different song name or category</p>
             </div>
           ) : (
             filteredTracks.map(track => {
@@ -232,9 +305,14 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
                         <Music size={22} className="text-[#3A125E]" />
                       </div>
                     )}
-                    <div className={`absolute inset-0 flex justify-center items-center bg-black/40 transition-opacity ${isPlaying ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}>
+                    
+                    <div className={`absolute inset-0 bg-black/40 flex items-center justify-center transition-opacity ${isPlaying ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}>
                       {isPlaying ? (
-                        <Pause size={22} fill="white" className="text-white" />
+                        <div className="flex items-end gap-0.5 h-4">
+                          <span className="w-1 bg-white animate-bounce h-3 rounded-full" />
+                          <span className="w-1 bg-pink-300 animate-bounce h-4 rounded-full" style={{ animationDelay: '0.15s' }} />
+                          <span className="w-1 bg-white animate-bounce h-2 rounded-full" style={{ animationDelay: '0.3s' }} />
+                        </div>
                       ) : (
                         <Play size={22} fill="white" className="text-white ml-0.5" />
                       )}
