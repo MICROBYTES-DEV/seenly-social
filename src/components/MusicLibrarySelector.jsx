@@ -60,7 +60,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect, mode =
   const [tracks, setTracks] = useState([]);
   const [displayLimit, setDisplayLimit] = useState(() => parseInt(sessionStorage.getItem('music_lib_limit')) || 25);
   const [searchQuery, setSearchQuery] = useState(() => sessionStorage.getItem('music_lib_search') || '');
-  const [selectedCategory, setSelectedCategory] = useState(() => sessionStorage.getItem('music_lib_cat') || 'trending');
+  const [selectedCategory, setSelectedCategory] = useState(() => sessionStorage.getItem('music_lib_cat') || 'all');
   const [playingTrack, setPlayingTrack] = useState(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [loopMode, setLoopMode] = useState(() => sessionStorage.getItem('music_lib_loop') || 'none'); // 'none', 'all', 'one'
