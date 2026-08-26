@@ -1,32 +1,32 @@
 /**
  * @project Seenly Social (Dencewance)
  * @component MusicLibrarySelector
- * @description Multi-Engine Public Music Aggregator (JioSaavn HD 80M+, Apple iTunes 100M+, Audius Viral 2.5M+, Seenly DB) with Interleaved Round-Robin Pipeline
+ * @description Multi-Engine Public Music Aggregator with Strict Round-Robin Interleaving (Saavn HD -> iTunes -> Audius -> DB), Multi-Regional Auto-Discovery, Admin Pinning & Persistent DB Sync
  * @license GPL-3.0
  */
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { 
   Play, Pause, Search, Music, X, Globe, Database, Heart, Volume2, 
-  Check, Flame, Sparkles, Disc3, ShieldCheck, Pin, PinOff, Sliders, ChevronRight, Radio, Zap, Layers
+  Check, Flame, Sparkles, Disc3, ShieldCheck, Pin, PinOff, Sliders, ChevronRight, Radio, Zap, Layers, RefreshCw
 } from 'lucide-react';
 import { supabase } from '../supabase';
 import { 
   getUserMusicVector, recordMusicActivity, getAdminTrendingPins, 
-  saveAdminTrendingPins, rankTracksHybrid 
+  saveAdminTrendingPins 
 } from '../utils/musicAlgorithmVector';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://seenly-go-engine.onrender.com';
 
 const CATEGORIES = [
-  { id: 'all', label: '🌟 All', query: 'trending hits' },
-  { id: 'trending', label: '🔥 Trending', query: 'trending viral' },
-  { id: 'bollywood', label: '🇮🇳 Bollywood', query: 'bollywood' },
-  { id: 'punjabi', label: '💃 Punjabi Pop', query: 'punjabi' },
-  { id: 'hiphop', label: '🎧 Hip Hop', query: 'hip hop' },
-  { id: 'edm', label: '⚡ EDM / Dance', query: 'edm dance' },
-  { id: 'lofi', label: '🌙 Lo-Fi / Chill', query: 'lofi chill' },
-  { id: 'remix', label: '🚀 Viral Remixes', query: 'remix' },
+  { id: 'all', label: '🌟 All (Mixed)', query: 'Bhojpuri Bollywood Punjabi Hindi Trending 2025' },
+  { id: 'trending', label: '🔥 Trending', query: 'Bhojpuri Bollywood Viral Trending 2025' },
+  { id: 'bollywood', label: '🇮🇳 Bollywood', query: 'Bollywood Hindi Hits 2025' },
+  { id: 'punjabi', label: '💃 Punjabi Pop', query: 'Punjabi Pop Hits Sidhu Diljit' },
+  { id: 'hiphop', label: '🎧 Hip Hop', query: 'Indian Hip Hop Rap' },
+  { id: 'edm', label: '⚡ EDM / Dance', query: 'EDM Dance Party' },
+  { id: 'lofi', label: '🌙 Lo-Fi / Chill', query: 'Hindi Lo-Fi Chill' },
+  { id: 'remix', label: '🚀 Viral Remixes', query: 'Trending Viral Remix' },
   { id: 'favorites', label: '❤️ My Favorites', query: '' },
   { id: 'saved', label: '💾 Seenly DB', query: '' }
 ];
@@ -38,15 +38,15 @@ function decodeHtml(html) {
   return txt.value;
 }
 
-// Interleave multiple arrays in Round-Robin pattern (1 from A, 1 from B, 1 from C...)
-function interleaveArrays(arrays) {
+// Strict Round-Robin Interleaving: 1 from Saavn, 1 from iTunes, 1 from Audius, 1 from DB...
+function interleaveRoundRobin(arrays) {
   const result = [];
-  const validArrays = arrays.filter(a => Array.isArray(a) && a.length > 0);
-  if (validArrays.length === 0) return result;
+  const valid = arrays.filter(a => Array.isArray(a) && a.length > 0);
+  if (valid.length === 0) return result;
 
-  const maxLen = Math.max(...validArrays.map(a => a.length));
+  const maxLen = Math.max(...valid.map(a => a.length));
   for (let i = 0; i < maxLen; i++) {
-    for (const arr of validArrays) {
+    for (const arr of valid) {
       if (i < arr.length) {
         result.push(arr[i]);
       }
@@ -114,32 +114,45 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
     };
   }, []);
 
-  // Auto-Save track to Supabase/DB with deduplication
-  const saveTrackToDatabase = async (track) => {
-    if (!track || !track.audio_url || track.source === 'database') return;
+  // Universal Persist & Save to Database on Heart/Use/Pin
+  const persistTrackToDatabase = async (track, action = 'save') => {
+    if (!track || !track.audio_url) return;
+    
+    // 1. Save to Supabase table
     try {
-      const { data: existing } = await supabase
-        .from('music_library')
-        .select('id')
-        .eq('audio_url', track.audio_url)
-        .limit(1);
-
-      if (!existing || existing.length === 0) {
-        await supabase.from('music_library').insert([
-          {
-            title: track.title || 'Untitled Track',
-            artist: track.artist || 'Artist',
-            audio_url: track.audio_url,
-            cover_image_url: track.cover_image_url || '',
-            category: selectedCategory || 'all',
-            duration: track.duration || 180,
-            source: 'database'
-          }
-        ]);
-      }
+      await supabase.from('music_library').upsert([
+        {
+          title: track.title || 'Untitled Track',
+          artist: track.artist || 'Artist',
+          audio_url: track.audio_url,
+          cover_image_url: track.cover_image_url || '',
+          category: selectedCategory || 'all',
+          duration: track.duration || 180,
+          source: 'database'
+        }
+      ], { onConflict: 'audio_url' });
     } catch (e) {
-      console.warn('Auto DB sync note:', e);
+      console.warn('Supabase persist note:', e);
     }
+
+    // 2. Save to Go Backend API
+    try {
+      fetch(`${API_URL}/api/music`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: track.title,
+          artist: track.artist,
+          audio_url: track.audio_url,
+          cover_image_url: track.cover_image_url,
+          duration: track.duration || 180,
+          source: 'database'
+        })
+      }).catch(() => {});
+    } catch (e) {}
+
+    // 3. Record Vector Activity
+    recordMusicActivity(track, action === 'heart' ? 'favorite' : 'use_in_clips');
   };
 
   // Toggle Favorite
@@ -151,12 +164,11 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
       updated = favoriteTrackIds.filter(id => id !== trackId);
     } else {
       updated = [...favoriteTrackIds, trackId];
-      recordMusicActivity(track, 'favorite');
-      await saveTrackToDatabase(track);
+      await persistTrackToDatabase(track, 'heart');
 
       try {
         const storedFavorites = JSON.parse(localStorage.getItem('seenly_favorite_objects') || '[]');
-        if (!storedFavorites.some(t => (t._id || t.id) === trackId)) {
+        if (!storedFavorites.some(t => (t._id || t.id || t.audio_url) === trackId)) {
           storedFavorites.push(track);
           localStorage.setItem('seenly_favorite_objects', JSON.stringify(storedFavorites));
         }
@@ -172,18 +184,14 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
     const trackId = track._id || track.id || track.audio_url;
     const existingIndex = adminPins.findIndex(p => p.trackId === trackId || p.audio_url === track.audio_url);
 
-    let updatedPins;
     if (existingIndex >= 0) {
-      updatedPins = adminPins.filter((_, idx) => idx !== existingIndex);
+      const updatedPins = adminPins.filter((_, idx) => idx !== existingIndex);
+      setAdminPins(updatedPins);
+      await saveAdminTrendingPins(updatedPins);
     } else {
       setEditingPinTrack(track);
       setPinRankInput(adminPins.length + 1);
-      return;
     }
-
-    setAdminPins(updatedPins);
-    await saveAdminTrendingPins(updatedPins);
-    setTracks(prev => rankTracksHybrid(prev, updatedPins));
   };
 
   const confirmAdminPinRank = async () => {
@@ -205,111 +213,86 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
     const updated = [...filtered, newPin].sort((a, b) => a.rank - b.rank);
     setAdminPins(updated);
     await saveAdminTrendingPins(updated);
+    await persistTrackToDatabase(editingPinTrack, 'pin');
     setEditingPinTrack(null);
-    setTracks(prev => rankTracksHybrid(prev, updated));
   };
 
-  // Multi-Engine Public API Fetch with Round-Robin Interleaving
+  // Multi-Engine Fetch with Robust JioSaavn, iTunes, Audius & DB
   const fetchAllMusic = useCallback(async (query = '', categoryId = 'all') => {
     setIsLoading(true);
 
     if (categoryId === 'favorites') {
       try {
         const storedFavorites = JSON.parse(localStorage.getItem('seenly_favorite_objects') || '[]');
-        setTracks(rankTracksHybrid(storedFavorites, adminPins));
+        setTracks(storedFavorites);
         setIsLoading(false);
         return;
       } catch (e) {}
     }
 
     const activeCat = CATEGORIES.find(c => c.id === categoryId);
-    const searchTerm = query || (activeCat ? activeCat.query : 'trending hits');
+    const rawQuery = query.trim();
+    const saavnSearchTerm = rawQuery || (activeCat ? activeCat.query : 'Bhojpuri Bollywood Hindi Hits');
+    const generalSearchTerm = rawQuery || (activeCat ? activeCat.id : 'trending');
 
     let saavnTracks = [];
     let itunesTracks = [];
     let audiusTracks = [];
     let dbTracks = [];
 
-    // 1. Fetch from Supabase DB
-    try {
-      let sbQuery = supabase.from('music_library').select('*').limit(30);
-      if (query) {
-        sbQuery = sbQuery.ilike('title', `%${query}%`);
-      } else if (categoryId && categoryId !== 'saved' && categoryId !== 'all') {
-        sbQuery = sbQuery.eq('category', categoryId);
-      }
-      const { data: dbData } = await sbQuery;
-      if (dbData && Array.isArray(dbData)) {
-        dbTracks = dbData.map(t => ({
-          ...t,
-          _id: `sb_${t.id || t._id}`,
-          title: t.title,
-          artist: t.artist,
-          audio_url: t.audio_url,
-          cover_image_url: t.cover_image_url,
-          duration: t.duration || 180,
-          source: 'database'
-        }));
-      }
-    } catch (e) {}
-
-    // 2. Fetch from Go Backend API
-    try {
-      const res = await fetch(`${API_URL}/api/music`);
-      if (res.ok) {
-        const json = await res.json();
-        if (json && json.success && Array.isArray(json.data)) {
-          const apiT = json.data.map(t => ({
-            ...t,
-            _id: `api_${t.id || t._id || Math.random()}`,
-            title: t.title || 'Track',
-            artist: t.artist || 'Artist',
-            audio_url: t.audio_url || t.url,
-            cover_image_url: t.cover_image_url || t.cover_url || '',
-            duration: t.duration || 180,
-            source: 'database'
-          }));
-          dbTracks = [...dbTracks, ...apiT];
-        }
-      }
-    } catch (e) {}
-
+    // 1. ENGINE 1: JioSaavn Full-Length HD (Multi-Endpoint Resilient Fetch)
     if (categoryId !== 'saved') {
-      // 3. Engine A: JioSaavn Full-Length HD (80M+ Songs)
       try {
-        const saavnRes = await fetch(`https://saavn-api-eight.vercel.app/api/search/songs?query=${encodeURIComponent(searchTerm)}&limit=35`);
-        if (saavnRes.ok) {
-          const saavnJson = await saavnRes.json();
-          const results = saavnJson.data?.results || saavnJson.results || [];
-          saavnTracks = results.map(s => {
-            const dlArr = s.downloadUrl || [];
-            const audio = dlArr[dlArr.length - 1]?.url || dlArr[dlArr.length - 2]?.url || s.url;
-            const imgArr = s.image || [];
-            const img = imgArr[imgArr.length - 1]?.url || imgArr[0]?.url || '';
-            const artistStr = s.artists?.primary?.map(a => a.name).join(', ') || (typeof s.artist === 'string' ? s.artist : 'Artist');
+        const saavnEndpoints = [
+          `https://saavn-api-eight.vercel.app/api/search/songs?query=${encodeURIComponent(saavnSearchTerm)}&limit=30`,
+          `https://saavn.dev/api/search/songs?query=${encodeURIComponent(saavnSearchTerm)}&limit=30`
+        ];
 
-            return {
-              _id: `saavn_${s.id}`,
-              title: decodeHtml(s.name || s.title || 'Song'),
-              artist: decodeHtml(artistStr),
-              audio_url: audio,
-              cover_image_url: img,
-              duration: Number(s.duration) || 180,
-              source: 'saavn',
-              source_label: 'JioSaavn HD',
-              is_full_length: true
-            };
-          }).filter(t => !!t.audio_url);
+        for (const ep of saavnEndpoints) {
+          try {
+            const sRes = await fetch(ep);
+            if (sRes.ok) {
+              const sJson = await sRes.json();
+              const sResults = sJson.data?.results || sJson.results || [];
+              if (Array.isArray(sResults) && sResults.length > 0) {
+                saavnTracks = sResults.map(s => {
+                  const dlArr = s.downloadUrl || [];
+                  const audio = dlArr[dlArr.length - 1]?.url || dlArr[dlArr.length - 2]?.url || s.url;
+                  const imgArr = s.image || [];
+                  const img = imgArr[imgArr.length - 1]?.url || imgArr[0]?.url || '';
+                  const artistStr = s.artists?.primary?.map(a => a.name).join(', ') || (typeof s.artist === 'string' ? s.artist : 'Artist');
+
+                  return {
+                    _id: `saavn_${s.id}`,
+                    title: decodeHtml(s.name || s.title || 'Song'),
+                    artist: decodeHtml(artistStr),
+                    audio_url: audio,
+                    cover_image_url: img,
+                    duration: Number(s.duration) || 180,
+                    source: 'saavn',
+                    source_label: 'JioSaavn HD',
+                    is_full_length: true
+                  };
+                }).filter(t => !!t.audio_url);
+                break; // Got results, exit fallback loop
+              }
+            }
+          } catch (err) {
+            console.warn('Saavn endpoint fallback note:', err);
+          }
         }
       } catch (e) {
-        console.warn('Saavn engine note:', e);
+        console.warn('Saavn total fetch note:', e);
       }
+    }
 
-      // 4. Engine B: Apple iTunes Global (100M+ Songs)
+    // 2. ENGINE 2: Apple iTunes Public Catalog (India + Worldwide)
+    if (categoryId !== 'saved') {
       try {
+        const itunesQuery = rawQuery || (activeCat ? activeCat.query.split(' ')[0] : 'trending');
         const [itIn, itUs] = await Promise.allSettled([
-          fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(searchTerm)}&country=in&entity=song&limit=35`),
-          fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(searchTerm)}&entity=song&limit=25`)
+          fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(itunesQuery)}&country=in&entity=song&limit=30`),
+          fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(itunesQuery)}&entity=song&limit=20`)
         ]);
 
         let rawItunes = [];
@@ -330,22 +313,25 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
           cover_image_url: t.artworkUrl100?.replace('100x100', '400x400') || t.artworkUrl60 || '',
           duration: 30,
           source: 'itunes',
-          source_label: 'iTunes'
+          source_label: 'iTunes Global'
         })).filter(t => !!t.audio_url);
       } catch (e) {
         console.warn('iTunes engine note:', e);
       }
+    }
 
-      // 5. Engine C: Audius Open Music Network (2.5M+ EDM/Viral/Remix)
+    // 3. ENGINE 3: Audius Open Protocol (Viral EDM / Remixes)
+    if (categoryId !== 'saved') {
       try {
-        const audiusRes = await fetch(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(searchTerm)}&app_name=SEENLY_SOCIAL&limit=25`);
-        if (audiusRes.ok) {
-          const audiusJson = await audiusRes.json();
-          if (Array.isArray(audiusJson.data)) {
-            audiusTracks = audiusJson.data.map(t => ({
+        const audiusTerm = rawQuery || (activeCat?.id === 'edm' ? 'dance' : activeCat?.id === 'lofi' ? 'chill' : 'trending');
+        const aRes = await fetch(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(audiusTerm)}&app_name=SEENLY_SOCIAL&limit=25`);
+        if (aRes.ok) {
+          const aJson = await aRes.json();
+          if (Array.isArray(aJson.data)) {
+            audiusTracks = aJson.data.map(t => ({
               _id: `audius_${t.id}`,
               title: t.title || 'Track',
-              artist: t.user?.name || 'Audius Creator',
+              artist: t.user?.name || 'Audius Artist',
               audio_url: `https://discoveryprovider.audius.co/v1/tracks/${t.id}/stream?app_name=SEENLY_SOCIAL`,
               cover_image_url: t.artwork?.['480x480'] || t.artwork?.['150x150'] || '',
               duration: Number(t.duration) || 180,
@@ -356,28 +342,84 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
           }
         }
       } catch (e) {
-        console.warn('Audius engine note:', e);
+        console.warn('Audius fetch note:', e);
       }
     }
 
-    // 🔄 Interleaved Round-Robin Mixing (1 from Saavn, 1 from iTunes, 1 from Audius, 1 from DB...)
-    const interleaved = interleaveArrays([saavnTracks, itunesTracks, audiusTracks, dbTracks]);
+    // 4. ENGINE 4: Supabase & Go DB Curated Library
+    try {
+      let sbQuery = supabase.from('music_library').select('*').limit(30);
+      if (rawQuery) {
+        sbQuery = sbQuery.ilike('title', `%${rawQuery}%`);
+      } else if (categoryId && categoryId !== 'saved' && categoryId !== 'all') {
+        sbQuery = sbQuery.eq('category', categoryId);
+      }
+      const { data: dbData } = await sbQuery;
+      if (dbData && Array.isArray(dbData)) {
+        dbTracks = dbData.map(t => ({
+          ...t,
+          _id: `sb_${t.id || t._id}`,
+          title: t.title,
+          artist: t.artist,
+          audio_url: t.audio_url,
+          cover_image_url: t.cover_image_url,
+          duration: t.duration || 180,
+          source: 'database',
+          source_label: 'Seenly DB'
+        }));
+      }
+    } catch (e) {}
 
-    // Deduplicate by audio_url & title+artist
+    // 🔄 STRICT ROUND-ROBIN INTERLEAVING: 1 from Saavn, 1 from iTunes, 1 from Audius, 1 from DB...
+    const interleavedList = interleaveRoundRobin([saavnTracks, itunesTracks, audiusTracks, dbTracks]);
+
+    // Deduplicate without breaking Round-Robin order
     const seen = new Set();
-    const uniqueTracks = [];
-    for (const t of interleaved) {
+    const uniqueInterleaved = [];
+    for (const t of interleavedList) {
       const key = `${(t.title || '').toLowerCase()}_${(t.artist || '').toLowerCase()}`;
       if (!seen.has(key) && !seen.has(t.audio_url) && t.audio_url) {
         seen.add(key);
         seen.add(t.audio_url);
-        uniqueTracks.push(t);
+        uniqueInterleaved.push(t);
       }
     }
 
-    // Apply Vector Preference & Admin Ranking Algorithm
-    const rankedTracks = rankTracksHybrid(uniqueTracks, adminPins);
-    setTracks(rankedTracks);
+    // Attach Admin Pinned Tracks at Top (Rank #1, #2, #3...) while preserving Round-Robin for the rest
+    const pinnedTracks = [];
+    const nonPinnedTracks = [];
+
+    const sortedPins = [...adminPins].sort((a, b) => a.rank - b.rank);
+    const pinnedUrls = new Set(sortedPins.map(p => p.audio_url));
+
+    // Put actual pinned objects in order
+    for (const pin of sortedPins) {
+      const found = uniqueInterleaved.find(t => t.audio_url === pin.audio_url || t._id === pin.trackId);
+      if (found) {
+        pinnedTracks.push({ ...found, rank: pin.rank, is_pinned: true });
+      } else {
+        pinnedTracks.push({
+          _id: pin.trackId || `pin_${Math.random()}`,
+          title: pin.title,
+          artist: pin.artist,
+          audio_url: pin.audio_url,
+          cover_image_url: pin.cover_image_url,
+          duration: pin.duration || 180,
+          source: 'database',
+          source_label: 'Pinned Trending',
+          rank: pin.rank,
+          is_pinned: true
+        });
+      }
+    }
+
+    for (const t of uniqueInterleaved) {
+      if (!pinnedUrls.has(t.audio_url)) {
+        nonPinnedTracks.push(t);
+      }
+    }
+
+    setTracks([...pinnedTracks, ...nonPinnedTracks]);
     setIsLoading(false);
   }, [adminPins]);
 
@@ -408,8 +450,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
       audio.play().then(() => {
         setPlayingTrack(track);
         setIsPlaying(true);
-        recordMusicActivity(track, 'play');
-        saveTrackToDatabase(track);
+        persistTrackToDatabase(track, 'play');
       }).catch(e => {
         console.warn('Audio play error:', e);
         setIsPlaying(false);
@@ -446,8 +487,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
       audioRef.current.pause();
     }
     setIsPlaying(false);
-    recordMusicActivity(track, 'use_in_clips');
-    saveTrackToDatabase(track);
+    persistTrackToDatabase(track, 'use_in_clips');
     onSelect(track);
     onClose();
   };
@@ -485,7 +525,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
                 <Music size={22} className="text-[#3A125E]" /> Music Library
               </h2>
               <span className="text-[10px] font-bold text-gray-500 flex items-center gap-1">
-                <Layers size={10} className="text-purple-600" /> Multi-Source (180M+ Songs • Saavn • iTunes • Audius)
+                <Layers size={10} className="text-purple-600" /> Multi-Source (180M+ Songs • JioSaavn • iTunes • Audius)
               </span>
             </div>
             <div className="flex items-center gap-2">
@@ -534,7 +574,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
           {isLoading ? (
             <div className="flex flex-col justify-center items-center h-48 gap-3">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#3A125E]" />
-              <span className="text-xs text-gray-500 font-semibold">Aggregating 180M+ songs from Saavn, iTunes & Audius...</span>
+              <span className="text-xs text-gray-500 font-semibold">Aggregating 180M+ songs from JioSaavn, iTunes & Audius in Round-Robin...</span>
             </div>
           ) : filteredTracks.length === 0 ? (
             <div className="text-center text-gray-500 mt-12 font-medium flex flex-col items-center gap-2">
