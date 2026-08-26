@@ -802,6 +802,36 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
   const reelVideoRefs = useRef({});
   const reelSeenlyVideoRefs = useRef({});
   const hasUnlockedVideoAudioRef = useRef(false);
+  const reelMusicAudioRef = useRef(new Audio());
+
+  // Background Music Sync for Reels with attached music
+  useEffect(() => {
+    if (currentPageKey !== 'videos') {
+      if (reelMusicAudioRef.current) reelMusicAudioRef.current.pause();
+      return;
+    }
+
+    const currentItem = (reelItems && reelItems[activeReelIndex]) || (fallbackData && fallbackData[activeReelIndex]);
+    const musicUrl = currentItem?.music_url;
+    const isPaused = reelPaused.has(activeReelIndex);
+
+    if (musicUrl && !isPaused && !reelsMuted) {
+      if (reelMusicAudioRef.current.src !== musicUrl) {
+        reelMusicAudioRef.current.src = musicUrl;
+        reelMusicAudioRef.current.loop = true;
+        try {
+          reelMusicAudioRef.current.currentTime = Number(currentItem.music_start_time) || 0;
+        } catch (e) {}
+      }
+      reelMusicAudioRef.current.muted = false;
+      reelMusicAudioRef.current.volume = 1;
+      reelMusicAudioRef.current.play().catch(() => {});
+    } else {
+      if (reelMusicAudioRef.current) {
+        reelMusicAudioRef.current.pause();
+      }
+    }
+  }, [activeReelIndex, reelPaused, currentPageKey, reelsMuted, reelItems, fallbackData]);
 
   useEffect(() => {
     if (false) {
@@ -825,11 +855,18 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
       if (activeIframe) {
         syncSeenlyVideoPlaybackState(activeIframe, { shouldMute: false, shouldPlay: true });
       }
+
+      const currentItem = (reelItems && reelItems[activeReelIndex]) || (fallbackData && fallbackData[activeReelIndex]);
+      if (currentItem?.music_url && reelMusicAudioRef.current) {
+        reelMusicAudioRef.current.muted = false;
+        reelMusicAudioRef.current.volume = 1;
+        reelMusicAudioRef.current.play().catch(() => {});
+      }
     };
 
     window.addEventListener('pointerdown', unlockAudio, { passive: true });
     return () => window.removeEventListener('pointerdown', unlockAudio);
-  }, [currentPageKey, activeReelIndex]);
+  }, [currentPageKey, activeReelIndex, reelItems, fallbackData]);
 
   useEffect(() => {
     if (!reelsContainerRef.current) return;
@@ -957,9 +994,15 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
       if (!isSeenlyVideo && videoRef) {
         if (videoRef.paused) {
           videoRef.play().catch(() => {});
+          if (item?.music_url && !reelsMuted && reelMusicAudioRef.current) {
+            reelMusicAudioRef.current.play().catch(() => {});
+          }
           setReelPaused((prev) => { const n = new Set(prev); n.delete(idx); return n; });
         } else {
           videoRef.pause();
+          if (reelMusicAudioRef.current) {
+            reelMusicAudioRef.current.pause();
+          }
           setReelPaused((prev) => { const n = new Set(prev); n.add(idx); return n; });
         }
       } else if (isSeenlyVideo && ytRef) {
