@@ -13,7 +13,7 @@ import {
 import { supabase } from '../supabase';
 import { 
   getUserMusicVector, recordMusicActivity, getAdminTrendingPins, 
-  saveAdminTrendingPins 
+  fetchMasterAdminTrendingPins, saveAdminTrendingPins 
 } from '../utils/musicAlgorithmVector';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://seenly-go-engine.onrender.com';
@@ -85,12 +85,19 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
   const audioRef = useRef(new Audio());
   const debounceTimerRef = useRef(null);
 
-  // Check Admin Status & Load Admin Pins
+  // Check Admin Status & Load Admin Pins with Cloud Sync
   useEffect(() => {
     const adminToken = localStorage.getItem('adminToken');
     const devSecret = localStorage.getItem('developerToken') || localStorage.getItem('adminToken');
     setIsAdmin(!!(adminToken || devSecret));
     setAdminPins(getAdminTrendingPins());
+    
+    // Asynchronously fetch latest master pins from cloud DB
+    fetchMasterAdminTrendingPins().then(cloudPins => {
+      if (Array.isArray(cloudPins) && cloudPins.length > 0) {
+        setAdminPins(cloudPins);
+      }
+    });
   }, [isOpen]);
 
   // Smart RAM Cache & Memory Cleanup (Prevents Chrome Tab Lag / Crash)
@@ -200,6 +207,11 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
       const updatedPins = adminPins.filter((_, idx) => idx !== existingIndex);
       setAdminPins(updatedPins);
       await saveAdminTrendingPins(updatedPins);
+      // Immediately refresh list
+      setTracks(prev => {
+        const nonPinned = prev.filter(t => t.audio_url !== track.audio_url && t._id !== trackId);
+        return nonPinned;
+      });
     } else {
       setEditingPinTrack(track);
       setPinRankInput(adminPins.length + 1);
@@ -226,6 +238,18 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
     setAdminPins(updated);
     await saveAdminTrendingPins(updated);
     await persistTrackToDatabase(editingPinTrack, 'pin');
+    
+    // Immediately move pinned track to top of visible list
+    setTracks(prev => {
+      const remaining = prev.filter(t => t.audio_url !== editingPinTrack.audio_url && t._id !== trackId);
+      const pinnedObj = {
+        ...editingPinTrack,
+        rank: newPin.rank,
+        is_pinned: true
+      };
+      return [pinnedObj, ...remaining];
+    });
+
     setEditingPinTrack(null);
   };
 

@@ -62,7 +62,7 @@ export function recordMusicActivity(track, action = 'play') {
 }
 
 /**
- * Get Admin Pinned Trending Tracks
+ * Get Admin Pinned Trending Tracks (Synchronous local cache)
  */
 export function getAdminTrendingPins() {
   try {
@@ -74,17 +74,54 @@ export function getAdminTrendingPins() {
 }
 
 /**
- * Save Admin Pinned Trending Tracks (with Dev Verification)
+ * Fetch Master Admin Pinned Trending Tracks from Supabase Cloud DB
  */
-export async function saveAdminTrendingPins(pins, token) {
+export async function fetchMasterAdminTrendingPins() {
+  let localPins = getAdminTrendingPins();
+  try {
+    const { data } = await supabase
+      .from('collections')
+      .select('document')
+      .eq('id', 'admin_trending_music_master')
+      .single();
+    if (data && data.document && Array.isArray(data.document.pins)) {
+      localStorage.setItem(ADMIN_PINS_KEY, JSON.stringify(data.document.pins));
+      return data.document.pins;
+    }
+  } catch (e) {
+    console.warn('Master pins cloud sync note:', e);
+  }
+  return localPins;
+}
+
+/**
+ * Save Admin Pinned Trending Tracks (with Cloud DB Persistence)
+ */
+export async function saveAdminTrendingPins(pins) {
   try {
     localStorage.setItem(ADMIN_PINS_KEY, JSON.stringify(pins));
-    // Persist to Supabase if credentials exist
+    
+    // 1. Persist master array to Supabase collections table
     await supabase.from('collections').upsert({
       id: 'admin_trending_music_master',
       collection_name: 'admin_trending_music',
       document: { pins, updated_at: new Date().toISOString() }
     });
+
+    // 2. Persist individual tracks to music_library table with is_trending = true
+    for (const pin of pins) {
+      if (pin.audio_url) {
+        supabase.from('music_library').upsert({
+          title: pin.title || 'Trending Track',
+          artist: pin.artist || 'Artist',
+          audio_url: pin.audio_url,
+          cover_image_url: pin.cover_image_url || '',
+          duration: pin.duration || 180,
+          category: 'trending',
+          source: 'database'
+        }, { onConflict: 'audio_url' }).then(() => {}).catch(() => {});
+      }
+    }
   } catch (e) {
     console.warn('Admin pin save notice:', e);
   }
