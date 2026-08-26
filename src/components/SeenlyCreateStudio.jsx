@@ -10,7 +10,7 @@ import {
   X, Camera, RotateCcw, Zap, ZapOff, Timer, Music, Sparkles, 
   Upload, Check, ArrowLeft, Sliders, Volume2, VolumeX, Hash, Video, 
   Image as ImageIcon, Type, Wand2, Play, Pause, RefreshCw, Send,
-  ChevronRight, Scissors, Film, Maximize2, Minimize2, Radio
+  ChevronRight, Scissors, Film, Maximize2, Minimize2, Radio, Disc3
 } from 'lucide-react';
 import MusicLibrarySelector from './MusicLibrarySelector';
 import SeenlyEditorView from './SeenlyEditorView';
