@@ -1,12 +1,12 @@
 # Seenly Social & Seenly Editor - Master Brain & Architecture Documentation
 
-Welcome to the central architectural blueprint and development brain for **Seenly Social** and **Seenly Editor Video**. This document provides an end-to-end overview of the project structure, design decisions, workflows, integration points, backend engines, algorithmic ranking, and recent system enhancements.
+Welcome to the central architectural blueprint and development brain for **Seenly Social** and **Seenly Editor Video**. This document provides an end-to-end overview of the project structure, design decisions, workflows, integration points, backend engines, external API source systems, algorithmic ranking, and recent system enhancements.
 
 ---
 
 ## 🏗️ 1. Master System Workflow & Navigation
 
-`mermaid
+```mermaid
 graph TD
     A[User Launches App] --> B[App.jsx - Device & Native Detection]
     B --> C{Screen Width / ViewMode}
@@ -30,77 +30,99 @@ graph TD
     I & J --> R[useAlgorithmMemory.js - Smart Feed Memory Ranking]
     R --> S[Golang Backend & Supabase DB Engine]
     L --> T[Direct WebGPU/WASM Export + S3/Appwrite Upload]
-`
+```
 
 ### Dual-View Responsive System
-- **Core Controller**: src/components/PixelPerfectSocialApp.jsx handles state-driven navigation (ctiveTab) without full page reloads.
-- **Mobile Mode**: Optimized compact width (max-w-[420px]), touch-friendly bottom navigation, stories carousel, and swipeable reels feed.
-- **Desktop Mode**: Full-screen Glassmorphism layout (g-white/70 backdrop-blur-2xl) featuring a 300px Left Navigation Sidebar, 720px Center Content Stream, and 350px Right Contextual Widget Panel (Trending Hashtags, Who to Follow, Quick Search).
+- **Core Controller**: `src/components/PixelPerfectSocialApp.jsx` handles state-driven navigation (`activeTab`) without full page reloads.
+- **Mobile Mode**: Optimized compact width (`max-w-[420px]`), touch-friendly bottom navigation, stories carousel, and swipeable reels feed.
+- **Desktop Mode**: Full-screen Glassmorphism layout (`bg-white/70 backdrop-blur-2xl`) featuring a 300px Left Navigation Sidebar, 720px Center Content Stream, and 350px Right Contextual Widget Panel (Trending Hashtags, Who to Follow, Quick Search).
 
 ---
 
-## 🧠 2. Smart Algorithmic Memory System (useAlgorithmMemory.js)
+## 🌐 2. External APIs, Data Sources & Auto-Sync Systems
+
+Seenly Social interfaces with a robust suite of high-throughput APIs, cloud databases, and AI models:
+
+```mermaid
+flowchart LR
+    subgraph Data Sources & APIs
+        A1[Apple iTunes Search API] -->|Realtime 30s Audio Previews & Artwork| B[MusicLibrarySelector.jsx]
+        A2[Google Gemini 1.5 Pro/Flash] -->|Conversational AI & PYQ Tutor| C[PYQAssistant.jsx]
+        A3[Google MediaPipe] -->|Facial Mesh & AR Camera Tracking| D[SeenlyCreateStudio.jsx]
+        A4[Cloudflare R2 / AWS S3] -->|Direct Video CDN Delivery| E[Reels & Media Storage]
+        A5[Appwrite Media Storage] -->|Presigned Chunked Media Upload| F[Upload Pipeline]
+    end
+
+    subgraph Internal Databases & Engines
+        B -->|Auto-Sync & Save Tracks| G[(Supabase PostgreSQL: music_library)]
+        F -->|Record Creation| H[(Supabase: collections)]
+        H -->|WebSockets & REST| I[Golang High-Speed Server]
+    end
+```
+
+### Detailed API Specifications:
+
+| Service / API | Endpoint / Provider | Purpose & Implementation |
+| :--- | :--- | :--- |
+| **Apple iTunes Music Catalog** | `https://itunes.apple.com/search` | **Millions of Free Music Tracks**: Instant 30s high-quality audio previews, album artwork (300x300), artist names, and titles without requiring paid API keys. |
+| **Auto-Sync DB Engine** | `supabase.from('music_library')` | **Self-Growing Music Database**: Whenever a user previews or uses a song from the iTunes API, the system automatically writes it to Supabase DB so the platform's private library grows organically. |
+| **Google Gemini AI SDK** | `@google/generative-ai` | **PYQ Interactive AI Assistant**: Powers contextual study Q&A, exam guidance, and real-time social assistance inside the app. |
+| **Google MediaPipe** | `@mediapipe/camera_utils` & `face_mesh` | **Real-time Camera AR Filters**: Real-time facial landmark detection for beauty and AR effects in the camera viewfinder. |
+| **Golang Engine API** | `https://seenly-go-engine.onrender.com` | **High-Throughput Social Backend**: Manages `/api/reels`, `/api/news`, `/api/music`, `/api/upload`, `/ws/reels`, `/ws/chat`, `/ws/atoms`. |
+| **PostgreSQL / Supabase** | `collections`, `music_library`, `users` | **Relational Master Data**: Stores reels, news posts, likes, comments, author affinity scores, and user credentials. |
+| **Appwrite & S3/R2 CDN** | `Appwrite Storage Bucket ('media')` | **Global Media CDN**: Resilient chunked video/photo uploads and high-speed global distribution. |
+| **WebRTC & Socket.io** | Native WebRTC PeerConnection | **Live Peer-to-Peer Calls**: Real-time 1-on-1 video/audio calling and instant chat messaging. |
+
+---
+
+## 🧠 3. Smart Algorithmic Memory System (`useAlgorithmMemory.js`)
 
 Seenly Social employs an intelligent client-side algorithmic ranking layer that personalizes feeds on the fly:
 
-1. **Seen Posts Tracking**: Posts and reels viewed by the user are saved in browser storage (localStorage) and demoted to the bottom of the feed so fresh content is always prioritized.
+1. **Seen Posts Tracking**: Posts and reels viewed by the user are saved in browser storage (`localStorage`) and demoted to the bottom of the feed so fresh content is always prioritized.
 2. **Author Affinity Boosting**: When a user engages (likes, comments, shares) with a creator's content, the algorithm adds **+5 affinity points** to that author. Content from favorite creators is dynamically promoted to the top of subsequent feed loads.
-3. **Live Algorithm Memory Tracker (AlgorithmTracker.jsx)**: Integrated into the Developer Control Panel (DeveloperControlPanel.jsx), allowing admins to inspect live engagement metrics, author scores, seen post history, and clear/reset algorithmic cache with a single click.
+3. **Live Algorithm Memory Tracker (`AlgorithmTracker.jsx`)**: Integrated into the Developer Control Panel (`DeveloperControlPanel.jsx`), allowing admins to inspect live engagement metrics, author scores, seen post history, and clear/reset algorithmic cache with a single click.
 
 ---
 
-## 🎬 3. Seenly Editor Video (Creative Studio Suite)
+## 🎬 4. TikTok & CapCut Hybrid Create Studio (`SeenlyCreateStudio.jsx`)
 
-Seenly Editor is an integrated, browser-native, hardware-accelerated creative video production environment hosted in public/seenly-editor/.
+The Create tab (`+`) provides a native in-app creator viewfinder that transitions seamlessly into the deep multi-track editor engine:
 
-### Architecture & Capabilities:
-1. **Zero External Dependency**:
-   - 100% self-hosted and compiled into /public/seenly-editor/.
-   - Runs client-side using WebGPU, WebAssembly (WASM), and Canvas 2D fallback.
-   - Cross-Origin Isolated (equire-corp / same-origin) to support SharedArrayBuffer for ultra-fast FFmpeg processing.
+### 1. Viewfinder & Camera Experience:
+- **Live Stream**: Real-time camera stream (`facingMode` flip front/back), soft selfie light/flash toggle.
+- **Right Action Bar**:
+  - 🔄 **Flip**: Instant camera switch.
+  - ⚡ **Speed**: `0.5x`, `1x`, `2x`, `3x` multipliers.
+  - ⏱️ **Timer**: 3s and 10s hands-free animated countdown timer.
+  - ✨ **Visual Filters**: Normal, Soft Glow, Vintage, Cyberpunk, Noir B&W, Sunset, Cinematic.
+  - 🎬 **Studio**: Direct jump into full CapCut timeline editor.
+- **Music Selector Bar**: One-tap access to Seenly Music Library with genre pills, iTunes search, and waveform audio trimmer.
+- **Recording Bar**: Shutter button with circular duration progress (15s / 60s) + Single-tap photo snap + Gallery file uploader.
 
-2. **Project Formats**:
-   - **Vertical (9:16 - 1080x1920)**: Optimized for TikTok, Instagram Reels, and YouTube Shorts.
-   - **Horizontal (16:9 - 1920x1080)**: Optimized for YouTube, Vimeo, and Web.
-   - **Square (1:1 - 1080x1080)**: Optimized for Instagram/Facebook square posts.
-
-3. **Core Tooling**:
-   - **Multi-Track Timeline**: Drag-and-drop video clips, audio tracks, text layers, and overlay stickers.
-   - **Whisper AI Auto-Captions**: In-browser speech-to-text generation for automatic subtitle synchronization.
-   - **Motion Creator & Shader System**: Particle presets, optical flow, chromatic aberration, glazes, and visual filters.
-   - **Export Engine**: In-browser hardware-accelerated rendering and direct .mp4 / .webm downloads.
-
----
-
-## ⚙️ 4. Full-Stack Tech Stack & Backend Services
-
-| Service / Layer | Technology | Role & Workflow |
-| :--- | :--- | :--- |
-| **Frontend UI** | React 18, Vite, Tailwind CSS 4, Lucide Icons | High-performance reactive interface. |
-| **Mobile Runtime** | Capacitor 8 (Android/iOS) | Native device features (Haptics, Status Bar, Splash Screen). |
-| **High-Speed API** | Golang Engine (go-server on Render) | Handles /api/reels, /api/news, /api/upload, /api/upload/presign. |
-| **Realtime WebSockets** | Go Gorilla WebSockets & Socket.io | Live chat messaging, reaction broadcasts (/ws/reels, /ws/chat, /ws/atoms). |
-| **Database** | PostgreSQL / Supabase | Relational data for users, posts, reels, comments, followers, and likes. |
-| **Media Storage** | Appwrite Storage & AWS S3 | Direct presigned media uploading for high-resolution video/photos. |
-| **Authentication** | Firebase Auth & Custom Dev Auth | Secure login, session management, and admin identification. |
-| **AI & Computer Vision** | Google Gemini AI & Google MediaPipe | In-app intelligent assistant (PYQ) & Camera face mesh AR filters. |
-| **WebRTC Calling** | Native WebRTC PeerConnection | Real-time 1-on-1 audio/video calling inside the chat messenger. |
+### 2. Post-Recording Polish & Preview:
+- **Fit / Fill Mode Switcher**: Toggles between `object-contain` (natural aspect ratio without cropping/stretching) and `object-cover` (full screen fill).
+- **Dual Audio Mixer**: Independent sliders for **Original Video Sound** (`0% - 100%`) and **Added Background Music** (`0% - 100%`).
+- **Deep Studio Bridge**: Scissors icon transfers video directly to the self-hosted WebGPU/WASM multi-track editor (`SeenlyEditorView.jsx`).
+- **Direct Publishing**: Direct upload to Appwrite / S3 and Go backend (`/api/reels` / `/api/news`) with live progress percentage.
 
 ---
 
 ## 📂 5. Master Directory Structure
 
-`	ext
+```text
 seenly-social (dencewance)/
 ├── public/
 │   ├── favicon.svg                  # Brand favicon
 │   ├── manifest.webmanifest         # PWA Manifest
-│   └── seenly-editor/               # Compiled Native Seenly Editor Studio
+│   └── seenly-editor/               # Compiled Native Seenly Editor Studio (WebGPU/WASM)
 ├── src/
 │   ├── App.jsx                      # App root (Device detection, View mode switcher)
 │   ├── index.css                    # Tailwind CSS 4 & Glassmorphism styles
 │   ├── components/
 │   │   ├── PixelPerfectSocialApp.jsx# Master monolithic tab router & layout
+│   │   ├── SeenlyCreateStudio.jsx   # TikTok & CapCut hybrid creator studio
+│   │   ├── MusicLibrarySelector.jsx # Authentic ivory music library with auto-DB sync
 │   │   ├── ReelsViewer.jsx          # TikTok/Reels swipeable player
 │   │   ├── ThreadsView.jsx          # Twitter/X style micro-posts
 │   │   ├── SeenlyEditorView.jsx     # Studio iframe container & creator tools
@@ -128,21 +150,22 @@ seenly-social (dencewance)/
 │   ├── main.go                      # HTTP & WebSocket routing server
 │   ├── api_reels.go                 # Reels fetch and mutation handlers
 │   ├── api_news.go                  # News & post feeds handlers
+│   ├── api_music.go                 # Music collection endpoints & R2 storage
 │   ├── api_upload.go                # S3/Storage presigned upload endpoints
 │   ├── db.go                        # Supabase PostgreSQL connection pool
 │   └── microbyte_engine_v1/         # Microbyte algorithmic engine core
-├── brain.md                         # Master central architecture documentation
+├── brain.md                         # Master central architecture & API documentation
 ├── Project_Mapping_Documentation.md # Developer guide manual
 └── package.json                     # Node.js dependencies & scripts
-`
+```
 
 ---
 
 ## 🔒 6. Key Configurations & Deployment Rules
 
-### PWA Workbox Optimization (ite.config.js)
+### PWA Workbox Optimization (`vite.config.js`)
 To prevent Render / Vercel build failures when heavy WASM and video chunks exceed the 2MB service worker cache limit:
-`javascript
+```javascript
 VitePWA({
   registerType: 'autoUpdate',
   injectRegister: 'auto',
@@ -153,13 +176,13 @@ VitePWA({
     navigateFallbackDenylist: [/^\/api\//, /^\/seenly-editor\//, /\.(?:mp4|webm|ogg)$/i],
   }
 })
-`
+```
 
 ### Security & Cross-Origin Isolation
 The web server sets headers:
-- Cross-Origin-Embedder-Policy: require-corp
-- Cross-Origin-Opener-Policy: same-origin
-This unlocks high-speed SharedArrayBuffer threading for in-browser video processing and AI subtitle generation.
+- `Cross-Origin-Embedder-Policy: require-corp`
+- `Cross-Origin-Opener-Policy: same-origin`
+This unlocks high-speed `SharedArrayBuffer` threading for in-browser video processing and AI subtitle generation.
 
 ---
 
@@ -169,11 +192,12 @@ This unlocks high-speed SharedArrayBuffer threading for in-browser video process
 | :--- | :---: | :--- |
 | **Responsive Monolithic View** | ✅ Active | Dual mode (Mobile Frame + Desktop 3-column Glassmorphism). |
 | **Vertical Reels Experience** | ✅ Active | Gesture swipe, pre-buffering, comments overlay, double-tap like. |
-| **Seenly Video Studio** | ✅ Active | 9:16 / 16:9 / 1:1 format selector, timeline, Whisper AI captions. |
+| **TikTok/CapCut Hybrid Studio** | ✅ Active | Live camera, flash, timer, speed, filters, gallery picker, dual volume mixer. |
+| **Music Library & Auto-Sync** | ✅ Active | Apple iTunes API, Supabase auto-sync, categories, play/pause preview. |
 | **Algorithmic Feed Memory** | ✅ Active | Seen posts demotion, author affinity booster, tracker panel. |
 | **Real-Time Direct Chat** | ✅ Active | Instant text, emoji, file sharing, WebRTC video calling. |
 | **Gemini AI PYQ Assistant** | ✅ Active | Contextual Q&A, exam queries, interactive smart assistance. |
-| **Go High-Speed Backend** | ✅ Active | WebSockets /ws/reels, /ws/chat, /ws/atoms & REST endpoints. |
+| **Go High-Speed Backend** | ✅ Active | WebSockets `/ws/reels`, `/ws/chat`, `/ws/atoms` & REST endpoints. |
 
 ---
 
