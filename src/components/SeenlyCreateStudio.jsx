@@ -15,6 +15,7 @@ import {
 import MusicLibrarySelector from './MusicLibrarySelector';
 import SeenlyEditorView from './SeenlyEditorView';
 import { uploadMediaToAppwrite } from '../utils/appwriteClient';
+import { mergeVideoAndAudioInBrowser } from '../utils/browserVideoAudioMuxer';
 import { buildCreatorIdentity, getPreferredCreatorMode } from '../utils/creatorIdentity';
 
 const FILTERS = [
@@ -424,23 +425,47 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
       });
 
       let uploadedMediaUrl = '';
+      let fileToUpload = capturedMedia ? capturedMedia.file : null;
       
-      if (capturedMedia) {
+      // 1. Client-Side Video & Audio Burn (Permanent MP4 burn before upload)
+      if (capturedMedia?.type === 'video' && selectedAudio?.audio_url) {
+        setStatusMessage(`Burning "${selectedAudio.title}" into video...`);
+        setUploadProgress(15);
+        try {
+          const mergedFile = await mergeVideoAndAudioInBrowser(capturedMedia.file, selectedAudio.audio_url, {
+            startTime: audioStartTime || 0,
+            videoVolume: videoVolume,
+            musicVolume: musicVolume,
+            onProgress: (pct) => {
+              setStatusMessage(`Processing Audio Mix: ${pct}%`);
+              setUploadProgress(15 + Math.floor(pct * 0.35));
+            }
+          });
+          if (mergedFile) {
+            fileToUpload = mergedFile;
+            console.log('✅ Client-side Video+Audio burn completed successfully:', mergedFile.name, mergedFile.size);
+          }
+        } catch (err) {
+          console.warn('Client-side audio burn fallback note:', err);
+        }
+      }
+
+      // 2. Upload (Merged or Raw) Video File to Seenly Appwrite CDN
+      if (fileToUpload) {
+        setStatusMessage('Uploading to Seenly CDN...');
         uploadedMediaUrl = await uploadMediaToAppwrite(
-          capturedMedia.file, 
+          fileToUpload, 
           bucketId, 
           (prog) => {
             const p = Math.round(prog.progress || 0);
-            setUploadProgress(10 + Math.floor(p * 0.75));
-            setStatusMessage(`Uploading: ${p}%`);
+            setUploadProgress(50 + Math.floor(p * 0.42));
+            setStatusMessage(`Uploading to Seenly CDN: ${p}%`);
           }
         );
       }
       
-      // Merge background audio into video using Go Backend FFmpeg Engine
-      if (targetDestination === 'reels' && capturedMedia?.type === 'video' && selectedAudio?.audio_url) {
-        setStatusMessage('Merging audio with video via FFmpeg engine...');
-        setUploadProgress(80);
+      // 3. Optional Backend FFmpeg Merge Backup
+      if (targetDestination === 'reels' && capturedMedia?.type === 'video' && selectedAudio?.audio_url && uploadedMediaUrl) {
         try {
           const mergeRes = await fetch(`${API_URL}/api/video/merge-audio`, {
             method: 'POST',
@@ -457,16 +482,13 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
             const mergeData = await mergeRes.json();
             if (mergeData.merged_url) {
               uploadedMediaUrl = mergeData.merged_url;
-              console.log('✅ Video and Audio merged into single MP4:', uploadedMediaUrl);
             }
           }
-        } catch (e) {
-          console.warn('FFmpeg merge note:', e);
-        }
+        } catch (e) {}
       }
 
       setStatusMessage('Broadcasting to feeds...');
-      setUploadProgress(92);
+      setUploadProgress(95);
 
       // Determine Payload and Endpoint
       if (targetDestination === 'reels' && capturedMedia?.type === 'video') {
