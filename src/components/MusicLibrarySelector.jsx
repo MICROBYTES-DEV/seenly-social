@@ -321,7 +321,20 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect, mode =
     const rawQuery = query.trim();
     // For append, optionally append a random letter/number to mix up generic queries if no raw query
     const randomize = append && !rawQuery ? ` ${Math.random().toString(36).substring(2, 4)}` : '';
-    const saavnSearchTerm = rawQuery || (activeCat ? activeCat.query + randomize : `Bhojpuri Bollywood Hindi Hits 2025${randomize}`);
+    
+    let baseSaavnQuery = activeCat ? activeCat.query : 'Bhojpuri Bollywood Hindi Hits 2025';
+    let baseItunesQuery = activeCat ? activeCat.query.split(' ')[0] : 'trending';
+    let baseAudiusQuery = activeCat?.id === 'bhojpuri' ? 'bhojpuri' : activeCat?.id === 'edm' ? 'dance' : activeCat?.id === 'lofi' ? 'chill' : 'trending';
+
+    if (categoryId === 'all' && !rawQuery) {
+      // Create a diverse mix for 'All' category by assigning different genres to different engines
+      const mixOptions = ['Bhojpuri Hits', 'Hindi Bollywood 2025', 'Punjabi Pop Top', 'Haryanvi Trending'];
+      baseSaavnQuery = mixOptions[Math.floor(Math.random() * mixOptions.length)];
+      baseItunesQuery = 'Top English Hollywood Hits';
+      baseAudiusQuery = 'trending';
+    }
+
+    const saavnSearchTerm = rawQuery || (baseSaavnQuery + randomize);
     
     // Pagination helpers
     const saavnPage = append ? Math.floor(Math.random() * 5) + 2 : 1;
@@ -382,7 +395,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect, mode =
     // 2. ENGINE 2: Apple iTunes Public Catalog (India + Worldwide)
     if (categoryId !== 'saved') {
       try {
-        const itunesQuery = rawQuery || (activeCat ? activeCat.query.split(' ')[0] + randomize : `trending${randomize}`);
+        const itunesQuery = rawQuery || (baseItunesQuery + randomize);
         const [itIn, itUs] = await Promise.allSettled([
           fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(itunesQuery)}&country=in&entity=song&limit=40&offset=${itunesOffset}`),
           fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(itunesQuery)}&entity=song&limit=25&offset=${Math.floor(itunesOffset / 2)}`)
@@ -417,8 +430,8 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect, mode =
     // 3. ENGINE 3: Audius Web3 Catalog (Electronic, Lo-Fi, Remixes)
     if (categoryId !== 'saved') {
       try {
-        const audiusTerm = rawQuery || (activeCat?.id === 'bhojpuri' ? 'bhojpuri' : activeCat?.id === 'edm' ? 'dance' : activeCat?.id === 'lofi' ? 'chill' : 'trending');
-        const aRes = await fetch(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(audiusTerm + randomize)}&app_name=SEENLY_SOCIAL&limit=30&offset=${audiusOffset}`);
+        const audiusTerm = rawQuery || (baseAudiusQuery + randomize);
+        const aRes = await fetch(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(audiusTerm)}&app_name=SEENLY_SOCIAL&limit=30&offset=${audiusOffset}`);
         if (aRes.ok) {
           const aJson = await aRes.json();
           if (Array.isArray(aJson.data)) {
