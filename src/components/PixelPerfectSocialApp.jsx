@@ -32,12 +32,13 @@ import {
   GitBranch,
   Atom,
   Shield
-, PlaySquare, PlusCircle, Compass, MessageCircle , Clapperboard } from 'lucide-react';
+, PlaySquare, PlusCircle, Compass, MessageCircle , Clapperboard, Disc3 } from 'lucide-react';
 
 import { useAlgorithmMemory } from '../hooks/useAlgorithmMemory';
 import ReelsViewer from './ReelsViewer';
 import FirebaseLogin from './FirebaseLogin';
 import DeveloperControlPanel from './DeveloperControlPanel';
+import MusicLibrarySelector from './MusicLibrarySelector';
 import PYQAssistant from './PYQAssistant';
 import ChatMessenger from './ChatMessenger';
 import StorageManager from './StorageManager';
@@ -190,6 +191,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
   });
   const [activeStoryIndex, setActiveStoryIndex] = useState(0);
   const [viewingMedia, setViewingMedia] = useState('reel');
+  const [showGlobalMusicModal, setShowGlobalMusicModal] = useState(false);
   const [statuses, setStatuses] = useState([]);
   const [reelsFeed, setReelsFeed] = useState([]); // Trending-limited for main page
   const [allReelsFull, setAllReelsFull] = useState([]); // ALL reels for Clips viewer (unlimited scroll)
@@ -1056,6 +1058,15 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                     </span>
                   </div>
                 </button>
+                
+                {/* Global Music Player Button */}
+                <button onClick={() => setShowGlobalMusicModal(true)} className="group flex items-center gap-4 px-4 py-3 rounded-full transition-all font-semibold text-[#15052A]/60 tracking-wide hover:bg-white/40 hover:shadow-[0_4px_12px_rgba(30,10,60,0.03)] hover:text-[#15052A]/90 hover:scale-[1.01] rounded-2xl transition-all duration-300">
+                  <div className="relative shrink-0 w-8 h-8 rounded-full bg-gradient-to-tr from-pink-500 to-purple-600 flex items-center justify-center shadow-md">
+                    <Disc3 size={18} className="text-white group-hover:animate-[spin_3s_linear_infinite]" />
+                  </div>
+                  <span className="text-[17px] ml-1">Music Player</span>
+                </button>
+
                 <button onClick={() => setActiveTab('search')} className={`flex items-center gap-4 px-4 py-3 rounded-full transition-all ${activeTab === 'search' ? 'bg-gradient-to-br from-white/80 to-white/40 border border-white/70 shadow-[0_4px_20px_rgba(30,10,60,0.05),_inset_0_2px_5px_rgba(255,255,255,0.9)] text-[#15052A] font-extrabold tracking-wide transform scale-[1.02] rounded-2xl' : 'font-semibold text-[#15052A]/60 tracking-wide hover:bg-white/40 hover:shadow-[0_4px_12px_rgba(30,10,60,0.03)] hover:text-[#15052A]/90 hover:scale-[1.01] rounded-2xl transition-all duration-300'}`}>
                   <Compass size={24} strokeWidth={activeTab === 'search' ? 2.5 : 2.2} fill={activeTab === 'search' ? 'currentColor' : 'none'} /> <span className="text-[17px] ml-1">Discover</span>
                 </button>
@@ -1096,6 +1107,14 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             <div className="relative cursor-pointer w-9 h-9 rounded-full bg-[#FAF7EE] flex items-center justify-center border border-[#2B2315]/30 hover:bg-black/5 transition-colors shrink-0" onClick={() => requireValidProfile(() => setActiveTab('messages'))}>
               <MessageSquare size={16} className="text-[#2B2315]" />
               <span className="absolute -top-1 -right-1 bg-[#FFD700] text-[#3A125E] text-[9px] font-extrabold w-4.5 h-4.5 rounded-full flex items-center justify-center border border-[#FAF7EE]">1</span>
+            </div>
+            
+            {/* Global Music Player / Discover Hub Button */}
+            <div 
+              className="relative cursor-pointer w-9 h-9 rounded-full bg-gradient-to-tr from-pink-500 to-purple-600 flex items-center justify-center shadow-[0_2px_10px_rgba(236,72,153,0.3)] hover:opacity-90 transition-opacity shrink-0 group"
+              onClick={() => setShowGlobalMusicModal(true)}
+            >
+              <Disc3 size={18} className="text-white group-hover:animate-[spin_3s_linear_infinite]" />
             </div>
             <div className="relative cursor-pointer w-9 h-9 rounded-full bg-[#FAF7EE] flex items-center justify-center border border-[#2B2315]/30 hover:bg-black/5 transition-colors shrink-0">
               <Bell size={16} className="text-[#2B2315]" />
@@ -2261,6 +2280,20 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         </div>
       )}
         </div>
+      )}
+      {/* Global Music Library / Player Hub */}
+      {showGlobalMusicModal && (
+        <MusicLibrarySelector 
+          isOpen={showGlobalMusicModal}
+          onClose={() => setShowGlobalMusicModal(false)}
+          onSelect={(audio) => {
+            setShowGlobalMusicModal(false);
+            if (audio) {
+              localStorage.setItem('pending_create_audio', JSON.stringify(audio));
+              setActiveTab('add');
+            }
+          }}
+        />
       )}
     </>
   );

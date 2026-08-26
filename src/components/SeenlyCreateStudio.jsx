@@ -117,12 +117,34 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
   }, [facingMode]);
 
   useEffect(() => {
+    // Check for pending audio from Global Music Player
+    const pendingAudio = localStorage.getItem('pending_create_audio');
+    if (pendingAudio) {
+      try {
+        const audioData = JSON.parse(pendingAudio);
+        setSelectedAudio(audioData);
+        bgAudioRef.current.src = audioData.audio_url;
+        bgAudioRef.current.load();
+        localStorage.removeItem('pending_create_audio');
+      } catch (e) {
+        console.error(e);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
     if (stage === 'camera' && recordMode !== 'text') {
       startCamera();
     }
     return () => {
       if (streamRef.current) {
         streamRef.current.getTracks().forEach(t => t.stop());
+      }
+      if (timerIntervalRef.current) {
+        clearInterval(timerIntervalRef.current);
+      }
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+        mediaRecorderRef.current.stop();
       }
       if (bgAudioRef.current) {
         bgAudioRef.current.pause();
