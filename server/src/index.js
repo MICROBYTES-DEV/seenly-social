@@ -554,24 +554,38 @@ app.post('/api/video/merge-audio', async (req, res) => {
             `[a0][a1]amix=inputs=2:duration=first[aout]`
           ])
           .outputOptions([
-            '-map 0:v',
+            '-map 0:v:0',
             '-map [aout]',
-            '-c:v copy',
+            '-c:v libx264',
+            '-pix_fmt yuv420p',
+            '-preset ultrafast',
+            '-crf 22',
+            '-r 30',
             '-c:a aac',
             '-b:a 192k',
+            '-ar 44100',
             '-shortest',
+            '-avoid_negative_ts make_zero',
+            '-fflags +genpts',
             '-movflags +faststart'
           ]);
       } else {
         command
           .outputOptions([
-            '-map 0:v',
-            '-map 1:a',
+            '-map 0:v:0',
+            '-map 1:a:0',
             `-filter:a volume=${aVol}`,
-            '-c:v copy',
+            '-c:v libx264',
+            '-pix_fmt yuv420p',
+            '-preset ultrafast',
+            '-crf 22',
+            '-r 30',
             '-c:a aac',
             '-b:a 192k',
+            '-ar 44100',
             '-shortest',
+            '-avoid_negative_ts make_zero',
+            '-fflags +genpts',
             '-movflags +faststart'
           ]);
       }
@@ -586,13 +600,20 @@ app.post('/api/video/merge-audio', async (req, res) => {
             .input(tempAudio)
             .inputOptions([`-ss ${startSec}`])
             .outputOptions([
-              '-map 0:v',
-              '-map 1:a',
+              '-map 0:v:0',
+              '-map 1:a:0',
               `-filter:a volume=${aVol}`,
-              '-c:v copy',
+              '-c:v libx264',
+              '-pix_fmt yuv420p',
+              '-preset ultrafast',
+              '-crf 22',
+              '-r 30',
               '-c:a aac',
               '-b:a 192k',
+              '-ar 44100',
               '-shortest',
+              '-avoid_negative_ts make_zero',
+              '-fflags +genpts',
               '-movflags +faststart'
             ])
             .save(tempOut)
