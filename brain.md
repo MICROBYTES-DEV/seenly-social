@@ -20,7 +20,7 @@ graph TD
     H -->|'home' / 'feed'| I[Home Feed & Stories with Auto-Cropping]
     H -->|'reels'| J[Vertical Reels Viewer with Sound & Likes]
     H -->|'threads'| K[Threads View - Micro-blogging Feed]
-    H -->|'add' / 'create'| L[SeenlyCreateStudio.jsx - TikTok Native Camera + CapCut Engine]
+    H -->|'add' / 'create'| L[SeenlyCreateStudio.jsx - Seenly Clips Native Camera + Seenly Studio Engine]
     H -->|'chat'| M[ChatMessenger.jsx + WebRTC Video Calls]
     H -->|'assistant'| N[PYQAssistant.jsx - Google Gemini AI]
     H -->|'explore'| O[Search, Trending Hashtags & Discovery]
@@ -85,7 +85,7 @@ Seenly Social employs an intelligent client-side algorithmic ranking layer that 
 
 ---
 
-## 🎬 4. TikTok & CapCut Hybrid Create Studio (`SeenlyCreateStudio.jsx`)
+## 🎬 4. Seenly Clips & Seenly Studio Hybrid Create Studio (`SeenlyCreateStudio.jsx`)
 
 The Create tab (`+`) provides a native in-app creator viewfinder that transitions seamlessly into the deep multi-track editor engine:
 
@@ -96,7 +96,7 @@ The Create tab (`+`) provides a native in-app creator viewfinder that transition
   - ⚡ **Speed**: `0.5x`, `1x`, `2x`, `3x` multipliers.
   - ⏱️ **Timer**: 3s and 10s hands-free animated countdown timer.
   - ✨ **Visual Filters**: Normal, Soft Glow, Vintage, Cyberpunk, Noir B&W, Sunset, Cinematic.
-  - 🎬 **Studio**: Direct jump into full CapCut timeline editor.
+  - 🎬 **Studio**: Direct jump into full Seenly Studio timeline editor.
 - **Music Selector Bar**: One-tap access to Seenly Music Library with genre pills, iTunes search, and waveform audio trimmer.
 - **Recording Bar**: Shutter button with circular duration progress (15s / 60s) + Single-tap photo snap + Gallery file uploader.
 
@@ -121,9 +121,9 @@ seenly-social (dencewance)/
 │   ├── index.css                    # Tailwind CSS 4 & Glassmorphism styles
 │   ├── components/
 │   │   ├── PixelPerfectSocialApp.jsx# Master monolithic tab router & layout
-│   │   ├── SeenlyCreateStudio.jsx   # TikTok & CapCut hybrid creator studio
+│   │   ├── SeenlyCreateStudio.jsx   # Seenly Clips & Seenly Studio hybrid creator studio
 │   │   ├── MusicLibrarySelector.jsx # Authentic ivory music library with auto-DB sync
-│   │   ├── ReelsViewer.jsx          # TikTok/Reels swipeable player
+│   │   ├── ReelsViewer.jsx          # Seenly Clips/Reels swipeable player
 │   │   ├── ThreadsView.jsx          # Twitter/X style micro-posts
 │   │   ├── SeenlyEditorView.jsx     # Studio iframe container & creator tools
 │   │   ├── ProfileDashboard.jsx     # User profile, portfolio grid & stats
@@ -192,7 +192,7 @@ This unlocks high-speed `SharedArrayBuffer` threading for in-browser video proce
 | :--- | :---: | :--- |
 | **Responsive Monolithic View** | ✅ Active | Dual mode (Mobile Frame + Desktop 3-column Glassmorphism). |
 | **Vertical Reels Experience** | ✅ Active | Gesture swipe, pre-buffering, comments overlay, double-tap like. |
-| **TikTok/CapCut Hybrid Studio** | ✅ Active | Live camera, flash, timer, speed, filters, gallery picker, dual volume mixer. |
+| **Seenly Clips/Seenly Studio Hybrid Studio** | ✅ Active | Live camera, flash, timer, speed, filters, gallery picker, dual volume mixer. |
 | **Music Library & Auto-Sync** | ✅ Active | Apple iTunes API, Supabase auto-sync, categories, play/pause preview. |
 | **Algorithmic Feed Memory** | ✅ Active | Seen posts demotion, author affinity booster, tracker panel. |
 | **Real-Time Direct Chat** | ✅ Active | Instant text, emoji, file sharing, WebRTC video calling. |

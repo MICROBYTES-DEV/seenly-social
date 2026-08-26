@@ -1,6 +1,6 @@
 {
-  "name": "OpenReel Image",
-  "short_name": "OpenReel",
+  "name": "Seenly Editor Image",
+  "short_name": "Seenly Editor",
   "description": "Professional browser-based graphic design editor",
   "start_url": "/",
   "display": "standalone",

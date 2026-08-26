@@ -11,7 +11,7 @@ import {
   type BrushStroke,
   type BrushPoint,
   type CloneSource,
-} from "@openreel/core";
+} from "@seenly-editor/core";
 
 /**
  * Result of photo operations

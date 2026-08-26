@@ -88,6 +88,6 @@ Seven tools per spec §Design.7, domain "motion" (match existing shape tools' do
 
 ### Task 8 (gate): full verification
 
-Run and report verbatim: `pnpm --filter @openreel/core test:run src/motion` (504+ pass, plus all new); `cd apps/web && pnpm exec vitest run src/motion` (247+ FULLY green); `pnpm --filter @openreel/agent test:run` (409+); `pnpm exec tsc --noEmit` in packages/core, apps/web, packages/agent (0 each).
+Run and report verbatim: `pnpm --filter @seenly-editor/core test:run src/motion` (504+ pass, plus all new); `cd apps/web && pnpm exec vitest run src/motion` (247+ FULLY green); `pnpm --filter @seenly-editor/agent test:run` (409+); `pnpm exec tsc --noEmit` in packages/core, apps/web, packages/agent (0 each).
 
 **Execution note (controller):** waves [T1 ∥ T2] → [T3 ∥ T5] → T4 → [T6 ∥ T7] → T8. T3 imports T2's union for offset cleanup; T4 consumes T1+T2+T3+T5; T6/T7 touch disjoint packages.

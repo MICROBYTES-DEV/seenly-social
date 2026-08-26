@@ -1,5 +1,5 @@
-import { StorageEngine } from "@openreel/core";
-import type { MediaRecord, MediaMetadata } from "@openreel/core";
+import { StorageEngine } from "@seenly-editor/core";
+import type { MediaRecord, MediaMetadata } from "@seenly-editor/core";
 
 const storage = new StorageEngine();
 
@@ -79,7 +79,7 @@ export async function getStorageStats(): Promise<{
 export async function clearAllStorage(): Promise<void> {
   await storage.clearAllData();
 
-  const databasesToDelete = ["openreel-autosave", "openreel-projects", "openreel-templates"];
+  const databasesToDelete = ["seenly-editor-autosave", "seenly-editor-projects", "seenly-editor-templates"];
   await Promise.allSettled(
     databasesToDelete.map(
       (dbName) =>

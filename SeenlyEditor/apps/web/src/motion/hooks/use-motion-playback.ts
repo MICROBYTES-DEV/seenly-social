@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
-import type { MotionComposition } from "@openreel/core";
-import { groupMotionLayers, ungroupMotionLayers } from "@openreel/core";
+import type { MotionComposition } from "@seenly-editor/core";
+import { groupMotionLayers, ungroupMotionLayers } from "@seenly-editor/core";
 import { useProjectStore } from "../../stores/project-store";
 import { advanceMotionPlayhead } from "../playback";
 import {

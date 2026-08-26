@@ -14,7 +14,7 @@
 - Reuse the scene3d "render GL → OffscreenCanvas → drawImage into the 2D canvas" pattern; do NOT introduce WebGPU (WebGL2 only, universal availability).
 - Shader params are a generic `Record<string, number>` bag keyed by the shader def's param names; the keyframe path is `effect.<effectId>.<paramName>`.
 - Spec: `docs/superpowers/specs/2026-06-30-keyframeable-shader-fx-design.md` — v1 effect library is exactly Dither, Gradient Map, Pixelate, Halftone.
-- Gates per task: `cd apps/web && npx tsc --noEmit --ignoreDeprecations 6.0 -p tsconfig.json` → 0; `npx eslint <files> --quiet` clean; the task's vitest test green. (Core package: `pnpm --filter @openreel/core test:run <file>`.)
+- Gates per task: `cd apps/web && npx tsc --noEmit --ignoreDeprecations 6.0 -p tsconfig.json` → 0; `npx eslint <files> --quiet` clean; the task's vitest test green. (Core package: `pnpm --filter @seenly-editor/core test:run <file>`.)
 - Do NOT git commit (the branch has unrelated WIP; leave changes in the working tree).
 
 ---
@@ -82,7 +82,7 @@ describe("motion shader library", () => {
   });
 });
 ```
-- [ ] **Step 2: Run → fail** (`pnpm --filter @openreel/core test:run src/motion/shaders/shader-library.test.ts`) — module not found.
+- [ ] **Step 2: Run → fail** (`pnpm --filter @seenly-editor/core test:run src/motion/shaders/shader-library.test.ts`) — module not found.
 - [ ] **Step 3: Implement** `types.ts` (the interfaces above), `effect-shaders.ts` (the 4 `MotionShaderDef`s — write + self-check each GLSL compiles by the shape above; keep them minimal and correct), and `index.ts` (`MOTION_SHADER_LIBRARY = [...EFFECT_SHADERS]`, `getMotionShaderDef`, `getMotionShaderEffectDefs`, `defaultMotionShaderParams = (def) => Object.fromEntries(def.params.map((p) => [p.name, p.default]))`). Re-export the new public symbols from the core barrel (`packages/core/src/index.ts` or the motion barrel, matching how `motion-scene3d` is exported).
 - [ ] **Step 4: Run → pass.**
 - [ ] **Step 5: tsc 0** (`cd apps/web && npx tsc …`). No commit.
@@ -180,7 +180,7 @@ describe("shader effect params", () => {
   });
 });
 ```
-- [ ] **Step 2: Run → fail.** **Step 3: Implement.** **Step 4: Run → pass.** **Step 5: full motion core tests** (`pnpm --filter @openreel/core test:run src/motion`) to confirm the param-system change didn't regress existing effects; tsc 0. No commit.
+- [ ] **Step 2: Run → fail.** **Step 3: Implement.** **Step 4: Run → pass.** **Step 5: full motion core tests** (`pnpm --filter @seenly-editor/core test:run src/motion`) to confirm the param-system change didn't regress existing effects; tsc 0. No commit.
 
 ---
 
@@ -233,7 +233,7 @@ import { getEnabledMotionEffects } from "./motion-effects";
 ### Task 7: Integration verification
 
 - [ ] **Step 1:** full `cd apps/web && npx tsc …` → 0; eslint on all touched files clean.
-- [ ] **Step 2:** `pnpm --filter @openreel/core test:run src/motion` and `npx vitest run src/motion` (web) → all new tests pass; no NEW failures vs the known pre-existing `PropertiesPanel.scene3d.test.tsx` case-bug.
+- [ ] **Step 2:** `pnpm --filter @seenly-editor/core test:run src/motion` and `npx vitest run src/motion` (web) → all new tests pass; no NEW failures vs the known pre-existing `PropertiesPanel.scene3d.test.tsx` case-bug.
 - [ ] **Step 3:** Visual (dev server, Playwright 1536×1024, light + dark): select a text/shape layer, Add Effect → Shaders → Dither; confirm the layer renders dithered in the live preview (renderer-backed). Keyframe the `levels` param across two times and scrub — confirm it animates. Try Gradient Map / Pixelate / Halftone. 0 console errors.
 - [ ] **Step 4:** record any minors for the final review.
 

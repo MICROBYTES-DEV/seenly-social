@@ -27,7 +27,7 @@ const SeenlyEditorView = ({ onClose, onExportComplete }) => {
       }, 400);
     }, 1800);
 
-    // Listen for messages from the iframe (the embedded OpenReel/Seenly Editor)
+    // Listen for messages from the iframe (the embedded Seenly Editor/Seenly Editor)
     const handleMessage = (event) => {
       // Security check: ensure the message comes from our own origin
       if (event.origin !== window.location.origin) return;

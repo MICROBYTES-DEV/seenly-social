@@ -13,7 +13,7 @@
 - No line comments in code; no docstrings except public-API functions. (repo CLAUDE.md)
 - TypeScript strict; no `any`; explicit return types on exported functions.
 - Brand accent is emerald `#10b981` (use the `bg-accent`/`text-accent` tokens, not literals, in JSX).
-- Tests live beside source as `*.test.ts`/`*.test.tsx`; run with `pnpm --filter @openreel/web test:run`.
+- Tests live beside source as `*.test.ts`/`*.test.tsx`; run with `pnpm --filter @seenly-editor/web test:run`.
 - Type/lint gates: `cd apps/web && npx tsc --noEmit --ignoreDeprecations 6.0 -p tsconfig.json` and `npx eslint <files> --quiet` must be clean.
 - v1 is inspector-driven, scene-mode (`objects[]`), primitives + GLB + 3D text only. OUT: viewport orbit/gizmo, geometry kernel, per-object keyframes.
 
@@ -26,7 +26,7 @@
 - Test: `apps/web/src/motion/motion-layer-factory.test.ts` (create or extend)
 
 **Interfaces:**
-- Consumes: `createMotionScene3DLayer(options)` and types `MotionObject3D`, `MotionSceneObject3D` from `@openreel/core` (already exported from `packages/core/src/motion/motion-scene3d.ts` and `types.ts`).
+- Consumes: `createMotionScene3DLayer(options)` and types `MotionObject3D`, `MotionSceneObject3D` from `@seenly-editor/core` (already exported from `packages/core/src/motion/motion-scene3d.ts` and `types.ts`).
 - Produces: `createMotionLayerOfType(composition, "scene3d")` returns a `MotionScene3DLayer` with `type: "scene3d"`, `objects.length === 1`, and a defined `camera`. `CreatableMotionLayerType` now includes `"scene3d"`.
 
 - [ ] **Step 1: Write the failing test**
@@ -34,7 +34,7 @@
 ```ts
 import { describe, expect, it } from "vitest";
 import { createMotionLayerOfType } from "./motion-layer-factory";
-import type { MotionComposition, MotionScene3DLayer } from "@openreel/core";
+import type { MotionComposition, MotionScene3DLayer } from "@seenly-editor/core";
 
 const composition = {
   id: "c1",
@@ -86,7 +86,7 @@ import {
   type MotionComposition,
   type MotionLayer,
   type MotionObject3D,
-} from "@openreel/core";
+} from "@seenly-editor/core";
 
 export type CreatableMotionLayerType =
   | "text"
@@ -241,7 +241,7 @@ git commit -m "feat(motion): add '3D scene' to the tool-rail Add menu"
 - Test: `apps/web/src/motion/components/inspector/Scene3DInspector.test.tsx` (create)
 
 **Interfaces:**
-- Consumes: `Section`, `SelectInput`, `Field`, `TextInput`, `NumberInput` from `../primitives`; `MOTION_OBJECT_3D_KINDS` from `@openreel/core`; types `MotionScene3DLayer`, `MotionSceneObject3D`, `MotionObject3DKind`.
+- Consumes: `Section`, `SelectInput`, `Field`, `TextInput`, `NumberInput` from `../primitives`; `MOTION_OBJECT_3D_KINDS` from `@seenly-editor/core`; types `MotionScene3DLayer`, `MotionSceneObject3D`, `MotionObject3DKind`.
 - Produces (props):
   ```ts
   interface Scene3DInspectorProps {
@@ -257,7 +257,7 @@ git commit -m "feat(motion): add '3D scene' to the tool-rail Add menu"
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { Scene3DInspector } from "./Scene3DInspector";
-import type { MotionScene3DLayer } from "@openreel/core";
+import type { MotionScene3DLayer } from "@seenly-editor/core";
 
 const baseLayer = {
   id: "L1", type: "scene3d", name: "3D Scene", startTime: 0, duration: 5,
@@ -300,7 +300,7 @@ import {
   type MotionObject3DKind,
   type MotionScene3DLayer,
   type MotionSceneObject3D,
-} from "@openreel/core";
+} from "@seenly-editor/core";
 import { Plus, Trash2 } from "@/icons/lucide-compat";
 import { Field, NumberInput, Section, SelectInput, TextInput } from "../primitives";
 
@@ -527,7 +527,7 @@ import {
   Slider,
   TextInput,
 } from "../primitives";
-import type { MotionSceneVector3, MotionScene3DCamera } from "@openreel/core";
+import type { MotionSceneVector3, MotionScene3DCamera } from "@seenly-editor/core";
 ```
 
 ```tsx

@@ -2,8 +2,8 @@ import type {
   MotionShaderCategory,
   MotionShaderDef,
   MotionShaderParamDef,
-} from "@openreel/core";
-import { validateMotionShaderSource } from "@openreel/core/motion/motion-shader-validator";
+} from "@seenly-editor/core";
+import { validateMotionShaderSource } from "@seenly-editor/core/motion/motion-shader-validator";
 import { buildShaderAuthoringPrompt } from "./ai-shader-prompt";
 
 export interface LlmMessage {

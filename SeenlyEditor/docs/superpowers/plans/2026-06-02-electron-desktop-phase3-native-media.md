@@ -1,15 +1,15 @@
-# OpenReel Desktop — Phase 3 (Native Decode/Proxy/Transcode + Hardware-Driven Defaults) Implementation Plan
+# Seenly Editor Desktop — Phase 3 (Native Decode/Proxy/Transcode + Hardware-Driven Defaults) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax.
 
 **Goal:** On desktop, route media proxy/transcode/audio-extraction/probe to the native FFmpeg sidecar (instead of `ffmpeg.wasm`) so large/4K/long source edits smoothly, and feed **real** hardware specs (`probeHardware()`) into the device-profile + export-estimator instead of browser heuristics — while leaving the web path unchanged.
 
-**Architecture:** Mirror the proven Phase 2 patterns. A new `main/sidecar/media-job.ts` (file-in→file-out ffmpeg jobs, like `export-job.ts` but no frame streaming) + `main/ipc/media.ts` orchestrator (jobs Map + tmp paths + cleanup, like `ipc/export.ts`), exposed as `window.openreel.media.*` (new IPC channels, zod-validated `handle()`, hand-mirrored in `global.d.ts`). The renderer routes through a desktop branch in `MediaImportService` (the existing centralized proxy/transcode decision point). For §6.7, a pure `buildProfileFromNativeSpecs()` maps `OpenReelHardwareInfo` → the existing `DeviceProfile` shape (reusing the pure tier/recommendation logic), wired into `getDeviceProfile()`'s single entry.
+**Architecture:** Mirror the proven Phase 2 patterns. A new `main/sidecar/media-job.ts` (file-in→file-out ffmpeg jobs, like `export-job.ts` but no frame streaming) + `main/ipc/media.ts` orchestrator (jobs Map + tmp paths + cleanup, like `ipc/export.ts`), exposed as `window.seenly-editor.media.*` (new IPC channels, zod-validated `handle()`, hand-mirrored in `global.d.ts`). The renderer routes through a desktop branch in `MediaImportService` (the existing centralized proxy/transcode decision point). For §6.7, a pure `buildProfileFromNativeSpecs()` maps `Seenly EditorHardwareInfo` → the existing `DeviceProfile` shape (reusing the pure tier/recommendation logic), wired into `getDeviceProfile()`'s single entry.
 
 **Scope:** §6.5 (decode/proxy/transcode/audio) + §6.7 (hardware defaults). **§6.6 native capture is OUT OF SCOPE** — it requires a GUI session, real devices, OS permissions, and macOS code-signing+entitlements (Phase 5), and cannot run or be verified in an unsigned headless build. It gets its own plan paired with Phase 5 signing.
 
 **Spec:** `docs/superpowers/specs/2026-06-02-electron-desktop-native-offload-design.md` §6.5, §6.7.
-**Builds on:** the committed `feat/electron-desktop` Phase 0–2 work (window.openreel bridge, sidecar patterns).
+**Builds on:** the committed `feat/electron-desktop` Phase 0–2 work (window.seenly-editor bridge, sidecar patterns).
 
 ---
 
@@ -20,8 +20,8 @@
 - **3 direct `extractAudioAsWav` callers bypass MediaImportService:** `audio-engine.ts:413`, `apps/web/src/utils/load-audio-buffer.ts:27`, `Preview.tsx:482` — route them through a shared helper.
 - **File-format impedance:** wasm path is `Blob`-in/`Blob`-out; the desktop bridge is path-based (`fs.openWrite`/`writeChunk`). Native media ops take a **source path** and return an **output path** (proxies live on the native disk cache per spec §6.5 — no IndexedDB quota). `MediaImportService` materializes an imported `File` to a temp path first.
 - **`device-capabilities.ts` + `export-estimator.ts`** (`packages/core/src/device/`) — `getDeviceProfile()` (`:419-428`) is the single entry both UI consumers (`ExportDialog.tsx`, `Toolbar.tsx`) call. Pure/reusable: `getCpuTier`/`getMemoryTier`/`getGpuTier`/`calculateOverallTier`/`getCodecRecommendations`/`getResolutionRecommendations`, and the whole estimator math. `getGpuTier` substring tables were tuned for WebGL ANGLE strings — **must be extended for native GPU strings** (e.g. `Apple M2 Pro`).
-- **Existing native source (already built, unused by §6.7):** `window.openreel.probeHardware()` → `OpenReelHardwareInfo {cpu{model,physicalCores,logicalCores}, memory{totalBytes,freeBytes}, gpus[], encoders[], platform, arch}`. `encoder-probe.ts:selectEncoder` has real HW-encoder preference tables.
-- **IPC patterns to mirror exactly:** channel strings `openreel:<feature>:*` in `shared/channels.ts`; zod schema in `shared/ipc-contract.ts` + hand-mirrored type in `apps/web/src/types/global.d.ts` (no codegen — keep both in sync); request/response via the `handle(channel, schema, fn)` wrapper; sidecar job classes are callback-driven + framework-free (spawn from `resolveFfmpegPath()`, pure `buildArgs`, `parseProgressBlock` on `-progress pipe:2`, `cancel()` SIGKILL); orchestration/state in `main/ipc/`, pure ffmpeg logic in `main/sidecar/`; probe-style fns swallow errors → `[]`. MessageChannelMain is NOT needed here (no high-throughput frame streaming — these are file→file).
+- **Existing native source (already built, unused by §6.7):** `window.seenly-editor.probeHardware()` → `Seenly EditorHardwareInfo {cpu{model,physicalCores,logicalCores}, memory{totalBytes,freeBytes}, gpus[], encoders[], platform, arch}`. `encoder-probe.ts:selectEncoder` has real HW-encoder preference tables.
+- **IPC patterns to mirror exactly:** channel strings `seenly-editor:<feature>:*` in `shared/channels.ts`; zod schema in `shared/ipc-contract.ts` + hand-mirrored type in `apps/web/src/types/global.d.ts` (no codegen — keep both in sync); request/response via the `handle(channel, schema, fn)` wrapper; sidecar job classes are callback-driven + framework-free (spawn from `resolveFfmpegPath()`, pure `buildArgs`, `parseProgressBlock` on `-progress pipe:2`, `cancel()` SIGKILL); orchestration/state in `main/ipc/`, pure ffmpeg logic in `main/sidecar/`; probe-style fns swallow errors → `[]`. MessageChannelMain is NOT needed here (no high-throughput frame streaming — these are file→file).
 
 ---
 
@@ -34,7 +34,7 @@
 - `apps/desktop/test/media-job.test.ts`, `apps/desktop/test/media-integration.test.ts`, `apps/desktop/test/probe-streams.test.ts`
 
 **Modified (`apps/desktop`):**
-- `apps/desktop/src/shared/channels.ts` (+`openreel:media:*` keys)
+- `apps/desktop/src/shared/channels.ts` (+`seenly-editor:media:*` keys)
 - `apps/desktop/src/shared/ipc-contract.ts` (+zod schemas)
 - `apps/desktop/src/preload/index.ts` (+`media` namespace)
 - `apps/desktop/src/main/index.ts` (+register media handlers + `benchmarkEncode`)
@@ -42,7 +42,7 @@
 **Modified (`apps/web` / `packages/core`):**
 - `apps/web/src/types/global.d.ts` (+`media` + extend hardware/benchmark types)
 - `packages/core/src/media/media-import-service.ts` (desktop branch for proxy/transcode/probe)
-- `packages/core/src/media/native-media-bridge.ts` — **new**, the renderer-side helper wrapping `window.openreel.media` (materialize File→temp path, call native, return path/Blob) + the shared `extractAudioWav` helper for the 3 direct callers
+- `packages/core/src/media/native-media-bridge.ts` — **new**, the renderer-side helper wrapping `window.seenly-editor.media` (materialize File→temp path, call native, return path/Blob) + the shared `extractAudioWav` helper for the 3 direct callers
 - `packages/core/src/audio/audio-engine.ts`, `apps/web/src/utils/load-audio-buffer.ts`, `apps/web/src/components/editor/Preview.tsx` (route `extractAudioAsWav` through the shared helper)
 - `packages/core/src/device/native-profile.ts` — **new**, pure `buildProfileFromNativeSpecs(hardwareInfo, benchmark?)`
 - `packages/core/src/device/device-capabilities.ts` (desktop branch in `getDeviceProfile`; extend `getGpuTier` for native GPU strings)
@@ -57,10 +57,10 @@
 
 - [ ] **Step 1: Add channels** to `CHANNELS` in `shared/channels.ts`:
 ```ts
-  mediaGenerateProxy: "openreel:media:generateProxy",
-  mediaTranscode: "openreel:media:transcode",
-  mediaExtractAudioWav: "openreel:media:extractAudioWav",
-  mediaProbeAudioStreams: "openreel:media:probeAudioStreams",
+  mediaGenerateProxy: "seenly-editor:media:generateProxy",
+  mediaTranscode: "seenly-editor:media:transcode",
+  mediaExtractAudioWav: "seenly-editor:media:extractAudioWav",
+  mediaProbeAudioStreams: "seenly-editor:media:probeAudioStreams",
 ```
 - [ ] **Step 2: Add zod schemas** to `shared/ipc-contract.ts`:
 ```ts
@@ -89,7 +89,7 @@ export const audioStreamInfoSchema = z.object({
 });
 export type AudioStreamInfo = z.infer<typeof audioStreamInfoSchema>;
 ```
-- [ ] **Step 3: Add the `media` surface to the ambient type** in `apps/web/src/types/global.d.ts`'s `window.openreel`:
+- [ ] **Step 3: Add the `media` surface to the ambient type** in `apps/web/src/types/global.d.ts`'s `window.seenly-editor`:
 ```ts
       media: {
         generateProxy(args: { srcPath: string; preset: "low" | "medium" | "high" }): Promise<{ outPath: string }>;
@@ -98,8 +98,8 @@ export type AudioStreamInfo = z.infer<typeof audioStreamInfoSchema>;
         probeAudioStreams(args: { srcPath: string }): Promise<{ streams: { index: number; codec: string; channels: number; sampleRate: number; language?: string }[] }>;
       };
 ```
-- [ ] **Step 4: typecheck** — `pnpm --filter @openreel/desktop typecheck && pnpm --filter @openreel/web typecheck` → 0 errors.
-- [ ] **Step 5: commit** — `git commit -m "feat(desktop): media IPC channels + schemas + window.openreel.media type"`
+- [ ] **Step 4: typecheck** — `pnpm --filter @seenly-editor/desktop typecheck && pnpm --filter @seenly-editor/web typecheck` → 0 errors.
+- [ ] **Step 5: commit** — `git commit -m "feat(desktop): media IPC channels + schemas + window.seenly-editor.media type"`
 
 ### Task A2: `media-job.ts` — pure ffmpeg arg builders (TDD)
 
@@ -137,7 +137,7 @@ describe("media-job arg builders", () => {
   });
 });
 ```
-- [ ] **Step 2: run → FAIL** (`pnpm --filter @openreel/desktop test:run media-job`).
+- [ ] **Step 2: run → FAIL** (`pnpm --filter @seenly-editor/desktop test:run media-job`).
 - [ ] **Step 3: implement** `apps/desktop/src/main/sidecar/media-job.ts`:
 ```ts
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
@@ -238,7 +238,7 @@ import { randomUUID } from "node:crypto";
 import { MediaJob, buildProxyArgs, buildTranscodeArgs, buildExtractAudioArgs } from "../sidecar/media-job";
 import { probeAudioStreams as probe } from "../sidecar/probe-streams";
 
-function tmp(ext: string): string { return path.join(os.tmpdir(), `openreel-${randomUUID()}.${ext}`); }
+function tmp(ext: string): string { return path.join(os.tmpdir(), `seenly-editor-${randomUUID()}.${ext}`); }
 
 export async function generateProxy(a: { srcPath: string; preset: "low" | "medium" | "high" }): Promise<{ outPath: string }> {
   const outPath = tmp("mp4");
@@ -292,11 +292,11 @@ export async function probeAudioStreams(a: { srcPath: string }): Promise<{ strea
 
 **Files:** Create `packages/core/src/media/native-media-bridge.ts`; modify `media-import-service.ts`; route the 3 direct `extractAudioAsWav` callers.
 
-- [ ] **Step 1: TDD the bridge** (`packages/core/src/media/native-media-bridge.test.ts`) with a mocked `window.openreel`: `nativeMediaAvailable()` returns true iff `window.openreel?.media` exists; `materializeToTemp(file)` writes a File via `fs.openWrite/writeChunk/closeWrite` and returns a path; `proxyViaNative(file, preset)` materializes → `media.generateProxy` → reads the outPath back via `fs.readFile`/a path handle into a Blob (or returns the path for path-based storage — choose Blob for v1 to match the existing `generateProxy: Promise<Blob>` contract); `extractAudioWavViaNative(file, streamIndex)` similarly → Blob; `probeAudioStreamsViaNative(file)` materializes → `media.probeAudioStreams`.
+- [ ] **Step 1: TDD the bridge** (`packages/core/src/media/native-media-bridge.test.ts`) with a mocked `window.seenly-editor`: `nativeMediaAvailable()` returns true iff `window.seenly-editor?.media` exists; `materializeToTemp(file)` writes a File via `fs.openWrite/writeChunk/closeWrite` and returns a path; `proxyViaNative(file, preset)` materializes → `media.generateProxy` → reads the outPath back via `fs.readFile`/a path handle into a Blob (or returns the path for path-based storage — choose Blob for v1 to match the existing `generateProxy: Promise<Blob>` contract); `extractAudioWavViaNative(file, streamIndex)` similarly → Blob; `probeAudioStreamsViaNative(file)` materializes → `media.probeAudioStreams`.
   > DECISION: v1 returns Blobs (read the temp output back) to keep `MediaImportService`'s existing `Blob` contract unchanged and minimize blast radius. A later optimization can keep proxies as on-disk paths in the native cache (spec §6.5) — track as a follow-up. Note `fs.readFile` returns a string today (utf8) — extend the fs bridge with a binary read (`readFileBytes(path): Promise<ArrayBuffer>`) OR have `media.*` return bytes directly. Pick ONE and implement it in this task (recommend adding `media.*` returning `{ bytes: ArrayBuffer }` OR a `fs.readFileBytes`); update A1's types + the main handler accordingly and re-run A5.
 - [ ] **Step 2: desktop branch in `MediaImportService`** — at the top of `generateProxy`, `importWithFallback`'s transcode step, and `probeAudioStreams`, add `if (nativeMediaAvailable()) return <bridge call>;` before the MediaBunny/FFmpeg-wasm path. Keep the wasm/MediaBunny path for web (when the bridge is absent). Reuse the platform-agnostic `shouldUseProxy`/`getRecommendedProxyPreset` policy unchanged.
 - [ ] **Step 3: shared `extractAudioWav` helper** — create one helper (in `native-media-bridge.ts` or a small `media/extract-audio.ts`) that does `nativeMediaAvailable() ? extractAudioWavViaNative(...) : getFFmpegFallback().extractAudioAsWav(...)`, and route `audio-engine.ts:413`, `load-audio-buffer.ts:27`, `Preview.tsx:482` through it (each currently calls `getFFmpegFallback().extractAudioAsWav` directly).
-- [ ] **Step 4: verify** — `pnpm --filter @openreel/core test:run` (bridge tests + no regressions), `pnpm --filter @openreel/core typecheck`, `pnpm --filter @openreel/web typecheck`, `pnpm --filter @openreel/web build` (web path unaffected — bridge is undefined on web), `pnpm --filter @openreel/web test:run` (147/7 baseline, no new failures). commit: `feat(core): route proxy/transcode/extract-audio to native sidecar on desktop`
+- [ ] **Step 4: verify** — `pnpm --filter @seenly-editor/core test:run` (bridge tests + no regressions), `pnpm --filter @seenly-editor/core typecheck`, `pnpm --filter @seenly-editor/web typecheck`, `pnpm --filter @seenly-editor/web build` (web path unaffected — bridge is undefined on web), `pnpm --filter @seenly-editor/web test:run` (147/7 baseline, no new failures). commit: `feat(core): route proxy/transcode/extract-audio to native sidecar on desktop`
 
 ---
 
@@ -306,7 +306,7 @@ export async function probeAudioStreams(a: { srcPath: string }): Promise<{ strea
 
 **Files:** Create `packages/core/src/device/native-profile.ts`, `packages/core/src/device/native-profile.test.ts`; export an `encoders[]→EncodingSupport` mapper.
 
-- [ ] **Step 1: failing test** — `buildProfileFromNativeSpecs(info)` where `info` is an `OpenReelHardwareInfo`-shaped object (cpu.logicalCores, memory.totalBytes, gpus, encoders, platform, arch) produces a valid `DeviceProfile`:
+- [ ] **Step 1: failing test** — `buildProfileFromNativeSpecs(info)` where `info` is an `Seenly EditorHardwareInfo`-shaped object (cpu.logicalCores, memory.totalBytes, gpus, encoders, platform, arch) produces a valid `DeviceProfile`:
   - cores → `getCpuTier`; totalBytes/2^30 → gb → `getMemoryTier`; gpus[0] → renderer/vendor → (extended) `getGpuTier`; platform → `platform.os`.
   - encoders `["h264_videotoolbox","hevc_videotoolbox","libx264"]` → `encoding.h264.hardware=true`, `h265.hardware=true`, `av1.supported=false` (no av1 encoder), etc.
   - assert `overallTier` via `calculateOverallTier`.
@@ -322,7 +322,7 @@ export async function probeAudioStreams(a: { srcPath: string }): Promise<{ strea
 - [ ] **Step 1: failing test** — `getGpuTier("Apple M2 Pro")` → high-ish (mid/high), `getGpuTier("Apple M1")` → mid, `getGpuTier("NVIDIA GeForce RTX 4080")` → high, `getGpuTier("Intel UHD Graphics 630")` → low/mid. (Native strings lack the `ANGLE (...)` wrapper the current tables assume.)
 - [ ] **Step 2: run → FAIL** for the native (non-ANGLE) strings.
 - [ ] **Step 3: extend** the `getGpuTier` highEnd/midEnd substring tables to recognize native renderer strings (`apple m`, `nvidia geforce rtx`, `radeon rx`, etc.) in addition to the existing ANGLE patterns. Keep existing web behavior (don't remove ANGLE patterns).
-- [ ] **Step 4: run → PASS** (native + existing web cases). typecheck + `pnpm --filter @openreel/core test:run`. commit: `feat(core): recognize native GPU renderer strings in getGpuTier`
+- [ ] **Step 4: run → PASS** (native + existing web cases). typecheck + `pnpm --filter @seenly-editor/core test:run`. commit: `feat(core): recognize native GPU renderer strings in getGpuTier`
 
 ### Task B3: wire `getDeviceProfile()` desktop branch
 
@@ -330,14 +330,14 @@ export async function probeAudioStreams(a: { srcPath: string }): Promise<{ strea
 
 - [ ] **Step 1: desktop branch** at the top of `getDeviceProfile(forceRefresh)`:
 ```ts
-  if (typeof window !== "undefined" && window.openreel?.platform === "desktop") {
-    const info = await window.openreel.probeHardware();
+  if (typeof window !== "undefined" && window.seenly-editor?.platform === "desktop") {
+    const info = await window.seenly-editor.probeHardware();
     cachedProfile = buildProfileFromNativeSpecs(info);
     return cachedProfile;
   }
 ```
 (Keep the existing `detectDeviceCapabilities()` path for web. Preserve `cachedProfile` memoization + `forceRefresh`.)
-- [ ] **Step 2: verify** — `pnpm --filter @openreel/core typecheck && test:run`, `pnpm --filter @openreel/web typecheck && build && test:run` (web path uses the browser detection unchanged; consumers `ExportDialog.tsx`/`Toolbar.tsx` need zero changes — same `DeviceProfile` shape). commit: `feat(core): desktop device profile from real probeHardware specs`
+- [ ] **Step 2: verify** — `pnpm --filter @seenly-editor/core typecheck && test:run`, `pnpm --filter @seenly-editor/web typecheck && build && test:run` (web path uses the browser detection unchanged; consumers `ExportDialog.tsx`/`Toolbar.tsx` need zero changes — same `DeviceProfile` shape). commit: `feat(core): desktop device profile from real probeHardware specs`
 
 > **Deferred (optional follow-up, not in this plan):** native-encode FPS to replace the in-browser `runBenchmark()` (a `CHANNELS.benchmarkEncode` running a short real encode → `profile.benchmark` → measured estimates). Phase 3 already delivers accurate tier/encoder info feeding the deterministic FPS tables — a big improvement. The live native benchmark is a refinement; track separately.
 
@@ -349,7 +349,7 @@ export async function probeAudioStreams(a: { srcPath: string }): Promise<{ strea
 
 **Placeholder scan:** One deliberate DECISION point in A6 Step 1 (Blob-vs-path return + the binary-read mechanism) — it states the v1 choice (Blobs + add a binary read path) and the follow-up; the implementer must pick and implement the binary-read mechanism in A6 and reconcile A1's types. Not a vague placeholder — a scoped decision with a default.
 
-**Type consistency:** `window.openreel.media` shape is identical across `global.d.ts` (A1), preload (A4), and the bridge consumer (A6). The `media` IPC arg/return shapes match the zod schemas (A1) ↔ main handlers (A4). `buildProfileFromNativeSpecs` output is the existing `DeviceProfile` (B1) consumed unchanged by `getDeviceProfile` (B3) and the UI. The native ProRes/encoder families in `encodersToSupport` (B1) mirror `encoder-probe.ts`'s `selectEncoder` families.
+**Type consistency:** `window.seenly-editor.media` shape is identical across `global.d.ts` (A1), preload (A4), and the bridge consumer (A6). The `media` IPC arg/return shapes match the zod schemas (A1) ↔ main handlers (A4). `buildProfileFromNativeSpecs` output is the existing `DeviceProfile` (B1) consumed unchanged by `getDeviceProfile` (B3) and the UI. The native ProRes/encoder families in `encodersToSupport` (B1) mirror `encoder-probe.ts`'s `selectEncoder` families.
 
 **Headless-verifiability:** every Task has a real test gate (pure-arg-builder TDD, parser TDD, real-ffmpeg integration, mocked-bridge unit tests, pure-profile TDD) — no Task depends on a GUI. The capture work that WOULD need a GUI/permissions/entitlements is excluded.
 

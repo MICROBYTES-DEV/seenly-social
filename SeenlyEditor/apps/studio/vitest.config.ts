@@ -7,9 +7,9 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
-      "@openreel/core": path.resolve(__dirname, "../../packages/core/src"),
-      "@openreel/fxpkg": path.resolve(__dirname, "../../packages/fxpkg/src"),
-      "@openreel/ui": path.resolve(__dirname, "../../packages/ui/src"),
+      "@seenly-editor/core": path.resolve(__dirname, "../../packages/core/src"),
+      "@seenly-editor/fxpkg": path.resolve(__dirname, "../../packages/fxpkg/src"),
+      "@seenly-editor/ui": path.resolve(__dirname, "../../packages/ui/src"),
     },
   },
   test: {

@@ -27,8 +27,8 @@ export interface ShortcutPreset {
 
 export type ShortcutHandler = (e: KeyboardEvent) => void;
 
-const STORAGE_KEY = "openreel_shortcuts";
-const PRESET_KEY = "openreel_shortcut_preset";
+const STORAGE_KEY = "seenly-editor_shortcuts";
+const PRESET_KEY = "seenly-editor_shortcut_preset";
 
 function parseKeyCombo(key: string): {
   key: string;
@@ -413,15 +413,15 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
 
 const PRESETS: ShortcutPreset[] = [
   {
-    id: "openreel",
+    id: "seenly-editor",
     name: "Seenly Editor Default",
     description: "Default Seenly Editor shortcuts",
     shortcuts: {},
   },
   {
-    id: "capcut",
-    name: "CapCut",
-    description: "CapCut-style shortcuts",
+    id: "seenly-studio",
+    name: "Seenly Studio",
+    description: "Seenly Studio-style shortcuts",
     shortcuts: {
       "editing.split": "ctrl+b",
       "playback.playPause": "space",
@@ -466,7 +466,7 @@ const PRESETS: ShortcutPreset[] = [
 class KeyboardShortcutsManager {
   private shortcuts: Map<string, ShortcutDefinition> = new Map();
   private handlers: Map<string, Set<ShortcutHandler>> = new Map();
-  private activePreset: string = "openreel";
+  private activePreset: string = "seenly-editor";
   private isListening: boolean = false;
 
   constructor() {

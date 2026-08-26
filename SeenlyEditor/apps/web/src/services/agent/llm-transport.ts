@@ -3,8 +3,8 @@ import {
   makeClientFromSend,
   llmHttpError,
   parseRetryAfterMs,
-} from "@openreel/agent";
-import type { LLMClient } from "@openreel/agent";
+} from "@seenly-editor/agent";
+import type { LLMClient } from "@seenly-editor/agent";
 import { apiFetch } from "../api-proxy";
 import type { LlmProvider } from "../../stores/settings-store";
 
@@ -50,7 +50,7 @@ export interface BYOKClientOptions {
 }
 
 /**
- * Builds an @openreel/agent LLMClient whose transport routes through the
+ * Builds an @seenly-editor/agent LLMClient whose transport routes through the
  * existing BYOK apiFetch (same-origin Pages proxy in prod, keychain on desktop,
  * direct in dev) — keys never leave their existing path.
  */

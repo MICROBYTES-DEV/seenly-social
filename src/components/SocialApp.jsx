@@ -1328,7 +1328,7 @@ export default function SocialApp({ viewMode = 'desktop', setViewMode }) {
       </div>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="tiktok-bottom-nav">
+      <nav className="seenly-clips-bottom-nav">
           <button className={activeTab === 'home' ? 'active' : ''} onClick={() => setActiveTab('home')}>
             <HomeIcon />
             <span>Home</span>
@@ -1338,7 +1338,7 @@ export default function SocialApp({ viewMode = 'desktop', setViewMode }) {
             <span>Discover</span>
           </button>
           <button className={`add-btn-wrapper ${activeTab === 'add' ? 'active' : ''}`} onClick={() => setActiveTab('add')}>
-            <div className="tiktok-add-btn">
+            <div className="seenly-clips-add-btn">
               <QuillIcon />
             </div>
           </button>

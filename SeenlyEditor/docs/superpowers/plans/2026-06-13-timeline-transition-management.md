@@ -50,7 +50,7 @@ describe("ui-store transition selection", () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `pnpm --filter @openreel/web test:run src/stores/ui-store.transition-selection.test.ts`
+Run: `pnpm --filter @seenly-editor/web test:run src/stores/ui-store.transition-selection.test.ts`
 Expected: FAIL — TypeScript rejects `type: "transition"` because it is not in `SelectionType`.
 
 - [ ] **Step 3: Add the type member**
@@ -72,7 +72,7 @@ export type SelectionType =
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `pnpm --filter @openreel/web test:run src/stores/ui-store.transition-selection.test.ts`
+Run: `pnpm --filter @seenly-editor/web test:run src/stores/ui-store.transition-selection.test.ts`
 Expected: PASS (both tests).
 
 - [ ] **Step 5: Commit**
@@ -96,7 +96,7 @@ Create `apps/web/src/components/editor/timeline/transition-handles.test.ts`:
 
 ```ts
 import { describe, it, expect } from "vitest";
-import type { Clip, Track, Transition } from "@openreel/core";
+import type { Clip, Track, Transition } from "@seenly-editor/core";
 import {
   resolveTransitionHandles,
   TRANSITION_ADJACENCY_TOLERANCE,
@@ -169,7 +169,7 @@ describe("resolveTransitionHandles", () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `pnpm --filter @openreel/web test:run src/components/editor/timeline/transition-handles.test.ts`
+Run: `pnpm --filter @seenly-editor/web test:run src/components/editor/timeline/transition-handles.test.ts`
 Expected: FAIL — `Cannot find module './transition-handles'`.
 
 - [ ] **Step 3: Implement the helper**
@@ -177,7 +177,7 @@ Expected: FAIL — `Cannot find module './transition-handles'`.
 Create `apps/web/src/components/editor/timeline/transition-handles.ts`:
 
 ```ts
-import type { Clip, Track, Transition } from "@openreel/core";
+import type { Clip, Track, Transition } from "@seenly-editor/core";
 
 export const TRANSITION_ADJACENCY_TOLERANCE = 0.05;
 
@@ -217,7 +217,7 @@ export function resolveTransitionHandles(
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `pnpm --filter @openreel/web test:run src/components/editor/timeline/transition-handles.test.ts`
+Run: `pnpm --filter @seenly-editor/web test:run src/components/editor/timeline/transition-handles.test.ts`
 Expected: PASS (4 tests).
 
 - [ ] **Step 5: Commit**
@@ -244,7 +244,7 @@ Create `apps/web/src/components/editor/timeline/TransitionHandle.test.tsx`:
 import "../../../test/install-local-storage-mock";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
-import type { Clip, Transition } from "@openreel/core";
+import type { Clip, Transition } from "@seenly-editor/core";
 import { TransitionHandle } from "./TransitionHandle";
 import type { ResolvedTransitionHandle } from "./transition-handles";
 
@@ -297,7 +297,7 @@ describe("TransitionHandle", () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `pnpm --filter @openreel/web test:run src/components/editor/timeline/TransitionHandle.test.tsx`
+Run: `pnpm --filter @seenly-editor/web test:run src/components/editor/timeline/TransitionHandle.test.tsx`
 Expected: FAIL — `Cannot find module './TransitionHandle'`.
 
 - [ ] **Step 3: Implement the component**
@@ -381,7 +381,7 @@ export type { ResolvedTransitionHandle } from "./transition-handles";
 
 - [ ] **Step 5: Run test to verify it passes**
 
-Run: `pnpm --filter @openreel/web test:run src/components/editor/timeline/TransitionHandle.test.tsx`
+Run: `pnpm --filter @seenly-editor/web test:run src/components/editor/timeline/TransitionHandle.test.tsx`
 Expected: PASS (2 tests).
 
 - [ ] **Step 6: Commit**
@@ -454,7 +454,7 @@ In `TrackLane.tsx`, inside the lane `<div>` that has `onDrop={handleDrop}`, imme
 
 - [ ] **Step 6: Typecheck**
 
-Run: `pnpm --filter @openreel/web typecheck`
+Run: `pnpm --filter @seenly-editor/web typecheck`
 Expected: PASS for `TrackLane.tsx` (it will report a missing-prop error at the `<TrackLane>` call site in `Timeline.tsx` because `onSelectTransition` is required — that is fixed in Task 5; if you want a clean run now, complete Task 5 before typechecking).
 
 - [ ] **Step 7: Commit**
@@ -507,7 +507,7 @@ In the `<TrackLane ... />` JSX (lines 1156-1187), add after `selectedKeyframeIds
 
 - [ ] **Step 4: Typecheck**
 
-Run: `pnpm --filter @openreel/web typecheck`
+Run: `pnpm --filter @seenly-editor/web typecheck`
 Expected: PASS (no missing-prop errors; `selectedItems` and the new props resolve).
 
 - [ ] **Step 5: Commit**
@@ -620,12 +620,12 @@ to:
 
 - [ ] **Step 5: Typecheck**
 
-Run: `pnpm --filter @openreel/web typecheck`
+Run: `pnpm --filter @seenly-editor/web typecheck`
 Expected: PASS. `TransitionInspector` props match (`clipA`, `clipB`, `transition`, `onTransitionUpdate`, `onTransitionRemove`); `getClip` returns `Clip | undefined`; `getClipTransition` returns `Transition | undefined`.
 
 - [ ] **Step 6: Run the inspector test suite to confirm no regressions**
 
-Run: `pnpm --filter @openreel/web test:run src/components/editor/InspectorPanel.tabs.test.tsx`
+Run: `pnpm --filter @seenly-editor/web test:run src/components/editor/InspectorPanel.tabs.test.tsx`
 Expected: PASS.
 
 - [ ] **Step 7: Commit**
@@ -679,7 +679,7 @@ with:
 
 - [ ] **Step 2: Typecheck**
 
-Run: `pnpm --filter @openreel/web typecheck`
+Run: `pnpm --filter @seenly-editor/web typecheck`
 Expected: PASS.
 
 - [ ] **Step 3: Commit**
@@ -697,12 +697,12 @@ git commit -m "feat(web): delete selected transition with delete key"
 
 - [ ] **Step 1: Run the full web test suite**
 
-Run: `pnpm --filter @openreel/web test:run`
+Run: `pnpm --filter @seenly-editor/web test:run`
 Expected: PASS (including the three new test files).
 
 - [ ] **Step 2: Typecheck and lint**
 
-Run: `pnpm --filter @openreel/web typecheck && pnpm --filter @openreel/web lint`
+Run: `pnpm --filter @seenly-editor/web typecheck && pnpm --filter @seenly-editor/web lint`
 Expected: No errors. Fix any new warnings introduced by this change.
 
 - [ ] **Step 3: Manual check in the dev server**

@@ -33,11 +33,11 @@ All new tools are `domain: "motion"` plain-object entries appended to the `TOOLS
 `host.requireOpenProject()` → `getMotionComposition(host, compositionId)` → `getMotionLayer(composition, layerId)` → build a **new immutable layer** via core pure-functions → `commitMotionComposition(host, replaceMotionLayer(composition, layerId, nextLayer))` (which reflows auto-layout groups and dispatches the single undoable `host.applyAction` chokepoint). Input is coerced with the existing helpers (`optionalString`, `optionalNumber`, `asRecord`); enums checked against `Set`s; invalid input → `fail(msg, "INVALID_PARAMS")`.
 
 Core exports the tools call (subpath specifiers, matching registry convention):
-- `@openreel/core/motion/shaders`: `getMotionShaderFillDefs`, `getMotionShaderEffectDefs`, `getMotionShaderDef`, `defaultMotionShaderParams`, `MotionShaderDef`/`MotionShaderParamDef`.
-- `@openreel/core/motion/motion-shape-style`: `createDefaultMotionShaderFill(shaderId)` (shape `FillStyle`), `isShaderFill`.
-- `@openreel/core/motion/motion-effects`: `createMotionShaderEffect(shaderId)`, `addMotionLayerEffect`, `updateMotionLayerEffect`.
-- `@openreel/core/motion/motion-scene3d`: `MOTION_OBJECT_3D_KINDS`, object/material/transform types.
-- `@openreel/core/motion/motion-keyframes`: the animatable-property union + descriptors (extended in Part 4).
+- `@seenly-editor/core/motion/shaders`: `getMotionShaderFillDefs`, `getMotionShaderEffectDefs`, `getMotionShaderDef`, `defaultMotionShaderParams`, `MotionShaderDef`/`MotionShaderParamDef`.
+- `@seenly-editor/core/motion/motion-shape-style`: `createDefaultMotionShaderFill(shaderId)` (shape `FillStyle`), `isShaderFill`.
+- `@seenly-editor/core/motion/motion-effects`: `createMotionShaderEffect(shaderId)`, `addMotionLayerEffect`, `updateMotionLayerEffect`.
+- `@seenly-editor/core/motion/motion-scene3d`: `MOTION_OBJECT_3D_KINDS`, object/material/transform types.
+- `@seenly-editor/core/motion/motion-keyframes`: the animatable-property union + descriptors (extended in Part 4).
 
 ## Part 1 — Shader MCP tools
 
@@ -106,7 +106,7 @@ New type `MotionShaderFillProperty = \`shape.fill.shader.${string}\` | \`text.fi
 
 - Registry unit tests (Vitest) per new tool using the test host: happy path + invalid `shaderId` + wrong layer type + param clamping + not-found ids. Mirror existing `add_motion_effect` / `add_scene_object` tests.
 - Core: fill-shader property parse/descriptor tests; a renderer/keyframe test that a keyframed `shape.fill.shader.scale` yields different effective params at t=0 vs t=1.
-- Gate: core + web tsc (`--ignoreDeprecations 6.0`), `pnpm --filter @openreel/core test:run src/motion`, and the agent package test suite.
+- Gate: core + web tsc (`--ignoreDeprecations 6.0`), `pnpm --filter @seenly-editor/core test:run src/motion`, and the agent package test suite.
 
 ## Risks
 

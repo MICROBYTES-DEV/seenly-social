@@ -2,11 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Replace the openreel inspector's scroll-anchor "tabs" with real isolated tabs (clicking a tab shows only that tab's controls), adapt the tab set to clip type, and keep every existing section — delivered as a low-risk in-place change.
+**Goal:** Replace the seenly-editor inspector's scroll-anchor "tabs" with real isolated tabs (clicking a tab shows only that tab's controls), adapt the tab set to clip type, and keep every existing section — delivered as a low-risk in-place change.
 
 **Architecture:** Phase A converts `InspectorPanel.tsx` to real tabs **in place**: a new `ui-store.inspectorActiveTab`, a `clip-tabs.config` mapping clip type → ordered tabs, a presentational `InspectorTabs` strip + `InspectorClipHeader`, an `InspectorTabPanel` gate + error boundary, and slider ergonomics on the shared `LabeledSlider`. Existing section components and all their store wiring are reused untouched — each rendered block is simply gated to its assigned tab. Phase B (separate follow-up plan) mechanically extracts each tab's body into `tabs/*Tab.tsx` to slim the file.
 
-**Tech Stack:** React 18, TypeScript (strict), Zustand (`persist` + `subscribeWithSelector`), Tailwind, Radix-based `@openreel/ui`, lucide-react, Vitest + @testing-library/react.
+**Tech Stack:** React 18, TypeScript (strict), Zustand (`persist` + `subscribeWithSelector`), Tailwind, Radix-based `@seenly-editor/ui`, lucide-react, Vitest + @testing-library/react.
 
 ---
 
@@ -59,7 +59,7 @@ describe("ui-store inspectorActiveTab", () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `pnpm --filter @openreel/web test:run -- ui-store.test.ts`
+Run: `pnpm --filter @seenly-editor/web test:run -- ui-store.test.ts`
 Expected: FAIL — `setInspectorActiveTab is not a function` / `inspectorActiveTab` undefined.
 
 - [ ] **Step 3: Add state + setter to the store**
@@ -90,7 +90,7 @@ After the `setKeyframeEditorOpen` / `toggleKeyframeEditor` setters, add:
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `pnpm --filter @openreel/web test:run -- ui-store.test.ts`
+Run: `pnpm --filter @seenly-editor/web test:run -- ui-store.test.ts`
 Expected: PASS (2 tests).
 
 - [ ] **Step 5: Commit**
@@ -153,7 +153,7 @@ describe("clip-tabs.config", () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `pnpm --filter @openreel/web test:run -- clip-tabs.config.test.ts`
+Run: `pnpm --filter @seenly-editor/web test:run -- clip-tabs.config.test.ts`
 Expected: FAIL — module not found.
 
 - [ ] **Step 3: Create the config**
@@ -224,7 +224,7 @@ export function getTabsForClipType(
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `pnpm --filter @openreel/web test:run -- clip-tabs.config.test.ts`
+Run: `pnpm --filter @seenly-editor/web test:run -- clip-tabs.config.test.ts`
 Expected: PASS (6 tests).
 
 - [ ] **Step 5: Commit**
@@ -275,14 +275,14 @@ describe("InspectorTabs", () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `pnpm --filter @openreel/web test:run -- InspectorTabs.test.tsx`
+Run: `pnpm --filter @seenly-editor/web test:run -- InspectorTabs.test.tsx`
 Expected: FAIL — module not found.
 
 - [ ] **Step 3: Create the component**
 
 ```tsx
 import * as React from "react";
-import { cn } from "@openreel/ui/lib/utils";
+import { cn } from "@seenly-editor/ui/lib/utils";
 import type { InspectorTabDef, InspectorTabId } from "../clip-tabs.config";
 
 export interface InspectorTabsProps {
@@ -336,7 +336,7 @@ export const InspectorTabs: React.FC<InspectorTabsProps> = ({ tabs, activeId, on
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `pnpm --filter @openreel/web test:run -- InspectorTabs.test.tsx`
+Run: `pnpm --filter @seenly-editor/web test:run -- InspectorTabs.test.tsx`
 Expected: PASS (3 tests).
 
 - [ ] **Step 5: Commit**
@@ -386,7 +386,7 @@ describe("InspectorTabPanel", () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `pnpm --filter @openreel/web test:run -- InspectorShell.test.tsx`
+Run: `pnpm --filter @seenly-editor/web test:run -- InspectorShell.test.tsx`
 Expected: FAIL — modules not found.
 
 - [ ] **Step 3: Create both components**
@@ -436,7 +436,7 @@ export const InspectorTabPanel: React.FC<InspectorTabPanelProps> = ({ tab, activ
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `pnpm --filter @openreel/web test:run -- InspectorShell.test.tsx`
+Run: `pnpm --filter @seenly-editor/web test:run -- InspectorShell.test.tsx`
 Expected: PASS (2 tests).
 
 - [ ] **Step 5: Commit**
@@ -490,7 +490,7 @@ describe("InspectorTabErrorBoundary", () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `pnpm --filter @openreel/web test:run -- InspectorTabErrorBoundary.test.tsx`
+Run: `pnpm --filter @seenly-editor/web test:run -- InspectorTabErrorBoundary.test.tsx`
 Expected: FAIL — module not found.
 
 - [ ] **Step 3: Create the boundary**
@@ -534,7 +534,7 @@ export class InspectorTabErrorBoundary extends React.Component<Props, State> {
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `pnpm --filter @openreel/web test:run -- InspectorTabErrorBoundary.test.tsx`
+Run: `pnpm --filter @seenly-editor/web test:run -- InspectorTabErrorBoundary.test.tsx`
 Expected: PASS (2 tests).
 
 - [ ] **Step 5: Commit**
@@ -583,7 +583,7 @@ describe("LabeledSlider ergonomics", () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `pnpm --filter @openreel/ui test:run -- labeled-slider.test.tsx`
+Run: `pnpm --filter @seenly-editor/ui test:run -- labeled-slider.test.tsx`
 Expected: FAIL — no editable pill / no `defaultValue` handling.
 
 - [ ] **Step 3: Update the component**
@@ -671,12 +671,12 @@ const LabeledSlider = React.forwardRef<HTMLDivElement, LabeledSliderProps>(
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `pnpm --filter @openreel/ui test:run -- labeled-slider.test.tsx`
-Expected: PASS (2 tests). If `@openreel/ui` has no `test:run` script, run `pnpm --filter @openreel/ui test -- --run labeled-slider.test.tsx`.
+Run: `pnpm --filter @seenly-editor/ui test:run -- labeled-slider.test.tsx`
+Expected: PASS (2 tests). If `@seenly-editor/ui` has no `test:run` script, run `pnpm --filter @seenly-editor/ui test -- --run labeled-slider.test.tsx`.
 
 - [ ] **Step 5: Verify no consumers break**
 
-Run: `pnpm --filter @openreel/web typecheck`
+Run: `pnpm --filter @seenly-editor/web typecheck`
 Expected: PASS — `defaultValue` is optional, existing call sites unchanged.
 
 - [ ] **Step 6: Commit**
@@ -762,7 +762,7 @@ Delete the `{/* Clip Info */}` card block (lines ~982-990) — it is now the hea
 
 - [ ] **Step 5: Verify it compiles and renders**
 
-Run: `pnpm --filter @openreel/web typecheck`
+Run: `pnpm --filter @seenly-editor/web typecheck`
 Expected: PASS. (Any leftover reference to `scrollToInspectorTab`/`activeInspectorTab`/`inspectorBodyRef` will surface here — remove them.)
 
 - [ ] **Step 6: Commit**
@@ -864,12 +864,12 @@ The `key={activeTab}` resets the boundary when the user switches tabs.
 
 - [ ] **Step 3: Typecheck**
 
-Run: `pnpm --filter @openreel/web typecheck`
+Run: `pnpm --filter @seenly-editor/web typecheck`
 Expected: PASS.
 
 - [ ] **Step 4: Lint**
 
-Run: `pnpm --filter @openreel/web lint`
+Run: `pnpm --filter @seenly-editor/web lint`
 Expected: PASS (no unused `Section`/import warnings; if the old `ChevronDown`-based `Section` is still used by gated blocks, it stays).
 
 - [ ] **Step 5: Commit**
@@ -928,7 +928,7 @@ Open `apps/web/src/components/editor/inspector/AudioDuckingSection.test.tsx` and
 
 - [ ] **Step 3: Run the test**
 
-Run: `pnpm --filter @openreel/web test:run -- InspectorPanel.tabs.test.tsx`
+Run: `pnpm --filter @seenly-editor/web test:run -- InspectorPanel.tabs.test.tsx`
 Expected: PASS (2 tests).
 
 - [ ] **Step 4: Commit**
@@ -975,7 +975,7 @@ Example:
 
 - [ ] **Step 2: Typecheck**
 
-Run: `pnpm --filter @openreel/web typecheck`
+Run: `pnpm --filter @seenly-editor/web typecheck`
 Expected: PASS.
 
 - [ ] **Step 3: Commit**
@@ -991,22 +991,22 @@ git commit -m "feat(inspector): default values enable double-click reset on Tran
 
 - [ ] **Step 1: Typecheck the whole web app**
 
-Run: `pnpm --filter @openreel/web typecheck`
+Run: `pnpm --filter @seenly-editor/web typecheck`
 Expected: PASS.
 
 - [ ] **Step 2: Lint**
 
-Run: `pnpm --filter @openreel/web lint`
+Run: `pnpm --filter @seenly-editor/web lint`
 Expected: PASS.
 
 - [ ] **Step 3: Full web test run**
 
-Run: `pnpm --filter @openreel/web test:run`
+Run: `pnpm --filter @seenly-editor/web test:run`
 Expected: PASS — no regressions in existing inspector/section tests.
 
 - [ ] **Step 4: UI package tests**
 
-Run: `pnpm --filter @openreel/ui test:run` (or `pnpm --filter @openreel/ui test -- --run`)
+Run: `pnpm --filter @seenly-editor/ui test:run` (or `pnpm --filter @seenly-editor/ui test -- --run`)
 Expected: PASS.
 
 - [ ] **Step 5: Manual smoke (dev server)**
@@ -1032,7 +1032,7 @@ git commit -m "chore(inspector): finalize real tabbed inspector (Phase A)"
 Phase A delivers the entire user-facing goal (real isolated tabs, clip-type adaptation, kept features, ergonomics) but leaves `InspectorPanel.tsx` large. Phase B is a **mechanical** refactor to be written as its own plan:
 
 1. Introduce `inspector/shell/InspectorGroup.tsx` (standardized collapsible) replacing ad-hoc `Section`/`SubSection`.
-2. Create `inspector/tabs/TransformTab.tsx … StyleTab.tsx`; move each tab's gated JSX (and only the handlers/state that block uses) out of `InspectorPanel.tsx`, one tab per commit, running `pnpm --filter @openreel/web test:run` after each move.
+2. Create `inspector/tabs/TransformTab.tsx … StyleTab.tsx`; move each tab's gated JSX (and only the handlers/state that block uses) out of `InspectorPanel.tsx`, one tab per commit, running `pnpm --filter @seenly-editor/web test:run` after each move.
 3. Create `inspector/ClipInspector.tsx` owning the shell + active-tab + clip-type tab list; reduce `InspectorPanel.tsx` to a thin router: `selection → <ClipInspector clipId> | <SubtitleInspector> | <EmptyState>`.
 4. Add the parity test asserting every section component is referenced by exactly one tab module.
 

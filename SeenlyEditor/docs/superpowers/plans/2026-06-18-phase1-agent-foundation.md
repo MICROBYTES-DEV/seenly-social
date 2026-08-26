@@ -2,7 +2,7 @@
 
 **Branch:** `feat/agent-phase0-readiness` · **Status:** ✅ Complete
 **Commits:** `05ef3e5` (packages/agent), `62ffa10` (LiveEditorHost), `59ec192` (acceptance test)
-**Verification:** 32 `@openreel/agent` tests + 4 web LiveEditorHost tests green; agent + web + core typecheck clean; web lint clean.
+**Verification:** 32 `@seenly-editor/agent` tests + 4 web LiveEditorHost tests green; agent + web + core typecheck clean; web lint clean.
 
 Implements §5 of [the design spec](../specs/2026-06-18-ai-agent-editing-design.md): the platform-agnostic tool layer both the web chat (Phase 2) and the desktop MCP server (Phase 3) build on.
 
@@ -10,7 +10,7 @@ Implements §5 of [the design spec](../specs/2026-06-18-ai-agent-editing-design.
 
 | # | Deliverable | Where |
 |---|---|---|
-| 1 | `@openreel/agent` package (depends on `@openreel/core`) | `packages/agent` |
+| 1 | `@seenly-editor/agent` package (depends on `@seenly-editor/core`) | `packages/agent` |
 | 2 | **Tool registry** — ~65 tools across every domain (read/project/media/track/clip/transform/effect/color/speed/audio/subtitle/keyframe/transition/marker/text/graphics) + `execute_action` & `batch_actions` escape hatches; projected to Anthropic / OpenAI / MCP formats; `toCapabilityDoc()` | `registry.ts` |
 | 3 | **`EditingHost` interface** + **`ToolExecutor`** (`executeTool`) with clip-ref resolution (`clipIndex`/`atSec` → `clipId`) | `host.ts`, `executor.ts` |
 | 4 | **Both hosts**: `HeadlessHost` (Node, over core `ActionExecutor`; transaction = history group + undo-to-checkpoint) and `LiveEditorHost` (over the web `project-store`) | `headless-host.ts`, `apps/web/src/services/agent/live-host.ts` |
@@ -21,7 +21,7 @@ Implements §5 of [the design spec](../specs/2026-06-18-ai-agent-editing-design.
 
 ## Key design decisions
 - **One tool layer, three front doors.** Tools execute through the `EditingHost` seam; the same registry + executor + loop serve the headless host, the live renderer, and (Phase 3) the desktop MCP server.
-- **Headless-safe imports.** The agent imports core via specific submodules (`@openreel/core/actions/*`, `/types/*`, `/capabilities/manifest`) — never the barrel — so it loads in pure Node and doesn't drag in DOM/WebGPU rendering code.
+- **Headless-safe imports.** The agent imports core via specific submodules (`@seenly-editor/core/actions/*`, `/types/*`, `/capabilities/manifest`) — never the barrel — so it loads in pure Node and doesn't drag in DOM/WebGPU rendering code.
 - **Undoable per turn.** `runTurn` wraps the whole turn in a host transaction (one history group); a fatal error rolls back every edit atomically (verified with a 6-edit cross-domain test).
 - **Provider-agnostic.** `LLMClient` is the only provider seam; Anthropic/OpenAI adapters do request/response normalization and take the transport (`send`) as an injected dependency, so Phase 2 wires the BYOK proxy and Phase 4 the cloud transport without touching the loop.
 

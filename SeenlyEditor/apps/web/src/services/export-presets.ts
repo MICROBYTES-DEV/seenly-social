@@ -1,4 +1,4 @@
-import type { ExportPreset, AudioExportSettings } from "@openreel/core";
+import type { ExportPreset, AudioExportSettings } from "@seenly-editor/core";
 
 export interface PlatformExportPreset extends ExportPreset {
   platform: string;
@@ -11,10 +11,10 @@ export interface PlatformExportPreset extends ExportPreset {
 
 const SOCIAL_MEDIA_PRESETS: PlatformExportPreset[] = [
   {
-    id: "youtube-4k",
-    name: "YouTube 4K",
-    description: "Best quality for YouTube 4K - 50Mbps",
-    platform: "YouTube",
+    id: "seenly-video-4k",
+    name: "Seenly Video 4K",
+    description: "Best quality for Seenly Video 4K - 50Mbps",
+    platform: "Seenly Video",
     category: "social",
     aspectRatio: "16:9",
     recommended: true,
@@ -38,10 +38,10 @@ const SOCIAL_MEDIA_PRESETS: PlatformExportPreset[] = [
     },
   },
   {
-    id: "youtube-4k-60",
-    name: "YouTube 4K 60fps",
+    id: "seenly-video-4k-60",
+    name: "Seenly Video 4K 60fps",
     description: "4K 60fps for gaming/motion - 65Mbps",
-    platform: "YouTube",
+    platform: "Seenly Video",
     category: "social",
     aspectRatio: "16:9",
     settings: {
@@ -64,10 +64,10 @@ const SOCIAL_MEDIA_PRESETS: PlatformExportPreset[] = [
     },
   },
   {
-    id: "youtube-1080p",
-    name: "YouTube 1080p HD",
-    description: "Standard HD quality for YouTube",
-    platform: "YouTube",
+    id: "seenly-video-1080p",
+    name: "Seenly Video 1080p HD",
+    description: "Standard HD quality for Seenly Video",
+    platform: "Seenly Video",
     category: "social",
     aspectRatio: "16:9",
     settings: {
@@ -90,10 +90,10 @@ const SOCIAL_MEDIA_PRESETS: PlatformExportPreset[] = [
     },
   },
   {
-    id: "youtube-shorts",
-    name: "YouTube Shorts",
-    description: "Vertical format for YouTube Shorts (60s max)",
-    platform: "YouTube",
+    id: "seenly-video-shorts",
+    name: "Seenly Clips",
+    description: "Vertical format for Seenly Clips (60s max)",
+    platform: "Seenly Video",
     category: "social",
     aspectRatio: "9:16",
     maxDuration: 60,
@@ -117,10 +117,10 @@ const SOCIAL_MEDIA_PRESETS: PlatformExportPreset[] = [
     },
   },
   {
-    id: "tiktok",
-    name: "TikTok",
-    description: "Optimized for TikTok (3min max)",
-    platform: "TikTok",
+    id: "seenly-clips",
+    name: "Seenly Clips",
+    description: "Optimized for Seenly Clips (3min max)",
+    platform: "Seenly Clips",
     category: "social",
     aspectRatio: "9:16",
     maxDuration: 180,
@@ -146,10 +146,10 @@ const SOCIAL_MEDIA_PRESETS: PlatformExportPreset[] = [
     },
   },
   {
-    id: "instagram-reels",
-    name: "Instagram Reels",
+    id: "seenly-reels",
+    name: "Seenly Clips",
     description: "Vertical format for Reels (90s max)",
-    platform: "Instagram",
+    platform: "Seenly Social",
     category: "social",
     aspectRatio: "9:16",
     maxDuration: 90,
@@ -173,10 +173,10 @@ const SOCIAL_MEDIA_PRESETS: PlatformExportPreset[] = [
     },
   },
   {
-    id: "instagram-feed",
-    name: "Instagram Feed Video",
+    id: "seenly-feed",
+    name: "Seenly Social Feed Video",
     description: "Square format for feed posts (60s max)",
-    platform: "Instagram",
+    platform: "Seenly Social",
     category: "social",
     aspectRatio: "1:1",
     maxDuration: 60,
@@ -200,10 +200,10 @@ const SOCIAL_MEDIA_PRESETS: PlatformExportPreset[] = [
     },
   },
   {
-    id: "instagram-story",
-    name: "Instagram Story",
+    id: "seenly-story",
+    name: "Seenly Social Story",
     description: "Vertical format for Stories (15s per clip)",
-    platform: "Instagram",
+    platform: "Seenly Social",
     category: "social",
     aspectRatio: "9:16",
     maxDuration: 15,
@@ -770,7 +770,7 @@ export const ALL_EXPORT_PRESETS: PlatformExportPreset[] = [
   ...AUDIO_PRESETS,
 ];
 
-const CUSTOM_PRESETS_KEY = "openreel-custom-export-presets";
+const CUSTOM_PRESETS_KEY = "seenly-editor-custom-export-presets";
 
 class ExportPresetsManager {
   private customPresets: PlatformExportPreset[] = [];

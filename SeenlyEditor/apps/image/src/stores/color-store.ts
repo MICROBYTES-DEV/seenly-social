@@ -112,7 +112,7 @@ export const useColorStore = create<ColorState & ColorActions>()(
       },
     }),
     {
-      name: 'openreel-image-colors',
+      name: 'seenly-editor-image-colors',
     }
   )
 );

@@ -220,7 +220,7 @@ export const useSettingsStore = create<SettingsState>()(
         closeSettings: () => set({ settingsOpen: false }),
       }),
       {
-        name: "openreel-settings",
+        name: "seenly-editor-settings",
         version: 2,
         migrate: (persisted, version) => {
           const next = (persisted ?? {}) as Record<string, unknown>;

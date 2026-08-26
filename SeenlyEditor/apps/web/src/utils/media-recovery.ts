@@ -1,4 +1,4 @@
-import type { MediaItem } from "@openreel/core";
+import type { MediaItem } from "@seenly-editor/core";
 
 export async function generateThumbnailFromBlob(
   blob: Blob,

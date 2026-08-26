@@ -565,7 +565,7 @@
 .msg-text p { color: var(--text-muted); font-size: 12px; margin: 2px 0 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 160px; font-style: italic; }
 
 /* Mobile Bottom Navigation */
-.tiktok-bottom-nav {
+.seenly-clips-bottom-nav {
   position: fixed;
   bottom: 0; left: 0; right: 0;
   background: #fdfbf7;
@@ -579,7 +579,7 @@
   z-index: 9999;
 }
 
-.tiktok-bottom-nav button {
+.seenly-clips-bottom-nav button {
   background: transparent; border: none; padding: 0 !important; margin: 0; 
   flex: 1; height: 100%; cursor: pointer; color: #888888;
   display: flex; flex-direction: column; align-items: center; justify-content: center; 
@@ -587,16 +587,16 @@
   gap: 3px;
 }
 
-.tiktok-bottom-nav button span {
+.seenly-clips-bottom-nav button span {
   font-size: 10px;
   font-weight: 600;
 }
 
-.tiktok-bottom-nav button.active {
+.seenly-clips-bottom-nav button.active {
   color: #000000;
 }
 
-.tiktok-bottom-nav .add-btn-wrapper {
+.seenly-clips-bottom-nav .add-btn-wrapper {
   flex: 1;
   display: flex;
   align-items: center;
@@ -606,7 +606,7 @@
   cursor: pointer;
 }
 
-.tiktok-add-btn {
+.seenly-clips-add-btn {
   width: 42px;
   height: 28px;
   background: #000000;
@@ -626,7 +626,7 @@
 .historical-theme.mode-phone .suggestion-sidebar {
   display: none !important;
 }
-.historical-theme.mode-phone .tiktok-bottom-nav {
+.historical-theme.mode-phone .seenly-clips-bottom-nav {
   display: flex !important;
   position: absolute !important;
   bottom: 0;
@@ -637,7 +637,7 @@
 }
 
 /* Mode: Desktop View overrides */
-.historical-theme.mode-desktop .tiktok-bottom-nav {
+.historical-theme.mode-desktop .seenly-clips-bottom-nav {
   display: none !important;
 }
 

@@ -1,1 +1,1 @@
-export * from '@openreel/image-core/schema';
+export * from '@seenly-editor/image-core/schema';

@@ -6,7 +6,7 @@
 
 ## 1. Goal
 
-Make the OpenReel desktop app (a) feel like a **properly designed native video editor** rather than the web app in a window, in a **DaVinci Resolve-style** aesthetic, and (b) **lightweight** in size and performance. Stay on Electron (no runtime rewrite); deliver both the redesign and the slimming as one combined effort.
+Make the Seenly Editor desktop app (a) feel like a **properly designed native video editor** rather than the web app in a window, in a **DaVinci Resolve-style** aesthetic, and (b) **lightweight** in size and performance. Stay on Electron (no runtime rewrite); deliver both the redesign and the slimming as one combined effort.
 
 ## 2. Decisions (locked with the user)
 
@@ -29,10 +29,10 @@ The single most important rule: **fork the views, never the logic.**
   - `DesktopApp.tsx` — desktop entry/root.
   - `shell/` — `DesktopTitleBar`, `DesktopMenuBar` (renderer side of the native menu), `StatusBar`, `Workspace` (page router), window-control buttons.
   - `panels/` — Resolve-style **view** components: `MediaPool`, `Viewer`, `ResolveTimeline`, `Inspector`, `Scopes`, `ColorWheels`, `DeliverPanel`.
-  - `theme/` — the `.openreel-desktop` charcoal/teal token layer.
+  - `theme/` — the `.seenly-editor-desktop` charcoal/teal token layer.
   - `pages/` — `EditPage`, `ColorPage`, `DeliverPage` (compositions of the panels).
 - **Lives in `apps/web`** so it rides the same Vite build and reuses the shared modules without cross-package gymnastics, but it is **gated** and **tree-shaken out of the web bundle** (the web entry never imports `desktop/`).
-- **Boot:** `apps/web/src/main.tsx` checks `window.openreel?.platform === "desktop"`. Desktop → mount `<DesktopApp/>`; web → mount the existing `<App/>`. Both wrap the same store providers. The web code path is 100% unchanged (no regression risk).
+- **Boot:** `apps/web/src/main.tsx` checks `window.seenly-editor?.platform === "desktop"`. Desktop → mount `<DesktopApp/>`; web → mount the existing `<App/>`. Both wrap the same store providers. The web code path is 100% unchanged (no regression risk).
 
 **Why view-only fork (not full duplication):** a fork of the editor *logic* (timeline engine, project state, playback, export, color pipeline, the GPU/AI work) would be unmaintainable and would discard tested, expensive code. The desktop view components are thin presentational shells over the shared stores/hooks — total visual freedom, zero logic duplication.
 
@@ -47,13 +47,13 @@ The single most important rule: **fork the views, never the logic.**
 
 ## 5. DaVinci Resolve-style UI
 
-- **Workspace pages** (Resolve's signature page model), reduced to OpenReel's needs:
+- **Workspace pages** (Resolve's signature page model), reduced to Seenly Editor's needs:
   - **Edit** — Media Pool (left) · Viewer (center) · Inspector (right) · Timeline (bottom).
   - **Color** — Scopes + Color Wheels · Viewer · (node/clip strip if applicable).
   - **Deliver** — export/render settings + a render queue (ties into the export engine + GPU cloud jobs).
   - Page tabs live in the title bar (Resolve places them bottom-center; we adapt to the unified top bar). State in `ui-store` (desktop-only key).
 - **Visual language:** layered charcoal surfaces (a 4–5 step neutral ramp), a single teal accent, flat 1px borders that brighten to teal on hover/active, compact control density, monochrome line icons, tabbed flat panel headers, prominent scopes, a dominant bottom timeline.
-- **Theme delivery:** a `.openreel-desktop` root class exposing the charcoal/teal CSS-variable set (extending the existing token names so shared sub-components inherit correctly); desktop view components are authored against these tokens.
+- **Theme delivery:** a `.seenly-editor-desktop` root class exposing the charcoal/teal CSS-variable set (extending the existing token names so shared sub-components inherit correctly); desktop view components are authored against these tokens.
 - **Panel inventory & reuse:** each desktop panel is a new presentational component that renders shared state. The timeline rendering/interaction engine, the WebGPU/Canvas preview, the inspector's effect/transform logic, and the color pipeline are reused unchanged behind the new chrome.
 
 ## 6. Size & performance
@@ -67,7 +67,7 @@ The single most important rule: **fork the views, never the logic.**
 
 - Desktop views wrap each panel in the existing `PanelErrorBoundary` so a panel crash doesn't take down the shell.
 - Window-control IPC and native-menu actions validate inputs (zod, consistent with the existing IPC harness) and fail safe (a failed menu action surfaces a non-blocking error, never a dead window).
-- The `DesktopApp` boot guards on bridge availability; if `window.openreel` is somehow absent at runtime it falls back to the web `<App/>` rather than rendering a broken shell.
+- The `DesktopApp` boot guards on bridge availability; if `window.seenly-editor` is somehow absent at runtime it falls back to the web `<App/>` rather than rendering a broken shell.
 
 ## 8. Testing & verification
 

@@ -16,7 +16,7 @@
 - Match surrounding code style. Read the actual code before editing — the file:line references below are from a fresh audit but verify them.
 - Reveal shortcuts must not fire while an input/textarea/contenteditable has focus.
 - Undo coalescing must preserve the everything-undoable architecture: the single committed action's inverse restores the exact pre-gesture state.
-- Gate per task: `cd packages/core && npx tsc --noEmit --ignoreDeprecations 6.0` → 0; `cd apps/web && npx tsc --noEmit --ignoreDeprecations 6.0` → 0; task's tests green; `pnpm --filter @openreel/core test:run src/motion` no regressions.
+- Gate per task: `cd packages/core && npx tsc --noEmit --ignoreDeprecations 6.0` → 0; `cd apps/web && npx tsc --noEmit --ignoreDeprecations 6.0` → 0; task's tests green; `pnpm --filter @seenly-editor/core test:run src/motion` no regressions.
 
 **Execution note (controller):** File-overlap tracks — Track P (PropertiesPanel chain, sequential): T1 → T7 → T8 → T2 (T2 also touches motion-renderer, so it runs after T6 completes). Track S (StageCanvas chain, sequential): T3 → T4. Singles (parallel with tracks): T5 (export UI), T6 (blend modes). T9 gates.
 
@@ -91,7 +91,7 @@ Design: add `updateMotionCompositionPreview(composition)` to the store — updat
 - Modify (read first): `packages/core/src/export/export-engine.ts` (~153-158) / `webcodecs-backend.ts` (`normalizesProResToH264`) — expose a capability flag if one isn't already exported
 - Test: `apps/web/src/motion/components/RenderQueuePanel.guardrail.test.tsx` (new)
 
-Behavior: in the web build (no native ffmpeg backend), when the user selects a ProRes format or transparent/alpha output, render a blocking inline warning: "Web export can't produce ProRes or alpha — this will encode H.264 without transparency. Use the desktop app for ProRes/alpha." with an explicit "Export as H.264 anyway" confirm; the queue/export button stays disabled until acknowledged. Detection: derive `isNativeExportAvailable` from the existing backend-selection logic (the desktop path checks for the native backend — grep `NativeFFmpegBackend|window.__openreel` in apps/web) rather than user-agent sniffing. After export, if the backend normalized the format, the job's result row states what was actually encoded ("Encoded H.264 (ProRes unavailable on web)").
+Behavior: in the web build (no native ffmpeg backend), when the user selects a ProRes format or transparent/alpha output, render a blocking inline warning: "Web export can't produce ProRes or alpha — this will encode H.264 without transparency. Use the desktop app for ProRes/alpha." with an explicit "Export as H.264 anyway" confirm; the queue/export button stays disabled until acknowledged. Detection: derive `isNativeExportAvailable` from the existing backend-selection logic (the desktop path checks for the native backend — grep `NativeFFmpegBackend|window.__seenly-editor` in apps/web) rather than user-agent sniffing. After export, if the backend normalized the format, the job's result row states what was actually encoded ("Encoded H.264 (ProRes unavailable on web)").
 
 - [ ] **Step 1: Failing RTL test** — mock native backend absent; choose a ProRes/alpha option → assert the warning renders and the export action is blocked; acknowledge → unblocked; mock native available → no warning.
 - [ ] **Step 2: Run → fail. Step 3: Implement. Step 4: pass. Step 5: web tsc 0.** No commit.
@@ -144,7 +144,7 @@ Replace the two-stop editor with a stop list: each row = color (`ColorInput`) + 
 ### Task 9: Integration verification
 
 - [ ] **Step 1:** core+web+agent tsc (`--ignoreDeprecations 6.0`) → 0.
-- [ ] **Step 2:** `pnpm --filter @openreel/core test:run src/motion` (all pass) + `cd apps/web && npx vitest run src/motion` (green except the 2 known pre-existing `PropertiesPanel.scene3d.test.tsx` failures) + agent tests for `set_motion_text_style`/blend-mode validation.
+- [ ] **Step 2:** `pnpm --filter @seenly-editor/core test:run src/motion` (all pass) + `cd apps/web && npx vitest run src/motion` (green except the 2 known pre-existing `PropertiesPanel.scene3d.test.tsx` failures) + agent tests for `set_motion_text_style`/blend-mode validation.
 - [ ] **Step 3:** Live spot-check (dev server, Playwright): P reveals the position lane on a selected layer and U reveals animated; text tracking field changes render; a star with Points=7 renders 7 points; one canvas drag → single undo. If the app can't launch, unit coverage stands and the live check is a manual follow-up.
 - [ ] **Step 4:** record minors for the final review.
 

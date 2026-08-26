@@ -15,7 +15,7 @@
 - Shared vertex model is `MotionShapePathPoint` — do NOT introduce a second path-point type. Path masks use layer-local pixel coordinates; legacy mask shapes (rectangle/ellipse/polygon + normalized bounds) stay untouched.
 - All canvas gestures use the existing preview/commit protocol (`updateMotionCompositionPreview` + `commitMotionCompositionGesture` in project-store) — one undo per gesture.
 - Keep the web motion suite FULLY green (112/112 incl. scene3d) — no new known-failures.
-- Gate per task: core+web+agent `tsc --noEmit --ignoreDeprecations 6.0` → 0; task tests green; `pnpm --filter @openreel/core test:run src/motion` no regressions.
+- Gate per task: core+web+agent `tsc --noEmit --ignoreDeprecations 6.0` → 0; task tests green; `pnpm --filter @seenly-editor/core test:run src/motion` no regressions.
 
 **Execution note (controller):** Wave 1: T1 ∥ T2 ∥ T4. Wave 2: T3 (needs T1+T2) ∥ T5 (needs T4). Wave 3: T6 (needs T3+T5) ∥ T7 (needs T3). T8 gates.
 

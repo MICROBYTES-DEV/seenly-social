@@ -25,7 +25,7 @@ CREATE TABLE news (
   author_name TEXT,               -- ✨ NEW: Author name
   author_email TEXT,              -- ✨ NEW: Author email
   author_twitter TEXT,            -- ✨ NEW: Twitter handle
-  author_instagram TEXT,          -- ✨ NEW: Instagram handle
+  author_seenly TEXT,          -- ✨ NEW: Seenly Social handle
   source TEXT,
   
   -- SEO Fields
@@ -41,8 +41,8 @@ CREATE TABLE news (
   -- Social Media Fields
   twitter_url TEXT,               -- ✨ NEW: Twitter post URL
   facebook_url TEXT,              -- ✨ NEW: Facebook post URL
-  instagram_url TEXT,             -- ✨ NEW: Instagram post URL
-  youtube_url TEXT,               -- ✨ NEW: YouTube video URL
+  seenly_url TEXT,             -- ✨ NEW: Seenly Social post URL
+  seenly-video_url TEXT,               -- ✨ NEW: Seenly Video video URL
   
   -- Publishing Fields
   published_at TEXT NOT NULL,
@@ -75,7 +75,7 @@ const newColumns = [
   { name: 'author_name', type: 'TEXT', default: null },
   { name: 'author_email', type: 'TEXT', default: null },
   { name: 'author_twitter', type: 'TEXT', default: null },
-  { name: 'author_instagram', type: 'TEXT', default: null },
+  { name: 'author_seenly', type: 'TEXT', default: null },
   { name: 'meta_description', type: 'TEXT', default: null },
   { name: 'meta_keywords', type: 'TEXT', default: null },
   { name: 'seo_title', type: 'TEXT', default: null },
@@ -83,8 +83,8 @@ const newColumns = [
   { name: 'coordinates', type: 'TEXT', default: null },
   { name: 'twitter_url', type: 'TEXT', default: null },
   { name: 'facebook_url', type: 'TEXT', default: null },
-  { name: 'instagram_url', type: 'TEXT', default: null },
-  { name: 'youtube_url', type: 'TEXT', default: null },
+  { name: 'seenly_url', type: 'TEXT', default: null },
+  { name: 'seenly-video_url', type: 'TEXT', default: null },
   { name: 'status', type: 'TEXT', default: 'published' },
   { name: 'priority', type: 'TEXT', default: 'normal' },
   { name: 'language', type: 'TEXT', default: 'hi' },
@@ -121,14 +121,14 @@ const newColumns = [
   // Media
   "cover_image_url": "https://example.com/image.jpg",
   "gallery_urls": "https://img1.jpg, https://img2.jpg, https://img3.jpg",
-  "video_url": "https://youtube.com/watch?v=xxxxx",
+  "video_url": "https://seenly-video.com/watch?v=xxxxx",
   "audio_url": "https://example.com/podcast.mp3",
   
   // Author
   "author_name": "ALOK Team",
   "author_email": "author@alok.com",
   "author_twitter": "@alok_news",
-  "author_instagram": "@alok_official",
+  "author_seenly": "@alok_official",
   "source": "ALOK News",
   
   // SEO
@@ -144,8 +144,8 @@ const newColumns = [
   // Social Media
   "twitter_url": "https://twitter.com/user/status/123456",
   "facebook_url": "https://facebook.com/post/123456",
-  "instagram_url": "https://instagram.com/p/ABC123",
-  "youtube_url": "https://youtube.com/watch?v=xyz123",
+  "seenly_url": "https://seenly.com/p/ABC123",
+  "seenly-video_url": "https://seenly-video.com/watch?v=xyz123",
   
   // Publishing
   "published_at": "2026-02-21T10:30:00.000Z",
@@ -285,8 +285,8 @@ const images = gallery_urls.split(',').map(url => url.trim());
 Each platform has its own field:
 - `twitter_url` - Link to Twitter post
 - `facebook_url` - Link to Facebook post
-- `instagram_url` - Link to Instagram post
-- `youtube_url` - Link to YouTube video
+- `seenly_url` - Link to Seenly Social post
+- `seenly-video_url` - Link to Seenly Video video
 
 ### **Status Workflow**
 ```

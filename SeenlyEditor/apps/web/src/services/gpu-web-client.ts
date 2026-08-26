@@ -1,7 +1,7 @@
-import type { AiCloudJobCreated, AiCloudJobStatusResponse } from "@openreel/core";
+import type { AiCloudJobCreated, AiCloudJobStatusResponse } from "@seenly-editor/core";
 
 const BUNDLE_ID = "com.seenly.com";
-const INSTANCE_ID_STORAGE_KEY = "openreel.gpu.instanceId";
+const INSTANCE_ID_STORAGE_KEY = "seenly-editor.gpu.instanceId";
 const REFRESH_LEEWAY_SECONDS = 60;
 
 function trimTrailingSlash(value: string): string {

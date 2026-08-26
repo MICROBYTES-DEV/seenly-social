@@ -15,7 +15,7 @@
 - v1 fill library is exactly Liquid Metal, Watercolor, Gradient Noise (category `"fill"`).
 - Fill shaders are procedural (output color from `vUv` + params; NO `u_input` texture).
 - **Out of v1:** per-fill-param keyframing (fills have no effect id; the keyframe path is effect-scoped — fills are inspector-parameterized for now; note as follow-up). Code editor; AI shaders.
-- Gates per task: core+web `tsc --ignoreDeprecations 6.0` → 0; the task's vitest test green; `pnpm --filter @openreel/core test:run src/motion` no regressions. Do NOT git commit.
+- Gates per task: core+web `tsc --ignoreDeprecations 6.0` → 0; the task's vitest test green; `pnpm --filter @seenly-editor/core test:run src/motion` no regressions. Do NOT git commit.
 
 ---
 
@@ -45,7 +45,7 @@ it("has the three v1 fill shaders, disjoint from effects", () => {
   expect(new Set(MOTION_SHADER_LIBRARY.map((d) => d.id)).size).toBe(MOTION_SHADER_LIBRARY.length);
 });
 ```
-- [ ] **Step 2: Run → fail** (`pnpm --filter @openreel/core test:run src/motion/shaders/shader-library.test.ts`).
+- [ ] **Step 2: Run → fail** (`pnpm --filter @seenly-editor/core test:run src/motion/shaders/shader-library.test.ts`).
 - [ ] **Step 3: Implement** `fill-shaders.ts` (the 3 defs; write correct minimal GLSL — value-noise/fbm helpers are short; keep each syntactically valid `#version 300 es`). In `index.ts`: `MOTION_SHADER_LIBRARY = [...EFFECT_SHADERS, ...FILL_SHADERS]`; add `getMotionShaderFillDefs = () => MOTION_SHADER_LIBRARY.filter((d) => d.category === "fill")`. Export `getMotionShaderFillDefs` through the barrel.
 - [ ] **Step 4: Run → pass. Step 5: core tsc 0.** No commit.
 
@@ -122,7 +122,7 @@ it("builds a shader fill with default params", () => {
 ### Task 6: Integration verification
 
 - [ ] **Step 1:** core+web tsc → 0; eslint clean on touched files.
-- [ ] **Step 2:** `pnpm --filter @openreel/core test:run src/motion` + `cd apps/web && npx vitest run src/motion` → all new tests pass; only the pre-existing `PropertiesPanel.scene3d.test.tsx` case-bug fails.
+- [ ] **Step 2:** `pnpm --filter @seenly-editor/core test:run src/motion` + `cd apps/web && npx vitest run src/motion` → all new tests pass; only the pre-existing `PropertiesPanel.scene3d.test.tsx` case-bug fails.
 - [ ] **Step 3:** Visual (dev server, Playwright, light + dark): select a shape layer, set its fill to Shader → Liquid Metal; confirm the shape renders the procedural metal fill (renderer-backed preview); change `scale`/`contrast` and see it update; try Watercolor + Gradient Noise; apply to a text layer's fill. 0 console errors.
 - [ ] **Step 4:** record minors for the final review.
 

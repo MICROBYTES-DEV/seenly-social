@@ -5,8 +5,8 @@ import type {
   Project,
   Track,
   Clip,
-} from "@openreel/core";
-import type { ActionExecutor } from "@openreel/core";
+} from "@seenly-editor/core";
+import type { ActionExecutor } from "@seenly-editor/core";
 
 export function createAction(
   type: string,

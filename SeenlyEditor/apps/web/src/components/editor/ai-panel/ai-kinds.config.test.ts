@@ -8,7 +8,7 @@ import {
   outputForKind,
   type ClipMediaType,
 } from "./ai-kinds.config";
-import { AI_CLOUD_JOB_KINDS } from "@openreel/core";
+import { AI_CLOUD_JOB_KINDS } from "@seenly-editor/core";
 
 const kindByLabel = (label: string) => AI_KINDS.find((k) => k.label === label)!;
 

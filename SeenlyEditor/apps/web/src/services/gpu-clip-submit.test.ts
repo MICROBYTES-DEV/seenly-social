@@ -32,8 +32,8 @@ vi.mock("./gpu-jobs", () => ({
   isDesktopGpuAvailable: h.isDesktopGpuAvailable,
 }));
 vi.mock("./media-storage", () => ({ loadMediaBlob: h.loadMediaBlob }));
-vi.mock("@openreel/core", async (importActual) => {
-  const actual = await importActual<typeof import("@openreel/core")>();
+vi.mock("@seenly-editor/core", async (importActual) => {
+  const actual = await importActual<typeof import("@seenly-editor/core")>();
   return {
     ...actual,
     materializeToTemp: vi.fn(),

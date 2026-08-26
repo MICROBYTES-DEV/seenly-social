@@ -526,7 +526,7 @@ git commit -m "feat(desktop): quality-based, codec-correct ffmpeg args; drop -sh
 
 **Files:**
 - Modify: `apps/desktop/src/main/ipc/export.ts:10-21` (ExportStartArgs), `:36-75` (startExport — pass encoder/mode/quality into exportArgs)
-- Modify: `apps/web/src/types/global.d.ts:12-23` (OpenReelExportStartArgs)
+- Modify: `apps/web/src/types/global.d.ts:12-23` (Seenly EditorExportStartArgs)
 - Test: `apps/desktop/test/ipc-contract.test.ts` (extend)
 
 - [ ] **Step 1: Write the failing test**
@@ -620,7 +620,7 @@ In `startExport`, replace the inline `encoder`/`exportArgs` construction (lines 
 
 ```ts
   const encoders = await probeEncoders();
-  const audioWavPath = path.join(os.tmpdir(), `openreel-${jobId}.wav`);
+  const audioWavPath = path.join(os.tmpdir(), `seenly-editor-${jobId}.wav`);
   const exportArgs = resolveExportArgs(args, process.platform, encoders, audioWavPath);
 ```
 
@@ -628,7 +628,7 @@ In `startExport`, replace the inline `encoder`/`exportArgs` construction (lines 
 
 - [ ] **Step 4: Update the web IPC type**
 
-In `apps/web/src/types/global.d.ts`, extend `OpenReelExportStartArgs` (after `audioChannels`):
+In `apps/web/src/types/global.d.ts`, extend `Seenly EditorExportStartArgs` (after `audioChannels`):
 
 ```ts
   encodeMode?: "fast" | "balanced" | "smallest";
@@ -760,7 +760,7 @@ Add a desktop detection const near the top of the component body:
 
 ```ts
   const isDesktop =
-    typeof window !== "undefined" && window.openreel?.platform === "desktop";
+    typeof window !== "undefined" && window.seenly-editor?.platform === "desktop";
 ```
 
 Render a segmented control inside the Custom tab (above the Audio Settings block). It updates `customSettings.encodeMode` and, when a preset is active, is applied by merging into the exported settings in `handleExport`:

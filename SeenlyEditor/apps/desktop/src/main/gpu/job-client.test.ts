@@ -38,7 +38,7 @@ describe("desktop GpuJobClient", () => {
     const client = new GpuJobClient({
       gpuBaseUrl: "https://gpu",
       brokerBaseUrl: "https://broker",
-      bundleId: "com.openreel.video",
+      bundleId: "com.seenly-editor.video",
       tokenProvider: {
         getToken: vi.fn().mockResolvedValue("tok"),
         invalidate: vi.fn(),

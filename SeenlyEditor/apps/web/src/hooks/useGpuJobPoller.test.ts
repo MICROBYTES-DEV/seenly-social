@@ -13,7 +13,7 @@ vi.mock("../services/gpu-result-import", () => ({
 const PROJECT_ID = "test-project-id";
 
 function installDesktopBridge(gpu: Record<string, unknown>): void {
-  (window as unknown as { openreel: unknown }).openreel = {
+  (window as unknown as { seenly-editor: unknown }).seenly-editor = {
     platform: "desktop",
     gpu,
     fs: {
@@ -37,7 +37,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.runOnlyPendingTimers();
   vi.useRealTimers();
-  delete (window as unknown as { openreel?: unknown }).openreel;
+  delete (window as unknown as { seenly-editor?: unknown }).seenly-editor;
 });
 
 describe("useGpuJobPoller", () => {

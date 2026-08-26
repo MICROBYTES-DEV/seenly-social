@@ -6,7 +6,7 @@
 
 **Architecture:** New `domain:"motion"` plain-object tools appended to the `TOOLS` array in `packages/agent/src/registry.ts`, following the established scaffold (`getMotionComposition` → `getMotionLayer` → build immutable next layer via core pure-functions → `commitMotionComposition`). One net-new core feature: fill-shader-param keyframe property paths (`shape.fill.shader.<param>`, `text.fillShader.<param>`) recognized by the keyframe system and sampled per-frame by the renderer.
 
-**Tech Stack:** TypeScript strict, Vitest. Core subpath imports (`@openreel/core/motion/...`).
+**Tech Stack:** TypeScript strict, Vitest. Core subpath imports (`@seenly-editor/core/motion/...`).
 
 ## Global Constraints
 
@@ -14,7 +14,7 @@
 - NO line comments, NO docstrings. TS strict, NEVER `any` or unsafe casts. Validate inputs, guard nulls, fail fast.
 - New tools follow the EXACT scaffold of `add_motion_effect` (registry.ts:23199) / `add_scene_object` (registry.ts:25585): `host.requireOpenProject()`; `getMotionComposition`/`getMotionLayer` → `fail(msg,"NOT_FOUND")` on miss; coerce args with `optionalString`/`optionalNumber`/`asRecord`; enum-check with `Set` membership; `fail(msg,"INVALID_PARAMS")` on bad input; mutate via `commitMotionComposition(host, replaceMotionLayer(...))`; return `ok(summary, data)`.
 - Registry tools use JSON-Schema shorthands `str`/`num`/`bool`/`obj(props, required)` (registry.ts:285-291).
-- Gate per task: `cd packages/core && npx tsc --noEmit --ignoreDeprecations 6.0` → 0; `cd apps/web && npx tsc --noEmit --ignoreDeprecations 6.0` → 0; the task's Vitest test green; no regression in `pnpm --filter @openreel/core test:run src/motion` and the agent package tests.
+- Gate per task: `cd packages/core && npx tsc --noEmit --ignoreDeprecations 6.0` → 0; `cd apps/web && npx tsc --noEmit --ignoreDeprecations 6.0` → 0; the task's Vitest test green; no regression in `pnpm --filter @seenly-editor/core test:run src/motion` and the agent package tests.
 - Shader ids/params are validated against the live library — never hard-code shader ids in logic (descriptions may name examples).
 
 ---
@@ -25,11 +25,11 @@
 - Modify: `packages/agent/src/registry.ts` (add tool to `TOOLS`; add imports)
 - Test: `packages/agent/src/registry.shaders.test.ts` (new)
 
-**Interfaces — Produces:** tool `list_motion_shaders`. Consumes core: `getMotionShaderFillDefs`, `getMotionShaderEffectDefs` from `@openreel/core/motion/shaders`.
+**Interfaces — Produces:** tool `list_motion_shaders`. Consumes core: `getMotionShaderFillDefs`, `getMotionShaderEffectDefs` from `@seenly-editor/core/motion/shaders`.
 
 - [ ] **Step 1: Failing test.** Use the existing test host helper (see `packages/agent/src/executor.test.ts` / `test-fixtures.ts` for how tools are invoked in tests). Assert `list_motion_shaders` returns `ok` with `data.fills` containing an entry `{ id:"liquid-metal", params:[…] }` and `data.effects` containing `{ id:"pixelate", … }`, and that each param has `name/label/min/max/default/step`.
 - [ ] **Step 2: Run → fail.**
-- [ ] **Step 3: Implement.** Add imports `import { getMotionShaderFillDefs, getMotionShaderEffectDefs } from "@openreel/core/motion/shaders";`. Add tool:
+- [ ] **Step 3: Implement.** Add imports `import { getMotionShaderFillDefs, getMotionShaderEffectDefs } from "@seenly-editor/core/motion/shaders";`. Add tool:
 ```ts
 {
   name: "list_motion_shaders",
@@ -71,7 +71,7 @@
 - Modify: `packages/agent/src/registry.ts`
 - Test: extend `packages/agent/src/registry.shaders.test.ts`
 
-**Interfaces — Consumes:** `getMotionShaderFillDefs`, `getMotionShaderDef` (`@openreel/core/motion/shaders`); `createDefaultMotionShaderFill` (`@openreel/core/motion/motion-shape-style`). Reuses `getMotionComposition`/`getMotionLayer`/`commitMotionComposition`/`replaceMotionLayer` (registry-local). **Produces** the same param-clamp helper pattern reused in Tasks 3 later.
+**Interfaces — Consumes:** `getMotionShaderFillDefs`, `getMotionShaderDef` (`@seenly-editor/core/motion/shaders`); `createDefaultMotionShaderFill` (`@seenly-editor/core/motion/motion-shape-style`). Reuses `getMotionComposition`/`getMotionLayer`/`commitMotionComposition`/`replaceMotionLayer` (registry-local). **Produces** the same param-clamp helper pattern reused in Tasks 3 later.
 
 Behavior: shape layer → set `style.fill = { type:"shader", opacity:<existing ?? 1>, shader:{ shaderId, params } }`; text layer → set `style.fillShader = { shaderId, params }`. Validate `shaderId ∈ getMotionShaderFillDefs()`. Build params: start from `defaultMotionShaderParams(def)`, overlay supplied `params` clamped to each param's `[min,max]`, ignore unknown names.
 
@@ -106,7 +106,7 @@ Commit via `commitMotionComposition(host, replaceMotionLayer(composition, layer.
 - Modify: `packages/agent/src/registry.ts`
 - Test: extend `packages/agent/src/registry.shaders.test.ts`
 
-**Interfaces — Consumes:** `getMotionShaderEffectDefs`, `getMotionShaderDef`; `createMotionShaderEffect` (`@openreel/core/motion/motion-effects`), `addMotionLayerEffect`. Reuse `resolveShaderParams` from Task 2.
+**Interfaces — Consumes:** `getMotionShaderEffectDefs`, `getMotionShaderDef`; `createMotionShaderEffect` (`@seenly-editor/core/motion/motion-effects`), `addMotionLayerEffect`. Reuse `resolveShaderParams` from Task 2.
 
 - [ ] **Step 1: Failing test.** On a shape layer call `add_motion_shader_effect` `{shaderId:"pixelate", params:{...}}`; assert `result.ok`, `data.effectId` present, and the layer now has an effect with `type:"shader"`, `shaderId:"pixelate"`. Then call the EXISTING `update_motion_effect` with that `effectId` and a shader param name + value; assert it succeeds and the stored `effect.params[<name>]` updated (this asserts update_motion_effect accepts shader params — if it fails, Step 3 widens it). Invalid `shaderId` → `INVALID_PARAMS`.
 - [ ] **Step 2: Run → fail.**
@@ -121,7 +121,7 @@ Commit via `commitMotionComposition(host, replaceMotionLayer(composition, layer.
 - Modify: `packages/agent/src/registry.ts`
 - Test: `packages/agent/src/registry.scene3d-edit.test.ts` (new)
 
-**Interfaces — Consumes:** `MOTION_OBJECT_3D_KINDS` (`@openreel/core/motion/motion-scene3d`); the multi-object scene3d layer shape (`layer.objects[]`, each object with geometry/material/transform). Read `apps/web/src/motion/components/inspector/Scene3DInspector.tsx` for the EXACT immutable object-edit shape (field names for transform/material/geometry) and mirror it. Read `add_scene_object` (registry.ts:25585) for the object field schema already accepted.
+**Interfaces — Consumes:** `MOTION_OBJECT_3D_KINDS` (`@seenly-editor/core/motion/motion-scene3d`); the multi-object scene3d layer shape (`layer.objects[]`, each object with geometry/material/transform). Read `apps/web/src/motion/components/inspector/Scene3DInspector.tsx` for the EXACT immutable object-edit shape (field names for transform/material/geometry) and mirror it. Read `add_scene_object` (registry.ts:25585) for the object field schema already accepted.
 
 Tools (all guard: layer.type==="scene3d" and it's a multi-object scene layer with `objects`):
 - `set_motion_scene_object` — input `compositionId, layerId, objectId, transform?{position?,rotation?,scale?}, material?{color?,metalness?,roughness?,emissive?,opacity?,mapAssetId?}, geometry?{kind?,size?,depth?,cornerRadius?}`. Immutably merge supplied fields onto the matched object; validate `geometry.kind ∈ MOTION_OBJECT_3D_KINDS` when present; clamp `metalness/roughness/opacity` to [0,1]; `fail("NOT_FOUND")` if objectId absent.
@@ -179,7 +179,7 @@ it("recognizes and resolves shader fill keyframe properties", () => {
 });
 ```
 (Construct the shape layer via `createDefaultMotionShaderFill("liquid-metal")` on `style.fill`; import from motion-shape-style.)
-- [ ] **Step 2: Run → fail. Step 3: Implement.** **Step 4: pass. Step 5:** core tsc 0; `pnpm --filter @openreel/core test:run src/motion` no regressions. No commit.
+- [ ] **Step 2: Run → fail. Step 3: Implement.** **Step 4: pass. Step 5:** core tsc 0; `pnpm --filter @seenly-editor/core test:run src/motion` no regressions. No commit.
 
 ---
 
@@ -213,8 +213,8 @@ Wire it: in `createShapeFillStyle`, when `fill.type==="shader" && fill.shader`, 
 ### Task 8: Integration verification + live MCP drive
 
 - [ ] **Step 1:** core+web tsc (`--ignoreDeprecations 6.0`) → 0; agent package tsc → 0.
-- [ ] **Step 2:** `pnpm --filter @openreel/core test:run src/motion` (all pass), agent package test suite (all new tests pass), `cd apps/web && npx vitest run src/motion` (green except the 2 known pre-existing `PropertiesPanel.scene3d.test.tsx` failures).
-- [ ] **Step 3:** Live MCP smoke (read `~/.openreel/mcp-endpoint.json` per [[motion-mcp-http-drive]]; POST JSON-RPC `tools/call` with Bearer): `list_motion_shaders` returns the library; `set_motion_shader_fill` paints a shape; `add_motion_shader_effect` adds an effect and returns an effectId; `add_motion_keyframe` on `shape.fill.shader.scale` at two times animates the fill (verify via a rendered frame diff or reading back the layer). If the desktop app isn't running, document that the tool-layer + unit tests fully cover it and mark the live drive as a manual follow-up.
+- [ ] **Step 2:** `pnpm --filter @seenly-editor/core test:run src/motion` (all pass), agent package test suite (all new tests pass), `cd apps/web && npx vitest run src/motion` (green except the 2 known pre-existing `PropertiesPanel.scene3d.test.tsx` failures).
+- [ ] **Step 3:** Live MCP smoke (read `~/.seenly-editor/mcp-endpoint.json` per [[motion-mcp-http-drive]]; POST JSON-RPC `tools/call` with Bearer): `list_motion_shaders` returns the library; `set_motion_shader_fill` paints a shape; `add_motion_shader_effect` adds an effect and returns an effectId; `add_motion_keyframe` on `shape.fill.shader.scale` at two times animates the fill (verify via a rendered frame diff or reading back the layer). If the desktop app isn't running, document that the tool-layer + unit tests fully cover it and mark the live drive as a manual follow-up.
 - [ ] **Step 4:** record minors for the final review.
 
 ---

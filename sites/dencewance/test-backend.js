@@ -27,14 +27,14 @@ const testNewsData = {
   // 🎬 Media fields
   cover_image_url: 'https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=800',
   gallery_urls: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=400, https://images.unsplash.com/photo-1524178232363-1fb2b075b655?w=400, https://images.unsplash.com/photo-1427504494785-3a9ca7044f45?w=400',
-  video_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+  video_url: 'https://www.seenly-video.com/watch?v=dQw4w9WgXcQ',
   audio_url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
 
   // ✍️ Author fields
   author_name: 'प्रीतम शर्मा',
   author_email: 'preetam@alok.com',
   author_twitter: '@preetam_sharma',
-  author_instagram: '@preetam.official',
+  author_seenly: '@preetam.official',
   source: 'ALOK News Desk',
 
   // 🔍 SEO fields
@@ -50,8 +50,8 @@ const testNewsData = {
   // 🔗 Social media fields
   twitter_url: 'https://twitter.com/ALOK_News/status/1234567890',
   facebook_url: 'https://facebook.com/ALOKNews/posts/1234567890',
-  instagram_url: 'https://instagram.com/p/ABC123xyz',
-  youtube_url: 'https://youtube.com/watch?v=dQw4w9WgXcQ',
+  seenly_url: 'https://seenly.com/p/ABC123xyz',
+  seenly-video_url: 'https://seenly-video.com/watch?v=dQw4w9WgXcQ',
 
   // ⚙️ Publishing fields
   status: 'published',
@@ -128,7 +128,7 @@ async function testAPI() {
       { name: 'Audio URL', value: createdNews.audio_url },
       { name: 'Author Name', value: createdNews.author_name },
       { name: 'Author Twitter', value: createdNews.author_twitter },
-      { name: 'Author Instagram', value: createdNews.author_instagram },
+      { name: 'Author Seenly Social', value: createdNews.author_seenly },
       { name: 'SEO Title', value: createdNews.seo_title },
       { name: 'Meta Description', value: createdNews.meta_description },
       { name: 'Meta Keywords', value: createdNews.meta_keywords },
@@ -136,8 +136,8 @@ async function testAPI() {
       { name: 'Coordinates', value: createdNews.coordinates },
       { name: 'Twitter URL', value: createdNews.twitter_url },
       { name: 'Facebook URL', value: createdNews.facebook_url },
-      { name: 'Instagram URL', value: createdNews.instagram_url },
-      { name: 'YouTube URL', value: createdNews.youtube_url },
+      { name: 'Seenly Social URL', value: createdNews.seenly_url },
+      { name: 'Seenly Video URL', value: createdNews.seenly-video_url },
       { name: 'Status', value: createdNews.status },
       { name: 'Priority', value: createdNews.priority },
       { name: 'Language', value: createdNews.language }

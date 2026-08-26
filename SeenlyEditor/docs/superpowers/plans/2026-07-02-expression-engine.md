@@ -16,7 +16,7 @@
 - Cycle guard is mandatory before cross-layer evaluation lands: visited set keyed `layerId:property`, depth cap 8, per-top-level-evaluation memo. A hard A↔B cycle test must pass without hanging.
 - Expression errors are recorded in the transient registry AND the value falls back to base — playback never throws.
 - Audit ALL `evaluateMotionPropertyValueAtTime` call sites repo-wide (grep) when threading context; where a composition isn't available, leave the call unchanged.
-- Keep the web motion suite FULLY green (152 baseline). Gate per task: core+web+agent `tsc --noEmit --ignoreDeprecations 6.0` → 0; task tests green; `pnpm --filter @openreel/core test:run src/motion` no regressions.
+- Keep the web motion suite FULLY green (152 baseline). Gate per task: core+web+agent `tsc --noEmit --ignoreDeprecations 6.0` → 0; task tests green; `pnpm --filter @seenly-editor/core test:run src/motion` no regressions.
 
 **Execution note (controller):** T1 → T2 → T3 sequential (same core file). Then T4 (core effects) ∥ T5 (web editor). Then T6 (EffectsPanel) ∥ T7 (MCP). T8 gates.
 

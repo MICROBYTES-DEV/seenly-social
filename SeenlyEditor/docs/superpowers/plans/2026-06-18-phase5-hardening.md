@@ -21,7 +21,7 @@ Implements §9 of [the design spec](../specs/2026-06-18-ai-agent-editing-design.
 ## Acceptance criteria (§9)
 - **Eval suite passes a baseline pass-rate** — `runEvals(SCRIPTED_CASES)` → passRate 1.0; harness also proves it catches assertion + tool-sequence mismatches. ✅
 - **Cost ceiling + rate limits enforced** — budget test stops a turn at the ceiling (`stoppedReason: "budget"`); `withRetry` retries 429/5xx and gives up after the budget (tested). ✅
-- **Nav hardening verified** — `isAllowedNavigation` allows only the `app://openreel` origin and denies external/file/other-scheme/malformed URLs (tested); guard installed in `createWindow`. ✅
+- **Nav hardening verified** — `isAllowedNavigation` allows only the `app://seenly-editor` origin and denies external/file/other-scheme/malformed URLs (tested); guard installed in `createWindow`. ✅
 - **Export queue drives ≥2 concurrent/queued exports** — `runExportQueue` runs 5 jobs at concurrency 2 (max-active ≤2, all complete), preserves order, isolates failures (tested). ✅
 
 ## New tests (~30)
@@ -37,6 +37,6 @@ Implements §9 of [the design spec](../specs/2026-06-18-ai-agent-editing-design.
 ## The initiative, end to end
 Phase 0 app-readiness → Phase 1 shared tool layer → Phase 2 web BYOK chat →
 Phase 3 desktop MCP → Phase 4 headless runner → **Phase 5 hardening**. The agent
-can now edit OpenReel projects from the browser, the desktop app, external MCP
+can now edit Seenly Editor projects from the browser, the desktop app, external MCP
 clients, and headless servers — through one capability set, undoably, with
 cost/rate/destructive-op guardrails.

@@ -1,10 +1,10 @@
-# OpenReel Desktop — Phase 0 / Plan 1: Workspace Scaffolding
+# Seenly Editor Desktop — Phase 0 / Plan 1: Workspace Scaffolding
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Stand up the Cargo workspace at `apps/desktop/` with all nine crates scaffolded (compiling, passing one hello-world test each), a pinned Rust toolchain, the workspace-level lints, and a GitHub Actions workflow that builds + tests + lints on macOS, Linux, and Windows. This unblocks every subsequent Phase 0 plan.
 
-**Architecture:** New `apps/desktop/Cargo.toml` declares a workspace containing nine library/binary crates. Each crate ships with a `Cargo.toml`, a minimal `src/lib.rs` (or `main.rs` for the app), and one passing unit test. No third-party engine dependencies yet — those land in their respective implementation plans (Plan 2 = `openreel-project`, Plan 3 = `openreel-timeline`, and so on). CI runs `cargo fmt --check`, `cargo clippy -D warnings`, and `cargo test` across the workspace on three OS runners.
+**Architecture:** New `apps/desktop/Cargo.toml` declares a workspace containing nine library/binary crates. Each crate ships with a `Cargo.toml`, a minimal `src/lib.rs` (or `main.rs` for the app), and one passing unit test. No third-party engine dependencies yet — those land in their respective implementation plans (Plan 2 = `seenly-editor-project`, Plan 3 = `seenly-editor-timeline`, and so on). CI runs `cargo fmt --check`, `cargo clippy -D warnings`, and `cargo test` across the workspace on three OS runners.
 
 **Tech Stack:** Rust 1.95 stable, edition 2024, Cargo workspaces, GitHub Actions.
 
@@ -21,7 +21,7 @@
 
 Run:
 ```bash
-cd /Users/augustusotu/Projects/openreel
+cd /Users/augustusotu/Projects/seenly-editor
 git status
 git fetch origin main
 ```
@@ -92,25 +92,25 @@ Create `apps/desktop/Cargo.toml` with this exact content:
 [workspace]
 resolver = "3"
 members = [
-    "crates/openreel-project",
-    "crates/openreel-timeline",
-    "crates/openreel-media",
-    "crates/openreel-cache",
-    "crates/openreel-render",
-    "crates/openreel-audio",
-    "crates/openreel-export",
-    "crates/openreel-ai-client",
-    "crates/openreel-app",
+    "crates/seenly-editor-project",
+    "crates/seenly-editor-timeline",
+    "crates/seenly-editor-media",
+    "crates/seenly-editor-cache",
+    "crates/seenly-editor-render",
+    "crates/seenly-editor-audio",
+    "crates/seenly-editor-export",
+    "crates/seenly-editor-ai-client",
+    "crates/seenly-editor-app",
 ]
 
 [workspace.package]
 version = "0.0.1"
 edition = "2024"
 rust-version = "1.95"
-authors = ["OpenReel Desktop Authors"]
+authors = ["Seenly Editor Desktop Authors"]
 license = "MIT"
-repository = "https://github.com/Augani/openreel-video"
-homepage = "https://openreel.com"
+repository = "https://github.com/Augani/seenly-editor-video"
+homepage = "https://seenly-editor.com"
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "warn"
@@ -194,26 +194,26 @@ git commit -m "chore(desktop): add Cargo workspace gitignore"
 
 ---
 
-### Task 5: Scaffold `openreel-project` crate
+### Task 5: Scaffold `seenly-editor-project` crate
 
 **Files:**
-- Create: `apps/desktop/crates/openreel-project/Cargo.toml`
-- Create: `apps/desktop/crates/openreel-project/src/lib.rs`
+- Create: `apps/desktop/crates/seenly-editor-project/Cargo.toml`
+- Create: `apps/desktop/crates/seenly-editor-project/src/lib.rs`
 
 - [ ] **Step 1: Create the crate directory**
 
 Run:
 ```bash
-mkdir -p apps/desktop/crates/openreel-project/src
+mkdir -p apps/desktop/crates/seenly-editor-project/src
 ```
 
 - [ ] **Step 2: Write the crate `Cargo.toml`**
 
-Create `apps/desktop/crates/openreel-project/Cargo.toml`:
+Create `apps/desktop/crates/seenly-editor-project/Cargo.toml`:
 
 ```toml
 [package]
-name = "openreel-project"
+name = "seenly-editor-project"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -221,7 +221,7 @@ authors.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
-description = "OpenReel project model: schema types, .openreel JSON I/O, migrations."
+description = "Seenly Editor project model: schema types, .seenly-editor JSON I/O, migrations."
 
 [lints]
 workspace = true
@@ -229,13 +229,13 @@ workspace = true
 
 - [ ] **Step 3: Write the failing test in `src/lib.rs`**
 
-Create `apps/desktop/crates/openreel-project/src/lib.rs` with this exact content:
+Create `apps/desktop/crates/seenly-editor-project/src/lib.rs` with this exact content:
 
 ```rust
-//! OpenReel project model: schema types, `.openreel` JSON I/O, migrations.
+//! Seenly Editor project model: schema types, `.seenly-editor` JSON I/O, migrations.
 //!
 //! This crate is the source of truth for the desktop's view of a project.
-//! See `docs/superpowers/specs/2026-05-28-kael-openreel-desktop-design.md`.
+//! See `docs/superpowers/specs/2026-05-28-kael-seenly-editor-desktop-design.md`.
 
 #![cfg_attr(not(test), warn(missing_docs))]
 
@@ -262,35 +262,35 @@ Note: cargo workspaces require all declared members to exist on disk before `car
 
 Run:
 ```bash
-ls apps/desktop/crates/openreel-project/Cargo.toml apps/desktop/crates/openreel-project/src/lib.rs
-git add apps/desktop/crates/openreel-project
+ls apps/desktop/crates/seenly-editor-project/Cargo.toml apps/desktop/crates/seenly-editor-project/src/lib.rs
+git add apps/desktop/crates/seenly-editor-project
 git diff --cached --stat
-git commit -m "feat(openreel-project): scaffold crate"
+git commit -m "feat(seenly-editor-project): scaffold crate"
 ```
 Expected: both files exist; `git diff --cached --stat` shows two new files added.
 
 ---
 
-### Task 6: Scaffold `openreel-timeline` crate
+### Task 6: Scaffold `seenly-editor-timeline` crate
 
 **Files:**
-- Create: `apps/desktop/crates/openreel-timeline/Cargo.toml`
-- Create: `apps/desktop/crates/openreel-timeline/src/lib.rs`
+- Create: `apps/desktop/crates/seenly-editor-timeline/Cargo.toml`
+- Create: `apps/desktop/crates/seenly-editor-timeline/src/lib.rs`
 
 - [ ] **Step 1: Create the crate directory**
 
 Run:
 ```bash
-mkdir -p apps/desktop/crates/openreel-timeline/src
+mkdir -p apps/desktop/crates/seenly-editor-timeline/src
 ```
 
 - [ ] **Step 2: Write the crate `Cargo.toml`**
 
-Create `apps/desktop/crates/openreel-timeline/Cargo.toml`:
+Create `apps/desktop/crates/seenly-editor-timeline/Cargo.toml`:
 
 ```toml
 [package]
-name = "openreel-timeline"
+name = "seenly-editor-timeline"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -306,7 +306,7 @@ workspace = true
 
 - [ ] **Step 3: Write `src/lib.rs`**
 
-Create `apps/desktop/crates/openreel-timeline/src/lib.rs`:
+Create `apps/desktop/crates/seenly-editor-timeline/src/lib.rs`:
 
 ```rust
 //! Pure timeline math: source mapping, reverse/boomerang, split-on-speed,
@@ -340,32 +340,32 @@ Note: per-crate `cargo` commands can't run yet — the workspace `Cargo.toml` de
 
 Run:
 ```bash
-git add apps/desktop/crates/openreel-timeline
-git commit -m "feat(openreel-timeline): scaffold crate"
+git add apps/desktop/crates/seenly-editor-timeline
+git commit -m "feat(seenly-editor-timeline): scaffold crate"
 ```
 
 ---
 
-### Task 7: Scaffold `openreel-media` crate
+### Task 7: Scaffold `seenly-editor-media` crate
 
 **Files:**
-- Create: `apps/desktop/crates/openreel-media/Cargo.toml`
-- Create: `apps/desktop/crates/openreel-media/src/lib.rs`
+- Create: `apps/desktop/crates/seenly-editor-media/Cargo.toml`
+- Create: `apps/desktop/crates/seenly-editor-media/src/lib.rs`
 
 - [ ] **Step 1: Create directory**
 
 Run:
 ```bash
-mkdir -p apps/desktop/crates/openreel-media/src
+mkdir -p apps/desktop/crates/seenly-editor-media/src
 ```
 
 - [ ] **Step 2: Write `Cargo.toml`**
 
-Create `apps/desktop/crates/openreel-media/Cargo.toml`:
+Create `apps/desktop/crates/seenly-editor-media/Cargo.toml`:
 
 ```toml
 [package]
-name = "openreel-media"
+name = "seenly-editor-media"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -381,7 +381,7 @@ workspace = true
 
 - [ ] **Step 3: Write `src/lib.rs`**
 
-Create `apps/desktop/crates/openreel-media/src/lib.rs`:
+Create `apps/desktop/crates/seenly-editor-media/src/lib.rs`:
 
 ```rust
 //! Media probing, thumbnail extraction, waveform peaks, proxy generation,
@@ -414,32 +414,32 @@ Note: per-crate `cargo` commands can't run yet — the workspace `Cargo.toml` de
 
 Run:
 ```bash
-git add apps/desktop/crates/openreel-media
-git commit -m "feat(openreel-media): scaffold crate"
+git add apps/desktop/crates/seenly-editor-media
+git commit -m "feat(seenly-editor-media): scaffold crate"
 ```
 
 ---
 
-### Task 8: Scaffold `openreel-cache` crate
+### Task 8: Scaffold `seenly-editor-cache` crate
 
 **Files:**
-- Create: `apps/desktop/crates/openreel-cache/Cargo.toml`
-- Create: `apps/desktop/crates/openreel-cache/src/lib.rs`
+- Create: `apps/desktop/crates/seenly-editor-cache/Cargo.toml`
+- Create: `apps/desktop/crates/seenly-editor-cache/src/lib.rs`
 
 - [ ] **Step 1: Create directory**
 
 Run:
 ```bash
-mkdir -p apps/desktop/crates/openreel-cache/src
+mkdir -p apps/desktop/crates/seenly-editor-cache/src
 ```
 
 - [ ] **Step 2: Write `Cargo.toml`**
 
-Create `apps/desktop/crates/openreel-cache/Cargo.toml`:
+Create `apps/desktop/crates/seenly-editor-cache/Cargo.toml`:
 
 ```toml
 [package]
-name = "openreel-cache"
+name = "seenly-editor-cache"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -455,7 +455,7 @@ workspace = true
 
 - [ ] **Step 3: Write `src/lib.rs`**
 
-Create `apps/desktop/crates/openreel-cache/src/lib.rs`:
+Create `apps/desktop/crates/seenly-editor-cache/src/lib.rs`:
 
 ```rust
 //! Disk cache for thumbnails, waveforms, decoded frames, render previews,
@@ -486,32 +486,32 @@ Note: per-crate `cargo` commands can't run yet — the workspace `Cargo.toml` de
 
 Run:
 ```bash
-git add apps/desktop/crates/openreel-cache
-git commit -m "feat(openreel-cache): scaffold crate"
+git add apps/desktop/crates/seenly-editor-cache
+git commit -m "feat(seenly-editor-cache): scaffold crate"
 ```
 
 ---
 
-### Task 9: Scaffold `openreel-render` crate
+### Task 9: Scaffold `seenly-editor-render` crate
 
 **Files:**
-- Create: `apps/desktop/crates/openreel-render/Cargo.toml`
-- Create: `apps/desktop/crates/openreel-render/src/lib.rs`
+- Create: `apps/desktop/crates/seenly-editor-render/Cargo.toml`
+- Create: `apps/desktop/crates/seenly-editor-render/src/lib.rs`
 
 - [ ] **Step 1: Create directory**
 
 Run:
 ```bash
-mkdir -p apps/desktop/crates/openreel-render/src
+mkdir -p apps/desktop/crates/seenly-editor-render/src
 ```
 
 - [ ] **Step 2: Write `Cargo.toml`**
 
-Create `apps/desktop/crates/openreel-render/Cargo.toml`:
+Create `apps/desktop/crates/seenly-editor-render/Cargo.toml`:
 
 ```toml
 [package]
-name = "openreel-render"
+name = "seenly-editor-render"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -527,7 +527,7 @@ workspace = true
 
 - [ ] **Step 3: Write `src/lib.rs`**
 
-Create `apps/desktop/crates/openreel-render/src/lib.rs`:
+Create `apps/desktop/crates/seenly-editor-render/src/lib.rs`:
 
 ```rust
 //! wgpu render graph for video composition, effects, blend modes, LUT,
@@ -561,32 +561,32 @@ Note: per-crate `cargo` commands can't run yet — the workspace `Cargo.toml` de
 
 Run:
 ```bash
-git add apps/desktop/crates/openreel-render
-git commit -m "feat(openreel-render): scaffold crate"
+git add apps/desktop/crates/seenly-editor-render
+git commit -m "feat(seenly-editor-render): scaffold crate"
 ```
 
 ---
 
-### Task 10: Scaffold `openreel-audio` crate
+### Task 10: Scaffold `seenly-editor-audio` crate
 
 **Files:**
-- Create: `apps/desktop/crates/openreel-audio/Cargo.toml`
-- Create: `apps/desktop/crates/openreel-audio/src/lib.rs`
+- Create: `apps/desktop/crates/seenly-editor-audio/Cargo.toml`
+- Create: `apps/desktop/crates/seenly-editor-audio/src/lib.rs`
 
 - [ ] **Step 1: Create directory**
 
 Run:
 ```bash
-mkdir -p apps/desktop/crates/openreel-audio/src
+mkdir -p apps/desktop/crates/seenly-editor-audio/src
 ```
 
 - [ ] **Step 2: Write `Cargo.toml`**
 
-Create `apps/desktop/crates/openreel-audio/Cargo.toml`:
+Create `apps/desktop/crates/seenly-editor-audio/Cargo.toml`:
 
 ```toml
 [package]
-name = "openreel-audio"
+name = "seenly-editor-audio"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -602,7 +602,7 @@ workspace = true
 
 - [ ] **Step 3: Write `src/lib.rs`**
 
-Create `apps/desktop/crates/openreel-audio/src/lib.rs`:
+Create `apps/desktop/crates/seenly-editor-audio/src/lib.rs`:
 
 ```rust
 //! Audio decoding, mixer graph, EQ/comp/reverb/delay/automation/ducking/
@@ -633,32 +633,32 @@ Note: per-crate `cargo` commands can't run yet — the workspace `Cargo.toml` de
 
 Run:
 ```bash
-git add apps/desktop/crates/openreel-audio
-git commit -m "feat(openreel-audio): scaffold crate"
+git add apps/desktop/crates/seenly-editor-audio
+git commit -m "feat(seenly-editor-audio): scaffold crate"
 ```
 
 ---
 
-### Task 11: Scaffold `openreel-export` crate
+### Task 11: Scaffold `seenly-editor-export` crate
 
 **Files:**
-- Create: `apps/desktop/crates/openreel-export/Cargo.toml`
-- Create: `apps/desktop/crates/openreel-export/src/lib.rs`
+- Create: `apps/desktop/crates/seenly-editor-export/Cargo.toml`
+- Create: `apps/desktop/crates/seenly-editor-export/src/lib.rs`
 
 - [ ] **Step 1: Create directory**
 
 Run:
 ```bash
-mkdir -p apps/desktop/crates/openreel-export/src
+mkdir -p apps/desktop/crates/seenly-editor-export/src
 ```
 
 - [ ] **Step 2: Write `Cargo.toml`**
 
-Create `apps/desktop/crates/openreel-export/Cargo.toml`:
+Create `apps/desktop/crates/seenly-editor-export/Cargo.toml`:
 
 ```toml
 [package]
-name = "openreel-export"
+name = "seenly-editor-export"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -674,7 +674,7 @@ workspace = true
 
 - [ ] **Step 3: Write `src/lib.rs`**
 
-Create `apps/desktop/crates/openreel-export/src/lib.rs`:
+Create `apps/desktop/crates/seenly-editor-export/src/lib.rs`:
 
 ```rust
 //! Durable export queue, hardware-encoder selection, batch presets,
@@ -705,32 +705,32 @@ Note: per-crate `cargo` commands can't run yet — the workspace `Cargo.toml` de
 
 Run:
 ```bash
-git add apps/desktop/crates/openreel-export
-git commit -m "feat(openreel-export): scaffold crate"
+git add apps/desktop/crates/seenly-editor-export
+git commit -m "feat(seenly-editor-export): scaffold crate"
 ```
 
 ---
 
-### Task 12: Scaffold `openreel-ai-client` crate
+### Task 12: Scaffold `seenly-editor-ai-client` crate
 
 **Files:**
-- Create: `apps/desktop/crates/openreel-ai-client/Cargo.toml`
-- Create: `apps/desktop/crates/openreel-ai-client/src/lib.rs`
+- Create: `apps/desktop/crates/seenly-editor-ai-client/Cargo.toml`
+- Create: `apps/desktop/crates/seenly-editor-ai-client/src/lib.rs`
 
 - [ ] **Step 1: Create directory**
 
 Run:
 ```bash
-mkdir -p apps/desktop/crates/openreel-ai-client/src
+mkdir -p apps/desktop/crates/seenly-editor-ai-client/src
 ```
 
 - [ ] **Step 2: Write `Cargo.toml`**
 
-Create `apps/desktop/crates/openreel-ai-client/Cargo.toml`:
+Create `apps/desktop/crates/seenly-editor-ai-client/Cargo.toml`:
 
 ```toml
 [package]
-name = "openreel-ai-client"
+name = "seenly-editor-ai-client"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -738,7 +738,7 @@ authors.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
-description = "Desktop auth flow + GPU job submission/polling against the existing OpenReel cloud."
+description = "Desktop auth flow + GPU job submission/polling against the existing Seenly Editor cloud."
 
 [lints]
 workspace = true
@@ -746,11 +746,11 @@ workspace = true
 
 - [ ] **Step 3: Write `src/lib.rs`**
 
-Create `apps/desktop/crates/openreel-ai-client/src/lib.rs`:
+Create `apps/desktop/crates/seenly-editor-ai-client/src/lib.rs`:
 
 ```rust
 //! Desktop auth flow + GPU job submission/polling against the existing
-//! OpenReel cloud (transcription, auto-caption, multilang, background
+//! Seenly Editor cloud (transcription, auto-caption, multilang, background
 //! removal, object tracking, beat detection, photo enhance).
 
 #![cfg_attr(not(test), warn(missing_docs))]
@@ -778,32 +778,32 @@ Note: per-crate `cargo` commands can't run yet — the workspace `Cargo.toml` de
 
 Run:
 ```bash
-git add apps/desktop/crates/openreel-ai-client
-git commit -m "feat(openreel-ai-client): scaffold crate"
+git add apps/desktop/crates/seenly-editor-ai-client
+git commit -m "feat(seenly-editor-ai-client): scaffold crate"
 ```
 
 ---
 
-### Task 13: Scaffold `openreel-app` binary crate
+### Task 13: Scaffold `seenly-editor-app` binary crate
 
 **Files:**
-- Create: `apps/desktop/crates/openreel-app/Cargo.toml`
-- Create: `apps/desktop/crates/openreel-app/src/main.rs`
+- Create: `apps/desktop/crates/seenly-editor-app/Cargo.toml`
+- Create: `apps/desktop/crates/seenly-editor-app/src/main.rs`
 
 - [ ] **Step 1: Create directory**
 
 Run:
 ```bash
-mkdir -p apps/desktop/crates/openreel-app/src
+mkdir -p apps/desktop/crates/seenly-editor-app/src
 ```
 
 - [ ] **Step 2: Write `Cargo.toml`**
 
-Create `apps/desktop/crates/openreel-app/Cargo.toml`:
+Create `apps/desktop/crates/seenly-editor-app/Cargo.toml`:
 
 ```toml
 [package]
-name = "openreel-app"
+name = "seenly-editor-app"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -811,10 +811,10 @@ authors.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
-description = "OpenReel Desktop application binary — kael UI host that ties together all engine crates."
+description = "Seenly Editor Desktop application binary — kael UI host that ties together all engine crates."
 
 [[bin]]
-name = "openreel-desktop"
+name = "seenly-editor-desktop"
 path = "src/main.rs"
 
 [lints]
@@ -823,17 +823,17 @@ workspace = true
 
 - [ ] **Step 3: Write `src/main.rs`**
 
-Create `apps/desktop/crates/openreel-app/src/main.rs`:
+Create `apps/desktop/crates/seenly-editor-app/src/main.rs`:
 
 ```rust
-//! OpenReel Desktop application entry point.
+//! Seenly Editor Desktop application entry point.
 //!
 //! In Plan 1 this is a smoke binary that prints the desktop version and
 //! exits. The kael window + view tree land in a later plan.
 
 fn main() {
     println!(
-        "openreel-desktop {} (Plan 1 scaffold — no window yet)",
+        "seenly-editor-desktop {} (Plan 1 scaffold — no window yet)",
         env!("CARGO_PKG_VERSION")
     );
 }
@@ -853,10 +853,10 @@ Same workspace-load constraint as Tasks 5–12: cargo can't load this binary cra
 
 Run:
 ```bash
-ls apps/desktop/crates/openreel-app/Cargo.toml apps/desktop/crates/openreel-app/src/main.rs
-git add apps/desktop/crates/openreel-app
+ls apps/desktop/crates/seenly-editor-app/Cargo.toml apps/desktop/crates/seenly-editor-app/src/main.rs
+git add apps/desktop/crates/seenly-editor-app
 git diff --cached --stat
-git commit -m "feat(openreel-app): scaffold binary crate"
+git commit -m "feat(seenly-editor-app): scaffold binary crate"
 ```
 Expected: both files exist; `git diff --cached --stat` shows two new files added.
 
@@ -1007,7 +1007,7 @@ jobs:
       - name: Test workspace
         run: cargo test --workspace
       - name: Build binary
-        run: cargo build -p openreel-app --bin openreel-desktop
+        run: cargo build -p seenly-editor-app --bin seenly-editor-desktop
 ```
 
 - [ ] **Step 2: Confirm YAML parses**
@@ -1048,7 +1048,7 @@ Run:
 gh pr create --base main --head feat/desktop-workspace-scaffolding --title "feat(desktop): scaffold Cargo workspace at apps/desktop (Phase 0 / Plan 1)" --body "$(cat <<'EOF'
 ## Summary
 
-Plan 1 of Phase 0 of the OpenReel Desktop spec (`docs/superpowers/specs/2026-05-28-kael-openreel-desktop-design.md`). Stands up the empty Cargo workspace at `apps/desktop/` with all nine crates scaffolded (each compiling, each with one passing test) and a Rust CI workflow that runs fmt + clippy + workspace tests + binary build across macOS, Linux, and Windows. No engine logic yet — that lands in Plans 2 through N as each crate gets real implementations.
+Plan 1 of Phase 0 of the Seenly Editor Desktop spec (`docs/superpowers/specs/2026-05-28-kael-seenly-editor-desktop-design.md`). Stands up the empty Cargo workspace at `apps/desktop/` with all nine crates scaffolded (each compiling, each with one passing test) and a Rust CI workflow that runs fmt + clippy + workspace tests + binary build across macOS, Linux, and Windows. No engine logic yet — that lands in Plans 2 through N as each crate gets real implementations.
 
 ## Test plan
 
@@ -1056,7 +1056,7 @@ Plan 1 of Phase 0 of the OpenReel Desktop spec (`docs/superpowers/specs/2026-05-
 - [x] `cargo test --workspace` — 9 tests pass (one per crate)
 - [x] `cargo fmt --all --check` clean
 - [x] `cargo clippy --workspace --all-targets -- -D warnings` clean
-- [x] `cargo run -p openreel-app --bin openreel-desktop` prints the version string
+- [x] `cargo run -p seenly-editor-app --bin seenly-editor-desktop` prints the version string
 - [ ] CI: Desktop Readiness workflow green on macOS / Linux / Windows
 EOF
 )"
@@ -1095,10 +1095,10 @@ Expected: latest commit is `feat(desktop): scaffold Cargo workspace at apps/desk
 
 After this plan merges, the next plans in sequence (each delivered as its own design + plan pair, not pre-spec'd here):
 
-- **Plan 2:** `openreel-project` — real serde types for the `.openreel` schema; load + round-trip an iOS-authored fixture; migrations stub.
-- **Plan 3:** `openreel-timeline` — port iOS `TimelineSourceMapper` (`sourceTime = inPoint + localTime * speed`, reverse, boomerang, splits) with the 10 parity invariants as unit tests against iOS-authored fixtures.
-- **Plan 4:** `openreel-media` — wire `ffmpeg-next`, probe a real MP4, extract one decoded frame.
-- **Plan 5:** `openreel-cache` — disk-backed cache with media-fingerprint invalidation.
-- **Plan 6:** `openreel-render` — minimal wgpu graph (decode → upload → color-convert → LUT → composite → readback), driven by `openreel-project` + `openreel-timeline` + `openreel-media` outputs.
-- **Plan 7:** `openreel-app` integration — open a kael window and display the rendered frame from Plan 6.
-- **Plan 8:** Golden-frame parity harness — fixtures + iOS reference outputs + the `cargo test -p openreel-render --test parity` suite that closes Phase 0.
+- **Plan 2:** `seenly-editor-project` — real serde types for the `.seenly-editor` schema; load + round-trip an iOS-authored fixture; migrations stub.
+- **Plan 3:** `seenly-editor-timeline` — port iOS `TimelineSourceMapper` (`sourceTime = inPoint + localTime * speed`, reverse, boomerang, splits) with the 10 parity invariants as unit tests against iOS-authored fixtures.
+- **Plan 4:** `seenly-editor-media` — wire `ffmpeg-next`, probe a real MP4, extract one decoded frame.
+- **Plan 5:** `seenly-editor-cache` — disk-backed cache with media-fingerprint invalidation.
+- **Plan 6:** `seenly-editor-render` — minimal wgpu graph (decode → upload → color-convert → LUT → composite → readback), driven by `seenly-editor-project` + `seenly-editor-timeline` + `seenly-editor-media` outputs.
+- **Plan 7:** `seenly-editor-app` integration — open a kael window and display the rendered frame from Plan 6.
+- **Plan 8:** Golden-frame parity harness — fixtures + iOS reference outputs + the `cargo test -p seenly-editor-render --test parity` suite that closes Phase 0.

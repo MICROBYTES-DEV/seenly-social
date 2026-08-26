@@ -1,4 +1,4 @@
-import type { Subtitle, Clip } from "@openreel/core";
+import type { Subtitle, Clip } from "@seenly-editor/core";
 import { useProjectStore } from "../stores/project-store";
 import { DEFAULT_SUBTITLE_STYLE } from "../stores/project/subtitle-helpers";
 import { toast } from "../stores/notification-store";

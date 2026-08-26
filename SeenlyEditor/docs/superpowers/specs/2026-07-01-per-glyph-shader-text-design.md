@@ -74,7 +74,7 @@ Extend the renderer-backed-preview predicate: a text layer with an enabled shade
 - Core: `sanitizeMotionTextAnimator` keeps/drops the shader by id validity; `getMotionTextShaderAnimator` picks the first enabled shader animator; `getMotionTextAnimatorGlyphProgress` returns staggered 0→1 across glyphs; `text-shaders` library test (4 defs, `category:"text"`, disjoint ids, valid GLSL structure).
 - Renderer: a unit test that with a shader animator the per-glyph path selects the def and computes distinct `u_progress` per glyph at a mid-time (progress[0] > progress[last] for a forward stagger); `MotionShaderRenderer` accepts and binds `progress`.
 - Web: PropertiesPanel RTL — pick a text shader, assert the layer's active animator gains `shader.shaderId`; MCP registry test for `add_motion_text_shader_animator` (happy path, non-text layer, invalid id, clamp).
-- Gate: core/web/agent tsc 0 (`--ignoreDeprecations 6.0`); `pnpm --filter @openreel/core test:run src/motion`; agent tests; web `vitest run src/motion` green except the 2 known pre-existing scene3d failures.
+- Gate: core/web/agent tsc 0 (`--ignoreDeprecations 6.0`); `pnpm --filter @seenly-editor/core test:run src/motion`; agent tests; web `vitest run src/motion` green except the 2 known pre-existing scene3d failures.
 - Live GPU visual: a title with glyph-dissolve reveals letter-by-letter; verified via Playwright + screenshot; 0 console errors. Deferred-if-app-down like prior sub-projects.
 
 ## Risks

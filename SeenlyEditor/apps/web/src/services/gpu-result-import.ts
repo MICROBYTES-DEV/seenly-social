@@ -1,4 +1,4 @@
-import type { MediaItem } from "@openreel/core";
+import type { MediaItem } from "@seenly-editor/core";
 import { useProjectStore } from "../stores/project-store";
 import { useEngineStore } from "../stores/engine-store";
 import { saveMediaBlob } from "./media-storage";

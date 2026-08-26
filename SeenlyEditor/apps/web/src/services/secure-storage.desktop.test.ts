@@ -21,14 +21,14 @@ beforeEach(() => {
     set: vi.fn().mockResolvedValue(undefined),
     delete: vi.fn().mockResolvedValue(undefined),
   };
-  (window as unknown as { openreel: unknown }).openreel = {
+  (window as unknown as { seenly-editor: unknown }).seenly-editor = {
     platform: "desktop",
     keychain,
   };
 });
 
 afterEach(() => {
-  delete (window as unknown as { openreel?: unknown }).openreel;
+  delete (window as unknown as { seenly-editor?: unknown }).seenly-editor;
 });
 
 describe("secure-storage desktop branch", () => {

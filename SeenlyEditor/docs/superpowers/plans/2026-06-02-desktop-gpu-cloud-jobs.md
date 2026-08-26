@@ -2,15 +2,15 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Let the OpenReel desktop app submit AI jobs to the GPU render server (`ai.openreel.video`) — earn a `plat:"desktop"` JWT via the Cloudflare Worker, run the job client in the Electron main process (to dodge `app://` CORS), and expose a full AI panel in the editor.
+**Goal:** Let the Seenly Editor desktop app submit AI jobs to the GPU render server (`ai.seenly-editor.video`) — earn a `plat:"desktop"` JWT via the Cloudflare Worker, run the job client in the Electron main process (to dodge `app://` CORS), and expose a full AI panel in the editor.
 
-**Architecture:** Worker gets a challenge-only `plat:"desktop"` leg in `/auth/token` (5 type-widenings + one handler + test; no GPU-worker change — it ignores `plat`). The Electron main process runs the token provider + job client (presign→PUT→submit→poll→manifest→artifact) and exposes `window.openreel.gpu.*` over IPC. The renderer ports the wire types into `packages/core`, drives polling with a `gpu-job-store` + `useGpuJobPoller` (mirroring the existing KieAI pattern), and surfaces a desktop-only top-level "AI" panel.
+**Architecture:** Worker gets a challenge-only `plat:"desktop"` leg in `/auth/token` (5 type-widenings + one handler + test; no GPU-worker change — it ignores `plat`). The Electron main process runs the token provider + job client (presign→PUT→submit→poll→manifest→artifact) and exposes `window.seenly-editor.gpu.*` over IPC. The renderer ports the wire types into `packages/core`, drives polling with a `gpu-job-store` + `useGpuJobPoller` (mirroring the existing KieAI pattern), and surfaces a desktop-only top-level "AI" panel.
 
 **Tech Stack:** Hono + jose (Worker), Electron main (Node `fetch` + `node:fs`), tsup CJS bundle, zod IPC contracts, React 18 + Zustand + Immer (renderer), Vitest.
 
 **Reference spec:** `docs/superpowers/specs/2026-06-02-desktop-gpu-cloud-jobs-design.md`.
 
-**Conventions (project CLAUDE.md):** no line comments / no JSDoc except public-API; explicit return types on exported functions; avoid `any`; defensive guards + early returns; Conventional Commit messages; run typecheck + tests before each commit. Per-package commands: `pnpm --filter @openreel/desktop {typecheck,build,test:run}`, `pnpm --filter @openreel/web {typecheck,test:run}`, `pnpm --filter @openreel/core test:run`, and for the Worker `cd apps/cloud && npm test` (or `pnpm --filter` if it has a test script — verify in package.json; the auth tests run under vitest).
+**Conventions (project CLAUDE.md):** no line comments / no JSDoc except public-API; explicit return types on exported functions; avoid `any`; defensive guards + early returns; Conventional Commit messages; run typecheck + tests before each commit. Per-package commands: `pnpm --filter @seenly-editor/desktop {typecheck,build,test:run}`, `pnpm --filter @seenly-editor/web {typecheck,test:run}`, `pnpm --filter @seenly-editor/core test:run`, and for the Worker `cd apps/cloud && npm test` (or `pnpm --filter` if it has a test script — verify in package.json; the auth tests run under vitest).
 
 ---
 
@@ -30,7 +30,7 @@
 - Modify `apps/desktop/src/shared/ipc-contract.ts` — zod schemas.
 - Modify `apps/desktop/src/main/index.ts` — construct client + register handlers.
 - Modify `apps/desktop/src/preload/index.ts` — `gpu` namespace.
-- Modify `apps/web/src/types/global.d.ts` — `gpu` types on `window.openreel`.
+- Modify `apps/web/src/types/global.d.ts` — `gpu` types on `window.seenly-editor`.
 - Create tests `apps/desktop/test/gpu-token-provider.test.ts`, `apps/desktop/test/gpu-job-client.test.ts`.
 
 **Phase C — Renderer types + store + poller (`packages/core` + `apps/web`)**
@@ -131,7 +131,7 @@ describe("desktop token leg", () => {
       "/challenge",
       {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-Bundle-ID": "com.openreel.video" },
+        headers: { "Content-Type": "application/json", "X-Bundle-ID": "com.seenly-editor.video" },
         body: JSON.stringify({ platform: "desktop", instanceId: "desktop-instance-1" }),
       },
       env as never,
@@ -143,7 +143,7 @@ describe("desktop token leg", () => {
       "/token",
       {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-Bundle-ID": "com.openreel.video" },
+        headers: { "Content-Type": "application/json", "X-Bundle-ID": "com.seenly-editor.video" },
         body: JSON.stringify({ platform: "desktop", challengeId }),
       },
       env as never,
@@ -166,11 +166,11 @@ describe("desktop token leg", () => {
     const ch = await (
       await app.request(
         "/challenge",
-        { method: "POST", headers: { "Content-Type": "application/json", "X-Bundle-ID": "com.openreel.video" }, body: JSON.stringify({ platform: "desktop", instanceId: "d2" }) },
+        { method: "POST", headers: { "Content-Type": "application/json", "X-Bundle-ID": "com.seenly-editor.video" }, body: JSON.stringify({ platform: "desktop", instanceId: "d2" }) },
         env as never,
       )
     ).json() as { challengeId: string };
-    const init = { method: "POST", headers: { "Content-Type": "application/json", "X-Bundle-ID": "com.openreel.video" }, body: JSON.stringify({ platform: "desktop", challengeId: ch.challengeId }) };
+    const init = { method: "POST", headers: { "Content-Type": "application/json", "X-Bundle-ID": "com.seenly-editor.video" }, body: JSON.stringify({ platform: "desktop", challengeId: ch.challengeId }) };
     const first = await app.request("/token", init, env as never);
     expect(first.status).toBe(200);
     const second = await app.request("/token", init, env as never);
@@ -279,7 +279,7 @@ describe("GpuTokenProvider", () => {
     const { fn, calls } = fakeFetch([okChallenge, okToken(exp)]);
     const p = new GpuTokenProvider({
       brokerBaseUrl: "https://broker.test",
-      bundleId: "com.openreel.video",
+      bundleId: "com.seenly-editor.video",
       instanceId: "inst-1",
       fetchFn: fn as unknown as typeof fetch,
       now,
@@ -327,7 +327,7 @@ describe("GpuTokenProvider", () => {
 
 - [ ] **Step 2: Run the test to verify it fails**
 
-Run: `pnpm --filter @openreel/desktop test:run gpu-token-provider`
+Run: `pnpm --filter @seenly-editor/desktop test:run gpu-token-provider`
 Expected: FAIL — module not found.
 
 - [ ] **Step 3: Implement `token-provider.ts`**
@@ -422,7 +422,7 @@ export class GpuTokenProvider {
 
 - [ ] **Step 4: Run the test to verify it passes**
 
-Run: `pnpm --filter @openreel/desktop test:run gpu-token-provider`
+Run: `pnpm --filter @seenly-editor/desktop test:run gpu-token-provider`
 Expected: PASS (4 tests).
 
 - [ ] **Step 5: Commit**
@@ -480,7 +480,7 @@ describe("buildSubmitBody", () => {
 
 - [ ] **Step 2: Run the test to verify it fails**
 
-Run: `pnpm --filter @openreel/desktop test:run gpu-job-client`
+Run: `pnpm --filter @seenly-editor/desktop test:run gpu-job-client`
 Expected: FAIL — module not found.
 
 - [ ] **Step 3: Implement the helpers in `job-client.ts`**
@@ -524,7 +524,7 @@ export function buildSubmitBody(args: SubmitArgs): { body: string; contentType: 
 
 - [ ] **Step 4: Run the test to verify it passes**
 
-Run: `pnpm --filter @openreel/desktop test:run gpu-job-client`
+Run: `pnpm --filter @seenly-editor/desktop test:run gpu-job-client`
 Expected: PASS (5 tests).
 
 - [ ] **Step 5: Commit**
@@ -552,7 +552,7 @@ function clientWith(fetchImpl: (url: string, init?: RequestInit) => Promise<Resp
   const client = new GpuJobClient({
     gpuBaseUrl: "https://gpu.test",
     brokerBaseUrl: "https://broker.test",
-    bundleId: "com.openreel.video",
+    bundleId: "com.seenly-editor.video",
     tokenProvider,
     fetchFn: fetchImpl as unknown as typeof fetch,
   });
@@ -579,7 +579,7 @@ describe("GpuJobClient.submitJob", () => {
     expect(res.jobID).toBe("job1");
     const headers = seen.init!.headers as Record<string, string>;
     expect(headers.Authorization).toBe("Bearer tok");
-    expect(headers["X-Bundle-ID"]).toBe("com.openreel.video");
+    expect(headers["X-Bundle-ID"]).toBe("com.seenly-editor.video");
   });
 
   it("surfaces a 503 as a retryable error carrying Retry-After", async () => {
@@ -615,7 +615,7 @@ describe("GpuJobClient.jobStatus", () => {
 
 - [ ] **Step 2: Run the tests to verify they fail**
 
-Run: `pnpm --filter @openreel/desktop test:run gpu-job-client`
+Run: `pnpm --filter @seenly-editor/desktop test:run gpu-job-client`
 Expected: FAIL — `GpuJobClient` not exported.
 
 - [ ] **Step 3: Implement the `GpuJobClient` class**
@@ -775,7 +775,7 @@ Move the `import { readFile, writeFile }` line to the top of the file with the o
 
 - [ ] **Step 4: Run the tests to verify they pass**
 
-Run: `pnpm --filter @openreel/desktop test:run gpu-job-client`
+Run: `pnpm --filter @seenly-editor/desktop test:run gpu-job-client`
 Expected: PASS (all helper + class tests).
 
 - [ ] **Step 5: Commit**
@@ -811,7 +811,7 @@ export async function getOrCreateInstanceId(): Promise<string> {
   return id;
 }
 ```
-(If `getKeyStore().set` throws because `safeStorage` is unavailable, fall back to a `userData` file: catch the error and read/write `path.join(app.getPath("userData"), "openreel-gpu-instance.txt")`. Implement that fallback now:)
+(If `getKeyStore().set` throws because `safeStorage` is unavailable, fall back to a `userData` file: catch the error and read/write `path.join(app.getPath("userData"), "seenly-editor-gpu-instance.txt")`. Implement that fallback now:)
 ```ts
 import { promises as fs } from "node:fs";
 import path from "node:path";
@@ -826,7 +826,7 @@ export async function getOrCreateInstanceId(): Promise<string> {
     return id;
   } catch {
     const { app } = require("electron") as typeof import("electron");
-    const file = path.join(app.getPath("userData"), "openreel-gpu-instance.txt");
+    const file = path.join(app.getPath("userData"), "seenly-editor-gpu-instance.txt");
     try {
       const fromFile = (await fs.readFile(file, "utf8")).trim();
       if (fromFile) return fromFile;
@@ -844,12 +844,12 @@ export async function getOrCreateInstanceId(): Promise<string> {
 
 In `apps/desktop/src/shared/channels.ts`, add inside the `CHANNELS` object (after `cloudFetch`):
 ```ts
-  gpuUploadMedia: "openreel:gpu:uploadMedia",
-  gpuSubmitJob: "openreel:gpu:submitJob",
-  gpuJobStatus: "openreel:gpu:jobStatus",
-  gpuFetchManifest: "openreel:gpu:fetchManifest",
-  gpuDownloadArtifact: "openreel:gpu:downloadArtifact",
-  gpuCancelJob: "openreel:gpu:cancelJob",
+  gpuUploadMedia: "seenly-editor:gpu:uploadMedia",
+  gpuSubmitJob: "seenly-editor:gpu:submitJob",
+  gpuJobStatus: "seenly-editor:gpu:jobStatus",
+  gpuFetchManifest: "seenly-editor:gpu:fetchManifest",
+  gpuDownloadArtifact: "seenly-editor:gpu:downloadArtifact",
+  gpuCancelJob: "seenly-editor:gpu:cancelJob",
 ```
 
 - [ ] **Step 3: Add zod schemas**
@@ -889,9 +889,9 @@ import {
 ```
 - Near the top (module scope), define the config + a lazy client getter:
 ```ts
-const BROKER_BASE_URL = process.env.OPENREEL_AUTH_BROKER_BASE_URL ?? "https://openreel-cloud.niiyeboah1996.workers.dev";
-const GPU_BASE_URL = process.env.OPENREEL_GPU_BASE_URL ?? "https://ai.openreel.video";
-const BUNDLE_ID = "com.openreel.video";
+const BROKER_BASE_URL = process.env.OPENREEL_AUTH_BROKER_BASE_URL ?? "https://seenly-editor-cloud.niiyeboah1996.workers.dev";
+const GPU_BASE_URL = process.env.OPENREEL_GPU_BASE_URL ?? "https://ai.seenly-editor.video";
+const BUNDLE_ID = "com.seenly-editor.video";
 
 let gpuClient: GpuJobClient | null = null;
 async function getGpuClient(): Promise<GpuJobClient> {
@@ -936,7 +936,7 @@ In `apps/desktop/src/preload/index.ts`, add after the `cloud` namespace:
 
 - [ ] **Step 6: Add the `gpu` type to `global.d.ts`**
 
-In `apps/web/src/types/global.d.ts`, inside `window.openreel`, after `cloud`, add:
+In `apps/web/src/types/global.d.ts`, inside `window.seenly-editor`, after `cloud`, add:
 ```ts
       gpu: {
         uploadMedia(args: { srcPath: string; filename: string; contentType?: string }): Promise<{ mediaKey: string }>;
@@ -950,19 +950,19 @@ In `apps/web/src/types/global.d.ts`, inside `window.openreel`, after `cloud`, ad
 
 - [ ] **Step 7: Typecheck + build + full desktop suite**
 
-Run: `pnpm --filter @openreel/desktop typecheck && pnpm --filter @openreel/desktop build && pnpm --filter @openreel/desktop test:run`
+Run: `pnpm --filter @seenly-editor/desktop typecheck && pnpm --filter @seenly-editor/desktop build && pnpm --filter @seenly-editor/desktop test:run`
 Expected: PASS, build succeeds, all desktop tests green.
 
 - [ ] **Step 8: Web typecheck (global.d.ts change)**
 
-Run: `pnpm --filter @openreel/web typecheck`
+Run: `pnpm --filter @seenly-editor/web typecheck`
 Expected: PASS.
 
 - [ ] **Step 9: Commit**
 
 ```bash
 git add apps/desktop/src/main/gpu/instance-id.ts apps/desktop/src/shared/channels.ts apps/desktop/src/shared/ipc-contract.ts apps/desktop/src/main/index.ts apps/desktop/src/preload/index.ts apps/web/src/types/global.d.ts
-git commit -m "feat(desktop): window.openreel.gpu IPC bridge (upload/submit/poll/manifest/artifact/cancel)"
+git commit -m "feat(desktop): window.seenly-editor.gpu IPC bridge (upload/submit/poll/manifest/artifact/cancel)"
 ```
 
 ---
@@ -1021,7 +1021,7 @@ describe("cloud-job-types", () => {
 
 - [ ] **Step 2: Run to verify it fails**
 
-Run: `pnpm --filter @openreel/core test:run cloud-job-types`
+Run: `pnpm --filter @seenly-editor/core test:run cloud-job-types`
 Expected: FAIL — module not found.
 
 - [ ] **Step 3: Implement `cloud-job-types.ts`**
@@ -1171,7 +1171,7 @@ export function primaryArtifact(manifest: AiWorkerResultManifest): AiWorkerArtif
 
 - [ ] **Step 4: Run to verify it passes**
 
-Run: `pnpm --filter @openreel/core test:run cloud-job-types`
+Run: `pnpm --filter @seenly-editor/core test:run cloud-job-types`
 Expected: PASS (4 tests).
 
 - [ ] **Step 5: Export from the core barrel (if one exists)**
@@ -1210,8 +1210,8 @@ In the same file, the bridge type (around :5) declares `{ platform?: string; fs:
 
 - [ ] **Step 3: Typecheck core**
 
-Run: `pnpm --filter @openreel/core test:run native-media-bridge`
-Expected: PASS (no behavior change; existing tests still green). If there is no test file for it, run `pnpm --filter @openreel/core test:run` to confirm nothing breaks.
+Run: `pnpm --filter @seenly-editor/core test:run native-media-bridge`
+Expected: PASS (no behavior change; existing tests still green). If there is no test file for it, run `pnpm --filter @seenly-editor/core test:run` to confirm nothing breaks.
 
 - [ ] **Step 4: Commit**
 
@@ -1268,7 +1268,7 @@ describe("gpu-job-store", () => {
 
 - [ ] **Step 2: Run to verify it fails**
 
-Run: `pnpm --filter @openreel/web test:run gpu-job-store`
+Run: `pnpm --filter @seenly-editor/web test:run gpu-job-store`
 Expected: FAIL — module not found.
 
 - [ ] **Step 3: Implement `gpu-job-store.ts`**
@@ -1330,7 +1330,7 @@ export const useGpuJobStore = create<GpuJobState>()(
 
 - [ ] **Step 4: Run to verify it passes**
 
-Run: `pnpm --filter @openreel/web test:run gpu-job-store`
+Run: `pnpm --filter @seenly-editor/web test:run gpu-job-store`
 Expected: PASS (3 tests).
 
 - [ ] **Step 5: Commit**
@@ -1347,7 +1347,7 @@ git commit -m "feat(web): gpu-job-store (durable pending-job queue, mirrors kiea
 - Create: `apps/web/src/hooks/useGpuJobPoller.ts`
 - Test: `apps/web/src/services/gpu-jobs.test.ts`
 
-> Read `apps/web/src/hooks/useKieAIPoller.ts` first as the template for the poller (recursive setTimeout, in-flight/timer guards, retry/backoff, expiry). Reuse its structure; swap KieAI calls for `window.openreel.gpu.*` and `gpu-job-store`.
+> Read `apps/web/src/hooks/useKieAIPoller.ts` first as the template for the poller (recursive setTimeout, in-flight/timer guards, retry/backoff, expiry). Reuse its structure; swap KieAI calls for `window.seenly-editor.gpu.*` and `gpu-job-store`.
 
 - [ ] **Step 1: Write the failing test for the facade's pure pieces**
 
@@ -1378,7 +1378,7 @@ describe("gpu-jobs retry policy", () => {
 
 - [ ] **Step 2: Run to verify it fails**
 
-Run: `pnpm --filter @openreel/web test:run gpu-jobs`
+Run: `pnpm --filter @seenly-editor/web test:run gpu-jobs`
 Expected: FAIL — module not found.
 
 - [ ] **Step 3: Implement `gpu-jobs.ts`**
@@ -1389,7 +1389,7 @@ import {
   normalizeResultManifest,
   primaryArtifact,
   MEDIA_OPTIONAL_KINDS,
-} from "@openreel/core";
+} from "@seenly-editor/core";
 
 export const TRANSIENT_GPU_CODES: ReadonlySet<number> = new Set([408, 429, 500, 501, 502, 503, 504, 505, 506, 507, 508, 510, 511]);
 const POLL_BASE_MS = 2000;
@@ -1406,7 +1406,7 @@ export function gpuBackoffMs(attempt: number, baseMs: number = POLL_BASE_MS): nu
 }
 
 export function isDesktopGpuAvailable(): boolean {
-  return typeof window !== "undefined" && window.openreel?.platform === "desktop" && !!window.openreel.gpu;
+  return typeof window !== "undefined" && window.seenly-editor?.platform === "desktop" && !!window.seenly-editor.gpu;
 }
 
 export interface SubmitClipJobArgs {
@@ -1421,7 +1421,7 @@ export async function submitClipJob(args: SubmitClipJobArgs): Promise<{ jobID: s
   if (!isDesktopGpuAvailable()) {
     throw new Error("GPU jobs are only available on desktop");
   }
-  const gpu = window.openreel!.gpu;
+  const gpu = window.seenly-editor!.gpu;
   let mediaKey: string | undefined;
   let mediaFilename: string | undefined;
   if (args.srcPath && args.filename) {
@@ -1437,11 +1437,11 @@ export async function submitClipJob(args: SubmitClipJobArgs): Promise<{ jobID: s
 
 export { normalizeResultManifest, primaryArtifact };
 ```
-(If `@openreel/core` does not re-export the cloud-job types via its barrel — verified in C1 Step 5 — import from the file path instead: `import { ... } from "@openreel/core/src/ai/cloud-job-types"` matching how other web code imports core internals; check an existing web import of core to match the convention.)
+(If `@seenly-editor/core` does not re-export the cloud-job types via its barrel — verified in C1 Step 5 — import from the file path instead: `import { ... } from "@seenly-editor/core/src/ai/cloud-job-types"` matching how other web code imports core internals; check an existing web import of core to match the convention.)
 
 - [ ] **Step 4: Run to verify it passes**
 
-Run: `pnpm --filter @openreel/web test:run gpu-jobs`
+Run: `pnpm --filter @seenly-editor/web test:run gpu-jobs`
 Expected: PASS (2 tests).
 
 - [ ] **Step 5: Implement `useGpuJobPoller.ts`**
@@ -1449,7 +1449,7 @@ Expected: PASS (2 tests).
 Create `apps/web/src/hooks/useGpuJobPoller.ts`, structurally mirroring `useKieAIPoller.ts`. It must:
 - Be a no-op unless `isDesktopGpuAvailable()`.
 - Use module-level `timersRef`/`inFlightRef` maps keyed by `jobID` and recursive `setTimeout` (2s base via `gpuBackoffMs`), re-reading job state from `useGpuJobStore.getState()` each tick (avoid stale closures).
-- For each pending job: call `window.openreel.gpu.jobStatus(jobID)`. On transient error (`isTransientGpuError`): `incrementRetry`; if `retries >= 5` → `markFailed` + set the asset error flag; else reschedule with `gpuBackoffMs(retries)`. On a job older than 30 min → `markFailed`. On terminal status: if `completed` → `fetchManifest` → `normalizeResultManifest` → `primaryArtifact` → `downloadArtifact(jobID, art.relativePath)` → `readFileBytes(tempPath)` (via `window.openreel.fs.readFileBytes`) → wrap in a `File` → re-import (see C5) → `replacePlaceholderMedia`/`importMedia` → `removeJob`; if `failed`/`cancelled` → `markFailed` + asset error flag + `removeJob`.
+- For each pending job: call `window.seenly-editor.gpu.jobStatus(jobID)`. On transient error (`isTransientGpuError`): `incrementRetry`; if `retries >= 5` → `markFailed` + set the asset error flag; else reschedule with `gpuBackoffMs(retries)`. On a job older than 30 min → `markFailed`. On terminal status: if `completed` → `fetchManifest` → `normalizeResultManifest` → `primaryArtifact` → `downloadArtifact(jobID, art.relativePath)` → `readFileBytes(tempPath)` (via `window.seenly-editor.fs.readFileBytes`) → wrap in a `File` → re-import (see C5) → `replacePlaceholderMedia`/`importMedia` → `removeJob`; if `failed`/`cancelled` → `markFailed` + asset error flag + `removeJob`.
 
 Concrete skeleton:
 ```ts
@@ -1458,7 +1458,7 @@ import { useGpuJobStore } from "../stores/gpu-job-store";
 import { useProjectStore } from "../stores/project-store";
 import { isDesktopGpuAvailable, gpuBackoffMs, isTransientGpuError } from "../services/gpu-jobs";
 import { importGpuResult } from "../services/gpu-result-import";
-import { isTerminalStatus, normalizeResultManifest, primaryArtifact } from "@openreel/core";
+import { isTerminalStatus, normalizeResultManifest, primaryArtifact } from "@seenly-editor/core";
 
 const POLL_BASE_MS = 2000;
 const MAX_RETRIES = 5;
@@ -1483,13 +1483,13 @@ export function useGpuJobPoller(): void {
       }
       inFlight.add(jobID);
       try {
-        const status = await window.openreel!.gpu.jobStatus(jobID);
+        const status = await window.seenly-editor!.gpu.jobStatus(jobID);
         if (status.status === "completed") {
-          const manifest = normalizeResultManifest(await window.openreel!.gpu.fetchManifest(jobID));
+          const manifest = normalizeResultManifest(await window.seenly-editor!.gpu.fetchManifest(jobID));
           const art = primaryArtifact(manifest);
           if (art) {
-            const { tempPath, mime } = await window.openreel!.gpu.downloadArtifact(jobID, art.relativePath);
-            const bytes = await window.openreel!.fs.readFileBytes(tempPath);
+            const { tempPath, mime } = await window.seenly-editor!.gpu.downloadArtifact(jobID, art.relativePath);
+            const bytes = await window.seenly-editor!.fs.readFileBytes(tempPath);
             await importGpuResult({ job, bytes, mime, relativePath: art.relativePath });
           }
           useGpuJobStore.getState().removeJob(jobID);
@@ -1545,7 +1545,7 @@ export function useGpuJobPoller(): void {
 
 - [ ] **Step 6: Run the facade test again + web typecheck**
 
-Run: `pnpm --filter @openreel/web test:run gpu-jobs && pnpm --filter @openreel/web typecheck`
+Run: `pnpm --filter @seenly-editor/web test:run gpu-jobs && pnpm --filter @seenly-editor/web typecheck`
 Expected: PASS. (The poller has no dedicated unit test — it is integration-level; its pure helpers are covered in `gpu-jobs.test.ts`. `importGpuResult` is created in C5; if typecheck fails on its import, do C5 before this typecheck.)
 
 - [ ] **Step 7: Commit**
@@ -1566,7 +1566,7 @@ git commit -m "feat(web): GPU job facade (submit-for-clip) + useGpuJobPoller (Ki
 Create `apps/web/src/services/gpu-result-import.ts`. It turns a downloaded artifact into project media. For image results use `replacePlaceholderMedia`; for video/audio use `importMedia` (which handles metadata/thumbnails/waveform) then remove the placeholder:
 ```ts
 import { useProjectStore } from "../stores/project-store";
-import { artifactIsImage } from "@openreel/core";
+import { artifactIsImage } from "@seenly-editor/core";
 import type { PendingGpuJob } from "../stores/gpu-job-store";
 
 export async function importGpuResult(args: {
@@ -1602,7 +1602,7 @@ and inside the same component that calls `useKieAIPoller()`:
 
 - [ ] **Step 3: Web typecheck + full web suite**
 
-Run: `pnpm --filter @openreel/web typecheck && pnpm --filter @openreel/web test:run`
+Run: `pnpm --filter @seenly-editor/web typecheck && pnpm --filter @seenly-editor/web test:run`
 Expected: PASS, no regressions.
 
 - [ ] **Step 4: Commit**
@@ -1625,7 +1625,7 @@ git commit -m "feat(web): import GPU result artifacts into the project + mount u
 
 Create `apps/web/src/components/editor/ai-panel/ai-kinds.config.ts`:
 ```ts
-import { AI_CLOUD_JOB_KINDS } from "@openreel/core";
+import { AI_CLOUD_JOB_KINDS } from "@seenly-editor/core";
 
 export interface AiKindDef {
   kind: string;
@@ -1667,7 +1667,7 @@ export const AI_KIND_GROUPS = ["Enhance", "Cut-out", "Motion", "Analyze", "Audio
 
 - [ ] **Step 2: Typecheck + commit**
 
-Run: `pnpm --filter @openreel/web typecheck`
+Run: `pnpm --filter @seenly-editor/web typecheck`
 Expected: PASS.
 ```bash
 git add apps/web/src/components/editor/ai-panel/ai-kinds.config.ts
@@ -1689,7 +1689,7 @@ In `apps/web/src/stores/ui-store.ts`, extend the `PanelId` union (currently `"me
 
 - [ ] **Step 2: Typecheck + commit**
 
-Run: `pnpm --filter @openreel/web typecheck`
+Run: `pnpm --filter @seenly-editor/web typecheck`
 Expected: PASS (exhaustive `Record<PanelId, PanelState>` now includes `ai`).
 ```bash
 git add apps/web/src/stores/ui-store.ts
@@ -1738,7 +1738,7 @@ export function AIJobList(): JSX.Element | null {
               type="button"
               className="ml-2 text-xs text-neutral-400"
               onClick={() => {
-                void window.openreel?.gpu.cancelJob(job.jobID);
+                void window.seenly-editor?.gpu.cancelJob(job.jobID);
                 useGpuJobStore.getState().removeJob(job.jobID);
               }}
             >
@@ -1764,7 +1764,7 @@ import { useProjectStore } from "../../../stores/project-store";
 import { useTimelineStore } from "../../../stores/timeline-store";
 import { useGpuJobStore } from "../../../stores/gpu-job-store";
 import { submitClipJob, isDesktopGpuAvailable } from "../../../services/gpu-jobs";
-import { materializeToTemp, nativeMediaAvailable, getBridge } from "@openreel/core";
+import { materializeToTemp, nativeMediaAvailable, getBridge } from "@seenly-editor/core";
 
 export function AIPanel(): JSX.Element {
   const [busyKind, setBusyKind] = useState<string | null>(null);
@@ -1860,7 +1860,7 @@ export function AIPanel(): JSX.Element {
 
 - [ ] **Step 3: Typecheck + commit**
 
-Run: `pnpm --filter @openreel/web typecheck`
+Run: `pnpm --filter @seenly-editor/web typecheck`
 Expected: PASS.
 ```bash
 git add apps/web/src/components/editor/ai-panel/AIPanel.tsx apps/web/src/components/editor/ai-panel/AIJobList.tsx
@@ -1893,7 +1893,7 @@ Place the region in a sensible grid slot (reuse the same grid area/styling as `a
 
 Find the toolbar button that toggles `audioMixer` (search for `togglePanel("audioMixer")` or `setPanelVisible`). Add a sibling button, gated on desktop:
 ```tsx
-{window.openreel?.platform === "desktop" && (
+{window.seenly-editor?.platform === "desktop" && (
   <button type="button" onClick={() => togglePanel("ai")} title="AI">
     {/* use the project's icon system; e.g. a Sparkles icon like the inspector ai tab */}
     AI
@@ -1904,7 +1904,7 @@ Find the toolbar button that toggles `audioMixer` (search for `togglePanel("audi
 
 - [ ] **Step 3: Typecheck + build + full web suite**
 
-Run: `pnpm --filter @openreel/web typecheck && pnpm --filter @openreel/web test:run && pnpm --filter @openreel/web build`
+Run: `pnpm --filter @seenly-editor/web typecheck && pnpm --filter @seenly-editor/web test:run && pnpm --filter @seenly-editor/web build`
 Expected: PASS, build succeeds.
 
 - [ ] **Step 4: Commit**
@@ -1921,9 +1921,9 @@ git commit -m "feat(web): mount desktop AI panel + toolbar toggle"
 Run:
 ```bash
 cd apps/cloud && npx tsc --noEmit && npx vitest run && cd ../..
-pnpm --filter @openreel/core test:run
-pnpm --filter @openreel/desktop typecheck && pnpm --filter @openreel/desktop build && pnpm --filter @openreel/desktop test:run
-pnpm --filter @openreel/web typecheck && pnpm --filter @openreel/web test:run && pnpm --filter @openreel/web build
+pnpm --filter @seenly-editor/core test:run
+pnpm --filter @seenly-editor/desktop typecheck && pnpm --filter @seenly-editor/desktop build && pnpm --filter @seenly-editor/desktop test:run
+pnpm --filter @seenly-editor/web typecheck && pnpm --filter @seenly-editor/web test:run && pnpm --filter @seenly-editor/web build
 ```
 Expected: all PASS.
 
@@ -1949,6 +1949,6 @@ git commit -m "docs(desktop): record GPU AI panel pending-human E2E checks"
 
 **Placeholder scan:** All code steps contain real code. UI tasks (D3/D4) contain full component code with explicit "verify against actual store API" callouts (those are integration-verification instructions, not deferred work — the executor confirms selectors and adapts; the code shown is the intended implementation).
 
-**Type consistency:** `AI_CLOUD_JOB_KINDS`/`isTerminalStatus`/`normalizeResultManifest`/`primaryArtifact`/`MEDIA_OPTIONAL_KINDS` defined in C1, consumed in C4/C5/D1. `GpuTokenProvider`/`GpuJobClient`/`normalizePresign`/`buildSubmitBody`/`GpuRetryableError` defined B1–B3, wired B4. `window.openreel.gpu` shape identical across B4 preload, B4 global.d.ts, C2 core slice, and C4/D3 consumers. `PendingGpuJob`/`useGpuJobStore` defined C3, consumed C4/D3. `gpu-job-store` persist key `"gpu-pending-jobs"`. Channels `gpu*` consistent B4 channels↔schemas↔handlers↔preload.
+**Type consistency:** `AI_CLOUD_JOB_KINDS`/`isTerminalStatus`/`normalizeResultManifest`/`primaryArtifact`/`MEDIA_OPTIONAL_KINDS` defined in C1, consumed in C4/C5/D1. `GpuTokenProvider`/`GpuJobClient`/`normalizePresign`/`buildSubmitBody`/`GpuRetryableError` defined B1–B3, wired B4. `window.seenly-editor.gpu` shape identical across B4 preload, B4 global.d.ts, C2 core slice, and C4/D3 consumers. `PendingGpuJob`/`useGpuJobStore` defined C3, consumed C4/D3. `gpu-job-store` persist key `"gpu-pending-jobs"`. Channels `gpu*` consistent B4 channels↔schemas↔handlers↔preload.
 
 **Known verification dependencies (flagged inline, not gaps):** exact `project-store`/`timeline-store` selector names (`getClip`, `selectedClipId`, `loadMediaBlob`, `setKieAIItemState`, `addPlaceholderMedia`, `replacePlaceholderMedia`, `importMedia`, `project.id`) and the toolbar toggle file — the executor confirms these against the live code (recon gave file:line for most) and adapts call sites; the data flow and contracts are fixed.

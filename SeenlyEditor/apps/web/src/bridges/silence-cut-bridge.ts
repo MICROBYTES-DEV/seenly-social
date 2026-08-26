@@ -1,4 +1,4 @@
-import { getAudioEngine } from "@openreel/core";
+import { getAudioEngine } from "@seenly-editor/core";
 import { useProjectStore } from "../stores/project-store";
 
 export interface SilenceSettings {

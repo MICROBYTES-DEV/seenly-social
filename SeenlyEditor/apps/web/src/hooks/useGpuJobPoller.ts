@@ -6,7 +6,7 @@ import { getWebGpuClient } from "../services/gpu-web-client";
 import { importGpuResult, importGpuStems } from "../services/gpu-result-import";
 import { applyGpuDataResult } from "../services/gpu-data-import";
 import { outputForKind, isMultiAssetKind } from "../components/editor/ai-panel/ai-kinds.config";
-import { artifactIsAudio, isTerminalStatus, normalizeResultManifest, primaryArtifact } from "@openreel/core";
+import { artifactIsAudio, isTerminalStatus, normalizeResultManifest, primaryArtifact } from "@seenly-editor/core";
 
 const POLL_BASE_MS = 2000;
 const MAX_RETRIES = 5;
@@ -25,11 +25,11 @@ export function useGpuJobPoller(): void {
     const desktop = isDesktopGpuAvailable();
     const io = desktop
       ? {
-          jobStatus: (id: string): Promise<{ status: string }> => window.openreel!.gpu.jobStatus(id),
-          fetchManifest: (id: string): Promise<Record<string, unknown>> => window.openreel!.gpu.fetchManifest(id),
+          jobStatus: (id: string): Promise<{ status: string }> => window.seenly-editor!.gpu.jobStatus(id),
+          fetchManifest: (id: string): Promise<Record<string, unknown>> => window.seenly-editor!.gpu.fetchManifest(id),
           download: async (id: string, rel: string): Promise<{ bytes: ArrayBuffer; mime: string }> => {
-            const { tempPath, mime } = await window.openreel!.gpu.downloadArtifact(id, rel);
-            const bytes = await window.openreel!.fs.readFileBytes(tempPath);
+            const { tempPath, mime } = await window.seenly-editor!.gpu.downloadArtifact(id, rel);
+            const bytes = await window.seenly-editor!.fs.readFileBytes(tempPath);
             return { bytes, mime };
           },
         }

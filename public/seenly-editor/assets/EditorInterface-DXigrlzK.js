@@ -2343,7 +2343,7 @@ const Toolbar = () => {
       {
         label: "4K Standard",
         iconName: "film",
-        desc: "3840×2160 - YouTube 4K",
+        desc: "3840×2160 - Seenly Video 4K",
         type: "4k"
       }
     ],
@@ -2904,7 +2904,7 @@ const TOUR_STEPS = [
     position: "center"
   }
 ];
-const ONBOARDING_KEY = "openreel-onboarding-complete";
+const ONBOARDING_KEY = "seenly-editor-onboarding-complete";
 
 let tourState$1 = {
   isActive: false,
@@ -3262,7 +3262,7 @@ const MOGRAPH_TOUR_STEPS = [
     position: "center"
   }
 ];
-const MOGRAPH_TOUR_KEY = "openreel-mograph-tour-complete";
+const MOGRAPH_TOUR_KEY = "seenly-editor-mograph-tour-complete";
 
 let tourState = {
   isActive: false,
@@ -3680,7 +3680,7 @@ const EditorActionRail = () => {
       navigate("motion", { compositionId: composition.id });
     }
   }, [createMotionComposition, navigate]);
-  const isDesktop = typeof window !== "undefined" && window.openreel?.platform === "desktop";
+  const isDesktop = typeof window !== "undefined" && window.seenly-editor?.platform === "desktop";
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(
     "nav",
     {
@@ -4777,8 +4777,8 @@ const AudioMixer = ({
   );
 };
 
-const STORAGE_KEY = "openreel_shortcuts";
-const PRESET_KEY = "openreel_shortcut_preset";
+const STORAGE_KEY = "seenly-editor_shortcuts";
+const PRESET_KEY = "seenly-editor_shortcut_preset";
 function parseKeyCombo(key) {
   const parts = key.toLowerCase().split("+");
   return {
@@ -5145,15 +5145,15 @@ const DEFAULT_SHORTCUTS = [
 ];
 const PRESETS = [
   {
-    id: "openreel",
+    id: "seenly-editor",
     name: "Seenly Editor Default",
     description: "Default Seenly Editor shortcuts",
     shortcuts: {}
   },
   {
-    id: "capcut",
-    name: "CapCut",
-    description: "CapCut-style shortcuts",
+    id: "seenly-studio",
+    name: "Seenly Studio",
+    description: "Seenly Studio-style shortcuts",
     shortcuts: {
       "editing.split": "ctrl+b",
       "playback.playPause": "space",
@@ -5197,7 +5197,7 @@ const PRESETS = [
 class KeyboardShortcutsManager {
   shortcuts = /* @__PURE__ */ new Map();
   handlers = /* @__PURE__ */ new Map();
-  activePreset = "openreel";
+  activePreset = "seenly-editor";
   isListening = false;
   constructor() {
     this.loadShortcuts();

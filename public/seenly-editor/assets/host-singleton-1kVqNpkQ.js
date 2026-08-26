@@ -2046,7 +2046,7 @@ function meshToGltf(mesh, options = {}) {
   const vertexCount = mesh.positions.length / 3;
   const indexCount = mesh.indices.length;
   return {
-    asset: { version: "2.0", generator: "openreel-cpu-geometry-kernel" },
+    asset: { version: "2.0", generator: "seenly-editor-cpu-geometry-kernel" },
     scene: 0,
     scenes: [{ nodes: [0] }],
     nodes: [{ mesh: 0, name: options.name }],
@@ -2179,7 +2179,7 @@ function buildGlbJson(mesh, binary, options) {
   const bounds = computeMeshBounds(mesh.positions);
   const vertexCount = mesh.positions.length / 3;
   const json = {
-    asset: { version: "2.0", generator: "openreel-cpu-geometry-kernel" },
+    asset: { version: "2.0", generator: "seenly-editor-cpu-geometry-kernel" },
     scene: 0,
     scenes: [{ nodes: [0] }],
     nodes: [{ mesh: 0, name: options.name }],
@@ -3025,7 +3025,7 @@ function bakeRigidBodyTracks(bodies, options) {
 
 function spawnParticles(options) {
   const count = Math.max(0, Math.min(4096, Math.floor(options.count)));
-  const rng = createRng(options.seed ?? "openreel-particles");
+  const rng = createRng(options.seed ?? "seenly-editor-particles");
   const origin = options.origin ?? { x: 0, y: 0, z: 0 };
   const speed = options.speed ?? 3;
   const speedJitter = Math.max(0, options.speedJitter);
@@ -7827,7 +7827,7 @@ function createPhoneProductCinematicScene(spec = {}) {
     animations: [exploded, ...cameraRig.animations],
     metadata: {
       createdBy: "agent",
-      generator: "openreel.creation.product-cinematic.v1",
+      generator: "seenly-editor.creation.product-cinematic.v1",
       warnings
     }
   };
@@ -13255,7 +13255,7 @@ const PARTICLE_OCTA_FACES = [
 ];
 function buildParticleMeshFrames(args, worldSize) {
   const count = Math.round(clampNumber(optionalNumber(args.count) ?? 90, 1, 600));
-  const seed = optionalString(args.seed) ?? "openreel-particles";
+  const seed = optionalString(args.seed) ?? "seenly-editor-particles";
   const speed = Math.max(0, optionalNumber(args.speed) ?? worldSize * 1.1);
   const spread = clampNumber(optionalNumber(args.spread) ?? 0.7, 0, Math.PI);
   const gravity = optionalNumber(args.gravity) ?? 2.5;
@@ -13334,7 +13334,7 @@ function updateCreationAssetParticleBake(asset, args, now) {
     gravity: optionalNumber(args.gravity) ?? 2.5,
     drag: clampNumber(optionalNumber(args.drag) ?? 0.04, 0, 1),
     lifetime: clampNumber(optionalNumber(args.lifetime) ?? 2.4, 0.2, 8),
-    seed: optionalString(args.seed) ?? "openreel-particles",
+    seed: optionalString(args.seed) ?? "seenly-editor-particles",
     fps: Math.round(clampNumber(optionalNumber(args.fps) ?? 24, 8, 30))
   });
   const particleNode = {
@@ -14440,7 +14440,7 @@ function hashStringToUint32(value) {
   return hash >>> 0;
 }
 function createSeededRandom(seed) {
-  let state = hashStringToUint32(optionalString(seed) ?? String(seed ?? "openreel"));
+  let state = hashStringToUint32(optionalString(seed) ?? String(seed ?? "seenly-editor"));
   return () => {
     state = Math.imul(state ^ state >>> 15, 1 | state);
     state ^= state + Math.imul(state ^ state >>> 7, 61 | state);
@@ -16734,7 +16734,7 @@ const TOOLS = [
   readTool(
     "list_creation_assets",
     "List creation assets",
-    "Compact list of persisted OpenReel creation assets/recipes generated or edited by agents.",
+    "Compact list of persisted Seenly Editor creation assets/recipes generated or edited by agents.",
     obj({}),
     (_a, h) => {
       const state = creationState(h);
@@ -21020,7 +21020,7 @@ const TOOLS = [
     name: "create_creation_3d_scene",
     domain: "motion",
     title: "Create agent-native 3D creation scene",
-    description: "Create a semantic OpenReel creation scene and a renderable Motion Creator scene3d composition in one call. Use this for arbitrary agent-built 3D worlds, product stages, environment layouts, UI-in-3D mockups, props, labels, and cinematic setups that must remain editable. `objects` uses the same fields as add_motion_3d_scene plus optional key, objectId, assetId, assetKind, materialId, materialModel, tags, and parentKey. insertIntoEditor defaults to false so the scene stays in Motion Creator; set it true ONLY when the user explicitly wants the rendered scene placed on the main video-editor timeline. Returns semantic object ids and render object ids for follow-up set_creation_object_transform, set_creation_object_material, animate_creation_object, and set_creation_camera calls.",
+    description: "Create a semantic Seenly Editor creation scene and a renderable Motion Creator scene3d composition in one call. Use this for arbitrary agent-built 3D worlds, product stages, environment layouts, UI-in-3D mockups, props, labels, and cinematic setups that must remain editable. `objects` uses the same fields as add_motion_3d_scene plus optional key, objectId, assetId, assetKind, materialId, materialModel, tags, and parentKey. insertIntoEditor defaults to false so the scene stays in Motion Creator; set it true ONLY when the user explicitly wants the rendered scene placed on the main video-editor timeline. Returns semantic object ids and render object ids for follow-up set_creation_object_transform, set_creation_object_material, animate_creation_object, and set_creation_camera calls.",
     inputSchema: obj({
       sceneId: str,
       compositionId: str,
@@ -21385,7 +21385,7 @@ const TOOLS = [
     name: "sync_creation_scene_to_motion",
     domain: "motion",
     title: "Sync creation scene to Motion",
-    description: "Create, repair, or refresh the Motion Creator scene3d composition/layer for a persisted semantic OpenReel creation scene. Use this when a creation scene exists but is not rendering, after project import/load recovery, after stale binding issues, or when agents need to regenerate the native scene3d layer from editable creation assets/objects/cameras/lights. Reuses an existing motion-scene3d render binding unless forceNew=true, and can insert the synced composition into the editor timeline.",
+    description: "Create, repair, or refresh the Motion Creator scene3d composition/layer for a persisted semantic Seenly Editor creation scene. Use this when a creation scene exists but is not rendering, after project import/load recovery, after stale binding issues, or when agents need to regenerate the native scene3d layer from editable creation assets/objects/cameras/lights. Reuses an existing motion-scene3d render binding unless forceNew=true, and can insert the synced composition into the editor timeline.",
     inputSchema: obj({
       sceneId: str,
       compositionId: str,
@@ -21575,7 +21575,7 @@ const TOOLS = [
     name: "add_creation_scene_object",
     domain: "motion",
     title: "Add object to creation scene",
-    description: "Append one editable semantic object to an existing OpenReel creation scene and sync the bound Motion Creator scene3d layer when a render binding exists. Uses the same object fields as create_creation_3d_scene/add_motion_3d_scene plus optional key, objectId, renderObjectId, assetId, assetKind, materialId, materialModel, tags, parentId, and parentKey. Returns the creation object id and render object id for set_creation_object_transform, set_creation_object_material, and animate_creation_object.",
+    description: "Append one editable semantic object to an existing Seenly Editor creation scene and sync the bound Motion Creator scene3d layer when a render binding exists. Uses the same object fields as create_creation_3d_scene/add_motion_3d_scene plus optional key, objectId, renderObjectId, assetId, assetKind, materialId, materialModel, tags, parentId, and parentKey. Returns the creation object id and render object id for set_creation_object_transform, set_creation_object_material, and animate_creation_object.",
     inputSchema: obj({
       sceneId: str,
       key: str,
@@ -28193,7 +28193,7 @@ const TOOLS = [
     name: "render_creation_preview",
     domain: "motion",
     title: "Render creation preview",
-    description: "Render a still preview image for a semantic OpenReel creation scene by resolving its bound Motion Creator scene3d composition/layer. Use this after create_creation_3d_scene, sync_creation_scene_to_motion, or product cinematic creation to visually inspect agent-native creation work. If the binding/composition/layer is missing, call sync_creation_scene_to_motion first.",
+    description: "Render a still preview image for a semantic Seenly Editor creation scene by resolving its bound Motion Creator scene3d composition/layer. Use this after create_creation_3d_scene, sync_creation_scene_to_motion, or product cinematic creation to visually inspect agent-native creation work. If the binding/composition/layer is missing, call sync_creation_scene_to_motion first.",
     inputSchema: obj({
       sceneId: str,
       compositionId: str,
@@ -35634,7 +35634,7 @@ function toCapabilityDoc() {
     arr.push(t);
     byDomain.set(t.domain, arr);
   }
-  let out = "# OpenReel Agent Tools\n";
+  let out = "# Seenly Editor Agent Tools\n";
   for (const [domain, tools] of byDomain) {
     out += `
 ## ${domain}
@@ -35928,7 +35928,7 @@ function createWebMotionAssetResolver(mediaItems, options = {}) {
 }
 async function resolveModelUrl(url) {
   if (!isRemoteHttpUrl(url)) return url;
-  const bridge = typeof window !== "undefined" ? window.openreel?.media?.fetchUrl : void 0;
+  const bridge = typeof window !== "undefined" ? window.seenly-editor?.media?.fetchUrl : void 0;
   if (typeof bridge !== "function") return url;
   let cached = modelUrlCache.get(url);
   if (!cached) {
@@ -36402,7 +36402,7 @@ function blobToDataUrl(blob) {
   });
 }
 function hasNativeMotionExportBackend() {
-  return typeof window !== "undefined" && window.openreel?.platform === "desktop";
+  return typeof window !== "undefined" && window.seenly-editor?.platform === "desktop";
 }
 function motionExportFormatRequiresNative(descriptor) {
   if (descriptor.id === "png-sequence") return false;
@@ -36445,7 +36445,7 @@ function buildMotionSceneExportSettings(project, composition, format, resolution
   return { ...base, format: "mp4", codec: "h264", pixelFormat: "yuv420" };
 }
 function getDesktopAuroraSequenceBridge() {
-  const bridge = window.openreel?.platform === "desktop" ? window.openreel.aurora : void 0;
+  const bridge = window.seenly-editor?.platform === "desktop" ? window.seenly-editor.aurora : void 0;
   if (!bridge?.startSequenceSession || !bridge.cancelSequenceSession || !bridge.onSequenceEvent) {
     return null;
   }
@@ -36484,7 +36484,7 @@ function createExportProgress(phase, progress, currentFrame, totalFrames, estima
   };
 }
 async function prepareNativeAuroraOutputPath(filename, extension) {
-  const showSaveDialog = window.openreel?.fs?.showSaveDialog;
+  const showSaveDialog = window.seenly-editor?.fs?.showSaveDialog;
   if (typeof showSaveDialog !== "function") {
     throw new Error("Native Aurora export is only available in the desktop app.");
   }
@@ -36495,7 +36495,7 @@ async function prepareNativeAuroraOutputPath(filename, extension) {
   if (!chosen) {
     throw new DOMException("User cancelled", "AbortError");
   }
-  window.__openreelExportPath = chosen;
+  window.__seenly-editorExportPath = chosen;
 }
 async function encodeMotionSceneAudioToNativeBackend(project, backend, totalFrames, onProgress) {
   const timelineDuration = Math.max(0, project.timeline.duration);
@@ -36549,7 +36549,7 @@ async function exportMotionCompositionSceneWithNativeAurora(composition, descrip
     Math.ceil(composition.duration * composition.frameRate)
   );
   const backend = new NativeFFmpegBackend(
-    () => window.__openreelExportPath ?? ""
+    () => window.__seenly-editorExportPath ?? ""
   );
   const requestedSessionId = `aurora-export-${composition.id}-${Math.random().toString(36).slice(2, 10)}`;
   let activeSessionId = requestedSessionId;
@@ -37251,7 +37251,7 @@ class LiveEditorHost {
   }
   async importMediaFromUrl(url, options) {
     this.requireOpenProject();
-    const bridge = window.openreel?.media?.fetchUrl;
+    const bridge = window.seenly-editor?.media?.fetchUrl;
     if (typeof bridge !== "function") {
       throw new Error("Media download is only available in the desktop app");
     }
@@ -37292,7 +37292,7 @@ class LiveEditorHost {
       (entry) => entry.id === requestedFormat
     );
     const requiresNative = descriptor !== void 0 && (descriptor.transparent || descriptor.extension === "mov");
-    const nativeAvailable = typeof window !== "undefined" && window.openreel?.platform === "desktop";
+    const nativeAvailable = typeof window !== "undefined" && window.seenly-editor?.platform === "desktop";
     const willNormalize = requiresNative && !nativeAvailable;
     if (willNormalize && options.acknowledgeH264Fallback !== true) {
       throw new Error(
@@ -37408,7 +37408,7 @@ class LiveEditorHost {
     }
   };
   async probeRiggingBackend() {
-    const probeBackend = window.openreel?.rigging?.probeBackend;
+    const probeBackend = window.seenly-editor?.rigging?.probeBackend;
     if (typeof probeBackend !== "function") {
       return {
         available: false,
@@ -37425,7 +37425,7 @@ class LiveEditorHost {
     });
   }
   async rigHumanoidModel(options) {
-    const rigHumanoidModel = window.openreel?.rigging?.rigHumanoidModel;
+    const rigHumanoidModel = window.seenly-editor?.rigging?.rigHumanoidModel;
     if (typeof rigHumanoidModel !== "function") {
       return {
         ok: false,

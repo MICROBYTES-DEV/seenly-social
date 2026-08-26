@@ -14,7 +14,7 @@ import {
   type EmphasisAnimation,
   isNeutralColorGrading,
   type TransitionEdge,
-} from "@openreel/core";
+} from "@seenly-editor/core";
 import * as THREE from "three";
 
 type GraphicClipUnion = ShapeClip | SVGClip | StickerClip;

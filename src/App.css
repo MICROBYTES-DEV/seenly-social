@@ -4639,7 +4639,7 @@ body.standalone-mode .reel-top-overlay {
   -webkit-backface-visibility: hidden;
 }
 
-.reel-youtube-logo-mask {
+.reel-seenly-video-logo-mask {
   position: absolute;
   right: 10px;
   top: 10px;
@@ -4739,7 +4739,7 @@ body.standalone-mode .reel-top-overlay {
   text-transform: uppercase;
 }
 
-/* ── TikTok right action column ── */
+/* ── Seenly Clips right action column ── */
 .reel-actions-col {
   position: absolute;
   right: 10px;
@@ -4854,7 +4854,7 @@ body.standalone-mode .reel-top-overlay {
   background: rgba(239, 68, 68, 0.55) !important;
 }
 
-/* ── Bottom info (TikTok caption zone) ── */
+/* ── Bottom info (Seenly Clips caption zone) ── */
 .reel-bottom-info {
   position: absolute;
   left: 0;

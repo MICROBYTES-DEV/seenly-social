@@ -1,16 +1,16 @@
-# OpenReel Agent-Native Creation Engine Plan
+# Seenly Editor Agent-Native Creation Engine Plan
 
 **Date:** 2026-06-25
 **Status:** In progress
-**Goal:** Make OpenReel the place where agents and professionals can create detailed, editable 3D assets, scenes, interfaces, product intros, characters, simulations, and motion experiences without relying on random external GLB downloads or external DCC apps for the normal workflow.
+**Goal:** Make Seenly Editor the place where agents and professionals can create detailed, editable 3D assets, scenes, interfaces, product intros, characters, simulations, and motion experiences without relying on random external GLB downloads or external DCC apps for the normal workflow.
 
 ## Implementation Progress
 
-- Created `@openreel/creation-schema` as the first shared contract for editable asset recipes, semantic product parts, materials, cameras, lights, callouts, and animation clips.
+- Created `@seenly-editor/creation-schema` as the first shared contract for editable asset recipes, semantic product parts, materials, cameras, lights, callouts, and animation clips.
 - Added `createPhoneProductCinematicScene()` as the first executable product cinematic generator. It creates a structured phone scene with semantic parts, procedural/plausible internals, material slots, callouts, camera animation, and exploded-view animation.
-- Created `@openreel/creation-agent` with initial agent-facing tools: `create_product_cinematic_scene` and `validate_creation_scene`.
+- Created `@seenly-editor/creation-agent` with initial agent-facing tools: `create_product_cinematic_scene` and `validate_creation_scene`.
 - Wired `create_product_cinematic_scene` into the desktop agent registry so MCP agents can create a renderable Motion Creator composition with a native `scene3d` layer, editable product parts, camera keyframes, and callout text layers.
-- Added `@openreel/core/creation` as the first core runtime slice: creation asset recipes, scene graph records, cache refs, deterministic math/RNG helpers, immutable creation operations, validation, summaries, and project serializer normalization for persisted creation state.
+- Added `@seenly-editor/core/creation` as the first core runtime slice: creation asset recipes, scene graph records, cache refs, deterministic math/RNG helpers, immutable creation operations, validation, summaries, and project serializer normalization for persisted creation state.
 - Added undoable core creation actions (`creation/applyOperation`, `creation/replaceState`) and wired the product cinematic MCP flow to persist the generated semantic asset/scene graph into `Project.creation` before creating the Motion composition.
 - Added creation inspection/discovery support for agents: creation capabilities in `get_capabilities`, creation counts in `get_editor_state`, and read tools for listing/getting/validating persisted creation assets and scenes.
 - Added creation-to-render bindings for Motion `scene3d` layers and a synced transform edit tool (`set_creation_object_transform`) so agents can move semantic product parts while updating the persisted creation scene and the rendered Motion object/keyframes together.
@@ -52,7 +52,7 @@
 - Added a semantic variant duplication tool (`duplicate_creation_object`) that clones one creation object into an independent editable variant with its own asset and material, applies color/metalness/roughness/opacity/emissive overrides plus an offset/position, syncs the variant render object into the bound `scene3d` layer, and survives scene-to-motion recovery. Use it for product color/material variants, A-B comparison shots, character crowd variants, and prop copies.
 - Added a deterministic rigid-body drop/settle bake tool (`simulate_creation_rigid_drop`) that drops selected creation objects from a height under gravity with damped bounces, bakes the motion to editable position keyframes, stores a `bake`-node rigid-drop recipe (gravity, bounces, restitution, per-object rest height), syncs the bound `scene3d` keyframes, and survives scene-to-motion recovery. Use it for parts dropping into place, assembly reveals, packaging drops, and terrain-contact settles.
 - Added a procedural base-texture tool (`add_creation_procedural_texture`) for editable noise, voronoi, fbm, marble, circuit, fabric-weave, lunar-dust, hex-grid, gradient, and brushed patterns. It records texture recipe metadata plus a texture cache reference on the target materials, dirties generated caches for future native baking, and syncs a realtime base-color/roughness/metalness/emissive preview into the bound `scene3d` render objects (covering circuit-board chips, fabric suits, lunar terrain, and brushed metal).
-- Started Phase 1 (procedural geometry MVP) with a deterministic CPU geometry kernel in `@openreel/core/creation/geometry`: a mesh representation (positions/normals/uvs/indices) with bounds/stats/validity helpers, real primitive builders (box, plane, UV sphere, cylinder, cone, torus, icosahedron), a recipe→mesh baker that fills the asset's preview/final mesh cache to `ready` with bounds and vertex/triangle stats (model/text3d stay placeholder until native generators exist), and a minimal valid glTF 2.0 exporter with embedded base64 buffers. This is the CPU reference implementation the plan mandates for deterministic tests/CI; a native C++/WASM kernel can later implement the same interface.
+- Started Phase 1 (procedural geometry MVP) with a deterministic CPU geometry kernel in `@seenly-editor/core/creation/geometry`: a mesh representation (positions/normals/uvs/indices) with bounds/stats/validity helpers, real primitive builders (box, plane, UV sphere, cylinder, cone, torus, icosahedron), a recipe→mesh baker that fills the asset's preview/final mesh cache to `ready` with bounds and vertex/triangle stats (model/text3d stay placeholder until native generators exist), and a minimal valid glTF 2.0 exporter with embedded base64 buffers. This is the CPU reference implementation the plan mandates for deterministic tests/CI; a native C++/WASM kernel can later implement the same interface.
 - Wired the geometry kernel to the agent layer with `bake_creation_asset` (the plan's `bake_asset_cache`): it bakes a persisted asset's recipe into a real mesh, updates the asset's mesh cache to ready with bounds and vertex/triangle stats, and can return a glTF 2.0 export, resolvable by assetId or by an objectId/partId in a scene.
 - Extended the geometry kernel with mesh transform (Euler-rotation/scale/translate), mesh merge, and a whole-scene baker (`bakeCreationSceneMesh`) that composes every object's procedural recipe with its transform into one merged mesh plus per-object and scene-level poly/bounds stats, and exposed it to agents via the read-only `export_creation_scene_gltf` tool that returns a real glTF 2.0 export of a finished creation scene (composing primitives + transforms).
 - Added mesh repair/optimization utilities to the kernel (§13.2 robustness): `weldVertices` (lossless dedup or position-weld with smooth normals), area-weighted `recomputeNormals`, and `optimizeMesh` reporting before/after vertex counts; wired an opt-in `weld`/`smoothNormals` path through the asset baker and the `bake_creation_asset` tool (e.g. welding a baked box from 24 to 8 vertices).
@@ -63,33 +63,33 @@
 - Added UV generation to the kernel (§7.1/§8.3 `generate_uvs`): `generateBoxUvs` assigns triplanar box-projected, unit-wrapped UVs from each vertex's dominant-axis normal, wired as an opt-in `boxUvs` bake option on `bake_creation_asset` for texture-ready exports.
 - Added curve sweep to the kernel (§7.3 — cables, wires, seams, rails): `buildTube` and `sweepProfileAlongPath` sweep a circular or arbitrary 2D profile along a 3D polyline using a stable parallel-transport frame (no twist), and the baker routes `tube`/`sweep` recipe kinds (driven by a `path` parameter) to them.
 - Added a constrained hard-surface plane slice to the kernel (§7.4 cross-sections): `sliceMeshByPlane` clips a mesh to a half-space, splitting straddling triangles with interpolated position/normal/UV — a predictable, numerically-safe operation for cutaways without full CSG.
-- Started Phase 3 (material/texture engine) with a deterministic CPU texture generator (`@openreel/core/creation/texture`): `proceduralField`/`bakeProceduralTexture` produce noise, voronoi, fbm, marble, circuit, fabric-weave, lunar-dust, hex-grid, gradient, brushed, and checker fields blended between two colors, plus a dependency-free valid PNG encoder (`encodePng`, stored-deflate with CRC32/Adler32) and `bakeProceduralTexturePng` returning a real PNG data URI (§7.10/§7.11 texture baking).
+- Started Phase 3 (material/texture engine) with a deterministic CPU texture generator (`@seenly-editor/core/creation/texture`): `proceduralField`/`bakeProceduralTexture` produce noise, voronoi, fbm, marble, circuit, fabric-weave, lunar-dust, hex-grid, gradient, brushed, and checker fields blended between two colors, plus a dependency-free valid PNG encoder (`encodePng`, stored-deflate with CRC32/Adler32) and `bakeProceduralTexturePng` returning a real PNG data URI (§7.10/§7.11 texture baking).
 - Wired texture baking to the agent layer with `bake_creation_texture` (the plan's `bake_material_maps`): it bakes a material's procedural-texture recipe into a real image, records a `ready` texture-atlas cache, drives the realtime base color from the bake's average color, syncs the bound `scene3d` material, and can return a PNG data URI.
-- Started Phase 4 (rigging/animation solver, §7.7) with a deterministic CPU skeleton + linear-blend-skinning module (`@openreel/core/creation/rig`): a row-major 4×4 matrix library (`composeTRS`/`multiplyMat4`/`invertMat4`/`transformPoint`), a bone hierarchy with FK world-matrix and inverse-bind computation (`computeBoneWorldMatrices`, `computeInverseBindMatrices`, pose overrides by bone name), and `skinMesh` applying weighted bone matrices to a baked mesh — verified by a 2-bone chain that bends a strip mesh with correct pivot behavior.
+- Started Phase 4 (rigging/animation solver, §7.7) with a deterministic CPU skeleton + linear-blend-skinning module (`@seenly-editor/core/creation/rig`): a row-major 4×4 matrix library (`composeTRS`/`multiplyMat4`/`invertMat4`/`transformPoint`), a bone hierarchy with FK world-matrix and inverse-bind computation (`computeBoneWorldMatrices`, `computeInverseBindMatrices`, pose overrides by bone name), and `skinMesh` applying weighted bone matrices to a baked mesh — verified by a 2-bone chain that bends a strip mesh with correct pivot behavior.
 - Added skeletal animation evaluation to the rig (§7.7 "Animation clips"/"Keyframe baking"): `SkeletalClip`/`BoneTrack` keyframe tracks, `evaluatePose` (per-channel position/rotation/scale interpolation with range clamping), and `sampleSkeletalAnimation` (bake a clip to per-frame poses) — completing a usable skeleton → posed clip → skinning pipeline.
-- Started Phase 5 (simulation engine, §7.8) with a deterministic CPU mass-spring cloth solver (`@openreel/core/creation/sim`): `createClothGrid` builds a pinned particle grid with structural/shear/optional bend springs in the XY (flag) or XZ (hanging) plane, `stepCloth`/`simulateCloth` integrate with Verlet plus constraint relaxation under gravity and wind, and `clothToMesh` triangulates the simulated state with recomputed normals — verified by an inextensible flag holding its pins, a horizontal cloth drooping under gravity, wind bending the free edge along Z, and springs staying within tolerance (the Ghana-flag cloth case).
-- Started Phase 6 (realtime/preview renderer, §7.12) with a deterministic CPU software rasterizer (`@openreel/core/creation/render`): `renderMeshToImage` builds look-at/perspective matrices, projects and z-buffers triangles, and Lambert-shades them from a directional light into an RGBA framebuffer; `renderMeshToPng` encodes the frame to a PNG data URI. Exposed to agents via the read-only `render_creation_scene_image` tool, which bakes the scene mesh and renders it through the scene camera — a headless CPU preview/visual-regression path independent of the WebGPU/scene3d renderer.
+- Started Phase 5 (simulation engine, §7.8) with a deterministic CPU mass-spring cloth solver (`@seenly-editor/core/creation/sim`): `createClothGrid` builds a pinned particle grid with structural/shear/optional bend springs in the XY (flag) or XZ (hanging) plane, `stepCloth`/`simulateCloth` integrate with Verlet plus constraint relaxation under gravity and wind, and `clothToMesh` triangulates the simulated state with recomputed normals — verified by an inextensible flag holding its pins, a horizontal cloth drooping under gravity, wind bending the free edge along Z, and springs staying within tolerance (the Ghana-flag cloth case).
+- Started Phase 6 (realtime/preview renderer, §7.12) with a deterministic CPU software rasterizer (`@seenly-editor/core/creation/render`): `renderMeshToImage` builds look-at/perspective matrices, projects and z-buffers triangles, and Lambert-shades them from a directional light into an RGBA framebuffer; `renderMeshToPng` encodes the frame to a PNG data URI. Exposed to agents via the read-only `render_creation_scene_image` tool, which bakes the scene mesh and renders it through the scene camera — a headless CPU preview/visual-regression path independent of the WebGPU/scene3d renderer.
 - Added the Phase 6 WebGPU renderer (§7.12 "WebGPU renderer"): `renderMeshWebGpu` ships real WGSL vertex/fragment shaders (`CREATION_WGSL`) and a full WebGPU pipeline (interleaved vertex/index/uniform buffers, depth-tested render-to-texture, `copyTextureToBuffer` readback) behind a self-contained WebGPU type surface so it typechecks in every consumer, plus `renderMeshAuto`, which uses WebGPU when `navigator.gpu` is present and **falls back to the CPU rasterizer** otherwise. Wired into `render_creation_scene_image` as `mode: "auto"` (reports the chosen `backend`); the feature-detect + CPU-fallback path is unit-tested headlessly, and the WGSL/pipeline is ready to run on a WebGPU-enabled desktop/browser.
 - Started Phase 7 (final render backend, §7.12) with a deterministic CPU ray tracer: `rayTraceMeshToImage` casts primary camera rays, intersects triangles with Möller–Trumbore, shades with interpolated normals, and casts hard shadow rays toward the light; `rayTraceMeshToPng` encodes the result. Wired into `render_creation_scene_image` via `mode: "raytrace"` with a `shadows` toggle (verified by a box casting a hard shadow onto a ground plane).
-- Added SDF/volume modeling (§7.2) in `@openreel/core/creation/sdf`: signed-distance primitives (`sphereSdf`/`boxSdf`) and CSG-style operations (`unionSdf`/`intersectSdf`/`subtractSdf`/`smoothUnionSdf`/`translateSdf`), plus a table-free `marchingTetrahedra` extractor that samples an SDF over a grid and emits a closed, recomputed-normal mesh — giving robust procedural booleans/blends (carve a hole, smooth-union blobs) without fragile mesh CSG, verified by extracting a sphere on its iso radius.
+- Added SDF/volume modeling (§7.2) in `@seenly-editor/core/creation/sdf`: signed-distance primitives (`sphereSdf`/`boxSdf`) and CSG-style operations (`unionSdf`/`intersectSdf`/`subtractSdf`/`smoothUnionSdf`/`translateSdf`), plus a table-free `marchingTetrahedra` extractor that samples an SDF over a grid and emits a closed, recomputed-normal mesh — giving robust procedural booleans/blends (carve a hole, smooth-union blobs) without fragile mesh CSG, verified by extracting a sphere on its iso radius.
 - Advanced Phase 8 (agent-native review tools, §9.5 Agent Review Panel) with two read tools: `critique_creation_scene` analyzes a scene and returns severity-graded issues plus suggested next tools (empty scene, missing asset/material, missing/partial render binding, no camera/lights, unbaked dirty mesh caches, orphaned animation tracks), and `get_creation_history` surfaces the persisted creation operation history (type/source/label/target ids) for review panels and audit/undo planning.
 - Started Phase 9 (professional editing UI, §9.5 Agent Review Panel) in `apps/web` with a `reviewCreationState` pure analyzer (mirroring the agent critique: per-scene ok flag, severity-graded issues, asset/scene counts) and a presentational `CreationReviewPanel` React component (reads `project.creation` from the project store, renders per-scene cards with object/camera/animation counts and issue badges) — typechecked against the real store/types and unit-tested.
-- Deepened Phase 5 (simulation, §7.9) with a deterministic CPU rigid-body solver in `@openreel/core/creation/sim`: semi-implicit integration with ground-plane collision, restitution + friction, sleeping, and optional impulse-based sphere-sphere collisions (`stepRigidBodies`/`simulateRigidBodies`), plus `bakeRigidBodyTracks` for keyframe baking — verified by a sphere bouncing and settling on the ground, energy loss per bounce, pair separation, and per-frame track baking.
-- Added a CPU particle simulator to Phase 5 (§7.8) in `@openreel/core/creation/sim`: seeded deterministic emission in a spread cone (`spawnParticles`), velocity integration with gravity/drag/wind and lifetime retirement (`stepParticles`/`simulateParticles`/`aliveCount`) — verified by deterministic spawning, gravity rise-and-fall, lifetime retirement, and wind drift.
+- Deepened Phase 5 (simulation, §7.9) with a deterministic CPU rigid-body solver in `@seenly-editor/core/creation/sim`: semi-implicit integration with ground-plane collision, restitution + friction, sleeping, and optional impulse-based sphere-sphere collisions (`stepRigidBodies`/`simulateRigidBodies`), plus `bakeRigidBodyTracks` for keyframe baking — verified by a sphere bouncing and settling on the ground, energy loss per bounce, pair separation, and per-frame track baking.
+- Added a CPU particle simulator to Phase 5 (§7.8) in `@seenly-editor/core/creation/sim`: seeded deterministic emission in a spread cone (`spawnParticles`), velocity integration with gravity/drag/wind and lifetime retirement (`stepParticles`/`simulateParticles`/`aliveCount`) — verified by deterministic spawning, gravity rise-and-fall, lifetime retirement, and wind drift.
 - Deepened the rigging solver (§7.7 IK/blending) with an analytic two-bone IK solver (`solveTwoBoneIk`: law-of-cosines elbow placement with pole-hint bend plane and reachability clamping — directly supporting "astronaut hand grips the flag pole") and pose composition utilities (`blendPoses` for clip blending, `additivePose` for additive layering) — verified by straight/bent reach preserving bone lengths, out-of-reach detection, and 50% pose blends.
 - Added procedural animation generators (§7.7 "Procedural wave/idle/walk") in the rig: `proceduralWaveClip` (raise + oscillate arm/forearm), `proceduralIdleClip` (spine/head sway), and `proceduralWalkClip` (alternating thigh/shin/arm swing) that emit ready-to-evaluate `SkeletalClip`s for the skeleton→pose→skin pipeline — verified by track contents and opposite-phase leg swing.
-- Added a material graph evaluator (§7.10, §12.1 "Material graph evaluation") in `@openreel/core/creation/material`: a DAG of `color`/`scalar`/`mix`/`multiply` nodes resolving to a final `output` PBR descriptor (baseColor/metallic/roughness/emissive) with memoized, cycle-safe evaluation and param fallbacks — verified by color mixing (red+blue→purple), output-param fallback, and scalar multiply with a cyclic node tolerated.
+- Added a material graph evaluator (§7.10, §12.1 "Material graph evaluation") in `@seenly-editor/core/creation/material`: a DAG of `color`/`scalar`/`mix`/`multiply` nodes resolving to a final `output` PBR descriptor (baseColor/metallic/roughness/emissive) with memoized, cycle-safe evaluation and param fallbacks — verified by color mixing (red+blue→purple), output-param fallback, and scalar multiply with a cyclic node tolerated.
 - Wired the new CPU references into agent-facing compute tools (§8): `solve_creation_ik` (two-bone IK elbow/reachability), `evaluate_creation_material_graph` (resolve a node graph to PBR), and `simulate_creation_cloth` (run the mass-spring solver and report mesh stats) — so agents can drive the rig, material, and simulation engines directly, verified end-to-end through the executor harness.
 - Added the first Motion Creator-native creation workspace tab: professionals can now inspect persisted agent-created creation scenes inside Motion Creator, see render-binding health (ready/partial/missing/stale), object/material/cache issue summaries, and jump directly to the bound `scene3d` render composition/layer for preview and editing.
-- Scaffolded Phase 0 (engine foundation, §16) with two real packages: `@openreel/creation-core` (the native C++20 engine) ships a stable C ABI header (`creation_core.h`), a matching C++ implementation, and a CMake build for both native (shared library) and WASM (emscripten) targets; `@openreel/creation-bindings` is the TypeScript Node-addon/WASM bridge that loads the native module through that ABI and **falls back to the CPU reference** (`@openreel/core/creation`) when no native build is present. The bridge + fallback is fully buildable and unit-tested now (CPU fallback parity, native-injection routing, preferCpu override).
-- Compiled and verified the native core for real: `@openreel/creation-core` builds with CMake + clang++ into `libcreation_core.dylib`, and a native parity test (`creation_core_test`, run via `ctest` / `pnpm --filter @openreel/creation-core test:native`) passes — confirming the C ABI produces results matching the CPU reference (2×2×2 box → 24 vertices, 12 triangles, bounds [-1,1]³).
-- Built and loaded a real Node N-API addon for the native bridge: `@openreel/creation-bindings/native` compiles the C ABI into `creation_core_addon.node` via node-gyp, and `loadNativeAddon()` loads it at runtime; a binding test loads the actual compiled addon and asserts it matches the CPU reference, so `loadCreationBackend({ autoNative: true })` returns a working `native` backend. This lands the Phase 0 "Node addon bridge" deliverable as a genuinely compiled-and-loaded addon (not a stub), with the CMake WASM target configured for the emscripten path when that toolchain is present.
-- Landed the Phase 0 "WASM bridge proof of concept" as an actually-executing module: `@openreel/creation-bindings/src/wasm.ts` embeds a real, dependency-free WebAssembly module (assembled from `wasm/creation_core.wat`) that `instantiateCreationWasm()` runs via `WebAssembly.instantiate`, and `loadWasmBackend()` wraps its `box_vertex_count` export into a `wasm` backend — verified by a test that instantiates the module, calls into it (returns 24), and asserts CPU-reference parity. The full WASM build still comes from `@openreel/creation-core` via emscripten; this proof of concept runs without any external toolchain.
+- Scaffolded Phase 0 (engine foundation, §16) with two real packages: `@seenly-editor/creation-core` (the native C++20 engine) ships a stable C ABI header (`creation_core.h`), a matching C++ implementation, and a CMake build for both native (shared library) and WASM (emscripten) targets; `@seenly-editor/creation-bindings` is the TypeScript Node-addon/WASM bridge that loads the native module through that ABI and **falls back to the CPU reference** (`@seenly-editor/core/creation`) when no native build is present. The bridge + fallback is fully buildable and unit-tested now (CPU fallback parity, native-injection routing, preferCpu override).
+- Compiled and verified the native core for real: `@seenly-editor/creation-core` builds with CMake + clang++ into `libcreation_core.dylib`, and a native parity test (`creation_core_test`, run via `ctest` / `pnpm --filter @seenly-editor/creation-core test:native`) passes — confirming the C ABI produces results matching the CPU reference (2×2×2 box → 24 vertices, 12 triangles, bounds [-1,1]³).
+- Built and loaded a real Node N-API addon for the native bridge: `@seenly-editor/creation-bindings/native` compiles the C ABI into `creation_core_addon.node` via node-gyp, and `loadNativeAddon()` loads it at runtime; a binding test loads the actual compiled addon and asserts it matches the CPU reference, so `loadCreationBackend({ autoNative: true })` returns a working `native` backend. This lands the Phase 0 "Node addon bridge" deliverable as a genuinely compiled-and-loaded addon (not a stub), with the CMake WASM target configured for the emscripten path when that toolchain is present.
+- Landed the Phase 0 "WASM bridge proof of concept" as an actually-executing module: `@seenly-editor/creation-bindings/src/wasm.ts` embeds a real, dependency-free WebAssembly module (assembled from `wasm/creation_core.wat`) that `instantiateCreationWasm()` runs via `WebAssembly.instantiate`, and `loadWasmBackend()` wraps its `box_vertex_count` export into a `wasm` backend — verified by a test that instantiates the module, calls into it (returns 24), and asserts CPU-reference parity. The full WASM build still comes from `@seenly-editor/creation-core` via emscripten; this proof of concept runs without any external toolchain.
 - Added golden geometry tests (vertex/triangle counts, bounds, mesh validity, transform/merge, whole-scene bake, weld/normal optimization, bake cache status, glTF structure) and agent bake/export tests, plus workspace typecheck coverage for the new creation foundation.
 
 ## 1. Vision
 
-OpenReel should become an agent-native creation engine. Agents should be able to describe intent at a high level, but the result must remain editable by humans and agents. A product intro should not be a baked video. It should be a scene graph, asset recipes, materials, cameras, lights, rigs, animations, constraints, and timeline clips that OpenReel can inspect, modify, render, and export.
+Seenly Editor should become an agent-native creation engine. Agents should be able to describe intent at a high level, but the result must remain editable by humans and agents. A product intro should not be a baked video. It should be a scene graph, asset recipes, materials, cameras, lights, rigs, animations, constraints, and timeline clips that Seenly Editor can inspect, modify, render, and export.
 
 Example target workflow:
 
@@ -111,15 +111,15 @@ The professional user can then open the product, adjust a lens bevel, change the
 2. **Agents speak intent, engine stores structure.** MCP tools expose product, character, material, layout, rigging, and camera concepts.
 3. **No random-asset dependency.** Online GLBs can still be imported, but the primary path is internal procedural generation and user-provided references.
 4. **Use performance-native cores.** C++ handles geometry, simulation, rigging, import/export, and rendering kernels. TypeScript handles app UI, MCP orchestration, state, and timeline tools.
-5. **Realtime first, high quality second.** Artists and agents iterate in a realtime viewport, then OpenReel can render higher-quality frames with a path tracer when needed.
+5. **Realtime first, high quality second.** Artists and agents iterate in a realtime viewport, then Seenly Editor can render higher-quality frames with a path tracer when needed.
 6. **Human and agent parity.** Every agent operation should map to a visible editor concept and be adjustable in the UI.
 7. **Deterministic asset recipes.** Re-running the same recipe with the same inputs should produce the same asset unless randomness is explicitly seeded.
 8. **Graceful levels of detail.** Preview meshes, final meshes, collision meshes, and render meshes can differ, but all derive from one asset recipe.
-9. **Physical plausibility without false claims.** For branded products or internals, OpenReel can create plausible visuals from references. Exact internals require user-provided CAD, teardown references, or approved specs.
+9. **Physical plausibility without false claims.** For branded products or internals, Seenly Editor can create plausible visuals from references. Exact internals require user-provided CAD, teardown references, or approved specs.
 
 ## 3. Product Scope
 
-OpenReel should eventually create and edit:
+Seenly Editor should eventually create and edit:
 
 - Product cinematics: phones, headphones, cars, watches, laptops, packaging, cosmetics, appliances.
 - Exploded views: product layers, internals, callouts, cross sections, ghosted shells, zoom-throughs.
@@ -134,13 +134,13 @@ OpenReel should eventually create and edit:
 ## 4. High-Level Architecture
 
 ```text
-OpenReel App
+Seenly Editor App
   React/Electron UI
   Motion Creator UI
   Timeline and inspector
   MCP agent bridge
 
-OpenReel Creation Runtime
+Seenly Editor Creation Runtime
   Scene graph
   Asset recipe graph
   Animation graph
@@ -164,7 +164,7 @@ Bindings
   Worker process API for heavy jobs
 
 Storage
-  .openreel project
+  .seenly-editor project
   asset recipes
   baked mesh caches
   texture caches
@@ -211,7 +211,7 @@ Use:
 
 Use:
 
-- **OpenReel Asset Recipe** as the internal editable source of truth.
+- **Seenly Editor Asset Recipe** as the internal editable source of truth.
 - **glTF/GLB** for web/runtime exchange.
 - **USD** later for high-end scene interchange and product pipelines.
 - **OBJ/STL/FBX import** as compatibility only, not as the internal format.
@@ -386,7 +386,7 @@ Needed for hard-surface assets:
 - Cross sections.
 - Exploded shells.
 
-OpenReel does not need full SolidWorks-level CAD in v1, but it needs predictable hard-surface operations.
+Seenly Editor does not need full SolidWorks-level CAD in v1, but it needs predictable hard-surface operations.
 
 ### 7.5 Product Part System
 
@@ -587,7 +587,7 @@ Final renderer:
 - Render passes.
 - AOVs.
 
-Cycles standalone can be an optional future backend, but OpenReel should own the scene format and rendering orchestration.
+Cycles standalone can be an optional future backend, but Seenly Editor should own the scene format and rendering orchestration.
 
 ## 8. Agent MCP Tool Families
 
@@ -792,7 +792,7 @@ For a phone launch animation:
 12. Render preview.
 13. Allow user or agent to revise exact dimensions/materials/labels.
 
-Important: if the user says "iPhone 17 Pro" and supplies references, OpenReel can make a high-fidelity product visualization from those references. If exact undisclosed internals are not provided, OpenReel should create plausible abstract internals and label them accordingly.
+Important: if the user says "iPhone 17 Pro" and supplies references, Seenly Editor can make a high-fidelity product visualization from those references. If exact undisclosed internals are not provided, Seenly Editor should create plausible abstract internals and label them accordingly.
 
 ## 11. Implementation Phases
 
@@ -1059,13 +1059,13 @@ Recreating all of Blender is unrealistic.
 
 Mitigation:
 
-- Build the OpenReel workflow and asset recipe engine first.
+- Build the Seenly Editor workflow and asset recipe engine first.
 - Use focused native libraries where useful.
 - Treat external DCC apps as optional import/export paths, not core UX dependencies.
 
 ## 14. Build-vs-Buy Stance
 
-OpenReel should own:
+Seenly Editor should own:
 
 - Asset recipes.
 - Agent tools.
@@ -1076,7 +1076,7 @@ OpenReel should own:
 - UI.
 - Preview/render orchestration.
 
-OpenReel can use libraries for:
+Seenly Editor can use libraries for:
 
 - Mesh simplification.
 - Image codecs.
@@ -1085,7 +1085,7 @@ OpenReel can use libraries for:
 - Physics kernels.
 - Denoising.
 
-OpenReel should not depend on:
+Seenly Editor should not depend on:
 
 - Random asset downloads.
 - Manual Blender UI steps.
@@ -1114,7 +1114,7 @@ hero shot."
 
 Acceptance:
 
-- OpenReel creates an editable product asset.
+- Seenly Editor creates an editable product asset.
 - Product has semantic parts.
 - Exploded-view animation exists.
 - Materials look credible.
@@ -1159,7 +1159,7 @@ packages/creation-core/src/
 
 ## 17. Long-Term Outcome
 
-OpenReel becomes an agent-native DCC for motion creation:
+Seenly Editor becomes an agent-native DCC for motion creation:
 
 - Agents can create anything from structured intent.
 - Professionals can edit every generated result.

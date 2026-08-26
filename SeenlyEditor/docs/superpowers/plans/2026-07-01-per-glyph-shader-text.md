@@ -17,7 +17,7 @@
 - The per-glyph shader pass runs ONLY when an enabled shader animator is present; never regress the plain-text/fillText path; cap at `MAX_SHADER_GLYPHS = 120` (glyphs beyond render plain, emit one console note — no silent truncation).
 - v1 honors ONE active shader animator per layer (first enabled with a `shader`); extras ignored.
 - New MCP tools follow the `add_motion_text_animator` / `add_motion_effect` scaffold and shader-tool param clamping (`resolveShaderParams`).
-- Gate per task: core+web+agent `tsc --noEmit --ignoreDeprecations 6.0` → 0; the task's Vitest test green; `pnpm --filter @openreel/core test:run src/motion` no regressions.
+- Gate per task: core+web+agent `tsc --noEmit --ignoreDeprecations 6.0` → 0; the task's Vitest test green; `pnpm --filter @seenly-editor/core test:run src/motion` no regressions.
 
 **Execution note (for the controller):** Tasks 1→4 are the core track and are ordered (Task 4 needs 1,2,3). Tasks 5/6/7 touch disjoint files (`stage-preview-mode.ts` / `PropertiesPanel.tsx` / `registry.ts`) and may run in parallel after the core track. Task 8 is the final gate.
 
@@ -55,7 +55,7 @@ it("has the four v1 text shaders, disjoint from fills+effects", () => {
   expect(new Set(MOTION_SHADER_LIBRARY.map((d) => d.id)).size).toBe(MOTION_SHADER_LIBRARY.length);
 });
 ```
-- [ ] **Step 2: Run → fail** (`pnpm --filter @openreel/core test:run src/motion/shaders/shader-library.test.ts`).
+- [ ] **Step 2: Run → fail** (`pnpm --filter @seenly-editor/core test:run src/motion/shaders/shader-library.test.ts`).
 - [ ] **Step 3: Implement.** In `types.ts`: `export type MotionShaderCategory = "fill" | "effect" | "text";`. Create `text-shaders.ts` with the 4 defs. Each GLSL is a valid `#version 300 es` fragment shader: `in vec2 vUv; uniform sampler2D u_input; uniform vec2 u_resolution; uniform float u_time; uniform float u_progress; uniform float u_<param>; out vec4 fragColor;`. Sample the glyph with `vec4 src = texture(u_input, vUv);` and modulate by `u_progress`. Full reference for **glyph-dissolve** (write the other three in the same shape, valid GLSL):
 ```glsl
 #version 300 es
@@ -203,7 +203,7 @@ Ensure the lazy `this.shaderRenderer` is the SAME field used by fills/effects; `
 ### Task 8: Integration verification + live visual
 
 - [ ] **Step 1:** core+web+agent tsc (`--ignoreDeprecations 6.0`) → 0.
-- [ ] **Step 2:** `pnpm --filter @openreel/core test:run src/motion`; agent tests; `apps/web && npx vitest run src/motion` → all new tests pass; only the 2 known pre-existing `PropertiesPanel.scene3d.test.tsx` failures remain.
+- [ ] **Step 2:** `pnpm --filter @seenly-editor/core test:run src/motion`; agent tests; `apps/web && npx vitest run src/motion` → all new tests pass; only the 2 known pre-existing `PropertiesPanel.scene3d.test.tsx` failures remain.
 - [ ] **Step 3:** Live GPU visual (dev server, Playwright): a title text layer + `glyph-dissolve` shader animator reveals letter-by-letter over the timeline; scrub shows distinct per-glyph progress; try glyph-glow-wave. 0 console errors. If the app can't launch, document that unit/tool tests fully cover it and mark the live visual a manual follow-up (as in prior sub-projects).
 - [ ] **Step 4:** record minors for the final review.
 

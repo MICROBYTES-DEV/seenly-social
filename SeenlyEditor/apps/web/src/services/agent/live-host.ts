@@ -29,14 +29,14 @@ import type {
   MotionRenderQueueAddResult,
   MotionRenderQueueAddError,
   MotionRenderQueueRunResult,
-} from "@openreel/agent";
-import type { TextStyle, TextAnimationPreset } from "@openreel/core/text/types";
-import type { ShapeStyle, ShapeType } from "@openreel/core/graphics/types";
-import type { Transform } from "@openreel/core/types/timeline";
-import { CAPABILITY_MANIFEST } from "@openreel/core/capabilities/manifest";
-import type { Action } from "@openreel/core/types/actions";
-import type { Project } from "@openreel/core/types/project";
-import type { CapabilityManifest } from "@openreel/core/capabilities/manifest";
+} from "@seenly-editor/agent";
+import type { TextStyle, TextAnimationPreset } from "@seenly-editor/core/text/types";
+import type { ShapeStyle, ShapeType } from "@seenly-editor/core/graphics/types";
+import type { Transform } from "@seenly-editor/core/types/timeline";
+import { CAPABILITY_MANIFEST } from "@seenly-editor/core/capabilities/manifest";
+import type { Action } from "@seenly-editor/core/types/actions";
+import type { Project } from "@seenly-editor/core/types/project";
+import type { CapabilityManifest } from "@seenly-editor/core/capabilities/manifest";
 import { useProjectStore } from "../../stores/project-store";
 import { checkForRecovery } from "../auto-save";
 import { inspectGltfModel } from "../../motion/model-inspection";
@@ -244,7 +244,7 @@ export class LiveEditorHost implements EditingHost {
     options?: { name?: string },
   ): Promise<ImportedMediaRef> {
     this.requireOpenProject();
-    const bridge = window.openreel?.media?.fetchUrl;
+    const bridge = window.seenly-editor?.media?.fetchUrl;
     if (typeof bridge !== "function") {
       throw new Error("Media download is only available in the desktop app");
     }
@@ -294,7 +294,7 @@ export class LiveEditorHost implements EditingHost {
       (descriptor.transparent || descriptor.extension === "mov");
     const nativeAvailable =
       typeof window !== "undefined" &&
-      window.openreel?.platform === "desktop";
+      window.seenly-editor?.platform === "desktop";
     const willNormalize = requiresNative && !nativeAvailable;
     if (willNormalize && options.acknowledgeH264Fallback !== true) {
       throw new Error(
@@ -435,7 +435,7 @@ export class LiveEditorHost implements EditingHost {
   };
 
   async probeRiggingBackend(): Promise<RiggingBackendProbe> {
-    const probeBackend = window.openreel?.rigging?.probeBackend;
+    const probeBackend = window.seenly-editor?.rigging?.probeBackend;
     if (typeof probeBackend !== "function") {
       return {
         available: false,
@@ -454,7 +454,7 @@ export class LiveEditorHost implements EditingHost {
   }
 
   async rigHumanoidModel(options: HumanoidRigRequest): Promise<HumanoidRigResult> {
-    const rigHumanoidModel = window.openreel?.rigging?.rigHumanoidModel;
+    const rigHumanoidModel = window.seenly-editor?.rigging?.rigHumanoidModel;
     if (typeof rigHumanoidModel !== "function") {
       return {
         ok: false,
@@ -692,7 +692,7 @@ export class LiveEditorHost implements EditingHost {
   ): Promise<OverlayRef> {
     this.requireOpenProject();
     const trackId = await this.ensureOverlayTrack("graphics", options.trackId);
-    const { stickerLibrary } = await import("@openreel/core");
+    const { stickerLibrary } = await import("@seenly-editor/core");
     const clip = options.imageUrl
       ? stickerLibrary.createStickerClip(
           {

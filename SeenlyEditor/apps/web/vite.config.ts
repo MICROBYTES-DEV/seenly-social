@@ -8,7 +8,7 @@ const isDesktop = process.env.OPENREEL_DESKTOP === "1";
 
 function desktopHtmlPlugin() {
   return {
-    name: "openreel-desktop-html",
+    name: "seenly-editor-desktop-html",
     transformIndexHtml(html: string) {
       if (!isDesktop) return html;
       let out = html
@@ -38,9 +38,9 @@ export default defineConfig({
       react: path.resolve(__dirname, "./node_modules/react"),
       "react-dom": path.resolve(__dirname, "./node_modules/react-dom"),
       "@": path.resolve(__dirname, "./src"),
-      "@openreel/core": path.resolve(__dirname, "../../packages/core/src"),
-      "@openreel/agent": path.resolve(__dirname, "../../packages/agent/src"),
-      "@openreel/ui": path.resolve(__dirname, "../../packages/ui/src"),
+      "@seenly-editor/core": path.resolve(__dirname, "../../packages/core/src"),
+      "@seenly-editor/agent": path.resolve(__dirname, "../../packages/agent/src"),
+      "@seenly-editor/ui": path.resolve(__dirname, "../../packages/ui/src"),
     },
   },
   worker: { format: "es" },

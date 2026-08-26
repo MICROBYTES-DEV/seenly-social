@@ -6,7 +6,7 @@ function clientWith(fetchImpl: (url: string, init?: RequestInit) => Promise<Resp
   const client = new GpuJobClient({
     gpuBaseUrl: "https://gpu.test",
     brokerBaseUrl: "https://broker.test",
-    bundleId: "com.openreel.video",
+    bundleId: "com.seenly-editor.video",
     tokenProvider,
     fetchFn: fetchImpl as unknown as typeof fetch,
   });
@@ -65,7 +65,7 @@ describe("GpuJobClient.submitJob", () => {
     expect(res.jobID).toBe("job1");
     const headers = seen.init!.headers as Record<string, string>;
     expect(headers.Authorization).toBe("Bearer tok");
-    expect(headers["X-Bundle-ID"]).toBe("com.openreel.video");
+    expect(headers["X-Bundle-ID"]).toBe("com.seenly-editor.video");
   });
 
   it("surfaces a 503 as a retryable error carrying Retry-After", async () => {

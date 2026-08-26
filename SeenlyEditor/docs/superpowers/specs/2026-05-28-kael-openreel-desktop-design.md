@@ -1,4 +1,4 @@
-# OpenReel Desktop — Design Spec
+# Seenly Editor Desktop — Design Spec
 
 > **⚠️ SUPERSEDED (2026-06-02).** This native Rust + wgpu + kael plan has been superseded by
 > [`2026-06-02-electron-desktop-native-offload-design.md`](./2026-06-02-electron-desktop-native-offload-design.md),
@@ -15,15 +15,15 @@
 
 ## 1. Context
 
-OpenReel already ships a native iOS app and a native Android app, and runs a TypeScript editor in the browser via `apps/web` + `packages/core`. The mobile apps are in real users' hands and define the feature floor the desktop must match. The previously written desktop plan recommended **Tauri 2 + React** to reuse the web editor. This spec replaces that plan: the desktop is being rebuilt **natively in Rust on top of the `kael` UI framework** (just published as 0.1.2) with a single **wgpu** render graph. The decision is irreversible at the architectural level — there is no WebView fallback path in any phase.
+Seenly Editor already ships a native iOS app and a native Android app, and runs a TypeScript editor in the browser via `apps/web` + `packages/core`. The mobile apps are in real users' hands and define the feature floor the desktop must match. The previously written desktop plan recommended **Tauri 2 + React** to reuse the web editor. This spec replaces that plan: the desktop is being rebuilt **natively in Rust on top of the `kael` UI framework** (just published as 0.1.2) with a single **wgpu** render graph. The decision is irreversible at the architectural level — there is no WebView fallback path in any phase.
 
-The goal of this document is to be the canonical build guide for OpenReel Desktop, sequenced from Phase 0 through Phase 6. It is intentionally agnostic to team size: the order of phases and the dependencies between them apply whether one engineer or ten are working on them.
+The goal of this document is to be the canonical build guide for Seenly Editor Desktop, sequenced from Phase 0 through Phase 6. It is intentionally agnostic to team size: the order of phases and the dependencies between them apply whether one engineer or ten are working on them.
 
 ## 2. Goal & positioning
 
 ### Goal
 
-Build **OpenReel Desktop**, a native Rust video editor on top of **kael 0.1.2+**, that ships in stages from a minimum-viable editor loop to a tool that can replace DaVinci Resolve and CapCut for desktop users. The public beta target is **feature parity with the iOS app**, since iOS's `TimelineSourceMapper` is the cross-platform reference for timeline math. The long-term target is to combine DaVinci's pro density with CapCut's creator-grade AI features (transcription, auto-caption, background removal, object tracking, beat detection) inherited from the existing OpenReel mobile feature set.
+Build **Seenly Editor Desktop**, a native Rust video editor on top of **kael 0.1.2+**, that ships in stages from a minimum-viable editor loop to a tool that can replace DaVinci Resolve and Seenly Studio for desktop users. The public beta target is **feature parity with the iOS app**, since iOS's `TimelineSourceMapper` is the cross-platform reference for timeline math. The long-term target is to combine DaVinci's pro density with Seenly Studio's creator-grade AI features (transcription, auto-caption, background removal, object tracking, beat detection) inherited from the existing Seenly Editor mobile feature set.
 
 ### Why kael + wgpu (not Tauri + React)
 
@@ -36,12 +36,12 @@ Build **OpenReel Desktop**, a native Rust video editor on top of **kael 0.1.2+**
 
 - **Pro-density timeline** (DaVinci/Premiere style) from v1 — signals "serious tool" on first open.
 - **Single workspace v1, workspace tabs in v2** (Edit / Color / Audio / Captions / Deliver) — the panel system is designed for workspace switching from day one.
-- **CapCut-tier AI features inherited from mobile** — runs through the existing OpenReel cloud, never bundled credentials.
-- **Cross-platform `.openreel` round-trip** — a project authored on desktop opens and renders identically on iOS, Android, and web within tolerance.
+- **Seenly Studio-tier AI features inherited from mobile** — runs through the existing Seenly Editor cloud, never bundled credentials.
+- **Cross-platform `.seenly-editor` round-trip** — a project authored on desktop opens and renders identically on iOS, Android, and web within tolerance.
 
 ## 3. Non-goals (across all phases)
 
-- **No new project format.** Reuse `.openreel` JSON 1:1 with iOS/Android/web. Schema additions are additive and namespaced as desktop-specific metadata.
+- **No new project format.** Reuse `.seenly-editor` JSON 1:1 with iOS/Android/web. Schema additions are additive and namespaced as desktop-specific metadata.
 - **No WebView fallback.** If a feature can't be built in kael/Rust, it gets descoped or sequenced for later, not bolted on as HTML.
 - **No bundled cloud credentials.** Every AI / cloud feature uses short-lived scoped tokens, same rule mobile enforces.
 - **No detachable / floating panels.** Panels dock inside one main window. Multi-monitor preview output (Phase 4) is a separate render target, not a tear-off panel. May be revisited post-Phase 6 if user feedback demands it.
@@ -53,20 +53,20 @@ Build **OpenReel Desktop**, a native Rust video editor on top of **kael 0.1.2+**
 
 ```
 ┌──────────────────────────────────────────────────────────┐
-│  openreel-app  ── kael UI ── menus ── shortcuts ── OS    │
+│  seenly-editor-app  ── kael UI ── menus ── shortcuts ── OS    │
 ├──────────────────────────────────────────────────────────┤
-│           openreel-export  (queue, jobs)                 │
+│           seenly-editor-export  (queue, jobs)                 │
 │  ┌──────────────────┐  ┌──────────────────┐              │
-│  │ openreel-render  │  │ openreel-audio   │              │
+│  │ seenly-editor-render  │  │ seenly-editor-audio   │              │
 │  │   wgpu frame     │  │   mixer graph    │              │
 │  │   graph          │  │   effects        │              │
 │  └────────┬─────────┘  └────────┬─────────┘              │
 │           │                     │                        │
 │           └──────────┬──────────┘                        │
 ├──────────────────────┼───────────────────────────────────┤
-│  openreel-timeline   │  openreel-cache  ── disk cache    │
-│  source mapping ─────┤  openreel-media  ── FFmpeg probe  │
-│  openreel-project    │  openreel-ai-client ── cloud      │
+│  seenly-editor-timeline   │  seenly-editor-cache  ── disk cache    │
+│  source mapping ─────┤  seenly-editor-media  ── FFmpeg probe  │
+│  seenly-editor-project    │  seenly-editor-ai-client ── cloud      │
 │  schema + I/O        │                                   │
 └──────────────────────┴───────────────────────────────────┘
 ```
@@ -75,32 +75,32 @@ Three rings: schema and I/O at the bottom (no rendering, no UI), engines in the 
 
 ### The 9 crates
 
-All live in a new Cargo workspace at `apps/desktop/` inside the existing openreel monorepo.
+All live in a new Cargo workspace at `apps/desktop/` inside the existing seenly-editor monorepo.
 
 | Crate | Owns | Depends on |
 |---|---|---|
-| **openreel-project** | `.openreel` JSON schema (serde types), `.openreelzip` archive read/write, migrations between schema versions, project state model (`Project`, `Track`, `Clip`, `Effect`, `Caption`, `Template`) | serde, anyhow only |
-| **openreel-timeline** | Pure timeline math: `sourceTime = inPoint + localTime * speed`, reverse/boomerang sampling, split-on-speed math, snapping, overlay z-order resolution, the mobile-parity invariants in code | openreel-project |
-| **openreel-media** | Media probing (codec, resolution, fps, HDR, rotation, audio tracks, timecode), thumbnail extraction, waveform peaks, proxy generation, offline-media detection and relink | openreel-project, ffmpeg-next |
-| **openreel-cache** | Disk cache: thumbnails, waveforms, decoded frames, render previews, AI results. Per-project keys, fingerprinted by media hash + project version, size limits, GC policy, diagnostics surface | openreel-project (for keys) |
-| **openreel-render** | wgpu render graph: video composition, track z-order, blend modes, color grading, LUT, filters, text rendering, graphics (shapes/SVG), transitions, keyframe interpolation, headless render mode, golden-frame harness | openreel-project, openreel-timeline, openreel-media, openreel-cache, wgpu |
-| **openreel-audio** | Audio decode (FFmpeg), mixer graph, multi-track mixdown, EQ/comp/reverb/delay/automation/ducking/fades/loudness analysis, waveform + beat detection, transcript alignment hooks | openreel-project, openreel-timeline, openreel-cache, ffmpeg-next, symphonia |
-| **openreel-export** | Durable export queue (pause/cancel/resume), frame extraction from openreel-render, audio mixdown from openreel-audio, hardware encoder selection (VideoToolbox / NVENC / QSV / AMF / software), social presets, progress / ETA / logs | openreel-render, openreel-audio, openreel-cache, ffmpeg-next |
-| **openreel-ai-client** | Desktop auth flow (short-lived JWT via OAuth-style browser handoff, mirroring Play Integrity / App Attest semantics), GPU job submit/poll/cancel, result caching, integration with existing cloud (transcription, auto-caption, multilang, background removal, object tracking, beat detection, photo enhance) | openreel-project, openreel-cache, reqwest |
-| **openreel-app** | The kael binary. Views, view state, services wiring, menu bar, command palette, keymap, OS integration (file dialogs, Finder/Explorer reveal, drag-drop, dock, recent-projects, sleep/wake, updater hooks) | kael, openreel-* (everything) |
+| **seenly-editor-project** | `.seenly-editor` JSON schema (serde types), `.seenly-editorzip` archive read/write, migrations between schema versions, project state model (`Project`, `Track`, `Clip`, `Effect`, `Caption`, `Template`) | serde, anyhow only |
+| **seenly-editor-timeline** | Pure timeline math: `sourceTime = inPoint + localTime * speed`, reverse/boomerang sampling, split-on-speed math, snapping, overlay z-order resolution, the mobile-parity invariants in code | seenly-editor-project |
+| **seenly-editor-media** | Media probing (codec, resolution, fps, HDR, rotation, audio tracks, timecode), thumbnail extraction, waveform peaks, proxy generation, offline-media detection and relink | seenly-editor-project, ffmpeg-next |
+| **seenly-editor-cache** | Disk cache: thumbnails, waveforms, decoded frames, render previews, AI results. Per-project keys, fingerprinted by media hash + project version, size limits, GC policy, diagnostics surface | seenly-editor-project (for keys) |
+| **seenly-editor-render** | wgpu render graph: video composition, track z-order, blend modes, color grading, LUT, filters, text rendering, graphics (shapes/SVG), transitions, keyframe interpolation, headless render mode, golden-frame harness | seenly-editor-project, seenly-editor-timeline, seenly-editor-media, seenly-editor-cache, wgpu |
+| **seenly-editor-audio** | Audio decode (FFmpeg), mixer graph, multi-track mixdown, EQ/comp/reverb/delay/automation/ducking/fades/loudness analysis, waveform + beat detection, transcript alignment hooks | seenly-editor-project, seenly-editor-timeline, seenly-editor-cache, ffmpeg-next, symphonia |
+| **seenly-editor-export** | Durable export queue (pause/cancel/resume), frame extraction from seenly-editor-render, audio mixdown from seenly-editor-audio, hardware encoder selection (VideoToolbox / NVENC / QSV / AMF / software), social presets, progress / ETA / logs | seenly-editor-render, seenly-editor-audio, seenly-editor-cache, ffmpeg-next |
+| **seenly-editor-ai-client** | Desktop auth flow (short-lived JWT via OAuth-style browser handoff, mirroring Play Integrity / App Attest semantics), GPU job submit/poll/cancel, result caching, integration with existing cloud (transcription, auto-caption, multilang, background removal, object tracking, beat detection, photo enhance) | seenly-editor-project, seenly-editor-cache, reqwest |
+| **seenly-editor-app** | The kael binary. Views, view state, services wiring, menu bar, command palette, keymap, OS integration (file dialogs, Finder/Explorer reveal, drag-drop, dock, recent-projects, sleep/wake, updater hooks) | kael, seenly-editor-* (everything) |
 
 ### How kael displays wgpu-rendered frames
 
 Two paths, sequenced:
 
-- **v1 (Phases 0–3): GPU readback.** `openreel-render` renders to an offscreen `wgpu::Texture`, reads back to a CPU pixel buffer, hands to kael as a `Surface` element each frame. Simple, portable, costs a frame copy. Acceptable up to ~30 fps preview.
+- **v1 (Phases 0–3): GPU readback.** `seenly-editor-render` renders to an offscreen `wgpu::Texture`, reads back to a CPU pixel buffer, hands to kael as a `Surface` element each frame. Simple, portable, costs a frame copy. Acceptable up to ~30 fps preview.
 - **v2 (Phase 5): texture sharing.** Share GPU resources between wgpu and kael's blade-graphics renderer — on macOS via `MTLTexture` handles, on Windows via DXGI shared handles, on Linux via DMA-BUF / Vulkan external memory. Zero-copy 60 fps preview, required for serious-density timelines and multi-monitor output. Treated as an optimization phase, not a v1 commitment.
 
 ### Schema sync with mobile / web
 
-- **Single source of truth: the canonical `.openreel` JSON spec.** Lives under `schema/` at the openreel monorepo root.
-- **Each platform owns its own parser**: Swift on iOS, Kotlin on Android, TypeScript on web, Rust serde in `openreel-project`.
-- **Golden vectors are the contract**: a shared `schema/fixtures/` directory of `.openreel` files plus expected outputs (rendered frames per timestamp, mixed audio, split results). Every platform's parity test loads these fixtures and asserts byte-equivalence within tolerance.
+- **Single source of truth: the canonical `.seenly-editor` JSON spec.** Lives under `schema/` at the seenly-editor monorepo root.
+- **Each platform owns its own parser**: Swift on iOS, Kotlin on Android, TypeScript on web, Rust serde in `seenly-editor-project`.
+- **Golden vectors are the contract**: a shared `schema/fixtures/` directory of `.seenly-editor` files plus expected outputs (rendered frames per timestamp, mixed audio, split results). Every platform's parity test loads these fixtures and asserts byte-equivalence within tolerance.
 - **Schema changes are atomic monorepo PRs** — TypeScript types, Swift Codable, Kotlin data classes, Rust serde, and fixtures all updated together. Branch protection should require all four parser test suites to pass.
 - **Recommended later (Phase 4+)**: generate Swift/Kotlin/TS types from a single schema declaration (Rust as source via `schemars` → JSON Schema → codegen). Eliminates manual drift.
 
@@ -150,8 +150,8 @@ Contract:
 
 - **Track headers:** 56–72 px wide, type icon, name, mute/solo/lock, single-line.
 - **Rows:** video 36–48 px, audio 24–32 px, text/graphics/captions 16–24 px. User-resizable.
-- **Frame thumbnails on video:** sampled every ~80–120 px at current zoom; pulled from `openreel-cache`. Async load with skeleton placeholder.
-- **Waveforms always on for audio tracks:** pre-computed peaks from `openreel-cache`, rendered via `openreel-render`'s line-art path or kael's path API.
+- **Frame thumbnails on video:** sampled every ~80–120 px at current zoom; pulled from `seenly-editor-cache`. Async load with skeleton placeholder.
+- **Waveforms always on for audio tracks:** pre-computed peaks from `seenly-editor-cache`, rendered via `seenly-editor-render`'s line-art path or kael's path API.
 - **Sub-frame ruler:** appears at zoom > 4× pixels per frame.
 - **Snapping targets:** playhead, markers, clip edges, beat markers, captions, keyframes.
 - **Playhead:** 1 px vertical line + tall scrub handle in the ruler.
@@ -164,13 +164,13 @@ Top-level menus: **File / Edit / Project / Clip / Timeline / Text / Effects / Au
 ### Keyboard shortcuts and command palette
 
 - **Default keymap** modeled on Premiere/DaVinci defaults: Space (play/pause), J/K/L, `[`/`]` (set in/out), `I`/`O` (mark), `B` (blade), `V` (select), `A` (track-select-forward), arrow keys (frame-step), Shift-arrow (large step), `Z` (zoom), `+`/`-` (zoom in/out).
-- **Editable via Settings → Keymap.** Stored as JSON, users can import/export. Bundled presets: Default, CapCut-ish, Final Cut-ish, Premiere-ish.
+- **Editable via Settings → Keymap.** Stored as JSON, users can import/export. Bundled presets: Default, Seenly Studio-ish, Final Cut-ish, Premiere-ish.
 - **Command palette:** ⌘K opens a fuzzy-searchable command list reaching every menu item, action, and panel. Required for discoverability in a feature-dense pro tool.
 
 ### Theme
 
 - **Dark-first** (matches mobile parity rule, matches mockup, matches pro-tool norms).
-- **Single accent**, OpenReel brand color by default, per-user override later.
+- **Single accent**, Seenly Editor brand color by default, per-user override later.
 - **Light theme deferred to Phase 5+**; not in the public-beta surface.
 - **Accessibility**: AA contrast minimum, 16 px base font, focus rings always visible, full keyboard navigation across the window by Phase 3.
 
@@ -180,19 +180,19 @@ Seven phases. Each names its goal, what it ships, and the exit criterion that un
 
 ### Phase 0 — Foundations & Render Parity Proof
 
-**Goal:** Prove the kael + wgpu + FFmpeg stack can render a real `.openreel` frame that matches the iOS reference.
+**Goal:** Prove the kael + wgpu + FFmpeg stack can render a real `.seenly-editor` frame that matches the iOS reference.
 
 **Ships:**
 
 - Cargo workspace at `apps/desktop/` with the 9 crates scaffolded (each with stub, tests, and CI).
-- `openreel-project` loads an iOS-authored `.openreel` from disk.
-- `openreel-media` probes and decodes one MP4 via `ffmpeg-next`.
-- `openreel-timeline` resolves "what plays at t=2.0 s" for the test clip.
-- `openreel-render` renders that frame through a minimal wgpu graph (decode → upload → color-convert → LUT → composite → present), reading back to a CPU pixel buffer.
-- `openreel-app` opens a kael window and displays the readback as a `Surface` element.
-- Golden-frame test harness: same `.openreel` rendered by iOS and by desktop; assert per-pixel ΔE within tolerance.
+- `seenly-editor-project` loads an iOS-authored `.seenly-editor` from disk.
+- `seenly-editor-media` probes and decodes one MP4 via `ffmpeg-next`.
+- `seenly-editor-timeline` resolves "what plays at t=2.0 s" for the test clip.
+- `seenly-editor-render` renders that frame through a minimal wgpu graph (decode → upload → color-convert → LUT → composite → present), reading back to a CPU pixel buffer.
+- `seenly-editor-app` opens a kael window and displays the readback as a `Surface` element.
+- Golden-frame test harness: same `.seenly-editor` rendered by iOS and by desktop; assert per-pixel ΔE within tolerance.
 
-**Exit criterion:** `cargo test -p openreel-render --test parity` passes against at least 5 iOS-authored fixtures covering one untouched clip, one LUT, one blend-mode overlay, one speed-adjusted clip, and one reversed clip.
+**Exit criterion:** `cargo test -p seenly-editor-render --test parity` passes against at least 5 iOS-authored fixtures covering one untouched clip, one LUT, one blend-mode overlay, one speed-adjusted clip, and one reversed clip.
 
 ### Phase 1 — MVP Edit Loop (single track)
 
@@ -205,8 +205,8 @@ Seven phases. Each names its goal, what it ships, and the exit criterion that un
 - Media import via drag-drop and file dialog.
 - Single video track with trim handles, blade-split (B key), delete, ripple delete.
 - Preview panel with playhead, scrub, J/K/L, arrow frame-step, in/out marks.
-- Save / autosave to `.openreel` JSON.
-- Export to MP4 H.264 via `openreel-export` (blocking single-job, no queue UI yet).
+- Save / autosave to `.seenly-editor` JSON.
+- Export to MP4 H.264 via `seenly-editor-export` (blocking single-job, no queue UI yet).
 - Undo/redo for clip operations.
 
 **Exit criterion:** A non-developer can import → trim → preview → export an MP4 in under five minutes, and the project round-trips through save and reload.
@@ -223,7 +223,7 @@ Seven phases. Each names its goal, what it ships, and the exit criterion that un
 - Text track with basic text and ~5 animation presets.
 - Aspect ratio presets (16:9, 9:16, 1:1, 4:5, 4:3) with preview-canvas swap.
 - Project autosave, recent projects, rename/duplicate/delete.
-- Archive import/export (`.openreelzip`, streamed not buffered, path-safe).
+- Archive import/export (`.seenly-editorzip`, streamed not buffered, path-safe).
 - Status bar (autosave indicator, cache size, proxy state).
 - Command palette (⌘K).
 
@@ -241,13 +241,13 @@ Seven phases. Each names its goal, what it ships, and the exit criterion that un
 - Audio effects: EQ, compressor, reverb, delay, fades, volume automation, pan, ducking, noise reduction hooks, reverse audio.
 - Text: 20+ animation presets, gradients, shadows, outlines, custom fonts, per-character effects.
 - Graphics: shapes, SVG import, stickers, emoji, fill / stroke / gradient / opacity.
-- Subtitles: SRT/VTT import, AI auto-caption via `openreel-ai-client`, multilang translation (5 languages), karaoke / word-highlight styles.
+- Subtitles: SRT/VTT import, AI auto-caption via `seenly-editor-ai-client`, multilang translation (5 languages), karaoke / word-highlight styles.
 - Speed: speed adjustment, reverse, boomerang (parity-preserved with mobile).
 - Templates: built-in template library + apply-as-atomic-undoable-action.
 - Keyframe panel with easing.
 - Export queue UI (pause / cancel / resume / progress / ETA / logs).
 - Hardware encoders: VideoToolbox on macOS, NVENC on NVIDIA, QSV on Intel, AMF on AMD, software fallback everywhere.
-- Social presets (YouTube / TikTok / Instagram / Twitter / 4K / Custom).
+- Social presets (Seenly Video / Seenly Clips / Seenly Social / Twitter / 4K / Custom).
 - Cover frame picker, share intent (macOS Share menu, Windows Share charm, Linux xdg-open).
 
 **Exit criterion:** Every iOS feature opens, edits, renders, and exports a project that round-trips through iOS without drift. AI cloud jobs authenticate via short-lived JWT, never bundled credentials. Cross-platform golden vectors all pass.
@@ -256,13 +256,13 @@ Seven phases. Each names its goal, what it ships, and the exit criterion that un
 
 ### Phase 4 — Workspaces + advanced trim + proxies (competitive desktop)
 
-**Goal:** Beat CapCut on desktop. Add the features serious editors expect.
+**Goal:** Beat Seenly Studio on desktop. Add the features serious editors expect.
 
 **Ships:**
 
 - Workspace tabs (Edit / Color / Audio / Captions / Deliver) realized as named `DockLayout` presets — the v1 panel system unlocks this with zero engine changes.
 - Ripple, roll, slip, slide trim tools (modal cursor + keyboard shortcuts).
-- Proxy generation (`openreel-cache` writes 720p ProRes/H.264 proxies; preview swaps to proxy automatically).
+- Proxy generation (`seenly-editor-cache` writes 720p ProRes/H.264 proxies; preview swaps to proxy automatically).
 - Batch export matrix (one project → many presets in one queue run).
 - Color scopes panel: waveform, vectorscope, parade, histogram (rendered via wgpu).
 - Audio mixer panel with channel strips, sends, group buses, master limiter.
@@ -272,11 +272,11 @@ Seven phases. Each names its goal, what it ships, and the exit criterion that un
 - Crash recovery (autosaved snapshots restored on next launch).
 - Auto-updater (Sparkle on macOS, WinSparkle on Windows, AppImage check on Linux).
 
-**Exit criterion:** A creator team builds and delivers a 5-minute polished YouTube video — color graded, mixed, captioned, batch-exported — entirely on desktop.
+**Exit criterion:** A creator team builds and delivers a 5-minute polished Seenly Video video — color graded, mixed, captioned, batch-exported — entirely on desktop.
 
 ### Phase 5 — Pro editing (DaVinci/Premiere territory)
 
-**Goal:** The features pros need that DaVinci/Premiere have but CapCut doesn't.
+**Goal:** The features pros need that DaVinci/Premiere have but Seenly Studio doesn't.
 
 **Ships:**
 
@@ -284,7 +284,7 @@ Seven phases. Each names its goal, what it ships, and the exit criterion that un
 - Multicam editing: angle picker, multicam clip type, sync by timecode or audio.
 - Transcript-based editing: delete words to delete clip ranges, jump to word, rearrange paragraphs.
 - Motion graphics workspace: 2D layers with keyframable transform/opacity/effects, parented layers, pre-comps, simple graph editor (aligned with `MOTION-GRAPHICS-PLAN.md`).
-- Motion tracking (`openreel-ai-client` cloud-assisted, results applied as keyframes).
+- Motion tracking (`seenly-editor-ai-client` cloud-assisted, results applied as keyframes).
 - Texture sharing optimization: replace GPU readback with shared-handle path (Metal `MTLTexture`, DXGI shared handle, Vulkan external memory). Enables 60 fps preview under load and proper multi-monitor output.
 - Plugin SDK foundations (Rust crate ABI for hot-loadable effects + `.fxpkg` format reader).
 
@@ -292,7 +292,7 @@ Seven phases. Each names its goal, what it ships, and the exit criterion that un
 
 ### Phase 6 — Collaboration, sync, studio (platform play)
 
-**Goal:** The features that make OpenReel a platform, not just an app.
+**Goal:** The features that make Seenly Editor a platform, not just an app.
 
 **Ships:**
 
@@ -300,7 +300,7 @@ Seven phases. Each names its goal, what it ships, and the exit criterion that un
 - Review/approval links: browser-based read-only render shared via short-lived URL.
 - Team libraries: shared assets, templates, brand kits, LUTs, fonts, AI presets.
 - Creator marketplace (aligned with `STUDIO_PLAN.md`): authors publish `.fxpkg` effects/templates from desktop; consumers install via in-app catalog; signed packages with creator royalties.
-- Render farm hooks: optional cloud GPU export for long projects (existing OpenReel cloud worker pool).
+- Render farm hooks: optional cloud GPU export for long projects (existing Seenly Editor cloud worker pool).
 - Plugin SDK v1: third-party effects, exporters, panels. Sandboxed.
 - Localization (10+ languages, translation infrastructure).
 - Telemetry & crash reporting (opt-in, privacy-forward).
@@ -311,7 +311,7 @@ Seven phases. Each names its goal, what it ships, and the exit criterion that un
 
 These don't get their own phase — they're built in incrementally:
 
-- **Schema migrations:** every additive change ships with `openreel-project::migrate_vN_to_vN+1`.
+- **Schema migrations:** every additive change ships with `seenly-editor-project::migrate_vN_to_vN+1`.
 - **Mobile parity tests:** every PR adds at least one golden vector per behavior changed.
 - **Performance budget:** each phase carries a benchmarking gate (preview frame time, export throughput, timeline scroll latency).
 - **Onboarding:** in-app tour added at end of Phase 1; rebuilt at end of Phase 3 for the public beta.
@@ -319,11 +319,11 @@ These don't get their own phase — they're built in incrementally:
 
 ## 8. Testing strategy
 
-- **Frame-level parity (the contract):** `openreel-render` exposes a golden-frame harness. Every effect / blend mode / transition / text animation / speed mode adds at least one fixture covering input + expected output PNG / EXR. The test suite renders desktop + iOS reference + Android reference and asserts ΔE tolerance per pixel + L2 norm overall. PRs blocked on regressions.
-- **Schema parity:** `openreel-project` validates against the canonical JSON Schema; cross-platform fixtures round-trip through Rust ↔ Swift ↔ Kotlin ↔ TypeScript without drift.
-- **Engine unit tests:** `openreel-timeline` is pure functions, tested exhaustively against the parity invariants (`sourceTime`, reverse/boomerang, splits on speed-adjusted clips). `openreel-audio` tests mixer math against fixtures.
+- **Frame-level parity (the contract):** `seenly-editor-render` exposes a golden-frame harness. Every effect / blend mode / transition / text animation / speed mode adds at least one fixture covering input + expected output PNG / EXR. The test suite renders desktop + iOS reference + Android reference and asserts ΔE tolerance per pixel + L2 norm overall. PRs blocked on regressions.
+- **Schema parity:** `seenly-editor-project` validates against the canonical JSON Schema; cross-platform fixtures round-trip through Rust ↔ Swift ↔ Kotlin ↔ TypeScript without drift.
+- **Engine unit tests:** `seenly-editor-timeline` is pure functions, tested exhaustively against the parity invariants (`sourceTime`, reverse/boomerang, splits on speed-adjusted clips). `seenly-editor-audio` tests mixer math against fixtures.
 - **kael UI snapshot tests:** every panel has a snapshot test using kael's snapshot infrastructure. Layouts, focus rings, density variants.
-- **Integration tests via `openreel-app`:** scriptable end-to-end (open project, perform action, assert state). Runs on CI in the kael Verify-macOS job (eventually Linux/Windows).
+- **Integration tests via `seenly-editor-app`:** scriptable end-to-end (open project, perform action, assert state). Runs on CI in the kael Verify-macOS job (eventually Linux/Windows).
 - **Performance benchmarks:** per-phase budgets gating merge. Preview frame time (~33 ms readback, ~16 ms texture-share). Export throughput (frames/s). Timeline scroll latency (~8 ms per frame).
 - **Manual smoke matrix:** every phase ships a smoke checklist mirroring the parity invariants. Runs before each tag.
 
@@ -331,7 +331,7 @@ These don't get their own phase — they're built in incrementally:
 
 These do not block starting Phase 0. They need concrete answers no later than the phase that depends on them.
 
-- **AI cloud auth concrete protocol.** Mobile uses App Attest (iOS) and Play Integrity (Android) to mint short-lived JWTs. Desktop equivalent likely a browser-based OAuth code-flow with the existing OpenReel cloud, then short-lived JWT swap. Needs design before Phase 3.
+- **AI cloud auth concrete protocol.** Mobile uses App Attest (iOS) and Play Integrity (Android) to mint short-lived JWTs. Desktop equivalent likely a browser-based OAuth code-flow with the existing Seenly Editor cloud, then short-lived JWT swap. Needs design before Phase 3.
 - **Updater strategy.** Sparkle / WinSparkle / AppImage check — needs codesign/notarisation infrastructure stand-up before Phase 4.
 - **Plugin / effect format (`.fxpkg`).** Already specified in `STUDIO_PLAN.md` at a high level. Needs Rust ABI shape before Phase 5.
 - **Telemetry/crash reporting choice.** Sentry vs custom — needs privacy review before Phase 6.

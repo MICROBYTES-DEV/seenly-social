@@ -1,5 +1,5 @@
-import type { MediaItem } from "@openreel/core";
-import { materializeToTemp, nativeMediaAvailable, getBridge } from "@openreel/core";
+import type { MediaItem } from "@seenly-editor/core";
+import { materializeToTemp, nativeMediaAvailable, getBridge } from "@seenly-editor/core";
 import { useProjectStore } from "../stores/project-store";
 import { useUIStore } from "../stores/ui-store";
 import { useGpuJobStore } from "../stores/gpu-job-store";

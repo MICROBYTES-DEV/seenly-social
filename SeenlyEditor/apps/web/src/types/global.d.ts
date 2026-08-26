@@ -172,7 +172,7 @@ export type Seenly EditorUpdaterStatus =
 
 declare global {
   interface Window {
-    openreel?: {
+    seenly-editor?: {
       platform: "desktop";
       publicOrigin: string;
       probeHardware(): Promise<Seenly EditorHardwareInfo>;

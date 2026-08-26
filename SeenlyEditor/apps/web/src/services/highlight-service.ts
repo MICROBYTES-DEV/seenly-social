@@ -2,7 +2,7 @@ import {
   analyzeAudioForHighlights,
   type TranscriptWord,
   type AudioSegmentMetrics,
-} from "@openreel/core";
+} from "@seenly-editor/core";
 
 export interface HighlightResult {
   start: number;

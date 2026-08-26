@@ -9,12 +9,12 @@
     "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"],
-      "@openreel/core": ["../../packages/core/src/index.ts"],
-      "@openreel/core/*": ["../../packages/core/src/*"],
-      "@openreel/agent": ["../../packages/agent/src/index.ts"],
-      "@openreel/agent/*": ["../../packages/agent/src/*"],
-      "@openreel/ui": ["../../packages/ui/src/index.ts"],
-      "@openreel/ui/*": ["../../packages/ui/src/*"]
+      "@seenly-editor/core": ["../../packages/core/src/index.ts"],
+      "@seenly-editor/core/*": ["../../packages/core/src/*"],
+      "@seenly-editor/agent": ["../../packages/agent/src/index.ts"],
+      "@seenly-editor/agent/*": ["../../packages/agent/src/*"],
+      "@seenly-editor/ui": ["../../packages/ui/src/index.ts"],
+      "@seenly-editor/ui/*": ["../../packages/ui/src/*"]
     }
   },
   "include": ["src"]

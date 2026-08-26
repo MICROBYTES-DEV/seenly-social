@@ -1,13 +1,13 @@
-# OpenReel Desktop (Electron + Native Media Offload) — Design Spec
+# Seenly Editor Desktop (Electron + Native Media Offload) — Design Spec
 
 **Status:** Draft for review
 **Date:** 2026-06-02
-**Supersedes:** [`2026-05-28-kael-openreel-desktop-design.md`](./2026-05-28-kael-openreel-desktop-design.md) (native Rust + wgpu + kael rewrite)
+**Supersedes:** [`2026-05-28-kael-seenly-editor-desktop-design.md`](./2026-05-28-kael-seenly-editor-desktop-design.md) (native Rust + wgpu + kael rewrite)
 **Owner:** Augustus Otu
 
 ## 1. Context
 
-OpenReel is a browser video editor: `apps/web` (Vite 5 + React 18 + TypeScript) rendering through `@openreel/core` (WebGPU compositing, Web Audio, WebCodecs/MediaBunny export, AssemblyScript WASM DSP), deployed to Cloudflare Pages. Native iOS and Android companions already ship.
+Seenly Editor is a browser video editor: `apps/web` (Vite 5 + React 18 + TypeScript) rendering through `@seenly-editor/core` (WebGPU compositing, Web Audio, WebCodecs/MediaBunny export, AssemblyScript WASM DSP), deployed to Cloudflare Pages. Native iOS and Android companions already ship.
 
 The survey of the codebase (2026-06-02) established two facts that drive this design:
 
@@ -17,7 +17,7 @@ The survey of the codebase (2026-06-02) established two facts that drive this de
 
 ## 2. Goal & decisions locked
 
-**Goal:** Ship a cross-platform desktop OpenReel that reuses the entire `apps/web` editor as an Electron renderer and moves all heavy media work to native binaries, removing the browser's encode/memory/hardware ceilings.
+**Goal:** Ship a cross-platform desktop Seenly Editor that reuses the entire `apps/web` editor as an Electron renderer and moves all heavy media work to native binaries, removing the browser's encode/memory/hardware ceilings.
 
 Decisions confirmed during brainstorming (2026-06-02):
 
@@ -30,15 +30,15 @@ Decisions confirmed during brainstorming (2026-06-02):
 | Cloud / AI auth | **Both:** server proxy for signed-in users (reworked) **and** BYOK via OS keychain called from the main process. |
 | Distribution scope | **Full pipeline:** electron-builder, per-platform FFmpeg bundling, macOS sign+notarize, Windows sign, auto-update, CI release. |
 
-**Central architectural insight:** keep the React editor + `@openreel/core` render pipeline intact as the Electron renderer ("the compositor"); offload encode, decode/proxy, capture, and hardware probing to a **native FFmpeg sidecar in the Node main process**, reached over a typed IPC job protocol.
+**Central architectural insight:** keep the React editor + `@seenly-editor/core` render pipeline intact as the Electron renderer ("the compositor"); offload encode, decode/proxy, capture, and hardware probing to a **native FFmpeg sidecar in the Node main process**, reached over a typed IPC job protocol.
 
 ```
 ┌─ Renderer (Chromium, app://) ───────┐         ┌─ Main process (Node) ──────────────┐
-│  React editor + @openreel/core       │  IPC    │  Sidecar orchestrator               │
+│  React editor + @seenly-editor/core       │  IPC    │  Sidecar orchestrator               │
 │  compositor (WebGPU → frames)        │ ◄─────► │   • FFmpeg child processes          │
 │  preload bridge (contextIsolation)   │ jobs +  │     (VideoToolbox/NVENC/QSV/AMF/     │
 │                                      │ progress│      VAAPI + libx264/x265/SVT-AV1)  │
-│  window.openreel.* API only          │         │   • decode / proxy / transcode      │
+│  window.seenly-editor.* API only          │         │   • decode / proxy / transcode      │
 └──────────────────────────────────────┘         │   • screen + system-audio capture   │
         ▲ app:// protocol injects                 │   • hardware probe (CPU/RAM/GPU)    │
         │ COOP/COEP + serves dist/                 │   • OS keychain (BYOK) + cloud auth │
@@ -48,7 +48,7 @@ Decisions confirmed during brainstorming (2026-06-02):
 
 ## 3. Non-goals
 
-- **No new project format.** Reuse `.openreel` JSON 1:1 with iOS/Android/web; the renderer already owns this code unchanged.
+- **No new project format.** Reuse `.seenly-editor` JSON 1:1 with iOS/Android/web; the renderer already owns this code unchanged.
 - **No rebuild of the editor UI or compositor.** The renderer is the existing `apps/web` bundle. Changes to it are surgical ports, not rewrites.
 - **No Mac App Store / sandboxed-store build in v1.** Store sandboxing conflicts with bundled FFmpeg + arbitrary filesystem + hardware access. Direct-download signed builds only.
 - **No bundled cloud credentials.** Server-proxy mode uses the existing cloud Worker; BYOK keys live in the OS keychain, never in the bundle.
@@ -58,7 +58,7 @@ Decisions confirmed during brainstorming (2026-06-02):
 
 ### 4.1 Monorepo placement
 
-A new workspace package **`apps/desktop`** (`@openreel/desktop`), added to `pnpm-workspace.yaml`'s `apps/*` glob. It depends on `@openreel/web` (consumes its built `dist/`) and `@openreel/core` (shared types only). Layout:
+A new workspace package **`apps/desktop`** (`@seenly-editor/desktop`), added to `pnpm-workspace.yaml`'s `apps/*` glob. It depends on `@seenly-editor/web` (consumes its built `dist/`) and `@seenly-editor/core` (shared types only). Layout:
 
 ```
 apps/desktop/
@@ -74,7 +74,7 @@ apps/desktop/
       cloud/              # BYOK keychain + cloud-proxy + desktop auth
       updater.ts          # electron-updater wiring
     preload/
-      index.ts            # contextBridge → window.openreel.* (no nodeIntegration)
+      index.ts            # contextBridge → window.seenly-editor.* (no nodeIntegration)
     shared/
       ipc-contract.ts     # shared request/response/event types (main ↔ preload ↔ renderer)
   resources/
@@ -83,14 +83,14 @@ apps/desktop/
 
 ### 4.2 Process & security model
 
-- `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true` for the renderer. The renderer never touches Node directly; it calls `window.openreel.*` exposed by the preload via `contextBridge`.
+- `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true` for the renderer. The renderer never touches Node directly; it calls `window.seenly-editor.*` exposed by the preload via `contextBridge`.
 - A strict CSP is injected for the `app://` origin. `webSecurity` stays on.
 - All privileged work (fs, child_process, keychain, capture) lives in the main process behind validated IPC handlers. Every IPC payload is schema-validated (zod) at the main-process boundary; reject on mismatch (fail-fast, defensive).
 - The renderer is loaded from a **custom `app://` protocol**, never `file://` (see §4.3).
 
 ### 4.3 Renderer delivery: the `app://` protocol
 
-The main process registers `app://` via `protocol.registerSchemesAsPrivileged` **before** `app.ready` with the full flag set required for the editor's workers, `fetch`, and CORS to function — `{ standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true }` — then handles requests with `protocol.handle`. (Omitting `supportFetchAPI`/`corsEnabled` silently breaks `fetch`/worker loads under the scheme.) It serves files from the packaged `@openreel/web` `dist/` and **injects the cross-origin isolation headers** that Cloudflare's `public/_headers` provides today:
+The main process registers `app://` via `protocol.registerSchemesAsPrivileged` **before** `app.ready` with the full flag set required for the editor's workers, `fetch`, and CORS to function — `{ standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true }` — then handles requests with `protocol.handle`. (Omitting `supportFetchAPI`/`corsEnabled` silently breaks `fetch`/worker loads under the scheme.) It serves files from the packaged `@seenly-editor/web` `dist/` and **injects the cross-origin isolation headers** that Cloudflare's `public/_headers` provides today:
 
 ```
 Cross-Origin-Opener-Policy: same-origin
@@ -100,7 +100,7 @@ Cross-Origin-Embedder-Policy: require-corp
 Rationale (resolves four findings at once):
 
 1. **Preserves `crossOriginIsolated`/SharedArrayBuffer**, so the existing multithreaded `ffmpeg.wasm` / vidstab paths keep working even before native offload lands. `file://` cannot carry these headers.
-2. **Stable secure origin** (`app://openreel/`) → `secure-storage.ts` (Web Crypto + IndexedDB) and the BYOK vault get a consistent, non-opaque, non-evictable partition. `file://` is opaque/partitioned and can break `crypto.subtle`.
+2. **Stable secure origin** (`app://seenly-editor/`) → `secure-storage.ts` (Web Crypto + IndexedDB) and the BYOK vault get a consistent, non-opaque, non-evictable partition. `file://` is opaque/partitioned and can break `crypto.subtle`.
 3. **Fixes asset paths.** `dist/index.html` references root-absolute `/assets/*` which resolves correctly under a custom origin; no need for Vite `base:'./'` rewrites (though we still set `base` defensively — see §5).
 4. **Enables CSP and a real `window.location.origin`** for share-link generation (with a public-web-origin override injected via preload).
 
@@ -120,19 +120,19 @@ Job lifecycle mirrors the orphaned `export-worker.ts` message protocol (`init`�
 
 ## 5. Renderer porting changes (surgical, in `apps/web`)
 
-All guarded by a single runtime capability check: `const desktop = window.openreel?.platform === 'desktop'`. Each change keeps the existing web path intact (progressive enhancement).
+All guarded by a single runtime capability check: `const desktop = window.seenly-editor?.platform === 'desktop'`. Each change keeps the existing web path intact (progressive enhancement).
 
 | # | File | Change |
 |---|---|---|
 | 1 | `apps/web/vite.config.ts` | Add a desktop build mode (env flag) that sets `base: './'` defensively and emits an Electron-targeted `dist`. Keep COOP/COEP dev headers. |
-| 2 | `apps/web/src/services/api-proxy.ts` | Add a third branch: when `desktop`, route AI calls through `window.openreel.cloud.fetch(service, path, options)` (main process decides BYOK-direct vs cloud-Worker — §6.8). Today only dev-direct / prod-same-origin exist (`:53`, `:66`). |
+| 2 | `apps/web/src/services/api-proxy.ts` | Add a third branch: when `desktop`, route AI calls through `window.seenly-editor.cloud.fetch(service, path, options)` (main process decides BYOK-direct vs cloud-Worker — §6.8). Today only dev-direct / prod-same-origin exist (`:53`, `:66`). |
 | 3 | `packages/core/src/media/ffmpeg-fallback.ts`, `video/stabilization/vidstab-engine.ts` | When `desktop`, prefer the native sidecar (§6.5). Keep the wasm path as fallback; **bundle the wasm core locally** (remove the unpkg CDN dependency at `:135-157`) so offline works in all modes. |
-| 4 | `apps/web/src/services/project-manager.ts`, `media-storage.ts`, `stores/project-store.ts` | When `desktop`, replace File System Access API (`showSaveFilePicker`/`showOpenFilePicker`/`FileSystemFileHandle` persistence) with `window.openreel.fs.*` (native dialogs + Node fs + a stable path-handle store). Existing capability guards already provide graceful fallback. |
-| 5 | `apps/web/src/services/screen-recorder.ts` | When `desktop`, route capture through `window.openreel.capture.*` (native, §6.6) instead of `getDisplayMedia` + `MediaRecorder`. |
+| 4 | `apps/web/src/services/project-manager.ts`, `media-storage.ts`, `stores/project-store.ts` | When `desktop`, replace File System Access API (`showSaveFilePicker`/`showOpenFilePicker`/`FileSystemFileHandle` persistence) with `window.seenly-editor.fs.*` (native dialogs + Node fs + a stable path-handle store). Existing capability guards already provide graceful fallback. |
+| 5 | `apps/web/src/services/screen-recorder.ts` | When `desktop`, route capture through `window.seenly-editor.capture.*` (native, §6.6) instead of `getDisplayMedia` + `MediaRecorder`. |
 | 6 | `apps/web/src/services/service-worker.ts`, `main.tsx` | Skip `registerServiceWorker()` when `desktop` (SW is unsupported/redundant under `app://`). |
-| 7 | `apps/web/src/hooks/use-router.ts`, `services/share-service.ts` | `generateShareableLink()`/`getSharePageUrl()` build links from `window.location.origin` — inject the public web origin (`https://app.openreel.video`) via `window.openreel.publicOrigin` when `desktop`. |
+| 7 | `apps/web/src/hooks/use-router.ts`, `services/share-service.ts` | `generateShareableLink()`/`getSharePageUrl()` build links from `window.location.origin` — inject the public web origin (`https://app.seenly-editor.video`) via `window.seenly-editor.publicOrigin` when `desktop`. |
 | 8 | `apps/web/src/components/MobileBlocker.tsx` | Ensure the default `BrowserWindow` is ≥ 1024px so the `<768px` blocker never trips; no code change needed if window sizing is correct. |
-| 9 | `apps/web/src/services/secure-storage.ts` | When `desktop`, prefer `window.openreel.keychain.*` over the Web Crypto + IndexedDB vault for API keys. The main process owns key persistence: use the OS keychain where available, or encrypted ciphertext in `app.getPath('userData')` via Electron `safeStorage` with an explicit Linux fallback/error path. Keep the web vault for browser. |
+| 9 | `apps/web/src/services/secure-storage.ts` | When `desktop`, prefer `window.seenly-editor.keychain.*` over the Web Crypto + IndexedDB vault for API keys. The main process owns key persistence: use the OS keychain where available, or encrypted ciphertext in `app.getPath('userData')` via Electron `safeStorage` with an explicit Linux fallback/error path. Keep the web vault for browser. |
 | 10 | `apps/web/index.html` (+ build) | Self-host the cross-origin Google Fonts `<link>` for the desktop build (bundle into `dist/`) so no font load crosses an origin under COEP `require-corp` (§4.3). Web build keeps the CDN `<link>`. |
 
 These are the only renderer-side edits; stores, bridges, and the compositor are untouched.
@@ -201,7 +201,7 @@ When `desktop`, proxy generation, transcode, and audio extraction call the sidec
 
 ### 6.6 Native screen + system-audio capture
 
-`window.openreel.capture.*` in the main process:
+`window.seenly-editor.capture.*` in the main process:
 
 - **Source picking:** `desktopCapturer.getSources()` + a custom in-app picker (or `setDisplayMediaRequestHandler` to keep the renderer's `getDisplayMedia` call working while supplying native sources).
 - **System/app audio:** platform-native — macOS via ScreenCaptureKit/Core Audio tap (or a bundled helper), Windows via WASAPI loopback (FFmpeg `dshow`/`wasapi`), Linux via PulseAudio/PipeWire monitor source. This is the capability the browser cannot deliver reliably.
@@ -211,25 +211,25 @@ Capture ships in two steps inside Phase 3: first video-only native capture with 
 
 ### 6.7 Hardware probing
 
-`window.openreel.probeHardware()` returns real specs from the main process: CPU model/physical+logical cores (`os.cpus()`), total/free RAM (`os.totalmem()`), GPU model(s) (platform queries — `system_profiler` on macOS, `wmic`/DXGI on Windows, `lspci`/`glxinfo` on Linux), and the probed encoder list (§6.2). This replaces the heuristic `device-capabilities.ts` (UA + WebGL-string + `navigator.deviceMemory` default-4) in desktop mode and feeds `export-estimator.ts` accurate, deterministic inputs (native encode FPS is far more predictable than the in-browser micro-benchmark).
+`window.seenly-editor.probeHardware()` returns real specs from the main process: CPU model/physical+logical cores (`os.cpus()`), total/free RAM (`os.totalmem()`), GPU model(s) (platform queries — `system_profiler` on macOS, `wmic`/DXGI on Windows, `lspci`/`glxinfo` on Linux), and the probed encoder list (§6.2). This replaces the heuristic `device-capabilities.ts` (UA + WebGL-string + `navigator.deviceMemory` default-4) in desktop mode and feeds `export-estimator.ts` accurate, deterministic inputs (native encode FPS is far more predictable than the in-browser micro-benchmark).
 
 ### 6.8 Cloud / AI: server-proxy **and** BYOK
 
-`window.openreel.cloud.fetch(service, path, options)` in the main process decides per call:
+`window.seenly-editor.cloud.fetch(service, path, options)` in the main process decides per call:
 
 - **BYOK mode (default if a user key exists):** the key is read through the main-process key store (OS keychain where available, or `safeStorage`-encrypted ciphertext persisted under `userData`; never exposed to the renderer) and the request is made **directly from the main process** to `api.openai.com` / `api.anthropic.com` / `api.elevenlabs.io` using the `DIRECT_CONFIG` headers already defined in `api-proxy.ts`. No same-origin proxy needed; works offline-of-Cloudflare.
-- **Server-proxy mode (signed-in users without their own key):** the main process calls the **absolute** cloud Worker proxy (`https://openreel-cloud.<...>.workers.dev` / `api.openreel.video`) — *not* the relative `/api/proxy/*` Pages Function, which has no same-origin under `app://`. This requires two backend changes:
+- **Server-proxy mode (signed-in users without their own key):** the main process calls the **absolute** cloud Worker proxy (`https://seenly-editor-cloud.<...>.workers.dev` / `api.seenly-editor.video`) — *not* the relative `/api/proxy/*` Pages Function, which has no same-origin under `app://`. This requires two backend changes:
   1. The Pages Function `ALLOWED_ORIGINS` allowlist (`functions/api/proxy/[[catchall]].ts`) — or a new Worker route — must accept the desktop client. Since the desktop request originates from the **main process** (Node, not a browser), it isn't subject to browser CORS; it sends a desktop auth token instead.
   2. **Desktop auth:** the cloud auth broker today attests only Apple App Attest / Play Integrity (`apps/cloud/wrangler.jsonc`). Add a desktop path: browser-based OAuth/device-code handoff → short-lived scoped JWT, stored in the keychain, sent as a bearer token to the Worker. This mirrors the mobile short-lived-token model without native attestation.
 
-The GPU services (transcribe `cloud.openreel.video`, TTS `transcribe.openreel.video`, render `ai.openreel.video`) are reached the same way (main-process fetch with the desktop JWT).
+The GPU services (transcribe `cloud.seenly-editor.video`, TTS `transcribe.seenly-editor.video`, render `ai.seenly-editor.video`) are reached the same way (main-process fetch with the desktop JWT).
 
 ## 7. Data flows
 
 **Export (native):**
 ```
 User clicks Export
- → renderer picks save path via window.openreel.fs.pickSaveFile()
+ → renderer picks save path via window.seenly-editor.fs.pickSaveFile()
  → renderer mixes audio (OfflineAudioContext) → transfers PCM to main → main writes temp audio.wav
  → main spawns ffmpeg with ALL inputs declared up front: -i pipe:0 (rawvideo) + -i audio.wav, HW encoder, output=path
  → renderer composites frame N (WebGPU) → readback → send pixel buffer over MessagePort (structured-clone COPY, no transfer list; credit-gated)
@@ -240,7 +240,7 @@ User clicks Export
 **AI call (BYOK):**
 ```
 renderer apiFetch('openai', '/chat/...', options)  [desktop branch]
- → window.openreel.cloud.fetch('openai', path, options)
+ → window.seenly-editor.cloud.fetch('openai', path, options)
  → main reads OpenAI key from the desktop key store
  → main fetch https://api.openai.com/v1/chat/... with Authorization header
  → response streamed back to renderer
@@ -288,7 +288,7 @@ Record the choice and the exact FFmpeg build config in `resources/bin/MANIFEST.j
 GitHub Actions workflow (`.github/workflows/desktop-release.yml`), triggered on `v*-desktop` tags:
 
 1. **Matrix build** on `macos-14` (arm64), `macos-13` (x64), `windows-latest`, `ubuntu-latest`.
-2. Per job: `pnpm install` → `pnpm build` (wasm + `@openreel/web` dist in desktop mode) → fetch/verify the platform FFmpeg binary (checksum against `MANIFEST.json`) → `electron-builder --publish always`.
+2. Per job: `pnpm install` → `pnpm build` (wasm + `@seenly-editor/web` dist in desktop mode) → fetch/verify the platform FFmpeg binary (checksum against `MANIFEST.json`) → `electron-builder --publish always`.
 3. **macOS:** import Developer-ID cert from secrets (`CSC_LINK`/`CSC_KEY_PASSWORD`), notarize with `APPLE_API_KEY`/`APPLE_API_ISSUER` (App Store Connect API key). **Windows:** sign with `WIN_CSC_LINK`/`WIN_CSC_KEY_PASSWORD` if present.
 4. Publish artifacts + `latest*.yml` update manifests to a GitHub Release (draft → manual promote).
 5. A separate lightweight CI job on PRs builds **unsigned** artifacts for all platforms to catch packaging breakage early.
@@ -302,12 +302,12 @@ Even though the end-state is full native offload, the build sequences so each ph
 - `app://` protocol serving a placeholder + COOP/COEP injection; verify `crossOriginIsolated === true`.
 - COEP/CSP asset smoke: workers, WASM, fonts, thumbnails/media loads, and remote-service assets either load under `app://` or have an explicit bridge/bundling fix.
 - Typed IPC contract scaffold + a `probeHardware()` round-trip as the first working IPC.
-- **Exit:** an Electron window opens, loads a trivial page over `app://`, and `window.openreel.probeHardware()` returns real CPU/RAM/GPU.
+- **Exit:** an Electron window opens, loads a trivial page over `app://`, and `window.seenly-editor.probeHardware()` returns real CPU/RAM/GPU.
 
 ### Phase 1 — Renderer runs in Electron (parity with web, no offload yet)
-- Build `@openreel/web` in desktop mode; serve `dist/` over `app://`.
+- Build `@seenly-editor/web` in desktop mode; serve `dist/` over `app://`.
 - Apply renderer ports §5 (#1, #6, #8, #10 minimum) so the editor loads, routes, self-hosts fonts under COEP, and the wasm export path still works (now multithreaded via injected COOP/COEP, wasm core bundled locally).
-- Native fs bridge (§5 #4): open/save `.openreel`, import media via native dialogs.
+- Native fs bridge (§5 #4): open/save `.seenly-editor`, import media via native dialogs.
 - **Exit:** a user imports → edits → exports an MP4 (via the existing wasm/WebCodecs path) entirely inside the desktop app; project round-trips through save/reload. This is a functionally complete local build (distribution/signing comes in Phase 5).
 
 ### Phase 2 — Native export offload
@@ -336,9 +336,9 @@ Even though the end-state is full native offload, the build sequences so each ph
 
 ## 11. Testing strategy
 
-- **Renderer ports:** unit tests for each desktop-branch (`apiFetch` desktop mode, fs bridge fallbacks) using a mocked `window.openreel`. Existing Vitest suites must stay green for the web path (no regression).
+- **Renderer ports:** unit tests for each desktop-branch (`apiFetch` desktop mode, fs bridge fallbacks) using a mocked `window.seenly-editor`. Existing Vitest suites must stay green for the web path (no regression).
 - **IPC contract:** type-level tests + runtime zod validation tests on every handler (reject malformed payloads).
-- **Native export parity:** golden-frame harness — render the same `.openreel` through `WebCodecsBackend` and `NativeFFmpegBackend`; assert decoded-output ΔE within tolerance + container/codec correctness (ffprobe).
+- **Native export parity:** golden-frame harness — render the same `.seenly-editor` through `WebCodecsBackend` and `NativeFFmpegBackend`; assert decoded-output ΔE within tolerance + container/codec correctness (ffprobe).
 - **Export timing/audio:** fixture projects with gaps, still frames, muted ranges, non-zero offsets, and fractional durations; assert decoded frame count/duration and audio sync against the expected CFR timeline.
 - **Sidecar jobs:** integration tests spawning real FFmpeg against fixture media (probe, proxy, transcode, capture-to-file), asserting outputs + clean cancel/cleanup (no orphaned processes or temp files).
 - **Throughput benchmark:** export FPS at 1080p/4K, RGBA-vs-NV12 transport, gating the §6.4 fallback decision with numbers.
@@ -379,4 +379,4 @@ Even though the end-state is full native offload, the build sequences so each ph
 - `apps/web/src/services/project-manager.ts`, `media-storage.ts` — File System Access bridge targets (§5).
 - `apps/web/public/_headers`, `vite.config.ts` — COOP/COEP reproduced via `app://` (§4.3).
 - `apps/cloud/wrangler.jsonc`, `functions/api/proxy/[[catchall]].ts` — cloud Worker proxy + desktop auth changes (§6.8).
-- [`2026-05-28-kael-openreel-desktop-design.md`](./2026-05-28-kael-openreel-desktop-design.md) — superseded Rust plan; retained for feature inventory & parity invariants.
+- [`2026-05-28-kael-seenly-editor-desktop-design.md`](./2026-05-28-kael-seenly-editor-desktop-design.md) — superseded Rust plan; retained for feature inventory & parity invariants.

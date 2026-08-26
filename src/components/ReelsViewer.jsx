@@ -46,14 +46,14 @@ const HUD_COMPONENTS_MAP = {
 const getEmbedSource = (input) => {
   if (!input || typeof input !== 'string') return { type: 'unknown', src: '', id: '' };
   
-  const ytMatch = input.match(/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i);
+  const ytMatch = input.match(/(?:seenly-video\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i);
   if (ytMatch && ytMatch[1]) {
-    return { type: 'youtube', src: `https://www.youtube.com/embed/${ytMatch[1]}`, id: ytMatch[1] };
+    return { type: 'seenly-video', src: `https://www.seenly-video.com/embed/${ytMatch[1]}`, id: ytMatch[1] };
   }
 
-  const igMatch = input.match(/(?:instagram\.com|instagr\.am)\/(?:p|reel|tv)\/([a-zA-Z0-9_\-]+)/i);
+  const igMatch = input.match(/(?:seenly\.com|instagr\.am)\/(?:p|reel|tv)\/([a-zA-Z0-9_\-]+)/i);
   if (igMatch && igMatch[1]) {
-    return { type: 'instagram', src: `https://www.instagram.com/reel/${igMatch[1]}/embed/`, id: igMatch[1] };
+    return { type: 'seenly', src: `https://www.seenly.com/reel/${igMatch[1]}/embed/`, id: igMatch[1] };
   }
 
   return { type: 'video', src: input, id: input };
@@ -204,24 +204,24 @@ const getViewerAvatar = (creatorHandle, creatorName, creatorAvatar) => {
   return `https://ui-avatars.com/api/?name=${encodeURIComponent(cleanName)}&background=random`;
 };
 
-const postYouTubeCommand = (iframe, command) => {
+const postSeenlyVideoCommand = (iframe, command) => {
   if (!iframe || !iframe.contentWindow) return;
   try {
     iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: command, args: [] }), '*');
   } catch (err) {}
 };
 
-const syncYouTubePlaybackState = (iframe, { shouldMute, shouldPlay }) => {
+const syncSeenlyVideoPlaybackState = (iframe, { shouldMute, shouldPlay }) => {
   if (!iframe || !iframe.contentWindow) return;
   try {
-    if (shouldMute) postYouTubeCommand(iframe, 'mute'); else postYouTubeCommand(iframe, 'unMute');
-    if (shouldPlay) postYouTubeCommand(iframe, 'playVideo'); else postYouTubeCommand(iframe, 'pauseVideo');
+    if (shouldMute) postSeenlyVideoCommand(iframe, 'mute'); else postSeenlyVideoCommand(iframe, 'unMute');
+    if (shouldPlay) postSeenlyVideoCommand(iframe, 'playVideo'); else postSeenlyVideoCommand(iframe, 'pauseVideo');
   } catch (err) {}
 };
 
-const syncYouTubeAudioState = (iframe, shouldMute) => {
+const syncSeenlyVideoAudioState = (iframe, shouldMute) => {
   if (!iframe || !iframe.contentWindow) return;
-  try { if (shouldMute) postYouTubeCommand(iframe, 'mute'); else postYouTubeCommand(iframe, 'unMute'); } catch (err) {}
+  try { if (shouldMute) postSeenlyVideoCommand(iframe, 'mute'); else postSeenlyVideoCommand(iframe, 'unMute'); } catch (err) {}
 };
 
 const enableVideoImmersiveMode = () => {};
@@ -800,7 +800,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
 
   const reelsContainerRef = useRef(null);
   const reelVideoRefs = useRef({});
-  const reelYouTubeRefs = useRef({});
+  const reelSeenlyVideoRefs = useRef({});
   const hasUnlockedVideoAudioRef = useRef(false);
 
   useEffect(() => {
@@ -821,9 +821,9 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
         activeVideo.play().catch(() => {});
       }
 
-      const activeIframe = reelYouTubeRefs.current[activeReelIndex];
+      const activeIframe = reelSeenlyVideoRefs.current[activeReelIndex];
       if (activeIframe) {
-        syncYouTubePlaybackState(activeIframe, { shouldMute: false, shouldPlay: true });
+        syncSeenlyVideoPlaybackState(activeIframe, { shouldMute: false, shouldPlay: true });
       }
     };
 
@@ -921,16 +921,16 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
       }
     });
 
-    // Sync YouTube iframes via refs
-    Object.entries(reelYouTubeRefs.current).forEach(([idxStr, iframeEl]) => {
+    // Sync Seenly Video iframes via refs
+    Object.entries(reelSeenlyVideoRefs.current).forEach(([idxStr, iframeEl]) => {
       const idx = Number(idxStr);
       if (!iframeEl || Number.isNaN(idx)) return;
       const isActive = idx === activeReelIndex;
       if (isActive && !reelPaused.has(idx)) {
-        syncYouTubePlaybackState(iframeEl, { shouldMute: reelsMuted, shouldPlay: true });
+        syncSeenlyVideoPlaybackState(iframeEl, { shouldMute: reelsMuted, shouldPlay: true });
       } else if (!isActive) {
-        postYouTubeCommand(iframeEl, 'stopVideo');
-        syncYouTubePlaybackState(iframeEl, { shouldMute: true, shouldPlay: false });
+        postSeenlyVideoCommand(iframeEl, 'stopVideo');
+        syncSeenlyVideoPlaybackState(iframeEl, { shouldMute: true, shouldPlay: false });
       }
     });
   }, [activeReelIndex, reelPaused, currentPageKey, reelsMuted]);
@@ -943,18 +943,18 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
       if (!videoEl || Number.isNaN(idx)) return;
       videoEl.muted = idx === activeReelIndex ? reelsMuted : true;
     });
-    Object.entries(reelYouTubeRefs.current).forEach(([idxStr, iframeEl]) => {
+    Object.entries(reelSeenlyVideoRefs.current).forEach(([idxStr, iframeEl]) => {
       const idx = Number(idxStr);
       if (!iframeEl || Number.isNaN(idx)) return;
-      syncYouTubeAudioState(iframeEl, idx === activeReelIndex ? reelsMuted : true);
+      syncSeenlyVideoAudioState(iframeEl, idx === activeReelIndex ? reelsMuted : true);
     });
   }, [reelsMuted, currentPageKey, activeReelIndex]);
 
-  const executeGesture = (action, item, videoRef, ytRef, idx, isYouTube, isPaused) => {
+  const executeGesture = (action, item, videoRef, ytRef, idx, isSeenlyVideo, isPaused) => {
     if (!action || action === 'none') return;
     
     if (action === 'play_pause') {
-      if (!isYouTube && videoRef) {
+      if (!isSeenlyVideo && videoRef) {
         if (videoRef.paused) {
           videoRef.play().catch(() => {});
           setReelPaused((prev) => { const n = new Set(prev); n.delete(idx); return n; });
@@ -962,12 +962,12 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
           videoRef.pause();
           setReelPaused((prev) => { const n = new Set(prev); n.add(idx); return n; });
         }
-      } else if (isYouTube && ytRef) {
+      } else if (isSeenlyVideo && ytRef) {
         if (isPaused) {
-          postYouTubeCommand(ytRef, 'playVideo');
+          postSeenlyVideoCommand(ytRef, 'playVideo');
           setReelPaused((prev) => { const n = new Set(prev); n.delete(idx); return n; });
         } else {
-          postYouTubeCommand(ytRef, 'pauseVideo');
+          postSeenlyVideoCommand(ytRef, 'pauseVideo');
           setReelPaused((prev) => { const n = new Set(prev); n.add(idx); return n; });
         }
       }
@@ -1020,8 +1020,8 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
         )}
         {reelItems.map((item, idx) => {
           const embed = getEmbedSource(item.video_url);
-          const isYouTube = embed.type === 'youtube';
-          const isInstagram = embed.type === 'instagram';
+          const isSeenlyVideo = embed.type === 'seenly-video';
+          const isSeenlySocial = embed.type === 'seenly';
           const isActive = activeReelIndex === idx;
           const isPaused = reelPaused.has(idx);
           const creatorInitial = (typeof item.creator_name === 'string' ? item.creator_name : 'A').charAt(0).toUpperCase();
@@ -1080,7 +1080,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
 
                   const currentTarget = e.currentTarget;
                   const v = reelVideoRefs.current[idx];
-                  const y = reelYouTubeRefs.current[idx];
+                  const y = reelSeenlyVideoRefs.current[idx];
                   
                   let touchStartX = e.clientX;
                   let touchStartY = e.clientY;
@@ -1130,7 +1130,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                       else if (detectedGesture === 'swipeLeft') action = 'profile';
 
                       if (action !== 'none') {
-                        executeGesture(action, item, v, y, idx, isYouTube, isPaused);
+                        executeGesture(action, item, v, y, idx, isSeenlyVideo, isPaused);
                       }
                     }
                   };
@@ -1170,17 +1170,17 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                   </div>
                 )}
                 
-                {isYouTube ? (
+                {isSeenlyVideo ? (
                   (isActive || shouldWarm) ? (
                     <>
                     <iframe
                       ref={(el) => {
-                        if (el) reelYouTubeRefs.current[idx] = el;
+                        if (el) reelSeenlyVideoRefs.current[idx] = el;
                       }}
                       onLoad={(event) => {
                         const iframeEl = event.currentTarget;
                         const shouldMute = isActive ? reelsMuted : true;
-                        syncYouTubePlaybackState(iframeEl, {
+                        syncSeenlyVideoPlaybackState(iframeEl, {
                           shouldMute,
                           shouldPlay: isActive && !isPaused,
                         });
@@ -1192,17 +1192,17 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                       allowFullScreen
                       className="reel-iframe"
                     />
-                    <div className="reel-youtube-logo-mask" aria-hidden="true">
+                    <div className="reel-seenly-video-logo-mask" aria-hidden="true">
                       <span>{siteSettings.site_name || 'Website'}</span>
                     </div>
                     </>
                   ) : (
                     <div
                       className="reel-cover-fallback"
-                      style={{ backgroundImage: `url(https://img.youtube.com/vi/${embed.id}/hqdefault.jpg)` }}
+                      style={{ backgroundImage: `url(https://img.seenly-video.com/vi/${embed.id}/hqdefault.jpg)` }}
                     />
                   )
-                ) : isInstagram ? (
+                ) : isSeenlySocial ? (
                   (isActive || shouldWarm) ? (
                     <iframe
                       src={`${embed.src}?autoplay=${isActive ? 1 : 0}`}

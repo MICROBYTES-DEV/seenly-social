@@ -57,8 +57,8 @@
                     <textarea rows="2" value={newsForm.gallery_urls} onChange={(e) => setNewsForm((prev) => ({ ...prev, gallery_urls: e.target.value }))} placeholder="https://img1.jpg, https://img2.jpg" />
                   </label>
                   <label>
-                    वीडियो URL (YouTube/Vimeo)
-                    <input value={newsForm.video_url} onChange={(e) => setNewsForm((prev) => ({ ...prev, video_url: e.target.value }))} placeholder="https://youtube.com/watch?v=..." />
+                    वीडियो URL (Seenly Video/Vimeo)
+                    <input value={newsForm.video_url} onChange={(e) => setNewsForm((prev) => ({ ...prev, video_url: e.target.value }))} placeholder="https://seenly-video.com/watch?v=..." />
                   </label>
                   <label>
                     ऑडियो URL
@@ -85,8 +85,8 @@
                       <input value={newsForm.author_twitter} onChange={(e) => setNewsForm((prev) => ({ ...prev, author_twitter: e.target.value }))} placeholder="@username" />
                     </label>
                     <label style={{flex: 1}}>
-                      📷 Instagram Handle
-                      <input value={newsForm.author_instagram} onChange={(e) => setNewsForm((prev) => ({ ...prev, author_instagram: e.target.value }))} placeholder="@username" />
+                      📷 Seenly Social Handle
+                      <input value={newsForm.author_seenly} onChange={(e) => setNewsForm((prev) => ({ ...prev, author_seenly: e.target.value }))} placeholder="@username" />
                     </label>
                   </div>
                   <label>
@@ -143,12 +143,12 @@
                     <input value={newsForm.facebook_url} onChange={(e) => setNewsForm((prev) => ({ ...prev, facebook_url: e.target.value }))} placeholder="https://facebook.com/..." />
                   </label>
                   <label>
-                    📷 Instagram Post URL
-                    <input value={newsForm.instagram_url} onChange={(e) => setNewsForm((prev) => ({ ...prev, instagram_url: e.target.value }))} placeholder="https://instagram.com/p/..." />
+                    📷 Seenly Social Post URL
+                    <input value={newsForm.seenly_url} onChange={(e) => setNewsForm((prev) => ({ ...prev, seenly_url: e.target.value }))} placeholder="https://seenly.com/p/..." />
                   </label>
                   <label>
-                    📺 YouTube Video URL
-                    <input value={newsForm.youtube_url} onChange={(e) => setNewsForm((prev) => ({ ...prev, youtube_url: e.target.value }))} placeholder="https://youtube.com/watch?v=..." />
+                    📺 Seenly Video Video URL
+                    <input value={newsForm.seenly-video_url} onChange={(e) => setNewsForm((prev) => ({ ...prev, seenly-video_url: e.target.value }))} placeholder="https://seenly-video.com/watch?v=..." />
                   </label>
                 </div>
 

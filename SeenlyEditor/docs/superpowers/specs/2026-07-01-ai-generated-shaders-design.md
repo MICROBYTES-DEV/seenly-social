@@ -7,7 +7,7 @@
 
 ## Problem
 
-Figma Config-2026's headline is **AI-built parameterized shaders**: describe a look in words, get a working shader with tweakable params. OpenReel now has the full shader substrate (fill/effect/text libraries, `MotionShaderRenderer`, params, keyframing, MCP) — but the library is a fixed set of built-ins. There's no way to author a *new* shader from a prompt. This sub-project closes that: let AI generate a new shader (GLSL + param manifest), validate it, register it at runtime, and persist it with the project so it's usable everywhere the built-ins are.
+Figma Config-2026's headline is **AI-built parameterized shaders**: describe a look in words, get a working shader with tweakable params. Seenly Editor now has the full shader substrate (fill/effect/text libraries, `MotionShaderRenderer`, params, keyframing, MCP) — but the library is a fixed set of built-ins. There's no way to author a *new* shader from a prompt. This sub-project closes that: let AI generate a new shader (GLSL + param manifest), validate it, register it at runtime, and persist it with the project so it's usable everywhere the built-ins are.
 
 ## Goals
 

@@ -68,6 +68,6 @@ New branch in `applyEffects` for `effect.type === "shader"`: params `{ shaderId:
 
 ### Task 5 (gate): full verification
 
-`pnpm exec tsc --noEmit` in packages/core, apps/web, packages/agent (0 each); `pnpm --filter @openreel/core test:run src/motion` (586+) AND `pnpm --filter @openreel/core test:run src/video` (all green); `cd apps/web && pnpm exec vitest run src/motion` (261+ FULLY green); `pnpm --filter @openreel/agent test:run` (445+). Report verbatim.
+`pnpm exec tsc --noEmit` in packages/core, apps/web, packages/agent (0 each); `pnpm --filter @seenly-editor/core test:run src/motion` (586+) AND `pnpm --filter @seenly-editor/core test:run src/video` (all green); `cd apps/web && pnpm exec vitest run src/motion` (261+ FULLY green); `pnpm --filter @seenly-editor/agent test:run` (445+). Report verbatim.
 
 **Execution note (controller):** T1 → T2 → [T3 ∥ T4] → T5. T2 needs T1's fields; T3/T4 touch disjoint packages/files (T3: registry+motion panels; T4: video engine+editor UI+registry — BOTH touch registry.ts, so run T3 before T4 if the workflow can't isolate; safer: T3 ∥ T4 with T4 instructed to append its registry changes independent of T3's `list_motion_shaders` edit — different tools, low collision risk; controller may serialize if a conflict appears).

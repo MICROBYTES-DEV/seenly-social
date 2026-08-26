@@ -2,11 +2,11 @@
 
 **Date:** 2026-05-22
 **Status:** Approved (brainstorming complete, ready for implementation plan)
-**Scope:** First subsystem of the broader CapCut-parity filter/effect work. Strictly LUT-based color-grade presets. Procedural effects (vignette, grain, particles, blur), AR/face effects, body effects, transitions, stickers, text animations, and background effects are explicit non-goals here; each gets its own spec.
+**Scope:** First subsystem of the broader Seenly Studio-parity filter/effect work. Strictly LUT-based color-grade presets. Procedural effects (vignette, grain, particles, blur), AR/face effects, body effects, transitions, stickers, text animations, and background effects are explicit non-goals here; each gets its own spec.
 
 ## Goals
 
-Take the current ~20 parameter-driven filter presets up to a curated, code-generated catalog of ~60 LUT-based filters, available on both iOS and Android, served from existing Cloudflare R2 infrastructure, with a CapCut-style filter picker that shows dynamic per-frame thumbnails and a 0–100% intensity slider.
+Take the current ~20 parameter-driven filter presets up to a curated, code-generated catalog of ~60 LUT-based filters, available on both iOS and Android, served from existing Cloudflare R2 infrastructure, with a Seenly Studio-style filter picker that shows dynamic per-frame thumbnails and a 0–100% intensity slider.
 
 Success criteria:
 
@@ -34,11 +34,11 @@ Three independently testable pieces.
  │  Build-time tool         │        │  Cloudflare R2 (public)    │
  │  ─────────────────       │  push  │  ──────────────────        │
  │  scripts/filters/        │ ─────▶ │  R2 bucket:                │
- │   - recipes/*.yaml       │        │   openreel-filters/        │
+ │   - recipes/*.yaml       │        │   seenly-editor-filters/        │
  │   - generate.py          │        │     manifest.json          │
  │   - manifest writer      │        │     cube/<id>.cube         │
  │                          │        │  Custom domain:            │
- │  Outputs:                │        │   filters.openreel.video   │
+ │  Outputs:                │        │   filters.seenly-editor.video   │
  │   - 60 × .cube           │        │   /manifest.json           │
  │   - manifest.json        │        │   /cube/<id>.cube          │
  │                          │        │  (R2 native ETag + cache)  │
@@ -139,14 +139,14 @@ steps:
 | Mood | Dreamy, Moody, Golden Hour, Cold Blue, Stormy, Soft Mist |
 | B&W | Classic, High Contrast, Matte, Faded, Soft Mono, Gritty |
 
-**Deploy step**: `python generate.py && aws s3 sync out/ s3://openreel-filters/ --cache-control "public, max-age=31536000, immutable" --delete`. Manifest gets a shorter TTL so clients pick up new filters fast.
+**Deploy step**: `python generate.py && aws s3 sync out/ s3://seenly-editor-filters/ --cache-control "public, max-age=31536000, immutable" --delete`. Manifest gets a shorter TTL so clients pick up new filters fast.
 
 ## Hosting + Delivery
 
-**R2 bucket**: `openreel-filters` (separate from `openreel-templates` and `openreel-shares` for clean lifecycle/permissions).
+**R2 bucket**: `seenly-editor-filters` (separate from `seenly-editor-templates` and `seenly-editor-shares` for clean lifecycle/permissions).
 
 ```
-openreel-filters/
+seenly-editor-filters/
 ├── manifest.json
 └── cube/
     ├── cinematic.teal_orange.cube
@@ -167,7 +167,7 @@ openreel-filters/
       "category": "cinematic",
       "accent": "#38BDF8",
       "sort": 10,
-      "cubeUrl": "https://filters.openreel.video/cube/cinematic.teal_orange.cube",
+      "cubeUrl": "https://filters.seenly-editor.video/cube/cinematic.teal_orange.cube",
       "sha256": "abc123...",
       "bytes": 154832,
       "oldIds": []
@@ -189,8 +189,8 @@ Per-filter `sha256` and `bytes` enable post-download integrity check and reuse d
 **Public delivery** (R2 custom domain, no Worker):
 
 ```
-GET https://filters.openreel.video/manifest.json    → Cache-Control: public, max-age=300, s-maxage=3600
-GET https://filters.openreel.video/cube/<id>.cube   → Cache-Control: public, max-age=31536000, immutable
+GET https://filters.seenly-editor.video/manifest.json    → Cache-Control: public, max-age=300, s-maxage=3600
+GET https://filters.seenly-editor.video/cube/<id>.cube   → Cache-Control: public, max-age=31536000, immutable
 ```
 
 R2 serves with native ETag + 304 semantics; we set the cache-control headers on upload via `wrangler r2 object put --cache-control`. CORS is configured on the bucket once (PUT/GET/HEAD, `*` origin) so the web editor can fetch directly. The manifest's `cubeUrl` fields hold absolute URLs so any future migration (back to a Worker, or to a different host) doesn't require a client release.
@@ -253,7 +253,7 @@ Boundaries are tight: renderer doesn't know about HTTP, catalog doesn't know abo
 **iOS integration** — slots into `Core/Rendering/VideoEffectRenderer.swift`.
 
 - `FilterCatalogService` is an `actor`; UI binds via a `@MainActor` snapshot wrapper.
-- `FilterLutCache.fetch` uses `URLSession.downloadTask`. Files land in `Caches/openreel-filters/{id}.cube`.
+- `FilterLutCache.fetch` uses `URLSession.downloadTask`. Files land in `Caches/seenly-editor-filters/{id}.cube`.
 - LUT becomes a `CIFilter` named `CIColorCube` (`inputCubeDimension: 33`, `inputCubeData: Data`).
 - Intensity uses `CIBlendWithMask`: source CIImage and LUT-applied CIImage, masked by a flat-alpha image whose value = `intensity`. One CIFilter, GPU-fused.
 
@@ -268,7 +268,7 @@ Boundaries are tight: renderer doesn't know about HTTP, catalog doesn't know abo
 source → LUT (filter @ intensity) → user color adjustments → spatial effects → output
 ```
 
-LUT first means user color adjustments stack predictably on top of the filter (CapCut's behavior). Reversing the order makes adjustments feel inconsistent across filters.
+LUT first means user color adjustments stack predictably on top of the filter (Seenly Studio's behavior). Reversing the order makes adjustments feel inconsistent across filters.
 
 ## Filter Picker UX
 
@@ -300,7 +300,7 @@ LUT first means user color adjustments stack predictably on top of the filter (C
 - Tap same filter again → toggles off (returns to None).
 - Drag intensity → live preview, no commit until release. Slider hidden when "None" is selected.
 - "Reset" → intensity back to 100%, filter stays selected.
-- "Apply" → commits and dismisses. Closing without Apply also commits (CapCut behavior; user has Undo).
+- "Apply" → commits and dismisses. Closing without Apply also commits (Seenly Studio behavior; user has Undo).
 - Recents tab: last 12 used across all projects, persisted in user defaults / DataStore.
 - Long-press a thumbnail → "Apply to all clips" — single undoable action.
 - "None" is the leftmost tile in every category.
@@ -360,7 +360,7 @@ unknown → pending-lut → ready → rendered
 
 **Hosting layer** (R2 public bucket):
 
-- Post-deploy curl smoke: `curl -sI https://filters.openreel.video/manifest.json` returns 200 + ETag + correct `Cache-Control`. Repeat with `If-None-Match: <etag>` → 304.
+- Post-deploy curl smoke: `curl -sI https://filters.seenly-editor.video/manifest.json` returns 200 + ETag + correct `Cache-Control`. Repeat with `If-None-Match: <etag>` → 304.
 - Same smoke for a `.cube` URL — verifies the `immutable` cache header.
 
 **Mobile, service-level** (no UI):
@@ -390,12 +390,12 @@ unknown → pending-lut → ready → rendered
 
 **Phase 0 — Foundations (no user-visible change). ~1.5 days.**
 
-- R2 bucket `openreel-filters` + public access via Cloudflare custom domain `filters.openreel.video`.
+- R2 bucket `seenly-editor-filters` + public access via Cloudflare custom domain `filters.seenly-editor.video`.
 - Scaffold `scripts/filters/`: `generate.py`, transforms module, schema, golden-file fixtures, 1 hero recipe (Teal & Orange).
 - Deploy to R2 with explicit cache-control headers via `wrangler r2 object put --cache-control`. Verify via curl.
 - CI: tool unit tests (transforms, LUT writer, recipe loader, manifest, golden file).
 
-Exit gate: manifest + Teal & Orange `.cube` live at `https://filters.openreel.video/...` with correct ETag + Cache-Control.
+Exit gate: manifest + Teal & Orange `.cube` live at `https://filters.seenly-editor.video/...` with correct ETag + Cache-Control.
 
 **Phase 1 — One filter, end-to-end. ~4 days.**
 

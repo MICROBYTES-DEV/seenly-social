@@ -3,7 +3,7 @@
 - **Date:** 2026-06-18
 - **Status:** Design (architecture approved; pending spec review)
 - **Surfaces:** Web app (`apps/web`), Desktop app (`apps/desktop`), shared core (`packages/core`), cloud (`apps/cloud`)
-- **Goal:** Let users edit their OpenReel projects by chatting with an AI agent of their choice (BYOK). Built-in chat on web and desktop; desktop additionally exposes an MCP server so external agents (Claude Desktop, Cursor, Cline, …) can drive the editor; a headless/cloud agent can edit projects with no app open. The agent has near-unlimited reach over the editing surface — everything a professional editor can do.
+- **Goal:** Let users edit their Seenly Editor projects by chatting with an AI agent of their choice (BYOK). Built-in chat on web and desktop; desktop additionally exposes an MCP server so external agents (Claude Desktop, Cursor, Cline, …) can drive the editor; a headless/cloud agent can edit projects with no app open. The agent has near-unlimited reach over the editing surface — everything a professional editor can do.
 
 ## Resolved decisions (driving this design)
 1. **Surfaces:** built-in BYOK chat on web + desktop (one chat UI; desktop reuses the web app) **plus** a desktop MCP server (stdio **and** HTTP) for external agents.
@@ -18,7 +18,7 @@
 
 ## 1. Summary
 
-OpenReel already implements the entire video-editing surface — ~140 store methods plus a typed, namespaced, serializable, **undoable** JSON action system (`packages/core/src/actions/`). Four capability families (video effects, color grading, transitions, core subtitles) already prove the target pattern: **data is the source of truth → edits flow through actions → the engine is a stateless renderer.** No new editing capability is required for the agent itself.
+Seenly Editor already implements the entire video-editing surface — ~140 store methods plus a typed, namespaced, serializable, **undoable** JSON action system (`packages/core/src/actions/`). Four capability families (video effects, color grading, transitions, core subtitles) already prove the target pattern: **data is the source of truth → edits flow through actions → the engine is a stateless renderer.** No new editing capability is required for the agent itself.
 
 However, a verified readiness audit (8 auditors + 4 adversarial verifiers) found the app is **not yet plug-and-play**. Three classes of problem would make an agent silently lose edits, desync history, or read wrong state:
 - **Unsound read path:** text/shape/SVG/sticker clips are authoritative in engine memory (`TitleEngine.textClips`, `GraphicsEngine.*Clips` Maps), not in `project`. `store.project` returns stale data; naive save drops overlays.
@@ -52,7 +52,7 @@ The only reusable LLM plumbing today is the BYOK proxy (`apps/web/src/services/a
    ┌──────────────────────┐  ┌────────────────────────┐  ┌──────────────────────────┐
    │ LiveEditorHost        │  │ LiveEditorHost (desktop)│  │ HeadlessHost (Node)      │
    │ apps/web renderer     │  │ same renderer, reached  │  │ apps/cloud / CLI         │
-   │ project-store dispatch │  │ via openreel:agent IPC  │  │ core action system +     │
+   │ project-store dispatch │  │ via seenly-editor:agent IPC  │  │ core action system +     │
    │ + preview + undo       │  │ from the MCP server     │  │ headless history;        │
    └──────────────────────┘  └────────────────────────┘  │ load/save via storage;   │
             ▲                          ▲                   │ render/export/transcribe │
@@ -103,8 +103,8 @@ interface EditingHost {
 | `apps/web/src/services/agent/live-host.ts` | NEW (P1) | `LiveEditorHost` impl over `project-store`. |
 | `apps/web/src/components/editor/chat/` | NEW (P2) | Chat panel UI. |
 | `apps/web/functions/api/proxy/[[catchall]].ts` | EDIT (P2) | Allowlist streaming tool-use endpoints + larger bodies. |
-| `apps/desktop/src/main/mcp/` + `ipc/agent.ts` | NEW (P3) | MCP server (stdio+HTTP) + `openreel:agent:*` IPC bridge. |
-| `apps/desktop/tsup.config.ts`, `package.json` (bin) | EDIT (P3) | `@modelcontextprotocol/sdk` in `noExternal`; `openreel-mcp` stdio shim binary. |
+| `apps/desktop/src/main/mcp/` + `ipc/agent.ts` | NEW (P3) | MCP server (stdio+HTTP) + `seenly-editor:agent:*` IPC bridge. |
+| `apps/desktop/tsup.config.ts`, `package.json` (bin) | EDIT (P3) | `@modelcontextprotocol/sdk` in `noExternal`; `seenly-editor-mcp` stdio shim binary. |
 | `apps/cloud/src/...` (headless agent) + `HeadlessHost` | NEW (P4) | Server-side agent endpoint over the Node host; render/export via GPU worker. |
 
 ---
@@ -184,7 +184,7 @@ Auto-undoable per turn (3.3) always on. Tools flagged `destructive` (`delete_med
 **Outcome:** headless, fully testable agent core: registry, `EditingHost` + executor, agent loop, LLM adapters, serializers, plus both host implementations.
 
 ### Deliverables
-1. `packages/agent` scaffolded (depends on `@openreel/core` only).
+1. `packages/agent` scaffolded (depends on `@seenly-editor/core` only).
 2. **Tool registry** (~40 curated tools + read tools + `execute_action`/`batch_actions` escape hatch) generated from the manifest, across domains: read, project, media, track, clip (add/remove/ripple/move/trim/split/merge/slip/slide/roll/duplicate/separate-audio/trim-to-playhead/close-gap), transform+crop, effect, color, **speed (incl. ramp/freeze)**, audio, text, subtitle, graphics, transition, keyframe, marker, **chroma-key/stabilization/adjustment/nested/multicam/mask**, ai (transcribe/highlights/bg-remove/upscale/music-gen/inpaint), export.
 3. **`EditingHost` interface + `ToolExecutor`** (§3.2) with ref-resolution and uniform `ToolResult`.
 4. **`LiveEditorHost`** (apps/web, over `project-store`) and **`HeadlessHost`** (Node, over core action system + storage + GPU-worker jobs).
@@ -211,7 +211,7 @@ Auto-undoable per turn (3.3) always on. Tools flagged `destructive` (`delete_med
 - **Mount:** new collapsible `chat` panel in `EditorInterface.tsx` grid (`PanelId "chat"` + `DEFAULT_PANELS` in `ui-store.ts`; grid area/column at `gridStyle:413`; render under `gridArea:'chat'` in `PanelErrorBoundary` mirroring inspector `:461`; extend resize machinery). Toolbar Sparkles toggle. Persisted.
 - **Provider/model/keys:** extend `settings-store` `LlmProvider` registry (Anthropic + OpenAI first; structured for Google/OpenRouter later). Keys via `getSecret`/`secure-storage`; "Manage keys" UI.
 - **BYOK transport (`LLMClient`):** reuse `apiFetch` → web prod Pages proxy / web dev direct / desktop keychain IPC. **Required proxy work:** extend `functions/api/proxy/[[catchall]].ts` to allowlist the streaming messages/chat-completions tool-use endpoints with **SSE passthrough** + larger bodies; preserve "keys never persisted"; verify streaming + tool-use for both providers.
-- **Chat UI:** streaming text; collapsible tool-call cards (name, resolved args, `ToolResult.summary`); inline confirm cards (`confirmGate`); per-turn "Undo this turn"; Stop (aborts loop, rolls back in-flight transaction); basic token/cost indicator. System prompt = tool guidance + `get_capabilities` + initial `get_editor_state`. Styling: Tailwind tokens + `@openreel/ui`.
+- **Chat UI:** streaming text; collapsible tool-call cards (name, resolved args, `ToolResult.summary`); inline confirm cards (`confirmGate`); per-turn "Undo this turn"; Stop (aborts loop, rolls back in-flight transaction); basic token/cost indicator. System prompt = tool guidance + `get_capabilities` + initial `get_editor_state`. Styling: Tailwind tokens + `@seenly-editor/ui`.
 
 ### Acceptance criteria
 - With a valid key, "trim the first clip to 5s, add a fade-in, put a title card at the start" executes via tool calls; one undo reverts the whole turn.
@@ -225,8 +225,8 @@ Auto-undoable per turn (3.3) always on. Tools flagged `destructive` (`delete_med
 **Outcome:** external MCP clients connect to the running desktop app and drive the open project through the same tool layer.
 
 - **Host:** MCP server in Electron main (`apps/desktop/src/main/mcp/`) using `@modelcontextprotocol/sdk` — **add SDK + deps to `tsup.config.ts noExternal`** (asar gotcha).
-- **Transports:** HTTP/SSE bound to `127.0.0.1` (free port, per-session bearer token), lifecycle on `whenReady`/`will-quit` (follow `sidecar/export-job.ts` + `index.ts:250`). **stdio:** ship a small `openreel-mcp` **stdio→HTTP shim binary** (registered `bin`) that clients spawn; it bridges stdio ↔ the live app's HTTP endpoint (reading URL+token from a per-user file the app writes on launch) — solving the "Electron can't be a stdio child" problem.
-- **Bridge:** MCP `tools/list` = `registry.toMcpTools()`; `tools/call` → `openreel:agent:*` IPC (`ipc/agent.ts`, Zod contracts in `shared/ipc-contract.ts`, consts in `shared/channels.ts`, via `handle()`) → renderer's `LiveEditorHost`. Long tools stream progress via `MessageChannelMain` (reuse export `MessagePort` pattern). No project open → typed "no project" results/errors.
+- **Transports:** HTTP/SSE bound to `127.0.0.1` (free port, per-session bearer token), lifecycle on `whenReady`/`will-quit` (follow `sidecar/export-job.ts` + `index.ts:250`). **stdio:** ship a small `seenly-editor-mcp` **stdio→HTTP shim binary** (registered `bin`) that clients spawn; it bridges stdio ↔ the live app's HTTP endpoint (reading URL+token from a per-user file the app writes on launch) — solving the "Electron can't be a stdio child" problem.
+- **Bridge:** MCP `tools/list` = `registry.toMcpTools()`; `tools/call` → `seenly-editor:agent:*` IPC (`ipc/agent.ts`, Zod contracts in `shared/ipc-contract.ts`, consts in `shared/channels.ts`, via `handle()`) → renderer's `LiveEditorHost`. Long tools stream progress via `MessageChannelMain` (reuse export `MessagePort` pattern). No project open → typed "no project" results/errors.
 - **Confirmation over MCP:** structured "requires confirmation" result, or "trusted local" auto-allow toggle (default: gate destructive).
 - **Config UX:** settings screen shows local URL+token and copy-paste snippets for Claude Desktop / Cursor / Cline (pointing at the shim); "test connection".
 
@@ -241,7 +241,7 @@ Auto-undoable per turn (3.3) always on. Tools flagged `destructive` (`delete_med
 **Outcome:** an agent edits a project with no app open — realizing decision #5.
 
 - **`HeadlessHost` wired to a service** in `apps/cloud` (or a Node CLI): load project via `ProjectSerializer`/`storage`, run the agent loop against the core action system, persist results.
-- **Render/export/transcribe** delegated to the existing **GPU worker** (`ai.openreel.video`, `gpu/job-client`) and the auth broker (`/auth` → short-lived GPU JWT) — the agent's `runJob` calls these; no browser context required for data edits.
+- **Render/export/transcribe** delegated to the existing **GPU worker** (`ai.seenly-editor.video`, `gpu/job-client`) and the auth broker (`/auth` → short-lived GPU JWT) — the agent's `runJob` calls these; no browser context required for data edits.
 - **BYOK:** server-side key handling consistent with the no-persist guarantee (per-request keys; never stored).
 - **MCP remote (optional):** expose the headless host as a remote MCP endpoint for cloud agents (revisit; HTTP transport + auth reused).
 - **Use cases:** batch/automated edits, "apply this recipe to N projects", scheduled edits.
@@ -288,7 +288,7 @@ Auto-undoable per turn (3.3) always on. Tools flagged `destructive` (`delete_med
 | Registry refactor (W0.2) regresses existing actions | Registry iterated by the same executor; full action test suite must stay green; incremental per-domain migration. |
 | Headless Node-compat misses a browser-API crash | Data-only init tier + `typeof` guards + a pure-Node CI test that exercises all domains (Phase-0 acceptance). |
 | BYOK proxy not validated for streaming tool-use | Phase-2 work item: SSE passthrough + larger bodies; verify both providers; preserve no-persist. |
-| Electron can't be a stdio child | `openreel-mcp` stdio→HTTP shim (Phase 3). |
+| Electron can't be a stdio child | `seenly-editor-mcp` stdio→HTTP shim (Phase 3). |
 | Clone storms from rapid edits | Batch via `batch_actions`/`executeMany`; one re-render per committed turn. |
 | Agent safety (delete/export/external) | Confirm gates + dry-run + per-turn undo + local-only token-gated MCP. |
 | project-store god object slows tool binding | Incremental slicing (W0.9); not a blocker — bind to current methods first. |

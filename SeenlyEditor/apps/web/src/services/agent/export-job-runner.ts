@@ -1,12 +1,12 @@
-import type { JobKind, JobResult, JobRunner } from "@openreel/agent";
+import type { JobKind, JobResult, JobRunner } from "@seenly-editor/agent";
 import type {
   VideoExportSettings,
   AudioExportSettings,
   ExportProgress,
   ExportResult,
-} from "@openreel/core/export/types";
-import type { Project } from "@openreel/core/types/project";
-import { getExportEngine, setEncoderBackendFactory, WebCodecsBackend } from "@openreel/core";
+} from "@seenly-editor/core/export/types";
+import type { Project } from "@seenly-editor/core/types/project";
+import { getExportEngine, setEncoderBackendFactory, WebCodecsBackend } from "@seenly-editor/core";
 import { useProjectStore } from "../../stores/project-store";
 import { NativeFFmpegBackend } from "../native-ffmpeg-backend";
 import { renderMotionCompositionFrameToDataUrl } from "../../motion/export-motion-frame";
@@ -138,7 +138,7 @@ function sanitizeName(name: string | undefined): string {
 
 function nativeBackendFactory() {
   return new NativeFFmpegBackend(
-    () => (window as { __openreelExportPath?: string }).__openreelExportPath ?? "",
+    () => (window as { __seenly-editorExportPath?: string }).__seenly-editorExportPath ?? "",
   );
 }
 
@@ -148,7 +148,7 @@ async function uploadExport(
   ext: string,
   contentType: string,
 ): Promise<JobResult> {
-  const bridge = window.openreel?.gpu?.uploadExport;
+  const bridge = window.seenly-editor?.gpu?.uploadExport;
   if (typeof bridge !== "function") {
     return { ok: false, error: "Export upload is only available in the desktop app" };
   }

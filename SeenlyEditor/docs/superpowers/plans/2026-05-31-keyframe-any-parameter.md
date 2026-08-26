@@ -84,7 +84,7 @@ describe("keyframe-properties", () => {
 
 - [ ] **Step 2: Run it, confirm FAIL**
 
-Run: `pnpm --filter @openreel/core exec vitest run keyframe-properties.test.ts`
+Run: `pnpm --filter @seenly-editor/core exec vitest run keyframe-properties.test.ts`
 Expected: FAIL — module not found.
 
 - [ ] **Step 3: Implement**
@@ -154,7 +154,7 @@ export function deriveEffectDescriptor(
 }
 ```
 
-- [ ] **Step 4: Run test, confirm PASS (3 tests).** Run: `pnpm --filter @openreel/core exec vitest run keyframe-properties.test.ts`
+- [ ] **Step 4: Run test, confirm PASS (3 tests).** Run: `pnpm --filter @seenly-editor/core exec vitest run keyframe-properties.test.ts`
 - [ ] **Step 5: typecheck** `pnpm typecheck` → pass.
 - [ ] **Step 6: Commit**
 
@@ -193,7 +193,7 @@ describe("evaluateKeyframesAt", () => {
 });
 ```
 
-- [ ] **Step 2: Run, confirm FAIL.** `pnpm --filter @openreel/core exec vitest run evaluate-keyframes.test.ts`
+- [ ] **Step 2: Run, confirm FAIL.** `pnpm --filter @seenly-editor/core exec vitest run evaluate-keyframes.test.ts`
 
 - [ ] **Step 3: Implement**
 
@@ -347,10 +347,10 @@ describe("animate-clip", () => {
 });
 ```
 
-- [ ] **Step 2: Run, confirm FAIL.** `pnpm --filter @openreel/core exec vitest run animate-clip.test.ts`
+- [ ] **Step 2: Run, confirm FAIL.** `pnpm --filter @seenly-editor/core exec vitest run animate-clip.test.ts`
 - [ ] **Step 3: Implement `animate-clip.ts` (above).**
 - [ ] **Step 4: Run, confirm PASS (3).**
-- [ ] **Step 5: Wire into video-engine.** In `video-engine.ts`, replace the bodies of `getAnimatedTransform`/`getAnimatedEffects` to delegate: `import { animateTransform, animateEffects } from "./animate-clip";` and `return animateTransform(clip, localTime);` / `return animateEffects(clip, localTime);`. Keep the method signatures. Run `pnpm --filter @openreel/core test:run` → existing video-engine tests still pass (behavior superset-compatible).
+- [ ] **Step 5: Wire into video-engine.** In `video-engine.ts`, replace the bodies of `getAnimatedTransform`/`getAnimatedEffects` to delegate: `import { animateTransform, animateEffects } from "./animate-clip";` and `return animateTransform(clip, localTime);` / `return animateEffects(clip, localTime);`. Keep the method signatures. Run `pnpm --filter @seenly-editor/core test:run` → existing video-engine tests still pass (behavior superset-compatible).
 - [ ] **Step 6: typecheck + commit**
 
 ```bash
@@ -413,7 +413,7 @@ describe("KeyframableControl", () => {
 });
 ```
 
-- [ ] **Step 2: Run, confirm FAIL.** `pnpm --filter @openreel/web exec vitest run KeyframableControl.test.tsx`
+- [ ] **Step 2: Run, confirm FAIL.** `pnpm --filter @seenly-editor/web exec vitest run KeyframableControl.test.tsx`
 
 - [ ] **Step 3: Implement the hook** `use-keyframable.ts`:
 
@@ -421,7 +421,7 @@ describe("KeyframableControl", () => {
 import { useCallback, useMemo } from "react";
 import { useProjectStore } from "../../../stores/project-store";
 import { useTimelineStore } from "../../../stores/timeline-store";
-import { keyframeEngine } from "@openreel/core";
+import { keyframeEngine } from "@seenly-editor/core";
 
 export function useKeyframable(clipId: string, property: string, displayScale: number) {
   const updateClipKeyframes = useProjectStore((s) => s.updateClipKeyframes);
@@ -472,13 +472,13 @@ export function useKeyframable(clipId: string, property: string, displayScale: n
 }
 ```
 
-(Confirm `keyframeEngine` is exported from `@openreel/core`; if not, import from `@openreel/core/...` path used elsewhere — match `KeyframesSection`'s import.)
+(Confirm `keyframeEngine` is exported from `@seenly-editor/core`; if not, import from `@seenly-editor/core/...` path used elsewhere — match `KeyframesSection`'s import.)
 
 - [ ] **Step 4: Implement `KeyframableControl.tsx`:**
 
 ```tsx
 import * as React from "react";
-import { LabeledSlider, type LabeledSliderProps } from "@openreel/ui";
+import { LabeledSlider, type LabeledSliderProps } from "@seenly-editor/ui";
 import { Diamond } from "lucide-react";
 import { useKeyframable } from "./use-keyframable";
 
@@ -554,7 +554,7 @@ git commit -m "feat(keyframes): inline KeyframableControl + useKeyframable hook"
   - Border Radius → `transform.borderRadius`, 1
   Import `KeyframableControl` from `../KeyframableControl`. `clipId` is already a prop of TransformTab.
 - [ ] **Step 2:** In `CropSection.tsx`, wrap its crop sliders similarly (`transform.crop.x|y|width|height`, displayScale per how it displays — likely 1 or 100 if shown as %). Read the file to confirm its current sliders + display scaling.
-- [ ] **Step 3:** `pnpm --filter @openreel/web typecheck` → pass; `pnpm --filter @openreel/web exec vitest run InspectorPanel.tabs KeyframableControl` → pass (the real-isolation test still finds "Position X").
+- [ ] **Step 3:** `pnpm --filter @seenly-editor/web typecheck` → pass; `pnpm --filter @seenly-editor/web exec vitest run InspectorPanel.tabs KeyframableControl` → pass (the real-isolation test still finds "Position X").
 - [ ] **Step 4: Commit** `git commit -am "feat(keyframes): keyframable transform + crop controls"`
 
 ### Task 6: Adopt in Video Effects (per param)
@@ -562,7 +562,7 @@ git commit -m "feat(keyframes): inline KeyframableControl + useKeyframable hook"
 **Files:** Modify `inspector/VideoEffectsSection.tsx`
 
 - [ ] **Step 1:** Replace each `EffectSlider`/`LabeledSlider` in `renderParams()` with `KeyframableControl`, passing `clipId={clipId}`, `property={`effect.${effect.id}.${paramKey}`}`, and `displayScale` matching that param's display (1 for brightness `value`; 100 for contrast/saturation which display ×100; 1 for blur radius, etc.). The `paramKey` is the key already used in `onUpdate(effect.id, { <key>: v })`. Keep `value`/`onChange` exactly as today.
-- [ ] **Step 2:** typecheck + `pnpm --filter @openreel/web exec vitest run VideoEffectsSection` (if a test exists) → pass.
+- [ ] **Step 2:** typecheck + `pnpm --filter @seenly-editor/web exec vitest run VideoEffectsSection` (if a test exists) → pass.
 - [ ] **Step 3: Commit** `git commit -am "feat(keyframes): keyframable video-effect params (per instance)"`
 
 ### Task 7: Adopt in Color Grading scalars
@@ -584,7 +584,7 @@ git commit -m "feat(keyframes): inline KeyframableControl + useKeyframable hook"
 - [ ] **Step 2:** Thread clip-local time into the `applyEffectsToFrame` callers in `Preview.tsx` (the render loop knows the clip + frame time → `time - clip.startTime`). For callers without an obvious clip/time, pass `undefined` (no behavior change).
 - [ ] **Step 3:** Ensure the `clipNeedsFrameProcessing` gate (`Preview.tsx:96-112`) also returns true when the clip has any `colorGrade.*` keyframe (so a clip with only keyframed grading still processes).
 - [ ] **Step 4:** Add a unit test for the bridge override: `effects-bridge.colorGradeOverride.test.ts` — `setColorGradingOverride` then `getColorGrading` returns merged values; `clear` reverts. (Pure Map logic; no WebGL needed.)
-- [ ] **Step 5:** typecheck + `pnpm --filter @openreel/web build` (render path compiles). **Commit** `git commit -am "feat(keyframes): animate color temperature/tint at render time"`
+- [ ] **Step 5:** typecheck + `pnpm --filter @seenly-editor/web build` (render path compiles). **Commit** `git commit -am "feat(keyframes): animate color temperature/tint at render time"`
 
 ---
 
@@ -606,14 +606,14 @@ git commit -m "feat(keyframes): inline KeyframableControl + useKeyframable hook"
 - [ ] **Step 2:** In `audio-engine.createClipRenderInfo`, derive automation from keyframes when present: a helper `keyframesToAutomation(clip.keyframes, "audio.volume")` → `AutomationPoint[]` (map each kf `{time: kf.time, value: kf.value}`; these are clip-local already). If `audio.volume` keyframes exist, set `volumeAutomation` to them (taking precedence over `resolveClipVolumeAutomation`); likewise build `panAutomation` from `audio.pan` keyframes.
 - [ ] **Step 3:** Create `clip-pan-automation.ts` `schedulePanAutomationOnPanner(pannerNode, points, basePan, clipOffset, duration, startTime)` mirroring `scheduleVolumeAutomationOnGain` (setValueAtTime + linearRampToValueAtTime on `pannerNode.pan`).
 - [ ] **Step 4:** In `renderClipToContext` (~444-465) and `renderClipToContextFromSegments` (~598-607), also capture `pannerNode` from `createClipOutputNodes`, and when `clipInfo.panAutomation?.length`, call `schedulePanAutomationOnPanner(...)`.
-- [ ] **Step 5:** Unit test: a clip with `audio.volume` keyframes yields `volumeAutomation` points (test `keyframesToAutomation` + that `createClipRenderInfo` picks them up — extract `keyframesToAutomation` as a pure exported fn and test it). **typecheck + `pnpm --filter @openreel/core test:run`.** **Commit.**
+- [ ] **Step 5:** Unit test: a clip with `audio.volume` keyframes yields `volumeAutomation` points (test `keyframesToAutomation` + that `createClipRenderInfo` picks them up — extract `keyframesToAutomation` as a pure exported fn and test it). **typecheck + `pnpm --filter @seenly-editor/core test:run`.** **Commit.**
 
 ### Task 11: Mirror in the realtime (live preview) audio graph
 
 **Files:** Modify `packages/core/src/audio/realtime-audio-graph.ts` (and `playback-controller.ts` if it builds render info).
 
 - [ ] **Step 1:** Where the realtime graph sets `outputGain.gain.value`/`panNode.pan.value` statically, apply the same keyframe-derived automation (reuse `scheduleVolumeAutomationOnGain` for volume — already imported — and `schedulePanAutomationOnPanner` for pan).
-- [ ] **Step 2:** typecheck + `pnpm --filter @openreel/core test:run`. **Commit** `git commit -am "feat(keyframes): animate audio volume/pan (offline + live)"`
+- [ ] **Step 2:** typecheck + `pnpm --filter @seenly-editor/core test:run`. **Commit** `git commit -am "feat(keyframes): animate audio volume/pan (offline + live)"`
 
 ---
 
@@ -625,14 +625,14 @@ git commit -m "feat(keyframes): inline KeyframableControl + useKeyframable hook"
 
 - [ ] **Step 1:** Fix the clip-local time bug: when adding/evaluating in `KeyframesSection`, use `playheadPosition - clip.startTime` (not raw `playheadPosition`). Update `handleAddKeyframe` + `currentValue`/`hasKeyframeAtPlayhead`.
 - [ ] **Step 2:** Add `PROPERTY_COLORS` entries (or registry-driven colors/labels) for the new property families in `KeyframeEditorPanel` so they show friendly labels instead of raw strings (use `getStaticDescriptor(property)?.label` with a fallback to the raw string).
-- [ ] **Step 3:** typecheck + `pnpm --filter @openreel/web exec vitest run KeyframesSection` (if present). **Commit.**
+- [ ] **Step 3:** typecheck + `pnpm --filter @seenly-editor/web exec vitest run KeyframesSection` (if present). **Commit.**
 
 ### Task 13: Full verification
 
 - [ ] **Step 1:** `pnpm typecheck` (all packages) → pass.
-- [ ] **Step 2:** `pnpm --filter @openreel/web lint` → no new errors.
-- [ ] **Step 3:** `pnpm --filter @openreel/core test:run` and `pnpm --filter @openreel/web test:run` → only pre-existing unrelated failures, if any.
-- [ ] **Step 4:** `pnpm --filter @openreel/web build` → succeeds.
+- [ ] **Step 2:** `pnpm --filter @seenly-editor/web lint` → no new errors.
+- [ ] **Step 3:** `pnpm --filter @seenly-editor/core test:run` and `pnpm --filter @seenly-editor/web test:run` → only pre-existing unrelated failures, if any.
+- [ ] **Step 4:** `pnpm --filter @seenly-editor/web build` → succeeds.
 - [ ] **Step 5:** Manual smoke (`pnpm dev`): keyframe Opacity, an effect's Blur (two blur effects → independent), Temperature, and Volume; scrub the playhead → values interpolate in the preview; export a short clip → animation bakes in; open the graph editor → all properties listed.
 - [ ] **Step 6:** Final commit.
 

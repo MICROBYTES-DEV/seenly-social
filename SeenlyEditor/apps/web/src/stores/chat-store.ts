@@ -4,14 +4,14 @@ import {
   toAnthropicTools,
   toOpenAITools,
   buildSystemPrompt,
-} from "@openreel/agent";
+} from "@seenly-editor/agent";
 import type {
   AgentEvent,
   ConfirmDecision,
   ToolCall,
   ToolResult,
   LoopMessage,
-} from "@openreel/agent";
+} from "@seenly-editor/agent";
 import { isSessionUnlocked, getSecret } from "../services/secure-storage";
 import { getLiveEditorHost, runExclusive } from "../services/agent/host-singleton";
 import { makeBYOKClient } from "../services/agent/llm-transport";
@@ -72,7 +72,7 @@ const genId = (): string =>
     ?.randomUUID?.() ?? `m-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
 const isDesktop = (): boolean =>
-  typeof window !== "undefined" && window.openreel?.platform === "desktop";
+  typeof window !== "undefined" && window.seenly-editor?.platform === "desktop";
 
 // Monotonic turn id: a completion whose seq is stale (reset/superseded) must not
 // write back into the store.

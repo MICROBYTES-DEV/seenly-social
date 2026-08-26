@@ -1,14 +1,14 @@
-# OpenReel Desktop — Phase 0 / Plan 2: `openreel-project` schema + JSON round-trip
+# Seenly Editor Desktop — Phase 0 / Plan 2: `seenly-editor-project` schema + JSON round-trip
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Replace the scaffold of `openreel-project` with real Rust serde types that model the `.openreel` JSON schema (version `1.1.0`) for the minimum set of fields needed to render one video clip with one LUT effect. Add a `load(path) → OpenReelProjectFile` + `save(project, path)` API, a hand-authored fixture file, and a round-trip test asserting `load → save → reload` is a fixed point under semantic JSON equality. Add a schema-migration trait stub so version bumps in Plan N can plug in cleanly.
+**Goal:** Replace the scaffold of `seenly-editor-project` with real Rust serde types that model the `.seenly-editor` JSON schema (version `1.1.0`) for the minimum set of fields needed to render one video clip with one LUT effect. Add a `load(path) → Seenly EditorProjectFile` + `save(project, path)` API, a hand-authored fixture file, and a round-trip test asserting `load → save → reload` is a fixed point under semantic JSON equality. Add a schema-migration trait stub so version bumps in Plan N can plug in cleanly.
 
 **Architecture:** The crate becomes a tree of small focused modules under `src/`, one per logical grouping of types. `lib.rs` re-exports the public surface and pins the schema version constant. All types derive `Deserialize` + `Serialize` from `serde` with `#[serde(default)]` everywhere the iOS encoder uses `decodeIfPresent ?? default`. Hyphenated Swift enum raw-values become serde-renamed Rust variants. The untyped `JSONValue` type (used by `Effect.params` and similar) is a `serde_json::Value` newtype alias. Migrations are scaffolded as a `Migration` trait with a single `from_version() → to_version()` shape, with no concrete impls in Plan 2 because only one schema version (`1.1.0`) exists today.
 
 **Tech Stack:** Rust 1.95, edition 2024, `serde 1`, `serde_json 1`, `thiserror 2`, `assert-json-diff 2` for fixture comparison in tests.
 
-**Branch:** continuing on `feat/desktop-workspace-scaffolding` inside the existing worktree at `/Users/augustusotu/Projects/openreel/.worktrees/feat/desktop-workspace-scaffolding`. No new branch.
+**Branch:** continuing on `feat/desktop-workspace-scaffolding` inside the existing worktree at `/Users/augustusotu/Projects/seenly-editor/.worktrees/feat/desktop-workspace-scaffolding`. No new branch.
 
 **Scope is deliberately narrow:** the iOS schema has ~60 types (templates, captions, graphics, text animations, beat analysis, etc.). Plan 2 implements only the ~16 types reachable from a single-video-clip-with-one-LUT fixture. Plans 3+ will extend the crate as later slices need them; everything else gets either an opaque `JSONValue` passthrough or a deferred TODO captured in module docs.
 
@@ -55,25 +55,25 @@ git add apps/desktop/Cargo.toml apps/desktop/Cargo.lock
 git diff --cached --stat
 git commit -m "chore(desktop): add serde/serde_json/thiserror/assert-json-diff to workspace deps"
 ```
-Expected: 1 file changed (`Cargo.toml` only). `Cargo.lock` is unchanged because `[workspace.dependencies]` entries are inert until a member crate inherits via `{ workspace = true }`. The first lockfile refresh happens in Task 2 when `openreel-project` consumes `serde`/`serde_json`/`thiserror`. Task 13 does the final lockfile check.
+Expected: 1 file changed (`Cargo.toml` only). `Cargo.lock` is unchanged because `[workspace.dependencies]` entries are inert until a member crate inherits via `{ workspace = true }`. The first lockfile refresh happens in Task 2 when `seenly-editor-project` consumes `serde`/`serde_json`/`thiserror`. Task 13 does the final lockfile check.
 
 ---
 
-### Task 2: Wire deps into `openreel-project` and replace the scaffold `lib.rs`
+### Task 2: Wire deps into `seenly-editor-project` and replace the scaffold `lib.rs`
 
 **Files:**
-- Modify: `apps/desktop/crates/openreel-project/Cargo.toml`
-- Modify: `apps/desktop/crates/openreel-project/src/lib.rs`
+- Modify: `apps/desktop/crates/seenly-editor-project/Cargo.toml`
+- Modify: `apps/desktop/crates/seenly-editor-project/src/lib.rs`
 
 We're replacing the Plan-1 scaffold (`version()` fn + one test) with the real crate skeleton: module declarations + an `Error` type + the schema version constant. The actual type definitions come in subsequent tasks.
 
-- [ ] **Step 1: Replace `apps/desktop/crates/openreel-project/Cargo.toml`**
+- [ ] **Step 1: Replace `apps/desktop/crates/seenly-editor-project/Cargo.toml`**
 
 Use this exact content (adds the `[dependencies]` table):
 
 ```toml
 [package]
-name = "openreel-project"
+name = "seenly-editor-project"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -81,7 +81,7 @@ authors.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
-description = "OpenReel project model: schema types, .openreel JSON I/O, migrations."
+description = "Seenly Editor project model: schema types, .seenly-editor JSON I/O, migrations."
 
 [dependencies]
 serde = { workspace = true }
@@ -95,19 +95,19 @@ assert-json-diff = { workspace = true }
 workspace = true
 ```
 
-- [ ] **Step 2: Replace `apps/desktop/crates/openreel-project/src/lib.rs`**
+- [ ] **Step 2: Replace `apps/desktop/crates/seenly-editor-project/src/lib.rs`**
 
 Use this exact content:
 
 ```rust
-//! OpenReel project model: schema types, `.openreel` JSON I/O, migrations.
+//! Seenly Editor project model: schema types, `.seenly-editor` JSON I/O, migrations.
 //!
-//! This crate is the canonical Rust mirror of the `.openreel` v1.1.0 JSON
+//! This crate is the canonical Rust mirror of the `.seenly-editor` v1.1.0 JSON
 //! schema. Scope in Plan 2 is the minimum set of types reachable from a
 //! single video clip with one LUT effect; later plans extend the schema
 //! as they need it (templates, text/graphics clips, beat analysis, etc.).
 //!
-//! See `docs/superpowers/specs/2026-05-28-kael-openreel-desktop-design.md`.
+//! See `docs/superpowers/specs/2026-05-28-kael-seenly-editor-desktop-design.md`.
 
 #![cfg_attr(not(test), warn(missing_docs))]
 
@@ -134,27 +134,27 @@ pub use media::{
     FilmstripThumbnail, MediaItem, MediaLibrary, MediaMetadata, MediaType, SourceFile,
 };
 pub use migrations::{Migration, MigrationError};
-pub use project::OpenReelProject;
+pub use project::Seenly EditorProject;
 pub use settings::ProjectSettings;
 pub use timeline::{AudioTrackMix, AudioTrackRole, Timeline, Track, TrackType};
 
-/// The schema version this crate currently models. Matches iOS `OpenReelProjectFile.schemaVersion`.
+/// The schema version this crate currently models. Matches iOS `Seenly EditorProjectFile.schemaVersion`.
 pub const SCHEMA_VERSION: &str = "1.1.0";
 
-/// Top-level on-disk envelope. The `.openreel` file's root JSON object has these two keys.
+/// Top-level on-disk envelope. The `.seenly-editor` file's root JSON object has these two keys.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct OpenReelProjectFile {
+pub struct Seenly EditorProjectFile {
     /// Schema version — must equal [`SCHEMA_VERSION`] in Plan 2.
     #[serde(rename = "version")]
     pub schema_version: String,
     /// The project itself.
-    pub project: OpenReelProject,
+    pub project: Seenly EditorProject,
 }
 
 /// Errors produced by this crate.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    /// I/O failure reading or writing a `.openreel` file.
+    /// I/O failure reading or writing a `.seenly-editor` file.
     #[error("I/O error: {0}")]
     Io(#[from] std::io::Error),
     /// JSON parse or serialize failure.
@@ -170,7 +170,7 @@ pub enum Error {
     },
 }
 
-/// Convenience `Result<T, openreel_project::Error>`.
+/// Convenience `Result<T, seenly-editor_project::Error>`.
 pub type Result<T> = std::result::Result<T, Error>;
 ```
 
@@ -178,7 +178,7 @@ pub type Result<T> = std::result::Result<T, Error>;
 
 ```bash
 cd apps/desktop
-cargo build -p openreel-project 2>&1 | tail -10
+cargo build -p seenly-editor-project 2>&1 | tail -10
 cd ../..
 ```
 Expected: a long list of `unresolved module` errors for `clip`, `export`, `io`, `json_value`, `media`, `migrations`, `project`, `settings`, `timeline`. **That's the intended state for this task.** Each subsequent task adds one of these modules. Do NOT try to make this compile here.
@@ -186,9 +186,9 @@ Expected: a long list of `unresolved module` errors for `clip`, `export`, `io`, 
 - [ ] **Step 4: Commit anyway — the broken state is intentional within this commit's scope**
 
 ```bash
-git add apps/desktop/crates/openreel-project
+git add apps/desktop/crates/seenly-editor-project
 git diff --cached --stat
-git commit -m "feat(openreel-project): wire deps, declare module tree, define Error + envelope"
+git commit -m "feat(seenly-editor-project): wire deps, declare module tree, define Error + envelope"
 ```
 Expected: 2 files changed (`Cargo.toml` + `src/lib.rs`).
 
@@ -199,7 +199,7 @@ Note: this is the only commit in Plan 2 that leaves the workspace in a non-compi
 ### Task 3: `json_value` module — opaque JSON passthrough type
 
 **Files:**
-- Create: `apps/desktop/crates/openreel-project/src/json_value.rs`
+- Create: `apps/desktop/crates/seenly-editor-project/src/json_value.rs`
 
 The iOS schema uses `JSONValue` as an untyped blob in `Effect.params`, `Transition.params`, `Keyframe.value`, and several other places. We don't try to type-check param contents — we just preserve them through round-trip. `serde_json::Value` does this directly; we wrap it in a transparent newtype for the public name.
 
@@ -262,7 +262,7 @@ mod tests {
 
 ```bash
 cd apps/desktop
-cargo build -p openreel-project 2>&1 | tail -8
+cargo build -p seenly-editor-project 2>&1 | tail -8
 cd ../..
 ```
 Expected: still failing because the other 8 modules don't exist. The `json_value` errors should be GONE from the output, leaving 8 unresolved-module errors instead of 9.
@@ -270,9 +270,9 @@ Expected: still failing because the other 8 modules don't exist. The `json_value
 - [ ] **Step 3: Commit**
 
 ```bash
-git add apps/desktop/crates/openreel-project/src/json_value.rs
+git add apps/desktop/crates/seenly-editor-project/src/json_value.rs
 git diff --cached --stat
-git commit -m "feat(openreel-project): add JsonValue opaque passthrough type"
+git commit -m "feat(seenly-editor-project): add JsonValue opaque passthrough type"
 ```
 
 ---
@@ -280,16 +280,16 @@ git commit -m "feat(openreel-project): add JsonValue opaque passthrough type"
 ### Task 4: `settings` module — `ProjectSettings`
 
 **Files:**
-- Create: `apps/desktop/crates/openreel-project/src/settings.rs`
+- Create: `apps/desktop/crates/seenly-editor-project/src/settings.rs`
 
-The iOS `ProjectSettings` (lines 159-178 of `OpenReelProject.swift`) holds width, height, frame rate, and audio settings. We model the fields needed for render parity proof.
+The iOS `ProjectSettings` (lines 159-178 of `Seenly EditorProject.swift`) holds width, height, frame rate, and audio settings. We model the fields needed for render parity proof.
 
 - [ ] **Step 1: Write `src/settings.rs`**
 
 ```rust
 //! Project-wide canvas + audio settings.
 //!
-//! Mirrors iOS `OpenReelProject.ProjectSettings`. Captures the canvas
+//! Mirrors iOS `Seenly EditorProject.ProjectSettings`. Captures the canvas
 //! resolution, frame rate, and audio sample rate the project was
 //! authored against.
 
@@ -338,7 +338,7 @@ mod tests {
 
 ```bash
 cd apps/desktop
-cargo build -p openreel-project 2>&1 | tail -8
+cargo build -p seenly-editor-project 2>&1 | tail -8
 cd ../..
 ```
 Expected: 7 unresolved-module errors remaining.
@@ -346,8 +346,8 @@ Expected: 7 unresolved-module errors remaining.
 - [ ] **Step 3: Commit**
 
 ```bash
-git add apps/desktop/crates/openreel-project/src/settings.rs
-git commit -m "feat(openreel-project): add ProjectSettings type"
+git add apps/desktop/crates/seenly-editor-project/src/settings.rs
+git commit -m "feat(seenly-editor-project): add ProjectSettings type"
 ```
 
 ---
@@ -355,7 +355,7 @@ git commit -m "feat(openreel-project): add ProjectSettings type"
 ### Task 5: `export` module — export preferences + enums
 
 **Files:**
-- Create: `apps/desktop/crates/openreel-project/src/export.rs`
+- Create: `apps/desktop/crates/seenly-editor-project/src/export.rs`
 
 Several small string-discriminated enums plus the container `ExportPreferences`. We use `#[serde(rename_all)]` where the iOS rawValues are simple, and per-variant `#[serde(rename)]` where iOS uses hyphenated values (e.g. `pro-res-422`).
 
@@ -364,7 +364,7 @@ Several small string-discriminated enums plus the container `ExportPreferences`.
 ```rust
 //! Export preferences and the codec/resolution/format/container/preset enums.
 //!
-//! Mirrors iOS `OpenReelProject.ExportPreferences` and its associated
+//! Mirrors iOS `Seenly EditorProject.ExportPreferences` and its associated
 //! enums. Captures the project's chosen export defaults so the desktop
 //! shows them on first open of an iOS-authored project.
 
@@ -385,12 +385,12 @@ pub struct ExportPreferences {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ExportPreset {
-    /// YouTube-tuned defaults.
+    /// Seenly Video-tuned defaults.
     Youtube,
-    /// TikTok-tuned defaults.
+    /// Seenly Clips-tuned defaults.
     Tiktok,
-    /// Instagram-tuned defaults.
-    Instagram,
+    /// Seenly Social-tuned defaults.
+    Seenly Social,
     /// X (Twitter) defaults.
     Twitter,
     /// User custom preset.
@@ -508,7 +508,7 @@ mod tests {
 
 ```bash
 cd apps/desktop
-cargo build -p openreel-project 2>&1 | tail -8
+cargo build -p seenly-editor-project 2>&1 | tail -8
 cd ../..
 ```
 Expected: 6 unresolved-module errors remaining (clip, io, media, migrations, project, timeline).
@@ -516,8 +516,8 @@ Expected: 6 unresolved-module errors remaining (clip, io, media, migrations, pro
 - [ ] **Step 3: Commit**
 
 ```bash
-git add apps/desktop/crates/openreel-project/src/export.rs
-git commit -m "feat(openreel-project): add export preferences + codec/format/preset enums"
+git add apps/desktop/crates/seenly-editor-project/src/export.rs
+git commit -m "feat(seenly-editor-project): add export preferences + codec/format/preset enums"
 ```
 
 ---
@@ -525,7 +525,7 @@ git commit -m "feat(openreel-project): add export preferences + codec/format/pre
 ### Task 6: `media` module — media library + items
 
 **Files:**
-- Create: `apps/desktop/crates/openreel-project/src/media.rs`
+- Create: `apps/desktop/crates/seenly-editor-project/src/media.rs`
 
 Captures the project's media library (the list of source files the project references). Renders need to know media type, duration, frame rate, and file URL.
 
@@ -534,7 +534,7 @@ Captures the project's media library (the list of source files the project refer
 ```rust
 //! Project media library + media item types.
 //!
-//! Mirrors iOS `OpenReelProject.MediaLibrary` and `MediaItem`. The
+//! Mirrors iOS `Seenly EditorProject.MediaLibrary` and `MediaItem`. The
 //! library is a flat list; clips on the timeline reference media items
 //! by `mediaId`.
 
@@ -666,7 +666,7 @@ mod tests {
 
 ```bash
 cd apps/desktop
-cargo build -p openreel-project 2>&1 | tail -8
+cargo build -p seenly-editor-project 2>&1 | tail -8
 cd ../..
 ```
 Expected: 5 unresolved-module errors remaining.
@@ -674,8 +674,8 @@ Expected: 5 unresolved-module errors remaining.
 - [ ] **Step 3: Commit**
 
 ```bash
-git add apps/desktop/crates/openreel-project/src/media.rs
-git commit -m "feat(openreel-project): add MediaLibrary + MediaItem + SourceFile types"
+git add apps/desktop/crates/seenly-editor-project/src/media.rs
+git commit -m "feat(seenly-editor-project): add MediaLibrary + MediaItem + SourceFile types"
 ```
 
 ---
@@ -683,7 +683,7 @@ git commit -m "feat(openreel-project): add MediaLibrary + MediaItem + SourceFile
 ### Task 7: `clip` module — `Clip` + `Transform` + `Effect` + supporting types
 
 **Files:**
-- Create: `apps/desktop/crates/openreel-project/src/clip.rs`
+- Create: `apps/desktop/crates/seenly-editor-project/src/clip.rs`
 
 The single biggest task by line count. Captures the `Clip` type plus everything it directly references: `Transform`, `Point`, `Crop`, `FitMode`, `AppliedFilter`, `Effect`, `AudioConfiguration`. Other clip fields (keyframes, emphasis animations, transitions, blend modes) are intentionally deferred — they exist as `Option<JsonValue>` passthroughs so a fixture using them won't crash on load.
 
@@ -692,7 +692,7 @@ The single biggest task by line count. Captures the `Clip` type plus everything 
 ```rust
 //! Clip + transform + effect + supporting types.
 //!
-//! Mirrors iOS `OpenReelProject.Clip` and the types it directly
+//! Mirrors iOS `Seenly EditorProject.Clip` and the types it directly
 //! references. Fields used for rendering one video clip with one LUT
 //! are typed; fields used by later features (keyframes, emphasis
 //! animations, transitions, blend modes, etc.) are preserved opaquely
@@ -949,7 +949,7 @@ mod tests {
 
 ```bash
 cd apps/desktop
-cargo build -p openreel-project 2>&1 | tail -8
+cargo build -p seenly-editor-project 2>&1 | tail -8
 cd ../..
 ```
 Expected: 4 unresolved-module errors remaining (io, migrations, project, timeline).
@@ -957,8 +957,8 @@ Expected: 4 unresolved-module errors remaining (io, migrations, project, timelin
 - [ ] **Step 3: Commit**
 
 ```bash
-git add apps/desktop/crates/openreel-project/src/clip.rs
-git commit -m "feat(openreel-project): add Clip + Transform + Effect + AppliedFilter"
+git add apps/desktop/crates/seenly-editor-project/src/clip.rs
+git commit -m "feat(seenly-editor-project): add Clip + Transform + Effect + AppliedFilter"
 ```
 
 ---
@@ -966,7 +966,7 @@ git commit -m "feat(openreel-project): add Clip + Transform + Effect + AppliedFi
 ### Task 8: `timeline` module — `Timeline` + `Track`
 
 **Files:**
-- Create: `apps/desktop/crates/openreel-project/src/timeline.rs`
+- Create: `apps/desktop/crates/seenly-editor-project/src/timeline.rs`
 
 The container of tracks, plus the `Track` type. The minimal subset needed: tracks hold clips and have `kind` discriminator.
 
@@ -975,7 +975,7 @@ The container of tracks, plus the `Track` type. The minimal subset needed: track
 ```rust
 //! Timeline + Track + AudioTrackMix types.
 //!
-//! Mirrors iOS `OpenReelProject.Timeline` and `Track`. The timeline is
+//! Mirrors iOS `Seenly EditorProject.Timeline` and `Track`. The timeline is
 //! a list of tracks; each track is monomorphic but has a `type` field
 //! that discriminates video/audio/image/text/graphics tracks.
 
@@ -1114,7 +1114,7 @@ mod tests {
 
 ```bash
 cd apps/desktop
-cargo build -p openreel-project 2>&1 | tail -8
+cargo build -p seenly-editor-project 2>&1 | tail -8
 cd ../..
 ```
 Expected: 3 unresolved-module errors remaining (io, migrations, project).
@@ -1122,16 +1122,16 @@ Expected: 3 unresolved-module errors remaining (io, migrations, project).
 - [ ] **Step 3: Commit**
 
 ```bash
-git add apps/desktop/crates/openreel-project/src/timeline.rs
-git commit -m "feat(openreel-project): add Timeline + Track + AudioTrackMix"
+git add apps/desktop/crates/seenly-editor-project/src/timeline.rs
+git commit -m "feat(seenly-editor-project): add Timeline + Track + AudioTrackMix"
 ```
 
 ---
 
-### Task 9: `project` module — root `OpenReelProject` type
+### Task 9: `project` module — root `Seenly EditorProject` type
 
 **Files:**
-- Create: `apps/desktop/crates/openreel-project/src/project.rs`
+- Create: `apps/desktop/crates/seenly-editor-project/src/project.rs`
 
 The top-level project under the envelope. References every other module.
 
@@ -1140,8 +1140,8 @@ The top-level project under the envelope. References every other module.
 ```rust
 //! Root project type.
 //!
-//! Mirrors iOS `OpenReelProject`. This is the value carried inside the
-//! `OpenReelProjectFile` envelope's `project` field.
+//! Mirrors iOS `Seenly EditorProject`. This is the value carried inside the
+//! `Seenly EditorProjectFile` envelope's `project` field.
 
 use crate::JsonValue;
 use crate::export::ExportPreferences;
@@ -1152,7 +1152,7 @@ use serde::{Deserialize, Serialize};
 
 /// Root project model.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct OpenReelProject {
+pub struct Seenly EditorProject {
     /// Stable project UUID string.
     pub id: String,
     /// User-facing project name.
@@ -1195,7 +1195,7 @@ mod tests {
 
     #[test]
     fn cover_thumbnail_path_omitted_when_none() {
-        let p = OpenReelProject {
+        let p = Seenly EditorProject {
             id: "p1".into(),
             name: "Test".into(),
             created_at: 0,
@@ -1234,7 +1234,7 @@ mod tests {
 
 ```bash
 cd apps/desktop
-cargo build -p openreel-project 2>&1 | tail -8
+cargo build -p seenly-editor-project 2>&1 | tail -8
 cd ../..
 ```
 Expected: 2 unresolved-module errors remaining (io, migrations).
@@ -1242,8 +1242,8 @@ Expected: 2 unresolved-module errors remaining (io, migrations).
 - [ ] **Step 3: Commit**
 
 ```bash
-git add apps/desktop/crates/openreel-project/src/project.rs
-git commit -m "feat(openreel-project): add OpenReelProject root type"
+git add apps/desktop/crates/seenly-editor-project/src/project.rs
+git commit -m "feat(seenly-editor-project): add Seenly EditorProject root type"
 ```
 
 ---
@@ -1251,7 +1251,7 @@ git commit -m "feat(openreel-project): add OpenReelProject root type"
 ### Task 10: `migrations` module — stub trait + error
 
 **Files:**
-- Create: `apps/desktop/crates/openreel-project/src/migrations.rs`
+- Create: `apps/desktop/crates/seenly-editor-project/src/migrations.rs`
 
 Schema migrations have zero concrete impls today because only `1.1.0` exists, but the trait shape needs to land now so Plan N can plug in a migration without disrupting the public API.
 
@@ -1329,7 +1329,7 @@ mod tests {
 
 ```bash
 cd apps/desktop
-cargo build -p openreel-project 2>&1 | tail -8
+cargo build -p seenly-editor-project 2>&1 | tail -8
 cd ../..
 ```
 Expected: 1 unresolved-module error remaining (io).
@@ -1337,8 +1337,8 @@ Expected: 1 unresolved-module error remaining (io).
 - [ ] **Step 3: Commit**
 
 ```bash
-git add apps/desktop/crates/openreel-project/src/migrations.rs
-git commit -m "feat(openreel-project): add Migration trait stub"
+git add apps/desktop/crates/seenly-editor-project/src/migrations.rs
+git commit -m "feat(seenly-editor-project): add Migration trait stub"
 ```
 
 ---
@@ -1346,30 +1346,30 @@ git commit -m "feat(openreel-project): add Migration trait stub"
 ### Task 11: `io` module — `load(path)` + `save(project, path)`
 
 **Files:**
-- Create: `apps/desktop/crates/openreel-project/src/io.rs`
+- Create: `apps/desktop/crates/seenly-editor-project/src/io.rs`
 
-The public API for parsing and serializing `.openreel` files.
+The public API for parsing and serializing `.seenly-editor` files.
 
 - [ ] **Step 1: Write `src/io.rs`**
 
 ```rust
-//! File-level I/O for `.openreel` JSON files.
+//! File-level I/O for `.seenly-editor` JSON files.
 //!
 //! Public entry points: [`load`] and [`save`]. The on-disk file is the
-//! envelope [`OpenReelProjectFile`](crate::OpenReelProjectFile); both
+//! envelope [`Seenly EditorProjectFile`](crate::Seenly EditorProjectFile); both
 //! functions go through it.
 
-use crate::{Error, OpenReelProjectFile, Result, SCHEMA_VERSION};
+use crate::{Error, Seenly EditorProjectFile, Result, SCHEMA_VERSION};
 use std::path::Path;
 
-/// Load a `.openreel` JSON file from disk.
+/// Load a `.seenly-editor` JSON file from disk.
 ///
 /// Returns [`Error::SchemaVersionMismatch`] if the file's `version` field
 /// doesn't equal [`SCHEMA_VERSION`]. In Plan 2 there are no migrations
 /// registered, so any non-matching version is an error.
-pub fn load(path: impl AsRef<Path>) -> Result<OpenReelProjectFile> {
+pub fn load(path: impl AsRef<Path>) -> Result<Seenly EditorProjectFile> {
     let bytes = std::fs::read(path.as_ref())?;
-    let file: OpenReelProjectFile = serde_json::from_slice(&bytes)?;
+    let file: Seenly EditorProjectFile = serde_json::from_slice(&bytes)?;
     if file.schema_version != SCHEMA_VERSION {
         return Err(Error::SchemaVersionMismatch {
             found: file.schema_version,
@@ -1384,8 +1384,8 @@ pub fn load(path: impl AsRef<Path>) -> Result<OpenReelProjectFile> {
 /// Stamps the envelope's `version` field with [`SCHEMA_VERSION`] before
 /// serializing so callers can't accidentally save a stale version
 /// string.
-pub fn save(project: &OpenReelProjectFile, path: impl AsRef<Path>) -> Result<()> {
-    let stamped = OpenReelProjectFile {
+pub fn save(project: &Seenly EditorProjectFile, path: impl AsRef<Path>) -> Result<()> {
+    let stamped = Seenly EditorProjectFile {
         schema_version: SCHEMA_VERSION.to_string(),
         project: project.project.clone(),
     };
@@ -1403,15 +1403,15 @@ mod tests {
             ExportResolution,
         },
         media::MediaLibrary,
-        project::OpenReelProject,
+        project::Seenly EditorProject,
         settings::ProjectSettings,
         timeline::Timeline,
     };
 
-    fn fixture() -> OpenReelProjectFile {
-        OpenReelProjectFile {
+    fn fixture() -> Seenly EditorProjectFile {
+        Seenly EditorProjectFile {
             schema_version: SCHEMA_VERSION.into(),
-            project: OpenReelProject {
+            project: Seenly EditorProject {
                 id: "p1".into(),
                 name: "Smoke".into(),
                 created_at: 0,
@@ -1444,7 +1444,7 @@ mod tests {
 
     #[test]
     fn save_then_load_round_trips() {
-        let tmp = tempdir_path().join("smoke.openreel");
+        let tmp = tempdir_path().join("smoke.seenly-editor");
         save(&fixture(), &tmp).unwrap();
         let parsed = load(&tmp).unwrap();
         assert_eq!(parsed, fixture());
@@ -1453,7 +1453,7 @@ mod tests {
 
     #[test]
     fn version_mismatch_errors() {
-        let tmp = tempdir_path().join("wrong-version.openreel");
+        let tmp = tempdir_path().join("wrong-version.seenly-editor");
         let mut file = fixture();
         file.schema_version = "0.9.0".into();
         let bytes = serde_json::to_vec(&file).unwrap();
@@ -1470,7 +1470,7 @@ mod tests {
 
     fn tempdir_path() -> std::path::PathBuf {
         let dir = std::env::temp_dir().join(format!(
-            "openreel-project-tests-{}-{}",
+            "seenly-editor-project-tests-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -1486,7 +1486,7 @@ mod tests {
 
 ```bash
 cd apps/desktop
-cargo build -p openreel-project 2>&1 | tail -8
+cargo build -p seenly-editor-project 2>&1 | tail -8
 cd ../..
 ```
 Expected: success. The crate now compiles end-to-end.
@@ -1495,7 +1495,7 @@ Expected: success. The crate now compiles end-to-end.
 
 ```bash
 cd apps/desktop
-cargo test -p openreel-project 2>&1 | tail -25
+cargo test -p seenly-editor-project 2>&1 | tail -25
 cd ../..
 ```
 Expected: at least 15 tests pass (from json_value, settings, export, media, clip, timeline, project, migrations, io modules). The exact count depends on which tasks added test cases, but should be `test result: ok. N passed; 0 failed` with N ≥ 15.
@@ -1503,8 +1503,8 @@ Expected: at least 15 tests pass (from json_value, settings, export, media, clip
 - [ ] **Step 4: Commit**
 
 ```bash
-git add apps/desktop/crates/openreel-project/src/io.rs
-git commit -m "feat(openreel-project): add load/save public API"
+git add apps/desktop/crates/seenly-editor-project/src/io.rs
+git commit -m "feat(seenly-editor-project): add load/save public API"
 ```
 
 ---
@@ -1512,26 +1512,26 @@ git commit -m "feat(openreel-project): add load/save public API"
 ### Task 12: Hand-author the `one_clip_lut` fixture + integration test
 
 **Files:**
-- Create: `apps/desktop/crates/openreel-project/tests/fixtures/one_clip_lut.openreel`
-- Create: `apps/desktop/crates/openreel-project/tests/round_trip.rs`
+- Create: `apps/desktop/crates/seenly-editor-project/tests/fixtures/one_clip_lut.seenly-editor`
+- Create: `apps/desktop/crates/seenly-editor-project/tests/round_trip.rs`
 
-This is the parity-relevant test: load a real-shape `.openreel` file (one video clip + one LUT) and confirm `load → save → reload` is a fixed point under semantic equality.
+This is the parity-relevant test: load a real-shape `.seenly-editor` file (one video clip + one LUT) and confirm `load → save → reload` is a fixed point under semantic equality.
 
 - [ ] **Step 1: Create the fixtures directory and the fixture file**
 
 ```bash
-mkdir -p apps/desktop/crates/openreel-project/tests/fixtures
+mkdir -p apps/desktop/crates/seenly-editor-project/tests/fixtures
 ```
 
-**Note on .gitignore:** the repo's root `.gitignore` ignores `*.openreel` globally (to keep user-authored project files out of git). Before committing, add a single negation line to the root `.gitignore`:
+**Note on .gitignore:** the repo's root `.gitignore` ignores `*.seenly-editor` globally (to keep user-authored project files out of git). Before committing, add a single negation line to the root `.gitignore`:
 
 ```gitignore
-!apps/desktop/crates/openreel-project/tests/fixtures/*.openreel
+!apps/desktop/crates/seenly-editor-project/tests/fixtures/*.seenly-editor
 ```
 
 so this fixture (and future ones in the same directory) stay tracked while the broader ignore still applies elsewhere.
 
-Create `apps/desktop/crates/openreel-project/tests/fixtures/one_clip_lut.openreel` with this exact content:
+Create `apps/desktop/crates/seenly-editor-project/tests/fixtures/one_clip_lut.seenly-editor` with this exact content:
 
 ```json
 {
@@ -1652,9 +1652,9 @@ Notes:
 //! Integration test: load + save round-trip is a fixed point.
 
 use assert_json_diff::assert_json_eq;
-use openreel_project::{load, save};
+use seenly-editor_project::{load, save};
 
-const FIXTURE: &str = "tests/fixtures/one_clip_lut.openreel";
+const FIXTURE: &str = "tests/fixtures/one_clip_lut.seenly-editor";
 
 #[test]
 fn fixture_loads_without_error() {
@@ -1675,7 +1675,7 @@ fn fixture_loads_without_error() {
 fn save_then_reload_is_a_fixed_point() {
     let original = load(FIXTURE).expect("fixture should load");
     let tmp_path = std::env::temp_dir().join(format!(
-        "openreel-roundtrip-{}-{}.openreel",
+        "seenly-editor-roundtrip-{}-{}.seenly-editor",
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -1731,7 +1731,7 @@ Note about the third test's normalization: the hand-authored fixture in Step 1 u
 
 - [ ] **Step 3: Fix the fixture to use `audioConfiguration` (the canonical iOS key)**
 
-Edit `apps/desktop/crates/openreel-project/tests/fixtures/one_clip_lut.openreel` and change the one occurrence of `"audio_configuration": {` to `"audioConfiguration": {`. Then simplify `tests/round_trip.rs` by removing the `rename_key_in_clips` helper and the normalization step in `serialized_json_matches_original_semantically`. Replace the test body with:
+Edit `apps/desktop/crates/seenly-editor-project/tests/fixtures/one_clip_lut.seenly-editor` and change the one occurrence of `"audio_configuration": {` to `"audioConfiguration": {`. Then simplify `tests/round_trip.rs` by removing the `rename_key_in_clips` helper and the normalization step in `serialized_json_matches_original_semantically`. Replace the test body with:
 
 ```rust
 #[test]
@@ -1751,7 +1751,7 @@ Why this step exists: the draft fixture in Step 1 includes a deliberate spelling
 
 ```bash
 cd apps/desktop
-cargo test -p openreel-project --test round_trip 2>&1 | tail -15
+cargo test -p seenly-editor-project --test round_trip 2>&1 | tail -15
 cd ../..
 ```
 Expected: 3 tests pass. The most important is `serialized_json_matches_original_semantically` — that's the parity test.
@@ -1763,7 +1763,7 @@ cd apps/desktop
 cargo test --workspace 2>&1 | tail -10
 cd ../..
 ```
-Expected: many more tests now (the per-module unit tests inside `openreel-project` plus the 3 integration tests plus the 9 scaffolding `version_*` tests). All pass.
+Expected: many more tests now (the per-module unit tests inside `seenly-editor-project` plus the 3 integration tests plus the 9 scaffolding `version_*` tests). All pass.
 
 - [ ] **Step 6: Run fmt and clippy across the workspace**
 
@@ -1778,9 +1778,9 @@ Expected: both clean. If clippy fires on any of the new modules (likely the peda
 - [ ] **Step 7: Commit**
 
 ```bash
-git add apps/desktop/crates/openreel-project/tests apps/desktop/Cargo.lock
+git add apps/desktop/crates/seenly-editor-project/tests apps/desktop/Cargo.lock
 git diff --cached --stat
-git commit -m "test(openreel-project): one-clip-LUT fixture + round-trip integration tests"
+git commit -m "test(seenly-editor-project): one-clip-LUT fixture + round-trip integration tests"
 ```
 
 ---
@@ -1805,7 +1805,7 @@ Expected: `cargo check` clean. If `git status` shows the lock dirty, stage and c
 ```bash
 git add apps/desktop/Cargo.lock
 git diff --cached --stat
-git commit -m "chore(desktop): refresh Cargo.lock after openreel-project deps land"
+git commit -m "chore(desktop): refresh Cargo.lock after seenly-editor-project deps land"
 ```
 
 If the lock is already clean, skip the commit and report so in the status.
@@ -1821,13 +1821,13 @@ Expected: somewhere around 27-29 commits — the original 15 from Plan 1 plus 12
 - [ ] **Step 3: Final summary**
 
 Print a one-paragraph summary of what Plan 2 produced:
-- `openreel-project` crate now models the v1.1.0 schema for the minimum-fixture path (project envelope, settings, export preferences, media library, timeline with tracks/clips, transform, applied filter, effect, audio configuration).
-- Public API: `load` + `save` + `SCHEMA_VERSION` + `OpenReelProjectFile`.
-- Hand-authored fixture at `tests/fixtures/one_clip_lut.openreel`.
+- `seenly-editor-project` crate now models the v1.1.0 schema for the minimum-fixture path (project envelope, settings, export preferences, media library, timeline with tracks/clips, transform, applied filter, effect, audio configuration).
+- Public API: `load` + `save` + `SCHEMA_VERSION` + `Seenly EditorProjectFile`.
+- Hand-authored fixture at `tests/fixtures/one_clip_lut.seenly-editor`.
 - Round-trip integration test confirms `load → save → reload` is a fixed point under semantic JSON equality.
 - Migrations are a trait stub; no concrete migrations exist yet because only `1.1.0` ships.
 
-**Branch must remain unpushed.** The next plan (Plan 3: `openreel-timeline`) builds on these types.
+**Branch must remain unpushed.** The next plan (Plan 3: `seenly-editor-timeline`) builds on these types.
 
 ---
 
@@ -1835,9 +1835,9 @@ Print a one-paragraph summary of what Plan 2 produced:
 
 After Plan 2 merges, Plans 3 through 8 of Phase 0:
 
-- **Plan 3:** `openreel-timeline` — port iOS `TimelineSourceMapper` (`sourceTime = inPoint + localTime * speed`, reverse, boomerang, splits) with the 10 parity invariants as unit tests against iOS-authored fixtures.
-- **Plan 4:** `openreel-media` — wire `ffmpeg-next`, probe a real MP4, extract one decoded frame.
-- **Plan 5:** `openreel-cache` — disk-backed cache with media-fingerprint invalidation.
-- **Plan 6:** `openreel-render` — minimal wgpu graph (decode → upload → color-convert → LUT → composite → readback), driven by `openreel-project` + `openreel-timeline` + `openreel-media` outputs.
-- **Plan 7:** `openreel-app` integration — open a kael window and display the rendered frame from Plan 6.
-- **Plan 8:** Golden-frame parity harness — fixtures + iOS reference outputs + the `cargo test -p openreel-render --test parity` suite that closes Phase 0.
+- **Plan 3:** `seenly-editor-timeline` — port iOS `TimelineSourceMapper` (`sourceTime = inPoint + localTime * speed`, reverse, boomerang, splits) with the 10 parity invariants as unit tests against iOS-authored fixtures.
+- **Plan 4:** `seenly-editor-media` — wire `ffmpeg-next`, probe a real MP4, extract one decoded frame.
+- **Plan 5:** `seenly-editor-cache` — disk-backed cache with media-fingerprint invalidation.
+- **Plan 6:** `seenly-editor-render` — minimal wgpu graph (decode → upload → color-convert → LUT → composite → readback), driven by `seenly-editor-project` + `seenly-editor-timeline` + `seenly-editor-media` outputs.
+- **Plan 7:** `seenly-editor-app` integration — open a kael window and display the rendered frame from Plan 6.
+- **Plan 8:** Golden-frame parity harness — fixtures + iOS reference outputs + the `cargo test -p seenly-editor-render --test parity` suite that closes Phase 0.

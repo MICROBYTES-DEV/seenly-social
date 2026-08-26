@@ -158,5 +158,5 @@ Render @ time t:
 - Any transform/crop/effect-param/scalar-color/audio-volume-pan control can be keyframed via its
   inline ◇/◆, animates correctly in playback and export, and is editable in the graph editor.
 - Per-effect-instance keyframing works with duplicate effect types.
-- `pnpm typecheck`, `pnpm lint`, `pnpm --filter @openreel/web test:run`, and
-  `pnpm --filter @openreel/core test:run` pass; existing keyframe behavior preserved.
+- `pnpm typecheck`, `pnpm lint`, `pnpm --filter @seenly-editor/web test:run`, and
+  `pnpm --filter @seenly-editor/core test:run` pass; existing keyframe behavior preserved.

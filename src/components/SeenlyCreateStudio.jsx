@@ -1,7 +1,7 @@
 /**
  * @project Seenly Social (Dencewance)
  * @component SeenlyCreateStudio
- * @description TikTok & CapCut Hybrid Creator Studio with Live Camera, Filters, Audio Sync, and Deep Editor Engine
+ * @description Seenly Clips & Seenly Studio Hybrid Creator Studio with Live Camera, Filters, Audio Sync, and Deep Editor Engine
  * @license GPL-3.0
  */
 
@@ -79,7 +79,7 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
   const [uploadProgress, setUploadProgress] = useState(0);
   const [statusMessage, setStatusMessage] = useState('');
   
-  // CapCut/Seenly Studio Bridge
+  // Seenly Studio/Seenly Studio Bridge
   const [openDeepEditor, setOpenDeepEditor] = useState(false);
 
   // Initialize Camera
@@ -480,7 +480,7 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
   const maxRecordTime = recordMode === 'reel15' ? 15 : 60;
   const progressPercent = Math.min(100, (recordDuration / maxRecordTime) * 100);
 
-  // If user selected Deep CapCut/Seenly Studio
+  // If user selected Deep Seenly Studio/Seenly Studio
   if (openDeepEditor) {
     return (
       <SeenlyEditorView 
@@ -591,7 +591,7 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
               </button>
             </div>
 
-            {/* Right Action Bar (TikTok Style Stack) */}
+            {/* Right Action Bar (Seenly Clips Style Stack) */}
             <div className="relative z-20 self-end mr-3 flex flex-col items-center gap-3.5 bg-black/35 backdrop-blur-md py-3 px-2 rounded-2xl border border-white/10">
               {/* Flip Camera */}
               <button 
@@ -640,11 +640,11 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
                 <span className="text-[10px] font-medium">Filter</span>
               </button>
 
-              {/* CapCut / Deep Studio Launcher */}
+              {/* Seenly Studio / Deep Studio Launcher */}
               <button 
                 onClick={() => setOpenDeepEditor(true)}
                 className="flex flex-col items-center gap-1 text-white/90 hover:text-white active:scale-90 transition-all pt-1 border-t border-white/10"
-                title="Open Full CapCut-Style Timeline Studio"
+                title="Open Full Seenly Studio-Style Timeline Studio"
               >
                 <Film size={20} className="text-pink-400" />
                 <span className="text-[9px] font-bold text-pink-300 uppercase">Studio</span>
@@ -853,14 +853,14 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
               </button>
             </div>
 
-            {/* Right Quick Tools: CapCut Studio Engine, Audio Mixer, Add Music */}
+            {/* Right Quick Tools: Seenly Studio Studio Engine, Audio Mixer, Add Music */}
             <div className="relative z-20 self-end mr-3 flex flex-col items-center gap-3 bg-black/40 backdrop-blur-md py-3 px-2 rounded-2xl border border-white/10">
               
-              {/* CapCut / Deep Studio Engine Bridge Button */}
+              {/* Seenly Studio / Deep Studio Engine Bridge Button */}
               <button 
                 onClick={() => setOpenDeepEditor(true)}
                 className="group flex flex-col items-center gap-1 text-pink-300 hover:text-pink-200 active:scale-90 transition-all"
-                title="Open in Deep CapCut Timeline Studio"
+                title="Open in Deep Seenly Studio Timeline Studio"
               >
                 <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-pink-600 to-purple-600 p-0.5 flex items-center justify-center shadow-lg">
                   <Scissors size={18} className="text-white" />

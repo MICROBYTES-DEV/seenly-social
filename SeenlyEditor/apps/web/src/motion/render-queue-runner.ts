@@ -1,5 +1,5 @@
-import type { ExportProgress, MotionComposition } from "@openreel/core";
-import type { Project } from "@openreel/core/types/project";
+import type { ExportProgress, MotionComposition } from "@seenly-editor/core";
+import type { Project } from "@seenly-editor/core/types/project";
 import { exportMotionCompositionScene } from "./export-motion-frame";
 import {
   useMotionStore,

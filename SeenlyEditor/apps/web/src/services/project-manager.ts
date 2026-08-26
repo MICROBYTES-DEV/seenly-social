@@ -1,5 +1,5 @@
-import type { Project, ProjectSettings } from "@openreel/core";
-import { normalizeProjectStoredFields } from "@openreel/core";
+import type { Project, ProjectSettings } from "@seenly-editor/core";
+import { normalizeProjectStoredFields } from "@seenly-editor/core";
 import { v4 as uuidv4 } from "uuid";
 
 interface FilePickerAcceptType {
@@ -35,7 +35,7 @@ type NativeFileRef = { kind: "native"; path: string };
 type ProjectFileRef = FileSystemFileHandle | NativeFileRef;
 
 function isDesktopFs(): boolean {
-  return typeof window !== "undefined" && !!window.openreel?.fs;
+  return typeof window !== "undefined" && !!window.seenly-editor?.fs;
 }
 
 function isNativeRef(ref: unknown): ref is NativeFileRef {
@@ -46,7 +46,7 @@ function isNativeRef(ref: unknown): ref is NativeFileRef {
   );
 }
 
-const PROJECT_DB_NAME = "openreel-projects";
+const PROJECT_DB_NAME = "seenly-editor-projects";
 const PROJECT_DB_VERSION = 1;
 const PROJECTS_STORE = "projects";
 const RECENT_STORE = "recent";
@@ -81,9 +81,9 @@ const DEFAULT_TEMPLATES: ProjectTemplate[] = [
     settings: { width: 1920, height: 1080, frameRate: 30 },
   },
   {
-    id: "youtube-landscape",
-    name: "YouTube Landscape",
-    description: "1920x1080 at 30fps - Standard YouTube format",
+    id: "seenly-video-landscape",
+    name: "Seenly Video Landscape",
+    description: "1920x1080 at 30fps - Standard Seenly Video format",
     category: "Social Media",
     settings: { width: 1920, height: 1080, frameRate: 30 },
     tracks: [
@@ -93,8 +93,8 @@ const DEFAULT_TEMPLATES: ProjectTemplate[] = [
     ],
   },
   {
-    id: "youtube-short",
-    name: "YouTube Shorts",
+    id: "seenly-video-short",
+    name: "Seenly Clips",
     description: "1080x1920 at 60fps - Vertical short-form content",
     category: "Social Media",
     settings: { width: 1080, height: 1920, frameRate: 60 },
@@ -105,9 +105,9 @@ const DEFAULT_TEMPLATES: ProjectTemplate[] = [
     ],
   },
   {
-    id: "tiktok",
-    name: "TikTok",
-    description: "1080x1920 at 60fps - Optimized for TikTok",
+    id: "seenly-clips",
+    name: "Seenly Clips",
+    description: "1080x1920 at 60fps - Optimized for Seenly Clips",
     category: "Social Media",
     settings: { width: 1080, height: 1920, frameRate: 60 },
     tracks: [
@@ -116,9 +116,9 @@ const DEFAULT_TEMPLATES: ProjectTemplate[] = [
     ],
   },
   {
-    id: "instagram-reel",
-    name: "Instagram Reel",
-    description: "1080x1920 at 30fps - Instagram Reels format",
+    id: "seenly-reel",
+    name: "Seenly Clip",
+    description: "1080x1920 at 30fps - Seenly Clips format",
     category: "Social Media",
     settings: { width: 1080, height: 1920, frameRate: 30 },
     tracks: [
@@ -127,8 +127,8 @@ const DEFAULT_TEMPLATES: ProjectTemplate[] = [
     ],
   },
   {
-    id: "instagram-post",
-    name: "Instagram Post",
+    id: "seenly-post",
+    name: "Seenly Social Post",
     description: "1080x1080 at 30fps - Square format for posts",
     category: "Social Media",
     settings: { width: 1080, height: 1080, frameRate: 30 },
@@ -317,12 +317,12 @@ class ProjectManager {
 
   async saveProjectAs(project: Project): Promise<boolean> {
     if (isDesktopFs()) {
-      const filePath = await window.openreel!.fs.showSaveDialog({
+      const filePath = await window.seenly-editor!.fs.showSaveDialog({
         defaultPath: `${project.name}.oreel`,
         filters: [{ name: "Seenly Editor Project", extensions: ["oreel", "json"] }],
       });
       if (!filePath) return false;
-      await window.openreel!.fs.writeFile(
+      await window.seenly-editor!.fs.writeFile(
         filePath,
         JSON.stringify(project, null, 2),
       );
@@ -372,7 +372,7 @@ class ProjectManager {
   ): Promise<boolean> {
     try {
       if (isNativeRef(handle)) {
-        await window.openreel!.fs.writeFile(
+        await window.seenly-editor!.fs.writeFile(
           handle.path,
           JSON.stringify(project, null, 2),
         );
@@ -417,11 +417,11 @@ class ProjectManager {
 
   async openProject(): Promise<Project | null> {
     if (isDesktopFs()) {
-      const filePath = await window.openreel!.fs.showOpenDialog({
+      const filePath = await window.seenly-editor!.fs.showOpenDialog({
         filters: [{ name: "Seenly Editor Project", extensions: ["oreel", "json"] }],
       });
       if (!filePath) return null;
-      const content = await window.openreel!.fs.readFile(filePath);
+      const content = await window.seenly-editor!.fs.readFile(filePath);
       let project: Project;
       try {
         project = this.parseProjectContent(content);
@@ -504,7 +504,7 @@ class ProjectManager {
     if (recentProject.fileHandle) {
       if (isNativeRef(recentProject.fileHandle)) {
         try {
-          const content = await window.openreel!.fs.readFile(
+          const content = await window.seenly-editor!.fs.readFile(
             recentProject.fileHandle.path,
           );
           const project = this.parseProjectContent(content);

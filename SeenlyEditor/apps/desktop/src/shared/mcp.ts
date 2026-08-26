@@ -16,7 +16,7 @@ export interface McpEndpoint {
 export function endpointFilePath(): string {
   const override = process.env.OPENREEL_MCP_ENDPOINT_FILE;
   if (override && override.length > 0) return override;
-  return path.join(os.homedir(), ".openreel", "mcp-endpoint.json");
+  return path.join(os.homedir(), ".seenly-editor", "mcp-endpoint.json");
 }
 
 export const MCP_PROTOCOL_PATH = "/mcp";

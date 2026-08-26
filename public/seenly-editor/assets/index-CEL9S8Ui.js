@@ -18163,7 +18163,7 @@ const mixNumber$3 = (from, to, progress) => {
 };
 
 // Linear color space blending
-// Explained https://www.youtube.com/watch?v=LKnqECcg6Gw
+// Explained https://www.seenly-video.com/watch?v=LKnqECcg6Gw
 // Demonstrated http://codepen.io/osublake/pen/xGVVaN
 const mixLinearColor$1 = (from, to, v) => {
     const fromExpo = from * from;
@@ -42396,7 +42396,7 @@ const mixNumber$1 = (from, to, progress) => {
 };
 
 // Linear color space blending
-// Explained https://www.youtube.com/watch?v=LKnqECcg6Gw
+// Explained https://www.seenly-video.com/watch?v=LKnqECcg6Gw
 // Demonstrated http://codepen.io/osublake/pen/xGVVaN
 const mixLinearColor = (from, to, v) => {
     const fromExpo = from * from;
@@ -60293,7 +60293,7 @@ const TRANSITION_TYPES = [
 ];
 
 const SOCIAL_MEDIA_PRESETS = {
-  tiktok: {
+  seenly-clips: {
     width: 1080,
     height: 1920,
     frameRate: 30,
@@ -60301,7 +60301,7 @@ const SOCIAL_MEDIA_PRESETS = {
     recommendedDuration: 15,
     safeZone: { top: 150, bottom: 300, left: 40, right: 40 }
   },
-  "instagram-reels": {
+  "seenly-reels": {
     width: 1080,
     height: 1920,
     frameRate: 30,
@@ -60309,7 +60309,7 @@ const SOCIAL_MEDIA_PRESETS = {
     recommendedDuration: 30,
     safeZone: { top: 200, bottom: 280, left: 40, right: 40 }
   },
-  "instagram-stories": {
+  "seenly-stories": {
     width: 1080,
     height: 1920,
     frameRate: 30,
@@ -60317,14 +60317,14 @@ const SOCIAL_MEDIA_PRESETS = {
     recommendedDuration: 10,
     safeZone: { top: 200, bottom: 200, left: 40, right: 40 }
   },
-  "instagram-post": {
+  "seenly-post": {
     width: 1080,
     height: 1080,
     frameRate: 30,
     maxDuration: 60,
     recommendedDuration: 30
   },
-  "youtube-shorts": {
+  "seenly-video-shorts": {
     width: 1080,
     height: 1920,
     frameRate: 30,
@@ -60332,7 +60332,7 @@ const SOCIAL_MEDIA_PRESETS = {
     recommendedDuration: 30,
     safeZone: { top: 100, bottom: 200, left: 40, right: 40 }
   },
-  "youtube-video": {
+  "seenly-video-video": {
     width: 1920,
     height: 1080,
     frameRate: 30
@@ -60401,22 +60401,22 @@ const SOCIAL_MEDIA_PRESETS = {
   }
 };
 const SOCIAL_MEDIA_CATEGORY_INFO = [
-  { id: "tiktok", name: "TikTok", icon: "smartphone", platform: "TikTok" },
-  { id: "instagram-reels", name: "Reels", icon: "film", platform: "Instagram" },
+  { id: "seenly-clips", name: "Seenly Clips", icon: "smartphone", platform: "Seenly Clips" },
+  { id: "seenly-reels", name: "Reels", icon: "film", platform: "Seenly Social" },
   {
-    id: "instagram-stories",
+    id: "seenly-stories",
     name: "Stories",
     icon: "clock",
-    platform: "Instagram"
+    platform: "Seenly Social"
   },
-  { id: "instagram-post", name: "Post", icon: "square", platform: "Instagram" },
+  { id: "seenly-post", name: "Post", icon: "square", platform: "Seenly Social" },
   {
-    id: "youtube-shorts",
+    id: "seenly-video-shorts",
     name: "Shorts",
     icon: "smartphone",
-    platform: "YouTube"
+    platform: "Seenly Video"
   },
-  { id: "youtube-video", name: "Video", icon: "monitor", platform: "YouTube" },
+  { id: "seenly-video-video", name: "Video", icon: "monitor", platform: "Seenly Video" },
   { id: "facebook", name: "Facebook", icon: "users", platform: "Facebook" },
   { id: "twitter", name: "Twitter/X", icon: "at-sign", platform: "Twitter" },
   { id: "linkedin", name: "LinkedIn", icon: "briefcase", platform: "LinkedIn" },
@@ -87640,7 +87640,7 @@ const CAPABILITY_MANIFEST = {
 };
 
 const DB_VERSION$1 = 3;
-const DB_NAME$1 = "openreel-db";
+const DB_NAME$1 = "seenly-editor-db";
 const STORES = {
   PROJECTS: "projects",
   MEDIA: "media",
@@ -91662,7 +91662,7 @@ const ffmpegFallback = /*#__PURE__*/Object.freeze(/*#__PURE__*/Object.defineProp
 
 function getBridge$1() {
   const w = globalThis;
-  const o = w.openreel;
+  const o = w.seenly-editor;
   if (o && o.platform === "desktop" && o.fs && o.media) {
     return o;
   }
@@ -186064,9 +186064,9 @@ class MotionHighQualityRenderer {
 
 function getBridge() {
   const scope = globalThis;
-  const openreel = scope.openreel;
-  if (openreel?.platform === "desktop" && openreel.aurora) {
-    return openreel;
+  const seenly-editor = scope.seenly-editor;
+  if (seenly-editor?.platform === "desktop" && seenly-editor.aurora) {
+    return seenly-editor;
   }
   return void 0;
 }
@@ -187190,7 +187190,7 @@ class VideoEngine {
   }
   /**
    * Paints a blurred, cover-fit copy of the base (bottom-most) video/image
-   * clip across the whole canvas — the CapCut-style backdrop revealed by a
+   * clip across the whole canvas — the Seenly Studio-style backdrop revealed by a
    * contain-fitted clip's letterbox bars. The video frame is decoded fresh and
    * closed here; cached image bitmaps are left open.
    */
@@ -200582,7 +200582,7 @@ const BUILT_IN_EDITING_TEMPLATES = [
     tags: ["branding", "watermark", "corner"],
     supportedTargets: ["video", "image"],
     controls: [
-      { id: "watermarkText", label: "Watermark", type: "text", defaultValue: "@openreel" },
+      { id: "watermarkText", label: "Watermark", type: "text", defaultValue: "@seenly-editor" },
       { id: "watermarkOpacity", label: "Opacity", type: "number", defaultValue: 0.45, min: 0.1, max: 1, step: 0.05 }
     ],
     recipe: {
@@ -201082,7 +201082,7 @@ const BUILT_IN_EDITING_TEMPLATES = [
     tags: ["social", "hashtag", "bar"],
     supportedTargets: ["video", "image"],
     controls: [
-      { id: "tags", label: "Hashtags", type: "text", defaultValue: "#openreel #editing #creative" }
+      { id: "tags", label: "Hashtags", type: "text", defaultValue: "#seenly-editor #editing #creative" }
     ],
     recipe: {
       effects: [],
@@ -202031,7 +202031,7 @@ function clamp$1(value, min, max) {
   return Math.min(Math.max(value, min), max);
 }
 
-const TEMPLATE_DB_NAME = "openreel-templates";
+const TEMPLATE_DB_NAME = "seenly-editor-templates";
 const TEMPLATE_STORE_NAME = "templates";
 const TEMPLATE_DB_VERSION = 1;
 const DEFAULT_TRANSFORM = {
@@ -202043,10 +202043,10 @@ const DEFAULT_TRANSFORM = {
 };
 const BUILTIN_TEMPLATES = [
   {
-    id: "builtin-youtube-intro",
-    name: "YouTube Intro",
+    id: "builtin-seenly-video-intro",
+    name: "Seenly Video Intro",
     description: "10-second animated intro with logo and channel name",
-    category: "youtube",
+    category: "seenly-video",
     thumbnailUrl: null,
     previewUrl: null,
     createdAt: Date.now(),
@@ -202113,14 +202113,14 @@ const BUILTIN_TEMPLATES = [
         defaultValue: "Your Channel"
       }
     ],
-    tags: ["youtube", "intro", "animated"],
+    tags: ["seenly-video", "intro", "animated"],
     version: "1.0.0"
   },
   {
-    id: "builtin-tiktok-promo",
-    name: "TikTok Promo",
+    id: "builtin-seenly-clips-promo",
+    name: "Seenly Clips Promo",
     description: "Vertical 15-second promo with call-to-action text",
-    category: "tiktok",
+    category: "seenly-clips",
     thumbnailUrl: null,
     previewUrl: null,
     createdAt: Date.now(),
@@ -202190,7 +202190,7 @@ const BUILTIN_TEMPLATES = [
         defaultValue: "Swipe Up!"
       }
     ],
-    tags: ["tiktok", "vertical", "promo"],
+    tags: ["seenly-clips", "vertical", "promo"],
     version: "1.0.0"
   },
   {
@@ -202469,10 +202469,10 @@ const BUILTIN_TEMPLATES = [
     version: "1.0.0"
   },
   {
-    id: "builtin-instagram-reel",
-    name: "Instagram Reel",
+    id: "builtin-seenly-reel",
+    name: "Seenly Clip",
     description: "30-second vertical reel with animated hook text",
-    category: "instagram",
+    category: "seenly",
     thumbnailUrl: null,
     previewUrl: null,
     createdAt: Date.now(),
@@ -202580,14 +202580,14 @@ const BUILTIN_TEMPLATES = [
         defaultValue: "Follow for more!"
       }
     ],
-    tags: ["instagram", "reel", "vertical", "hook"],
+    tags: ["seenly", "reel", "vertical", "hook"],
     version: "1.0.0"
   },
   {
-    id: "builtin-youtube-shorts",
-    name: "YouTube Short",
+    id: "builtin-seenly-video-shorts",
+    name: "Seenly Video Short",
     description: "60-second vertical short with title and subscribe CTA",
-    category: "youtube",
+    category: "seenly-video",
     thumbnailUrl: null,
     previewUrl: null,
     createdAt: Date.now(),
@@ -202689,14 +202689,14 @@ const BUILTIN_TEMPLATES = [
         defaultValue: "Subscribe for more!"
       }
     ],
-    tags: ["youtube", "shorts", "vertical", "subscribe"],
+    tags: ["seenly-video", "shorts", "vertical", "subscribe"],
     version: "1.0.0"
   },
   {
     id: "builtin-quote-card",
     name: "Quote Card",
     description: "Animated quote card with author attribution",
-    category: "instagram",
+    category: "seenly",
     thumbnailUrl: null,
     previewUrl: null,
     createdAt: Date.now(),
@@ -202801,14 +202801,14 @@ const BUILTIN_TEMPLATES = [
         defaultValue: "- Steve Jobs"
       }
     ],
-    tags: ["instagram", "quote", "inspiration", "square"],
+    tags: ["seenly", "quote", "inspiration", "square"],
     version: "1.0.0"
   },
   {
     id: "builtin-product-promo",
     name: "Product Promo",
-    description: "15-second TikTok-style product showcase",
-    category: "tiktok",
+    description: "15-second Seenly Clips-style product showcase",
+    category: "seenly-clips",
     thumbnailUrl: null,
     previewUrl: null,
     createdAt: Date.now(),
@@ -202954,14 +202954,14 @@ const BUILTIN_TEMPLATES = [
         defaultValue: "Shop Now - Link in Bio!"
       }
     ],
-    tags: ["tiktok", "product", "promo", "ecommerce"],
+    tags: ["seenly-clips", "product", "promo", "ecommerce"],
     version: "1.0.0"
   },
   {
     id: "builtin-countdown",
     name: "Countdown Timer",
     description: "Event countdown with date and title",
-    category: "instagram",
+    category: "seenly",
     thumbnailUrl: null,
     previewUrl: null,
     createdAt: Date.now(),
@@ -203101,7 +203101,7 @@ const BUILTIN_TEMPLATES = [
         defaultValue: "Swipe Up for Details"
       }
     ],
-    tags: ["instagram", "stories", "countdown", "event"],
+    tags: ["seenly", "stories", "countdown", "event"],
     version: "1.0.0"
   }
 ];
@@ -213361,9 +213361,9 @@ class ExportEngine {
         }
       },
       {
-        id: "youtube-4k",
-        name: "YouTube 4K",
-        description: "4K UHD optimized for YouTube",
+        id: "seenly-video-4k",
+        name: "Seenly Video 4K",
+        description: "4K UHD optimized for Seenly Video",
         category: "social",
         settings: {
           ...DEFAULT_VIDEO_SETTINGS,
@@ -213372,9 +213372,9 @@ class ExportEngine {
         }
       },
       {
-        id: "youtube-4k-60",
-        name: "YouTube 4K 60fps",
-        description: "4K 60fps for YouTube gaming/motion",
+        id: "seenly-video-4k-60",
+        name: "Seenly Video 4K 60fps",
+        description: "4K 60fps for Seenly Video gaming/motion",
         category: "social",
         settings: {
           ...DEFAULT_VIDEO_SETTINGS,
@@ -213383,9 +213383,9 @@ class ExportEngine {
         }
       },
       {
-        id: "youtube-1080p-high",
-        name: "YouTube 1080p High",
-        description: "High bitrate 1080p for YouTube",
+        id: "seenly-video-1080p-high",
+        name: "Seenly Video 1080p High",
+        description: "High bitrate 1080p for Seenly Video",
         category: "social",
         settings: {
           ...DEFAULT_VIDEO_SETTINGS,
@@ -213394,9 +213394,9 @@ class ExportEngine {
         }
       },
       {
-        id: "youtube-1080p",
-        name: "YouTube 1080p",
-        description: "Standard 1080p for YouTube",
+        id: "seenly-video-1080p",
+        name: "Seenly Video 1080p",
+        description: "Standard 1080p for Seenly Video",
         category: "social",
         settings: {
           ...DEFAULT_VIDEO_SETTINGS,
@@ -213405,9 +213405,9 @@ class ExportEngine {
         }
       },
       {
-        id: "tiktok-1080p",
-        name: "TikTok/Reels",
-        description: "Vertical 1080x1920 for TikTok/Reels",
+        id: "seenly-clips-1080p",
+        name: "Seenly Clips/Reels",
+        description: "Vertical 1080x1920 for Seenly Clips/Reels",
         category: "social",
         settings: {
           ...DEFAULT_VIDEO_SETTINGS,
@@ -214936,7 +214936,7 @@ async function loadDirectoryHandle(projectId) {
 }
 async function clearAllStorage() {
   await storage.clearAllData();
-  const databasesToDelete = ["openreel-autosave", "openreel-projects", "openreel-templates"];
+  const databasesToDelete = ["seenly-editor-autosave", "seenly-editor-projects", "seenly-editor-templates"];
   await Promise.allSettled(
     databasesToDelete.map(
       (dbName) => new Promise((resolve, reject) => {
@@ -218438,7 +218438,7 @@ const DEFAULT_CONFIG = {
   debounceTime: 2e3
   // 2 seconds
 };
-const AUTO_SAVE_DB_NAME = "openreel-autosave";
+const AUTO_SAVE_DB_NAME = "seenly-editor-autosave";
 const AUTO_SAVE_DB_VERSION = 1;
 const AUTO_SAVE_STORE = "autosaves";
 class AutoSaveManager {
@@ -218875,12 +218875,12 @@ async function restoreMediaItem(item, storedBlob) {
 }
 
 function isDesktopFs() {
-  return typeof window !== "undefined" && !!window.openreel?.fs;
+  return typeof window !== "undefined" && !!window.seenly-editor?.fs;
 }
 function isNativeRef(ref) {
   return !!ref && typeof ref === "object" && ref.kind === "native";
 }
-const PROJECT_DB_NAME = "openreel-projects";
+const PROJECT_DB_NAME = "seenly-editor-projects";
 const PROJECT_DB_VERSION = 1;
 const PROJECTS_STORE = "projects";
 const RECENT_STORE = "recent";
@@ -218894,9 +218894,9 @@ const DEFAULT_TEMPLATES = [
     settings: { width: 1920, height: 1080, frameRate: 30 }
   },
   {
-    id: "youtube-landscape",
-    name: "YouTube Landscape",
-    description: "1920x1080 at 30fps - Standard YouTube format",
+    id: "seenly-video-landscape",
+    name: "Seenly Video Landscape",
+    description: "1920x1080 at 30fps - Standard Seenly Video format",
     category: "Social Media",
     settings: { width: 1920, height: 1080, frameRate: 30 },
     tracks: [
@@ -218906,8 +218906,8 @@ const DEFAULT_TEMPLATES = [
     ]
   },
   {
-    id: "youtube-short",
-    name: "YouTube Shorts",
+    id: "seenly-video-short",
+    name: "Seenly Clips",
     description: "1080x1920 at 60fps - Vertical short-form content",
     category: "Social Media",
     settings: { width: 1080, height: 1920, frameRate: 60 },
@@ -218918,9 +218918,9 @@ const DEFAULT_TEMPLATES = [
     ]
   },
   {
-    id: "tiktok",
-    name: "TikTok",
-    description: "1080x1920 at 60fps - Optimized for TikTok",
+    id: "seenly-clips",
+    name: "Seenly Clips",
+    description: "1080x1920 at 60fps - Optimized for Seenly Clips",
     category: "Social Media",
     settings: { width: 1080, height: 1920, frameRate: 60 },
     tracks: [
@@ -218929,9 +218929,9 @@ const DEFAULT_TEMPLATES = [
     ]
   },
   {
-    id: "instagram-reel",
-    name: "Instagram Reel",
-    description: "1080x1920 at 30fps - Instagram Reels format",
+    id: "seenly-reel",
+    name: "Seenly Clip",
+    description: "1080x1920 at 30fps - Seenly Clips format",
     category: "Social Media",
     settings: { width: 1080, height: 1920, frameRate: 30 },
     tracks: [
@@ -218940,8 +218940,8 @@ const DEFAULT_TEMPLATES = [
     ]
   },
   {
-    id: "instagram-post",
-    name: "Instagram Post",
+    id: "seenly-post",
+    name: "Seenly Social Post",
     description: "1080x1080 at 30fps - Square format for posts",
     category: "Social Media",
     settings: { width: 1080, height: 1080, frameRate: 30 },
@@ -219092,12 +219092,12 @@ class ProjectManager {
   }
   async saveProjectAs(project) {
     if (isDesktopFs()) {
-      const filePath = await window.openreel.fs.showSaveDialog({
+      const filePath = await window.seenly-editor.fs.showSaveDialog({
         defaultPath: `${project.name}.oreel`,
         filters: [{ name: "Seenly Editor Project", extensions: ["oreel", "json"] }]
       });
       if (!filePath) return false;
-      await window.openreel.fs.writeFile(
+      await window.seenly-editor.fs.writeFile(
         filePath,
         JSON.stringify(project, null, 2)
       );
@@ -219140,7 +219140,7 @@ class ProjectManager {
   async saveToFileHandle(project, handle) {
     try {
       if (isNativeRef(handle)) {
-        await window.openreel.fs.writeFile(
+        await window.seenly-editor.fs.writeFile(
           handle.path,
           JSON.stringify(project, null, 2)
         );
@@ -219179,11 +219179,11 @@ class ProjectManager {
   }
   async openProject() {
     if (isDesktopFs()) {
-      const filePath = await window.openreel.fs.showOpenDialog({
+      const filePath = await window.seenly-editor.fs.showOpenDialog({
         filters: [{ name: "Seenly Editor Project", extensions: ["oreel", "json"] }]
       });
       if (!filePath) return null;
-      const content = await window.openreel.fs.readFile(filePath);
+      const content = await window.seenly-editor.fs.readFile(filePath);
       let project;
       try {
         project = this.parseProjectContent(content);
@@ -219254,7 +219254,7 @@ class ProjectManager {
     if (recentProject.fileHandle) {
       if (isNativeRef(recentProject.fileHandle)) {
         try {
-          const content = await window.openreel.fs.readFile(
+          const content = await window.seenly-editor.fs.readFile(
             recentProject.fileHandle.path
           );
           const project = this.parseProjectContent(content);
@@ -223799,7 +223799,7 @@ const useUIStore = create$1()(
         }
       }),
       {
-        name: "openreel-ui-preferences",
+        name: "seenly-editor-ui-preferences",
         version: 2,
         migrate: (persisted, version) => {
           const state = persisted;
@@ -224480,12 +224480,12 @@ class TemplateCloudService {
 const templateCloudService = new TemplateCloudService();
 
 const CATEGORY_ICONS$1 = {
-  tiktok: Smartphone,
-  "instagram-reels": Smartphone,
-  "instagram-stories": Smartphone,
-  "instagram-post": Square$1,
-  "youtube-shorts": Smartphone,
-  "youtube-video": Monitor,
+  seenly-clips: Smartphone,
+  "seenly-reels": Smartphone,
+  "seenly-stories": Smartphone,
+  "seenly-post": Square$1,
+  "seenly-video-shorts": Smartphone,
+  "seenly-video-video": Monitor,
   facebook: Users,
   twitter: AtSign,
   linkedin: Briefcase,
@@ -224498,11 +224498,11 @@ const CATEGORY_ICONS$1 = {
   custom: Settings,
   all: LayoutGrid
 };
-const PLATFORMS = ["TikTok", "Instagram", "YouTube", "General"];
+const PLATFORMS = ["Seenly Clips", "Seenly Social", "Seenly Video", "General"];
 const PLATFORM_CATEGORIES = {
-  TikTok: ["tiktok"],
-  Instagram: ["instagram-reels", "instagram-stories", "instagram-post"],
-  YouTube: ["youtube-shorts", "youtube-video"],
+  Seenly Clips: ["seenly-clips"],
+  Seenly Social: ["seenly-reels", "seenly-stories", "seenly-post"],
+  Seenly Video: ["seenly-video-shorts", "seenly-video-video"],
   General: ["intro", "outro", "promo", "lower-third", "slideshow", "custom"]
 };
 const CategoryTabs = ({
@@ -224609,12 +224609,12 @@ const CategoryTabs = ({
 };
 
 const CATEGORY_ICONS = {
-  tiktok: Smartphone,
-  "instagram-reels": Smartphone,
-  "instagram-stories": Smartphone,
-  "instagram-post": Square$1,
-  "youtube-shorts": Smartphone,
-  "youtube-video": Monitor,
+  seenly-clips: Smartphone,
+  "seenly-reels": Smartphone,
+  "seenly-stories": Smartphone,
+  "seenly-post": Square$1,
+  "seenly-video-shorts": Smartphone,
+  "seenly-video-video": Monitor,
   facebook: Square$1,
   twitter: Monitor,
   linkedin: Monitor,
@@ -224627,12 +224627,12 @@ const CATEGORY_ICONS = {
   custom: Square$1
 };
 const CATEGORY_GRADIENTS = {
-  tiktok: "from-emerald-500 to-cyan-500",
-  "instagram-reels": "from-emerald-500 to-teal-500",
-  "instagram-stories": "from-amber-500 to-emerald-500",
-  "instagram-post": "from-emerald-500 to-teal-500",
-  "youtube-shorts": "from-red-500 to-orange-500",
-  "youtube-video": "from-red-600 to-red-400",
+  seenly-clips: "from-emerald-500 to-cyan-500",
+  "seenly-reels": "from-emerald-500 to-teal-500",
+  "seenly-stories": "from-amber-500 to-emerald-500",
+  "seenly-post": "from-emerald-500 to-teal-500",
+  "seenly-video-shorts": "from-red-500 to-orange-500",
+  "seenly-video-video": "from-red-600 to-red-400",
   facebook: "from-blue-600 to-blue-400",
   twitter: "from-sky-500 to-blue-500",
   linkedin: "from-blue-700 to-blue-500",
@@ -225331,10 +225331,10 @@ const TemplateGallery = ({
 };
 function mapCategoryToSocial(category) {
   const mapping = {
-    "social-media": "tiktok",
-    youtube: "youtube-video",
-    tiktok: "tiktok",
-    instagram: "instagram-reels",
+    "social-media": "seenly-clips",
+    seenly-video: "seenly-video-video",
+    seenly-clips: "seenly-clips",
+    seenly: "seenly-reels",
     business: "promo",
     personal: "custom",
     slideshow: "slideshow",
@@ -225619,27 +225619,27 @@ function useEditorPreload(shouldPreload) {
 const FORMAT_OPTIONS = [
   {
     id: "vertical",
-    preset: "tiktok",
+    preset: "seenly-clips",
     label: "Vertical",
-    description: "TikTok, Reels, Shorts",
+    description: "Seenly Clips, Reels, Shorts",
     dimensions: "1080 × 1920",
     icon: Smartphone,
     gradient: "from-emerald-500/20 to-teal-500/20"
   },
   {
     id: "horizontal",
-    preset: "youtube-video",
+    preset: "seenly-video-video",
     label: "Horizontal",
-    description: "YouTube, Vimeo, Web",
+    description: "Seenly Video, Vimeo, Web",
     dimensions: "1920 × 1080",
     icon: Monitor,
     gradient: "from-blue-500/20 to-cyan-500/20"
   },
   {
     id: "square",
-    preset: "instagram-post",
+    preset: "seenly-post",
     label: "Square",
-    description: "Instagram, Facebook",
+    description: "Seenly Social, Facebook",
     dimensions: "1080 × 1080",
     icon: Square$1,
     gradient: "from-orange-500/20 to-rose-500/20"
@@ -226335,7 +226335,7 @@ const useKieAIStore = create$1()(
   )
 );
 
-const SECURE_DB_NAME = "openreel-secure";
+const SECURE_DB_NAME = "seenly-editor-secure";
 const SECURE_DB_VERSION = 1;
 const STORE_SECRETS = "secrets";
 const STORE_META = "meta";
@@ -226344,7 +226344,7 @@ const SALT_LENGTH = 16;
 const IV_LENGTH = 12;
 function desktopKeychain() {
   if (typeof window === "undefined") return void 0;
-  const bridge = window.openreel;
+  const bridge = window.seenly-editor;
   return bridge?.platform === "desktop" ? bridge.keychain : void 0;
 }
 let dbInstance = null;
@@ -226475,7 +226475,7 @@ async function setupMasterPassword(password) {
   }
   const salt = crypto.getRandomValues(new Uint8Array(SALT_LENGTH));
   const key = await deriveKey(password, salt);
-  const verificationPlaintext = "openreel-verify-v1";
+  const verificationPlaintext = "seenly-editor-verify-v1";
   const { encrypted: verificationData, iv: verificationIv } = await encrypt(verificationPlaintext, key);
   const db = await getDatabase();
   await idbTransaction(
@@ -226543,7 +226543,7 @@ async function unlockSession(password) {
   try {
     const iv = verificationIvMeta.value instanceof Uint8Array ? verificationIvMeta.value : new Uint8Array(verificationIvMeta.value);
     const decrypted = await decrypt(verificationMeta.value, iv, key);
-    if (decrypted !== "openreel-verify-v1") {
+    if (decrypted !== "seenly-editor-verify-v1") {
       failedAttempts++;
       lockedUntil = Date.now() + BASE_BACKOFF_MS * Math.pow(2, failedAttempts - 1);
       return false;
@@ -226599,7 +226599,7 @@ async function changeMasterPassword(currentPassword, newPassword) {
   }
   const newSalt = crypto.getRandomValues(new Uint8Array(SALT_LENGTH));
   const newKey = await deriveKey(newPassword, newSalt);
-  const verificationPlaintext = "openreel-verify-v1";
+  const verificationPlaintext = "seenly-editor-verify-v1";
   const { encrypted: verificationData, iv: verificationIv } = await encrypt(verificationPlaintext, newKey);
   await idbTransaction(
     db,
@@ -227051,7 +227051,7 @@ const useGpuJobStore = create$1()(
 
 const __vite_import_meta_env__ = {};
 const BUNDLE_ID = "com.seenly.com";
-const INSTANCE_ID_STORAGE_KEY = "openreel.gpu.instanceId";
+const INSTANCE_ID_STORAGE_KEY = "seenly-editor.gpu.instanceId";
 const REFRESH_LEEWAY_SECONDS = 60;
 function trimTrailingSlash(value) {
   return value.replace(/\/+$/, "");
@@ -227295,7 +227295,7 @@ function gpuBackoffMs(attempt, baseMs = POLL_BASE_MS$1) {
   return Math.min(baseMs * factor, BACKOFF_CAP_MS);
 }
 function isDesktopGpuAvailable() {
-  return typeof window !== "undefined" && window.openreel?.platform === "desktop" && !!window.openreel.gpu;
+  return typeof window !== "undefined" && window.seenly-editor?.platform === "desktop" && !!window.seenly-editor.gpu;
 }
 function isWebGpuAvailable() {
   return typeof window !== "undefined" && typeof fetch === "function" && !isDesktopGpuAvailable();
@@ -227313,7 +227313,7 @@ async function submitClipJob(args) {
   throw new Error("GPU jobs are not available in this environment");
 }
 async function submitClipJobDesktop(args) {
-  const gpu = window.openreel.gpu;
+  const gpu = window.seenly-editor.gpu;
   let mediaKey;
   let mediaFilename;
   if (args.srcPath && args.filename) {
@@ -227905,11 +227905,11 @@ function useGpuJobPoller() {
     if (!isGpuAvailable()) return;
     const desktop = isDesktopGpuAvailable();
     const io = desktop ? {
-      jobStatus: (id) => window.openreel.gpu.jobStatus(id),
-      fetchManifest: (id) => window.openreel.gpu.fetchManifest(id),
+      jobStatus: (id) => window.seenly-editor.gpu.jobStatus(id),
+      fetchManifest: (id) => window.seenly-editor.gpu.fetchManifest(id),
       download: async (id, rel) => {
-        const { tempPath, mime } = await window.openreel.gpu.downloadArtifact(id, rel);
-        const bytes = await window.openreel.fs.readFileBytes(tempPath);
+        const { tempPath, mime } = await window.seenly-editor.gpu.downloadArtifact(id, rel);
+        const bytes = await window.seenly-editor.fs.readFileBytes(tempPath);
         return { bytes, mime };
       }
     } : {
@@ -228035,11 +228035,11 @@ const LoadingSpinner = ({ message }) => /* @__PURE__ */ jsxRuntimeExports.jsxs("
   /* @__PURE__ */ jsxRuntimeExports.jsx(ToolcraftText, { type: "supporting", color: "secondary", className: "text-sm text-text-secondary", children: message })
 ] });
 const PRESET_DIMENSIONS = {
-  "1080x1920": "tiktok",
-  "1920x1080": "youtube-video",
-  "1080x1080": "instagram-post",
-  "720x1280": "instagram-stories",
-  "1280x720": "youtube-video"
+  "1080x1920": "seenly-clips",
+  "1920x1080": "seenly-video-video",
+  "1080x1080": "seenly-post",
+  "720x1280": "seenly-stories",
+  "1280x720": "seenly-video-video"
 };
 function App() {
   const { activeModal, closeModal, skipWelcomeScreen } = useUIStore();
@@ -230120,7 +230120,7 @@ const useThemeStore = create$1()(
       }
     }),
     {
-      name: "openreel-theme",
+      name: "seenly-editor-theme",
       onRehydrateStorage: () => (state) => {
         if (state) {
           const isDark = calculateIsDark(state.mode);
@@ -230375,14 +230375,14 @@ class ServiceWorkerManager {
 }
 const serviceWorkerManager = new ServiceWorkerManager();
 async function registerServiceWorker() {
-  if (typeof window !== "undefined" && window.openreel?.platform === "desktop") {
+  if (typeof window !== "undefined" && window.seenly-editor?.platform === "desktop") {
     return null;
   }
   return serviceWorkerManager.register();
 }
 
-const CUSTOM_FONT_EVENT = "openreel:custom-fonts-updated";
-const DB_NAME = "openreel-custom-fonts";
+const CUSTOM_FONT_EVENT = "seenly-editor:custom-fonts-updated";
+const DB_NAME = "seenly-editor-custom-fonts";
 const DB_VERSION = 1;
 const STORE_FONTS = "fonts";
 const customFonts = [];
@@ -230657,7 +230657,7 @@ class NativeFFmpegBackend {
     return this.bytesSent;
   }
   async start(settings, project) {
-    const bridge = window.openreel;
+    const bridge = window.seenly-editor;
     if (!bridge) {
       throw new Error("NativeFFmpegBackend requires the desktop bridge");
     }
@@ -230734,7 +230734,7 @@ class NativeFFmpegBackend {
       }, 15e3);
       const handler = (event) => {
         const data = event.data;
-        if (data?.__openreelExportPort && event.ports.length > 0) {
+        if (data?.__seenly-editorExportPort && event.ports.length > 0) {
           clearTimeout(timeout);
           window.removeEventListener("message", handler);
           resolve(event.ports[0]);
@@ -230745,7 +230745,7 @@ class NativeFFmpegBackend {
   }
   async addAudioBuffer(buffer) {
     await this.ensureAudioHeader(buffer);
-    const bridge = window.openreel;
+    const bridge = window.seenly-editor;
     if (!bridge || !this.jobId) {
       throw new Error("NativeFFmpegBackend not started");
     }
@@ -230758,7 +230758,7 @@ class NativeFFmpegBackend {
     if (!this.jobId) {
       throw new Error("NativeFFmpegBackend not started");
     }
-    const bridge = window.openreel;
+    const bridge = window.seenly-editor;
     if (!bridge) {
       throw new Error("NativeFFmpegBackend requires the desktop bridge");
     }
@@ -230813,8 +230813,8 @@ class NativeFFmpegBackend {
     }
   }
   async abort() {
-    if (this.jobId && window.openreel) {
-      await window.openreel.export.cancel(this.jobId);
+    if (this.jobId && window.seenly-editor) {
+      await window.seenly-editor.export.cancel(this.jobId);
     }
     this.releaseReadbackBuffers();
   }
@@ -230859,7 +230859,7 @@ class NativeFFmpegBackend {
       this.audioChannelCount = Math.max(1, buffer.numberOfChannels);
     }
     if (this.audioHeaderWritten) return;
-    const bridge = window.openreel;
+    const bridge = window.seenly-editor;
     if (!bridge || !this.jobId) {
       throw new Error("NativeFFmpegBackend not started");
     }
@@ -230871,7 +230871,7 @@ class NativeFFmpegBackend {
     this.audioHeaderWritten = true;
   }
   async writeSilentAudio() {
-    const bridge = window.openreel;
+    const bridge = window.seenly-editor;
     if (!bridge || !this.jobId) {
       throw new Error("NativeFFmpegBackend not started");
     }
@@ -230907,11 +230907,11 @@ const DesktopApp = React$4.lazy(
     default: module.DesktopApp
   }))
 );
-const isDesktop = typeof window !== "undefined" && window.openreel?.platform === "desktop";
+const isDesktop = typeof window !== "undefined" && window.seenly-editor?.platform === "desktop";
 if (isDesktop) {
   setEncoderBackendFactory(
     () => new NativeFFmpegBackend(
-      () => window.__openreelExportPath ?? ""
+      () => window.__seenly-editorExportPath ?? ""
     )
   );
 }

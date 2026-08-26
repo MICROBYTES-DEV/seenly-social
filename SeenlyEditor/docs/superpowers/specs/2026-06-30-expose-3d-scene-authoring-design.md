@@ -6,7 +6,7 @@
 
 ## Goal
 
-OpenReel's Motion app already contains a full volumetric 3D engine (Three.js
+Seenly Editor's Motion app already contains a full volumetric 3D engine (Three.js
 `motion-three-renderer.ts`: 14 primitive kinds, GLB import, extruded 3D text,
 full PBR materials, cinematic cameras, EEVEE-class post-FX) — but **only the
 agent can create or edit 3D**. There is no "3D" entry in the tool rail and the

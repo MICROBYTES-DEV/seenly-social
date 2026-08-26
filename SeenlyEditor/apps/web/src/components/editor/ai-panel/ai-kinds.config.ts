@@ -1,4 +1,4 @@
-import { AI_CLOUD_JOB_KINDS } from "@openreel/core";
+import { AI_CLOUD_JOB_KINDS } from "@seenly-editor/core";
 
 export type ClipMediaType = "video" | "image" | "audio";
 

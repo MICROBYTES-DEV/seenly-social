@@ -23,7 +23,7 @@ describe("GpuTokenProvider", () => {
     const { fn, calls } = fakeFetch([okChallenge, okToken(exp)]);
     const p = new GpuTokenProvider({
       brokerBaseUrl: "https://broker.test",
-      bundleId: "com.openreel.video",
+      bundleId: "com.seenly-editor.video",
       instanceId: "inst-1",
       fetchFn: fn as unknown as typeof fetch,
       now,

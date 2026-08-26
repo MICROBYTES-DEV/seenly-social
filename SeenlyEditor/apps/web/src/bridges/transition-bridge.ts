@@ -2,9 +2,9 @@ import {
   TransitionEngine,
   createTransitionEngine,
   type TransitionValidationResult,
-} from "@openreel/core";
-import type { Transition, Clip, Track, TransitionEdge } from "@openreel/core";
-import type { TransitionType, TransitionParams } from "@openreel/core";
+} from "@seenly-editor/core";
+import type { Transition, Clip, Track, TransitionEdge } from "@seenly-editor/core";
+import type { TransitionType, TransitionParams } from "@seenly-editor/core";
 
 /**
  * Result of a transition operation

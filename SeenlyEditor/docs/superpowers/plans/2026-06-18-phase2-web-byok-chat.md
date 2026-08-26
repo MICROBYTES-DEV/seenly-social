@@ -1,7 +1,7 @@
 # Phase 2: Web Built-in Chat (BYOK) — Status
 
 **Branch:** `feat/agent-phase0-readiness` · **Status:** ✅ Complete
-**Verification:** 12 `chat-store` tests + 326 web tests + 32 `@openreel/agent` tests green; agent + web typecheck clean; web lint clean (touched files); `vite build` succeeds (agent package bundles into the browser).
+**Verification:** 12 `chat-store` tests + 326 web tests + 32 `@seenly-editor/agent` tests green; agent + web typecheck clean; web lint clean (touched files); `vite build` succeeds (agent package bundles into the browser).
 
 Implements §6 of [the design spec](../specs/2026-06-18-ai-agent-editing-design.md): a chat panel in the web editor where the user picks a provider/model, brings their own key, and edits the open project by chatting — driven by the Phase 1 `runTurn` + `LiveEditorHost`.
 

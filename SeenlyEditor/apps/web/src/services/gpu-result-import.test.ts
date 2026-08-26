@@ -3,7 +3,7 @@ import { importGpuResult, importGpuStems } from "./gpu-result-import";
 import { useProjectStore } from "../stores/project-store";
 import { saveMediaBlob } from "./media-storage";
 import type { PendingGpuJob } from "../stores/gpu-job-store";
-import type { MediaItem } from "@openreel/core";
+import type { MediaItem } from "@seenly-editor/core";
 
 vi.mock("./media-storage", () => ({
   saveMediaBlob: vi.fn(async () => undefined),

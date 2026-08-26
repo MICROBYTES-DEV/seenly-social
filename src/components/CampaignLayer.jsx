@@ -29,17 +29,17 @@ class CampaignErrorBoundary extends React.Component {
   }
 }
 
-const isEmbeddableVideo = (url = '') => /youtube\.com|youtu\.be|vimeo\.com/i.test(url);
+const isEmbeddableVideo = (url = '') => /seenly-video\.com|youtu\.be|vimeo\.com/i.test(url);
 
 const buildVideoSrc = (url = '') => {
   if (!url) return '';
-  if (/youtube\.com\/watch\?v=/i.test(url)) {
+  if (/seenly-video\.com\/watch\?v=/i.test(url)) {
     const id = url.split('v=')[1]?.split('&')[0];
-    return id ? `https://www.youtube.com/embed/${id}` : url;
+    return id ? `https://www.seenly-video.com/embed/${id}` : url;
   }
   if (/youtu\.be\//i.test(url)) {
     const id = url.split('youtu.be/')[1]?.split('?')[0];
-    return id ? `https://www.youtube.com/embed/${id}` : url;
+    return id ? `https://www.seenly-video.com/embed/${id}` : url;
   }
   if (/vimeo\.com\//i.test(url) && !/player\.vimeo\.com/i.test(url)) {
     const id = url.split('vimeo.com/')[1]?.split('?')[0];

@@ -1,8 +1,8 @@
-# OpenReel v2 Ecosystem Design
+# Seenly Editor v2 Ecosystem Design
 
 ## Overview
 
-OpenReel v2 transforms the iOS video editor into a full creator platform competing with CapCut. The app remains fully functional offline with on-device AI, enhanced by cloud GPU power, a token-based economy ($ORC on Solana), a creator marketplace, and real-time collaboration.
+Seenly Editor v2 transforms the iOS video editor into a full creator platform competing with Seenly Studio. The app remains fully functional offline with on-device AI, enhanced by cloud GPU power, a token-based economy ($ORC on Solana), a creator marketplace, and real-time collaboration.
 
 **Core principle: the app works fully without internet. Cloud enhances, never gates.**
 
@@ -23,7 +23,7 @@ OpenReel v2 transforms the iOS video editor into a full creator platform competi
 │  Durable Objects     │                                   │
 │  (collab sessions)   │                                   │
 ├──────────────────────┴──────────────────────────────────┤
-│              Solana (OpenReel Coin — $ORC)                │
+│              Solana (Seenly Editor Coin — $ORC)                │
 │  SPL token, marketplace escrow, creator earnings         │
 └─────────────────────────────────────────────────────────┘
 ```
@@ -139,7 +139,7 @@ A creator-to-creator marketplace where assets are sold for $ORC with instant Sol
 ### Revenue split
 
 - Creator: 70%
-- Platform (OpenReel treasury): 30%
+- Platform (Seenly Editor treasury): 30%
 - Enforced on-chain via the escrow program
 
 ### Purchase flow
@@ -237,7 +237,7 @@ Figma-style multiplayer editing — multiple people editing the same project sim
 - iOS ↔ Web collaboration works (same DO, same WebSocket protocol)
 - Same project format — no conversion needed
 
-## 5. OpenReel Coin ($ORC) — Token Economics
+## 5. Seenly Editor Coin ($ORC) — Token Economics
 
 ### Token properties
 
@@ -337,10 +337,10 @@ One tap exports all platform versions simultaneously on cloud GPUs:
 
 | Platform | Aspect | Resolution | Codec |
 |----------|--------|-----------|-------|
-| YouTube | 16:9 | 4K / 1080p | H.265 |
-| TikTok | 9:16 | 1080p | H.264 |
-| Instagram Reels | 9:16 | 1080p | H.264 |
-| Instagram Feed | 1:1 / 4:5 | 1080p | H.264 |
+| Seenly Video | 16:9 | 4K / 1080p | H.265 |
+| Seenly Clips | 9:16 | 1080p | H.264 |
+| Seenly Clips | 9:16 | 1080p | H.264 |
+| Seenly Social Feed | 1:1 / 4:5 | 1080p | H.264 |
 | Twitter/X | 16:9 | 720p | H.264 (optimized) |
 | Podcast clip | 1:1 | 1080p | H.264 + waveform overlay |
 
@@ -358,7 +358,7 @@ Cost: 10 $ORC for full batch (vs. one-at-a-time on-device for free).
 
 ### Direct publishing (future v2.5+)
 
-- Connect YouTube/TikTok/Instagram accounts via OAuth
+- Connect Seenly Video/Seenly Clips/Seenly Social accounts via OAuth
 - Export → publish with title, description, tags, thumbnail
 - Schedule posts
 - Basic analytics dashboard (views, engagement)
@@ -567,7 +567,7 @@ All rewards come from the User Acquisition allocation (150M $ORC over 3 years).
 7. Audio sync: waveform correlation between separate audio + video files
 8. Scopes: waveform monitor, vectorscope, RGB parade — overlay on preview
 9. Cloud batch export: submit multi-platform job → render all versions on GPU fleet
-10. Direct publishing groundwork: OAuth flows for YouTube/TikTok/Instagram
+10. Direct publishing groundwork: OAuth flows for Seenly Video/Seenly Clips/Seenly Social
 
 ### Phase v2.6 — Polish + Launch (3 weeks)
 

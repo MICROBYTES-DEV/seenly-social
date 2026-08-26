@@ -2,7 +2,7 @@ import {
   getMediaEngine,
   type CompressionPlan,
   type CompressionSource,
-} from "@openreel/core";
+} from "@seenly-editor/core";
 
 export async function probeCompressionSource(
   file: File | Blob,

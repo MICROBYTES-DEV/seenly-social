@@ -1,10 +1,10 @@
-# OpenReel Desktop (Electron) — Phases 0–2 Implementation Plan
+# Seenly Editor Desktop (Electron) — Phases 0–2 Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Stand up an Electron desktop shell that runs the existing `apps/web` editor over an `app://` protocol, then offload video export to a bundled native FFmpeg sidecar in the Node main process.
 
-**Architecture:** A new `apps/desktop` workspace package hosts the Electron main process (Node), a sandboxed `contextBridge` preload exposing `window.openreel.*`, and a typed IPC contract. The renderer is the unmodified `@openreel/web` bundle served over a custom `app://` scheme that injects COOP/COEP. Heavy export work moves behind a pluggable `EncoderBackend` in `@openreel/core`: `WebCodecsBackend` (today's inline path, extracted) for the browser, `NativeFFmpegBackend` (renderer side, talks to a main-process FFmpeg child over a `MessageChannelMain` port) for desktop.
+**Architecture:** A new `apps/desktop` workspace package hosts the Electron main process (Node), a sandboxed `contextBridge` preload exposing `window.seenly-editor.*`, and a typed IPC contract. The renderer is the unmodified `@seenly-editor/web` bundle served over a custom `app://` scheme that injects COOP/COEP. Heavy export work moves behind a pluggable `EncoderBackend` in `@seenly-editor/core`: `WebCodecsBackend` (today's inline path, extracted) for the browser, `NativeFFmpegBackend` (renderer side, talks to a main-process FFmpeg child over a `MessageChannelMain` port) for desktop.
 
 **Tech Stack:** Electron (pin current stable ≥30; APIs used are stable: `protocol.handle` ≥25, `MessageChannelMain` ≥22, `safeStorage` ≥15), TypeScript, `tsup` (bundle main/preload), `zod` (IPC validation), Vitest (already in repo), bundled static FFmpeg binaries, pnpm workspace.
 
@@ -16,14 +16,14 @@
 
 These three contracts thread through all phases. Their exact shapes are fixed here so later tasks stay consistent.
 
-### A. `window.openreel` ambient type — `apps/web/src/types/global.d.ts`
+### A. `window.seenly-editor` ambient type — `apps/web/src/types/global.d.ts`
 
 The full bridge surface used across Phases 0–2 (methods are implemented progressively; the type is declared in full in Task 0.6 so later renderer ports type-check without rework):
 
 ```ts
 export {};
 
-export interface OpenReelHardwareInfo {
+export interface Seenly EditorHardwareInfo {
   cpu: { model: string; physicalCores: number; logicalCores: number };
   memory: { totalBytes: number; freeBytes: number };
   gpus: string[];
@@ -32,7 +32,7 @@ export interface OpenReelHardwareInfo {
   arch: string;
 }
 
-export interface OpenReelExportStartArgs {
+export interface Seenly EditorExportStartArgs {
   width: number;
   height: number;
   frameRate: number;
@@ -45,17 +45,17 @@ export interface OpenReelExportStartArgs {
   audioChannels: number;
 }
 
-export interface OpenReelExportSession {
+export interface Seenly EditorExportSession {
   jobId: string;
   port: MessagePort;
 }
 
 declare global {
   interface Window {
-    openreel?: {
+    seenly-editor?: {
       platform: "desktop";
       publicOrigin: string;
-      probeHardware(): Promise<OpenReelHardwareInfo>;
+      probeHardware(): Promise<Seenly EditorHardwareInfo>;
       fs: {
         showSaveDialog(opts: {
           defaultPath: string;
@@ -78,7 +78,7 @@ declare global {
         delete(id: string): Promise<void>;
       };
       export: {
-        start(args: OpenReelExportStartArgs): Promise<OpenReelExportSession>;
+        start(args: Seenly EditorExportStartArgs): Promise<Seenly EditorExportSession>;
         writeAudioWav(jobId: string, wav: ArrayBuffer): Promise<void>;
         cancel(jobId: string): Promise<void>;
       };
@@ -135,7 +135,7 @@ Channel names are centralized; every payload is validated with `zod` at the main
 - `apps/desktop/src/main/sidecar/encoder-probe.ts` — probe + select encoder
 - `apps/desktop/src/main/sidecar/export-job.ts` — spawn ffmpeg, stream frames
 - `apps/desktop/src/main/sidecar/cfr.ts` — CFR frame-grid mapping (pure)
-- `apps/desktop/src/preload/index.ts` — `contextBridge` → `window.openreel`
+- `apps/desktop/src/preload/index.ts` — `contextBridge` → `window.seenly-editor`
 - `apps/desktop/src/shared/ipc-contract.ts` — channels + zod schemas
 - `apps/desktop/resources/bin/` — per-platform FFmpeg binaries + `MANIFEST.json`
 - `apps/desktop/test/` — Vitest specs for pure logic (cfr, encoder-probe, fs-writable)
@@ -143,7 +143,7 @@ Channel names are centralized; every payload is validated with `zod` at the main
 **Modified (`apps/web`, `packages/core`):**
 - `apps/web/vite.config.ts` — desktop build mode (`base`, `transformIndexHtml`)
 - `apps/web/index.html` — (via plugin) relative paths + self-hosted fonts on desktop
-- `apps/web/src/types/global.d.ts` — **new** ambient `window.openreel`
+- `apps/web/src/types/global.d.ts` — **new** ambient `window.seenly-editor`
 - `apps/web/src/services/service-worker.ts` — desktop guard in `registerServiceWorker`
 - `apps/web/src/services/project-manager.ts` — desktop fs branch
 - `apps/web/src/services/secure-storage.ts` — desktop keychain branch
@@ -159,7 +159,7 @@ Channel names are centralized; every payload is validated with `zod` at the main
 
 # PHASE 0 — Workspace & shell skeleton
 
-**Phase exit:** an Electron window opens, loads a page over `app://`, `crossOriginIsolated === true`, and `window.openreel.probeHardware()` returns real CPU/RAM/GPU.
+**Phase exit:** an Electron window opens, loads a page over `app://`, `crossOriginIsolated === true`, and `window.seenly-editor.probeHardware()` returns real CPU/RAM/GPU.
 
 ### Task 0.1: Scaffold the `apps/desktop` package
 
@@ -174,7 +174,7 @@ Channel names are centralized; every payload is validated with `zod` at the main
 
 ```json
 {
-  "name": "@openreel/desktop",
+  "name": "@seenly-editor/desktop",
   "private": true,
   "version": "0.0.0",
   "type": "commonjs",
@@ -243,14 +243,14 @@ export default defineConfig({
 import { app } from "electron";
 
 app.whenReady().then(() => {
-  console.log("[openreel-desktop] main process ready");
+  console.log("[seenly-editor-desktop] main process ready");
 });
 ```
 
 - [ ] **Step 5: Install and verify the workspace resolves**
 
 Run: `pnpm install`
-Expected: completes; `@openreel/desktop` appears in the workspace (no error about an unknown package).
+Expected: completes; `@seenly-editor/desktop` appears in the workspace (no error about an unknown package).
 
 - [ ] **Step 6: Verify `pnpm-workspace.yaml` includes `apps/*`**
 
@@ -261,7 +261,7 @@ Expected: a match. If absent, add `- "apps/*"` under `packages:`.
 
 ```bash
 git add apps/desktop/package.json apps/desktop/tsconfig.json apps/desktop/tsup.config.ts apps/desktop/src/main/index.ts pnpm-workspace.yaml
-git commit -m "feat(desktop): scaffold @openreel/desktop electron package"
+git commit -m "feat(desktop): scaffold @seenly-editor/desktop electron package"
 ```
 
 ### Task 0.2: Main process + secure BrowserWindow
@@ -275,7 +275,7 @@ git commit -m "feat(desktop): scaffold @openreel/desktop electron package"
 ```ts
 import { contextBridge } from "electron";
 
-contextBridge.exposeInMainWorld("openreel", {
+contextBridge.exposeInMainWorld("seenly-editor", {
   platform: "desktop",
 });
 ```
@@ -302,7 +302,7 @@ function createWindow(): void {
     },
   });
 
-  win.loadURL("data:text/html,<h1 style='color:white;background:%230a0a0a'>OpenReel Desktop boot OK</h1>");
+  win.loadURL("data:text/html,<h1 style='color:white;background:%230a0a0a'>Seenly Editor Desktop boot OK</h1>");
 }
 
 app.whenReady().then(() => {
@@ -321,8 +321,8 @@ app.on("window-all-closed", () => {
 
 - [ ] **Step 3: Build and launch**
 
-Run: `pnpm --filter @openreel/desktop build:main && pnpm --filter @openreel/desktop start`
-Expected: a window opens showing "OpenReel Desktop boot OK". Close it; process exits.
+Run: `pnpm --filter @seenly-editor/desktop build:main && pnpm --filter @seenly-editor/desktop start`
+Expected: a window opens showing "Seenly Editor Desktop boot OK". Close it; process exits.
 
 - [ ] **Step 4: Commit**
 
@@ -349,7 +349,7 @@ git commit -m "feat(desktop): secure BrowserWindow + minimal preload bridge"
     <script type="module">
       const ok = (typeof crossOriginIsolated !== "undefined") && crossOriginIsolated;
       document.getElementById("status").textContent =
-        "crossOriginIsolated=" + ok + " platform=" + (window.openreel?.platform ?? "none");
+        "crossOriginIsolated=" + ok + " platform=" + (window.seenly-editor?.platform ?? "none");
       document.title = ok ? "ISOLATED_OK" : "ISOLATED_FAIL";
     </script>
   </body>
@@ -411,7 +411,7 @@ export function handleAppScheme(rendererRoot: string): void {
   });
 }
 
-export const APP_ORIGIN = `${SCHEME}://openreel`;
+export const APP_ORIGIN = `${SCHEME}://seenly-editor`;
 export const APP_INDEX = `${APP_ORIGIN}/index.html`;
 ```
 
@@ -463,7 +463,7 @@ app.on("window-all-closed", () => {
 
 - [ ] **Step 4: Build and launch; verify isolation**
 
-Run: `pnpm --filter @openreel/desktop build:main && pnpm --filter @openreel/desktop start`
+Run: `pnpm --filter @seenly-editor/desktop build:main && pnpm --filter @seenly-editor/desktop start`
 Expected: the window shows `crossOriginIsolated=true platform=desktop`. (If it shows `false`, the COOP/COEP headers are not being applied — do not proceed; debug `handleAppScheme` before continuing, since every later phase depends on isolation.)
 
 - [ ] **Step 5: Commit**
@@ -488,7 +488,7 @@ import { CHANNELS, hardwareInfoSchema } from "../src/shared/ipc-contract";
 
 describe("ipc-contract", () => {
   it("exposes the probeHardware channel name", () => {
-    expect(CHANNELS.probeHardware).toBe("openreel:probeHardware");
+    expect(CHANNELS.probeHardware).toBe("seenly-editor:probeHardware");
   });
 
   it("validates a well-formed hardware info object", () => {
@@ -512,7 +512,7 @@ describe("ipc-contract", () => {
 
 - [ ] **Step 2: Run to verify failure**
 
-Run: `pnpm --filter @openreel/desktop test:run`
+Run: `pnpm --filter @seenly-editor/desktop test:run`
 Expected: FAIL — cannot resolve `../src/shared/ipc-contract`.
 
 - [ ] **Step 3: Create `apps/desktop/src/shared/ipc-contract.ts`**
@@ -521,22 +521,22 @@ Expected: FAIL — cannot resolve `../src/shared/ipc-contract`.
 import { z } from "zod";
 
 export const CHANNELS = {
-  probeHardware: "openreel:probeHardware",
-  fsShowSaveDialog: "openreel:fs:showSaveDialog",
-  fsShowOpenDialog: "openreel:fs:showOpenDialog",
-  fsReadFile: "openreel:fs:readFile",
-  fsWriteFile: "openreel:fs:writeFile",
-  fsOpenWrite: "openreel:fs:openWrite",
-  fsWriteChunk: "openreel:fs:writeChunk",
-  fsCloseWrite: "openreel:fs:closeWrite",
-  fsAbortWrite: "openreel:fs:abortWrite",
-  fsRevealInFolder: "openreel:fs:revealInFolder",
-  keychainGet: "openreel:keychain:get",
-  keychainSet: "openreel:keychain:set",
-  keychainDelete: "openreel:keychain:delete",
-  exportStart: "openreel:export:start",
-  exportWriteAudioWav: "openreel:export:writeAudioWav",
-  exportCancel: "openreel:export:cancel",
+  probeHardware: "seenly-editor:probeHardware",
+  fsShowSaveDialog: "seenly-editor:fs:showSaveDialog",
+  fsShowOpenDialog: "seenly-editor:fs:showOpenDialog",
+  fsReadFile: "seenly-editor:fs:readFile",
+  fsWriteFile: "seenly-editor:fs:writeFile",
+  fsOpenWrite: "seenly-editor:fs:openWrite",
+  fsWriteChunk: "seenly-editor:fs:writeChunk",
+  fsCloseWrite: "seenly-editor:fs:closeWrite",
+  fsAbortWrite: "seenly-editor:fs:abortWrite",
+  fsRevealInFolder: "seenly-editor:fs:revealInFolder",
+  keychainGet: "seenly-editor:keychain:get",
+  keychainSet: "seenly-editor:keychain:set",
+  keychainDelete: "seenly-editor:keychain:delete",
+  exportStart: "seenly-editor:export:start",
+  exportWriteAudioWav: "seenly-editor:export:writeAudioWav",
+  exportCancel: "seenly-editor:export:cancel",
 } as const;
 
 export const hardwareInfoSchema = z.object({
@@ -591,7 +591,7 @@ export function handle<TArgs, TResult>(
 
 - [ ] **Step 5: Run to verify pass**
 
-Run: `pnpm --filter @openreel/desktop test:run`
+Run: `pnpm --filter @seenly-editor/desktop test:run`
 Expected: PASS (3 tests).
 
 - [ ] **Step 6: Commit**
@@ -627,7 +627,7 @@ describe("collectHardwareInfo", () => {
 
 - [ ] **Step 2: Run to verify failure**
 
-Run: `pnpm --filter @openreel/desktop test:run`
+Run: `pnpm --filter @seenly-editor/desktop test:run`
 Expected: FAIL — cannot resolve `hardware`.
 
 - [ ] **Step 3: Create `apps/desktop/src/main/ipc/hardware.ts`**
@@ -679,7 +679,7 @@ export async function collectHardwareInfo(): Promise<HardwareInfo> {
 
 - [ ] **Step 4: Run to verify pass**
 
-Run: `pnpm --filter @openreel/desktop test:run`
+Run: `pnpm --filter @seenly-editor/desktop test:run`
 Expected: PASS.
 
 - [ ] **Step 5: Register the handler in `apps/desktop/src/main/index.ts`**
@@ -718,9 +718,9 @@ git commit -m "feat(desktop): probeHardware IPC (CPU/RAM/GPU)"
 import { contextBridge, ipcRenderer } from "electron";
 import { CHANNELS } from "../shared/ipc-contract";
 
-contextBridge.exposeInMainWorld("openreel", {
+contextBridge.exposeInMainWorld("seenly-editor", {
   platform: "desktop",
-  publicOrigin: "https://app.openreel.video",
+  publicOrigin: "https://app.seenly-editor.video",
   probeHardware: () => ipcRenderer.invoke(CHANNELS.probeHardware, undefined),
   fs: {
     showSaveDialog: (opts: unknown) => ipcRenderer.invoke(CHANNELS.fsShowSaveDialog, opts),
@@ -752,27 +752,27 @@ contextBridge.exposeInMainWorld("openreel", {
 
 - [ ] **Step 2: Create `apps/web/src/types/global.d.ts`**
 
-Paste the **entire** Contract A block from the top of this plan (the `export {}` + interfaces + `declare global { interface Window { openreel?: {...} } }`).
+Paste the **entire** Contract A block from the top of this plan (the `export {}` + interfaces + `declare global { interface Window { seenly-editor?: {...} } }`).
 
 - [ ] **Step 3: Typecheck both packages**
 
-Run: `pnpm --filter @openreel/desktop typecheck && pnpm --filter @openreel/web typecheck`
-Expected: PASS (no errors). The web app now knows `window.openreel`'s shape.
+Run: `pnpm --filter @seenly-editor/desktop typecheck && pnpm --filter @seenly-editor/web typecheck`
+Expected: PASS (no errors). The web app now knows `window.seenly-editor`'s shape.
 
 - [ ] **Step 4: Manual end-to-end probe check**
 
 Temporarily append to `apps/desktop/resources/renderer/index.html`'s script:
 ```js
-window.openreel?.probeHardware().then(h => { document.title = "CPU:" + h.cpu.logicalCores; });
+window.seenly-editor?.probeHardware().then(h => { document.title = "CPU:" + h.cpu.logicalCores; });
 ```
-Run: `pnpm --filter @openreel/desktop build:main && pnpm --filter @openreel/desktop start`
+Run: `pnpm --filter @seenly-editor/desktop build:main && pnpm --filter @seenly-editor/desktop start`
 Expected: window title shows a real core count (e.g. `CPU:8`). Revert the temporary script line after confirming.
 
 - [ ] **Step 5: Commit**
 
 ```bash
 git add apps/desktop/src/preload/index.ts apps/web/src/types/global.d.ts apps/desktop/resources/renderer/index.html
-git commit -m "feat(desktop): preload bridge + window.openreel ambient types; probeHardware round-trip"
+git commit -m "feat(desktop): preload bridge + window.seenly-editor ambient types; probeHardware round-trip"
 ```
 
 ---
@@ -781,7 +781,7 @@ git commit -m "feat(desktop): preload bridge + window.openreel ambient types; pr
 
 **Phase exit:** import → edit → export an MP4 (via the existing wasm/WebCodecs path) entirely inside the desktop app; project round-trips through save/reload; `crossOriginIsolated === true` with multithreaded `ffmpeg.wasm` from locally bundled core.
 
-### Task 1.1: Desktop build mode for `@openreel/web`
+### Task 1.1: Desktop build mode for `@seenly-editor/web`
 
 **Files:**
 - Modify: `apps/web/vite.config.ts`
@@ -797,7 +797,7 @@ const isDesktop = process.env.OPENREEL_DESKTOP === "1";
 
 function desktopHtmlPlugin() {
   return {
-    name: "openreel-desktop-html",
+    name: "seenly-editor-desktop-html",
     transformIndexHtml(html: string) {
       if (!isDesktop) return html;
       let out = html
@@ -824,7 +824,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
-      "@openreel/core": path.resolve(__dirname, "../../packages/core/src"),
+      "@seenly-editor/core": path.resolve(__dirname, "../../packages/core/src"),
     },
   },
   worker: { format: "es" },
@@ -861,12 +861,12 @@ export default defineConfig({
 
 - [ ] **Step 2: Verify the web build is unchanged**
 
-Run: `pnpm --filter @openreel/web build`
+Run: `pnpm --filter @seenly-editor/web build`
 Expected: builds; `dist/index.html` still references `/assets/*` (absolute) and keeps the Google Fonts `<link>` (web mode untouched).
 
 - [ ] **Step 3: Verify the desktop build rewrites paths**
 
-Run: `OPENREEL_DESKTOP=1 pnpm --filter @openreel/web build`
+Run: `OPENREEL_DESKTOP=1 pnpm --filter @seenly-editor/web build`
 Expected: builds; `dist/index.html` now uses `./assets/*`, `./favicon.svg`, and a `./fonts/google-fonts.css` link with no `fonts.googleapis.com` reference.
 
 - [ ] **Step 4: Commit**
@@ -922,7 +922,7 @@ Expected: prints `vendored N font files`; `apps/web/public/fonts/google-fonts.cs
 
 - [ ] **Step 3: Verify desktop build embeds the local fonts**
 
-Run: `OPENREEL_DESKTOP=1 pnpm --filter @openreel/web build`
+Run: `OPENREEL_DESKTOP=1 pnpm --filter @seenly-editor/web build`
 Expected: `dist/fonts/google-fonts.css` present; `dist/index.html` links it; no `fonts.googleapis.com` in `dist/index.html`.
 
 - [ ] **Step 4: Commit**
@@ -981,17 +981,17 @@ Then replace the two `toBlobURL` blocks (lines ~138–160) so they consume these
 
 - [ ] **Step 2: Add `@ffmpeg/core` + `@ffmpeg/core-mt` as explicit deps**
 
-Run: `pnpm --filter @openreel/core add @ffmpeg/core@0.12.6 @ffmpeg/core-mt@0.12.6`
+Run: `pnpm --filter @seenly-editor/core add @ffmpeg/core@0.12.6 @ffmpeg/core-mt@0.12.6`
 Expected: added to `packages/core/package.json` dependencies.
 
 - [ ] **Step 3: Typecheck core**
 
-Run: `pnpm --filter @openreel/core typecheck`
+Run: `pnpm --filter @seenly-editor/core typecheck`
 Expected: PASS. (If TS complains about `?url` imports, add `declare module "*?url" { const url: string; export default url; }` to a `packages/core/src/types/url-imports.d.ts`.)
 
 - [ ] **Step 4: Verify a build does not reference unpkg**
 
-Run: `OPENREEL_DESKTOP=1 pnpm --filter @openreel/web build && grep -rc "unpkg.com" apps/web/dist || echo "no unpkg refs"`
+Run: `OPENREEL_DESKTOP=1 pnpm --filter @seenly-editor/web build && grep -rc "unpkg.com" apps/web/dist || echo "no unpkg refs"`
 Expected: `no unpkg refs` (or 0). FFmpeg core assets emitted under `dist/assets`.
 
 - [ ] **Step 5: Commit**
@@ -1023,7 +1023,7 @@ export async function registerServiceWorker(): Promise<ServiceWorkerRegistration
 Replace with:
 ```ts
 export async function registerServiceWorker(): Promise<ServiceWorkerRegistration | null> {
-  if (typeof window !== "undefined" && window.openreel?.platform === "desktop") {
+  if (typeof window !== "undefined" && window.seenly-editor?.platform === "desktop") {
     return null;
   }
   // Only register in production or if explicitly enabled
@@ -1037,8 +1037,8 @@ export async function registerServiceWorker(): Promise<ServiceWorkerRegistration
 
 - [ ] **Step 2: Typecheck**
 
-Run: `pnpm --filter @openreel/web typecheck`
-Expected: PASS (the ambient type from Task 0.6 makes `window.openreel?.platform` valid).
+Run: `pnpm --filter @seenly-editor/web typecheck`
+Expected: PASS (the ambient type from Task 0.6 makes `window.seenly-editor?.platform` valid).
 
 - [ ] **Step 3: Commit**
 
@@ -1057,7 +1057,7 @@ git commit -m "feat(web): skip service worker registration on desktop"
 
 Add to `scripts`:
 ```json
-    "build:renderer": "OPENREEL_DESKTOP=1 pnpm --filter @openreel/web build",
+    "build:renderer": "OPENREEL_DESKTOP=1 pnpm --filter @seenly-editor/web build",
     "build": "pnpm run build:renderer && pnpm run build:main",
     "predev": "pnpm run build:renderer"
 ```
@@ -1077,15 +1077,15 @@ function rendererRoot(): string {
 
 - [ ] **Step 3: Build the renderer + main and launch**
 
-Run: `pnpm --filter @openreel/desktop build && pnpm --filter @openreel/desktop start`
-Expected: the **OpenReel editor UI** loads in the desktop window (welcome screen / editor). No `MobileBlocker`. Open DevTools (View menu or `win.webContents.openDevTools()` temporarily) and confirm in the console: `crossOriginIsolated === true`, and no failed font/worker/wasm requests (COEP smoke — spec §4.3 / Phase 0).
+Run: `pnpm --filter @seenly-editor/desktop build && pnpm --filter @seenly-editor/desktop start`
+Expected: the **Seenly Editor editor UI** loads in the desktop window (welcome screen / editor). No `MobileBlocker`. Open DevTools (View menu or `win.webContents.openDevTools()` temporarily) and confirm in the console: `crossOriginIsolated === true`, and no failed font/worker/wasm requests (COEP smoke — spec §4.3 / Phase 0).
 
 - [ ] **Step 4: Commit**
 
 ```bash
 git add apps/desktop/package.json apps/desktop/src/main/index.ts
 git rm apps/desktop/resources/renderer/index.html
-git commit -m "feat(desktop): serve @openreel/web bundle over app://"
+git commit -m "feat(desktop): serve @seenly-editor/web bundle over app://"
 ```
 
 ### Task 1.6: Native filesystem IPC handlers (dialogs + read/write + streamed write)
@@ -1104,7 +1104,7 @@ import path from "node:path";
 import { readFile, rm } from "node:fs/promises";
 import { FileWriterRegistry } from "../src/main/ipc/fs";
 
-const target = path.join(tmpdir(), `openreel-test-${Date.now()}.bin`);
+const target = path.join(tmpdir(), `seenly-editor-test-${Date.now()}.bin`);
 
 describe("FileWriterRegistry", () => {
   afterAll(() => rm(target, { force: true }));
@@ -1130,7 +1130,7 @@ describe("FileWriterRegistry", () => {
 
 - [ ] **Step 2: Run to verify failure**
 
-Run: `pnpm --filter @openreel/desktop test:run`
+Run: `pnpm --filter @seenly-editor/desktop test:run`
 Expected: FAIL — cannot resolve `FileWriterRegistry`.
 
 - [ ] **Step 3: Create `apps/desktop/src/main/ipc/fs.ts`**
@@ -1215,7 +1215,7 @@ export async function revealInFolder(args: { path: string }): Promise<void> {
 
 - [ ] **Step 4: Run to verify pass**
 
-Run: `pnpm --filter @openreel/desktop test:run`
+Run: `pnpm --filter @seenly-editor/desktop test:run`
 Expected: PASS.
 
 - [ ] **Step 5: Register fs handlers in `apps/desktop/src/main/index.ts`**
@@ -1258,7 +1258,7 @@ git commit -m "feat(desktop): native fs IPC (dialogs, read/write, streamed write
 - Modify: `apps/web/src/services/project-manager.ts` (lines 44, 169, 269, 301, 341, 405, 594)
 - Test: `apps/web/src/services/project-manager.test.ts` (new or extend existing)
 
-- [ ] **Step 1: Write a failing test with a mocked `window.openreel`**
+- [ ] **Step 1: Write a failing test with a mocked `window.seenly-editor`**
 
 Create `apps/web/src/services/project-manager.desktop.test.ts`:
 ```ts
@@ -1269,7 +1269,7 @@ const store = new Map<string, string>();
 
 beforeEach(() => {
   store.clear();
-  (window as any).openreel = {
+  (window as any).seenly-editor = {
     platform: "desktop",
     fs: {
       showSaveDialog: vi.fn(async () => "/tmp/proj.oreel"),
@@ -1283,10 +1283,10 @@ beforeEach(() => {
 const project: any = { id: "p1", name: "Demo", timeline: { duration: 1, tracks: [] } };
 
 describe("ProjectManager desktop fs", () => {
-  it("saveProjectAs writes via window.openreel.fs and round-trips", async () => {
+  it("saveProjectAs writes via window.seenly-editor.fs and round-trips", async () => {
     const ok = await projectManager.saveProjectAs(project);
     expect(ok).toBe(true);
-    expect((window as any).openreel.fs.writeFile).toHaveBeenCalled();
+    expect((window as any).seenly-editor.fs.writeFile).toHaveBeenCalled();
     const loaded = await projectManager.openProject();
     expect(loaded?.name).toBe("Demo");
   });
@@ -1297,7 +1297,7 @@ describe("ProjectManager desktop fs", () => {
 
 - [ ] **Step 2: Run to verify failure**
 
-Run: `pnpm --filter @openreel/web test:run project-manager.desktop`
+Run: `pnpm --filter @seenly-editor/web test:run project-manager.desktop`
 Expected: FAIL (desktop branch not implemented; likely throws or returns false).
 
 - [ ] **Step 3: Widen the file-ref types and add the desktop helper**
@@ -1308,7 +1308,7 @@ type NativeFileRef = { kind: "native"; path: string };
 type ProjectFileRef = FileSystemFileHandle | NativeFileRef;
 
 function isDesktopFs(): boolean {
-  return typeof window !== "undefined" && !!window.openreel?.fs;
+  return typeof window !== "undefined" && !!window.seenly-editor?.fs;
 }
 function isNativeRef(ref: unknown): ref is NativeFileRef {
   return !!ref && typeof ref === "object" && (ref as NativeFileRef).kind === "native";
@@ -1322,12 +1322,12 @@ Change `RecentProject.fileHandle` (line 44) to `fileHandle?: ProjectFileRef;`, t
 ```ts
   async saveProjectAs(project: Project): Promise<boolean> {
     if (isDesktopFs()) {
-      const filePath = await window.openreel!.fs.showSaveDialog({
+      const filePath = await window.seenly-editor!.fs.showSaveDialog({
         defaultPath: `${project.name}.oreel`,
-        filters: [{ name: "OpenReel Project", extensions: ["oreel", "json"] }],
+        filters: [{ name: "Seenly Editor Project", extensions: ["oreel", "json"] }],
       });
       if (!filePath) return false;
-      await window.openreel!.fs.writeFile(filePath, JSON.stringify(project, null, 2));
+      await window.seenly-editor!.fs.writeFile(filePath, JSON.stringify(project, null, 2));
       this.currentFileHandle = { kind: "native", path: filePath };
       await this.addToRecent(project, this.currentFileHandle);
       this.emit("projectSaved", { project });
@@ -1345,7 +1345,7 @@ Change `RecentProject.fileHandle` (line 44) to `fileHandle?: ProjectFileRef;`, t
   private async saveToFileHandle(project: Project, handle: ProjectFileRef): Promise<boolean> {
     try {
       if (isNativeRef(handle)) {
-        await window.openreel!.fs.writeFile(handle.path, JSON.stringify(project, null, 2));
+        await window.seenly-editor!.fs.writeFile(handle.path, JSON.stringify(project, null, 2));
         this.emit("projectSaved", { project });
         return true;
       }
@@ -1367,11 +1367,11 @@ Change `RecentProject.fileHandle` (line 44) to `fileHandle?: ProjectFileRef;`, t
 ```ts
   async openProject(): Promise<Project | null> {
     if (isDesktopFs()) {
-      const filePath = await window.openreel!.fs.showOpenDialog({
-        filters: [{ name: "OpenReel Project", extensions: ["oreel", "json"] }],
+      const filePath = await window.seenly-editor!.fs.showOpenDialog({
+        filters: [{ name: "Seenly Editor Project", extensions: ["oreel", "json"] }],
       });
       if (!filePath) return null;
-      const content = await window.openreel!.fs.readFile(filePath);
+      const content = await window.seenly-editor!.fs.readFile(filePath);
       const project = JSON.parse(content) as Project;
       this.currentFileHandle = { kind: "native", path: filePath };
       await this.addToRecent(project, this.currentFileHandle);
@@ -1388,7 +1388,7 @@ At the top of the `if (recentProject.fileHandle)` block, before the permission d
 ```ts
       if (isNativeRef(recentProject.fileHandle)) {
         try {
-          const content = await window.openreel!.fs.readFile(recentProject.fileHandle.path);
+          const content = await window.seenly-editor!.fs.readFile(recentProject.fileHandle.path);
           const project = JSON.parse(content) as Project;
           this.currentFileHandle = recentProject.fileHandle;
           await this.updateRecentTimestamp(recentProject.id);
@@ -1406,14 +1406,14 @@ Also update `addToRecent`'s `fileHandle?` parameter type (line 486) to `ProjectF
 
 - [ ] **Step 8: Run to verify pass + no web regression**
 
-Run: `pnpm --filter @openreel/web test:run project-manager`
+Run: `pnpm --filter @seenly-editor/web test:run project-manager`
 Expected: PASS (desktop test + any existing project-manager tests still green).
 
 - [ ] **Step 9: Commit**
 
 ```bash
 git add apps/web/src/services/project-manager.ts apps/web/src/services/project-manager.desktop.test.ts
-git commit -m "feat(web): native project save/open on desktop via window.openreel.fs"
+git commit -m "feat(web): native project save/open on desktop via window.seenly-editor.fs"
 ```
 
 ### Task 1.8: Phase 1 manual acceptance
@@ -1422,7 +1422,7 @@ git commit -m "feat(web): native project save/open on desktop via window.openree
 
 - [ ] **Step 1: Build and launch the desktop app**
 
-Run: `pnpm --filter @openreel/desktop build && pnpm --filter @openreel/desktop start`
+Run: `pnpm --filter @seenly-editor/desktop build && pnpm --filter @seenly-editor/desktop start`
 
 - [ ] **Step 2: Walk the acceptance path**
 
@@ -1463,7 +1463,7 @@ export function sendSpikePort(wc: WebContents): void {
     port1.postMessage({ echoedBytes: buf.byteLength });
   });
   port1.start();
-  wc.postMessage("openreel:spike-port", null, [port2]);
+  wc.postMessage("seenly-editor:spike-port", null, [port2]);
 }
 ```
 
@@ -1479,7 +1479,7 @@ In `createWindow`, after `win.loadURL(APP_INDEX);`:
 - [ ] **Step 3: Temporarily relay the port in preload (`preload/index.ts`)**
 
 ```ts
-ipcRenderer.on("openreel:spike-port", (event) => {
+ipcRenderer.on("seenly-editor:spike-port", (event) => {
   const [port] = event.ports;
   (window as any).__spikePort = port;
   port.start();
@@ -1546,7 +1546,7 @@ describe("ffmpegRelativePath", () => {
 
 - [ ] **Step 2b: Run to verify failure**
 
-Run: `pnpm --filter @openreel/desktop test:run ffmpeg-path`
+Run: `pnpm --filter @seenly-editor/desktop test:run ffmpeg-path`
 Expected: FAIL — module missing.
 
 - [ ] **Step 3: Create `apps/desktop/src/main/sidecar/ffmpeg-path.ts`**
@@ -1572,7 +1572,7 @@ export function resolveFfmpegPath(): string {
 
 - [ ] **Step 4: Run to verify pass**
 
-Run: `pnpm --filter @openreel/desktop test:run ffmpeg-path`
+Run: `pnpm --filter @seenly-editor/desktop test:run ffmpeg-path`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
@@ -1626,7 +1626,7 @@ describe("encoder probe", () => {
 
 - [ ] **Step 2: Run to verify failure**
 
-Run: `pnpm --filter @openreel/desktop test:run encoder-probe`
+Run: `pnpm --filter @seenly-editor/desktop test:run encoder-probe`
 Expected: FAIL — module missing.
 
 - [ ] **Step 3: Create `apps/desktop/src/main/sidecar/encoder-probe.ts`**
@@ -1693,7 +1693,7 @@ export async function probeEncoders(): Promise<string[]> {
 
 - [ ] **Step 4: Run to verify pass**
 
-Run: `pnpm --filter @openreel/desktop test:run encoder-probe`
+Run: `pnpm --filter @seenly-editor/desktop test:run encoder-probe`
 Expected: PASS (4 tests).
 
 - [ ] **Step 5: Wire probed encoders into `collectHardwareInfo`**
@@ -1736,7 +1736,7 @@ describe("CFR mapping", () => {
 
 - [ ] **Step 2: Run to verify failure**
 
-Run: `pnpm --filter @openreel/desktop test:run cfr`
+Run: `pnpm --filter @seenly-editor/desktop test:run cfr`
 Expected: FAIL — module missing.
 
 - [ ] **Step 3: Create `apps/desktop/src/main/sidecar/cfr.ts`**
@@ -1768,7 +1768,7 @@ export class CfrWriter {
 
 - [ ] **Step 4: Run to verify pass**
 
-Run: `pnpm --filter @openreel/desktop test:run cfr`
+Run: `pnpm --filter @seenly-editor/desktop test:run cfr`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
@@ -1803,7 +1803,7 @@ describe("parseProgressBlock", () => {
 
 - [ ] **Step 2: Run to verify failure**
 
-Run: `pnpm --filter @openreel/desktop test:run progress-parse`
+Run: `pnpm --filter @seenly-editor/desktop test:run progress-parse`
 Expected: FAIL — module missing.
 
 - [ ] **Step 3: Create `apps/desktop/src/main/sidecar/export-job.ts`**
@@ -1896,7 +1896,7 @@ export class ExportJob {
 
 - [ ] **Step 4: Run to verify pass**
 
-Run: `pnpm --filter @openreel/desktop test:run progress-parse`
+Run: `pnpm --filter @seenly-editor/desktop test:run progress-parse`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
@@ -1959,7 +1959,7 @@ export async function startExport(wc: WebContents, args: StartArgs): Promise<{ j
   const jobId = randomUUID();
   const encoders = await probeEncoders();
   const encoder = selectEncoder(args.codec, process.platform, encoders) ?? "libx264";
-  const audioWavPath = path.join(os.tmpdir(), `openreel-${jobId}.wav`);
+  const audioWavPath = path.join(os.tmpdir(), `seenly-editor-${jobId}.wav`);
 
   const exportArgs: ExportArgs = {
     width: args.width, height: args.height, frameRate: args.frameRate,
@@ -1988,7 +1988,7 @@ export async function startExport(wc: WebContents, args: StartArgs): Promise<{ j
 
   // ONLY the port is in the transfer list — NEVER a frame buffer (Phase-2.1 spike: ArrayBuffers
   // in a transfer list silently deliver null). Frame bytes arrive by structured-clone copy.
-  wc.postMessage("openreel:export-port", { jobId }, [port2]);
+  wc.postMessage("seenly-editor:export-port", { jobId }, [port2]);
   jobs.set(jobId, entry);
   return { jobId };
 }
@@ -2044,7 +2044,7 @@ In `apps/desktop/src/preload/index.ts`, replace the `export.start` line so it re
   export: {
     start: (args: unknown) =>
       new Promise((resolve) => {
-        ipcRenderer.once("openreel:export-port", (event, meta) => {
+        ipcRenderer.once("seenly-editor:export-port", (event, meta) => {
           const [port] = event.ports;
           resolve({ jobId: meta.jobId, port });
         });
@@ -2058,7 +2058,7 @@ In `apps/desktop/src/preload/index.ts`, replace the `export.start` line so it re
 
 - [ ] **Step 4: Typecheck + build**
 
-Run: `pnpm --filter @openreel/desktop typecheck && pnpm --filter @openreel/desktop build:main`
+Run: `pnpm --filter @seenly-editor/desktop typecheck && pnpm --filter @seenly-editor/desktop build:main`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
@@ -2159,7 +2159,7 @@ export function setEncoderBackendFactory(factory: EncoderBackendFactory | null):
 
 - [ ] **Step 4: Run the core export tests + typecheck**
 
-Run: `pnpm --filter @openreel/core typecheck && pnpm --filter @openreel/core test:run`
+Run: `pnpm --filter @seenly-editor/core typecheck && pnpm --filter @seenly-editor/core test:run`
 Expected: PASS. If there are existing export tests, they must stay green (the default `WebCodecsBackend` path is behavior-preserving).
 
 - [ ] **Step 5: Commit**
@@ -2178,8 +2178,8 @@ git commit -m "refactor(core): pluggable EncoderBackend; extract WebCodecsBacken
 - [ ] **Step 1: Create `apps/web/src/services/native-ffmpeg-backend.ts`**
 
 ```ts
-import type { EncoderBackend } from "@openreel/core";
-import type { VideoExportSettings } from "@openreel/core";
+import type { EncoderBackend } from "@seenly-editor/core";
+import type { VideoExportSettings } from "@seenly-editor/core";
 
 export class NativeFFmpegBackend implements EncoderBackend {
   readonly requiresWebCodecsClamping = false;
@@ -2199,7 +2199,7 @@ export class NativeFFmpegBackend implements EncoderBackend {
     this.width = settings.width;
     this.height = settings.height;
     this.outputPath = this.resolveOutputPath();
-    const session = await window.openreel!.export.start({
+    const session = await window.seenly-editor!.export.start({
       width: settings.width,
       height: settings.height,
       frameRate: settings.frameRate,
@@ -2227,7 +2227,7 @@ export class NativeFFmpegBackend implements EncoderBackend {
 
   async addAudioBuffer(buffer: AudioBuffer): Promise<void> {
     const wav = audioBufferToWav(buffer);
-    await window.openreel!.export.writeAudioWav(this.jobId!, wav);
+    await window.seenly-editor!.export.writeAudioWav(this.jobId!, wav);
   }
 
   async addVideoFrame(frame: ImageBitmap, timestampSec: number): Promise<void> {
@@ -2251,7 +2251,7 @@ export class NativeFFmpegBackend implements EncoderBackend {
   }
 
   async abort(): Promise<void> {
-    if (this.jobId) await window.openreel!.export.cancel(this.jobId);
+    if (this.jobId) await window.seenly-editor!.export.cancel(this.jobId);
   }
 }
 
@@ -2278,25 +2278,25 @@ function audioBufferToWav(buffer: AudioBuffer): ArrayBuffer {
 }
 ```
 
-> Confirm `EncoderBackend` and `VideoExportSettings` are exported from `@openreel/core`'s `src/index.ts`; if not, add the exports as part of this task. The `audioBufferToWav` helper produces the WAV the main process declares as the `-i audio.wav` input.
+> Confirm `EncoderBackend` and `VideoExportSettings` are exported from `@seenly-editor/core`'s `src/index.ts`; if not, add the exports as part of this task. The `audioBufferToWav` helper produces the WAV the main process declares as the `-i audio.wav` input.
 
 - [ ] **Step 2: Wire the factory on desktop in `apps/web/src/main.tsx`**
 
 After the imports, before `ReactDOM.createRoot(...)`:
 ```ts
-import { setEncoderBackendFactory } from "@openreel/core";
+import { setEncoderBackendFactory } from "@seenly-editor/core";
 import { NativeFFmpegBackend } from "./services/native-ffmpeg-backend";
 
-if (typeof window !== "undefined" && window.openreel?.platform === "desktop") {
-  setEncoderBackendFactory(() => new NativeFFmpegBackend(() => (window as any).__openreelExportPath));
+if (typeof window !== "undefined" && window.seenly-editor?.platform === "desktop") {
+  setEncoderBackendFactory(() => new NativeFFmpegBackend(() => (window as any).__seenly-editorExportPath));
 }
 ```
 
-> `__openreelExportPath` is set by Toolbar before export (Task 2.9) from the native save dialog, so the backend writes to the user's chosen path.
+> `__seenly-editorExportPath` is set by Toolbar before export (Task 2.9) from the native save dialog, so the backend writes to the user's chosen path.
 
 - [ ] **Step 3: Typecheck**
 
-Run: `pnpm --filter @openreel/web typecheck`
+Run: `pnpm --filter @seenly-editor/web typecheck`
 Expected: PASS.
 
 - [ ] **Step 4: Commit**
@@ -2315,8 +2315,8 @@ git commit -m "feat(web): NativeFFmpegBackend + desktop encoder-backend wiring"
 
 Immediately after computing `mime` (after line ~256), before the `if ("showSaveFilePicker" in window)` check:
 ```ts
-    if (typeof window.openreel?.fs?.showSaveDialog === "function") {
-      const chosen = await window.openreel.fs.showSaveDialog({
+    if (typeof window.seenly-editor?.fs?.showSaveDialog === "function") {
+      const chosen = await window.seenly-editor.fs.showSaveDialog({
         defaultPath: filename,
         filters: [{ name: "Media file", extensions: [ext] }],
       });
@@ -2324,8 +2324,8 @@ Immediately after computing `mime` (after line ~256), before the `if ("showSaveF
         const err = new DOMException("User cancelled", "AbortError");
         throw err;
       }
-      (window as any).__openreelExportPath = chosen;
-      const handleId = await window.openreel.fs.openWrite(chosen);
+      (window as any).__seenly-editorExportPath = chosen;
+      const handleId = await window.seenly-editor.fs.openWrite(chosen);
       return {
         seek: () => Promise.resolve(),
         async write(data: unknown) {
@@ -2333,30 +2333,30 @@ Immediately after computing `mime` (after line ~256), before the `if ("showSaveF
           if (data instanceof ArrayBuffer) buf = data;
           else if (ArrayBuffer.isView(data)) buf = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength);
           else return;
-          await window.openreel!.fs.writeChunk(handleId, buf, pos);
+          await window.seenly-editor!.fs.writeChunk(handleId, buf, pos);
           pos += buf.byteLength;
         },
-        close: () => window.openreel!.fs.closeWrite(handleId),
-        abort: () => window.openreel!.fs.abortWrite(handleId),
+        close: () => window.seenly-editor!.fs.closeWrite(handleId),
+        abort: () => window.seenly-editor!.fs.abortWrite(handleId),
         truncate: () => Promise.resolve(),
       } as unknown as FileSystemWritableFileStream;
     }
 ```
 
-> Note: for the **native export** path the file is written by FFmpeg in the main process, not by this writable — `NativeFFmpegBackend.finalize()` produces the file at `__openreelExportPath`. This writable still satisfies the wav/non-native export paths. The cursor handling here is simplified; for the wav `pipeTo` path it writes sequentially. If positioned writes are needed for the wav muxer, track a `cursor` like the RAM shim (Toolbar.tsx:304–316).
+> Note: for the **native export** path the file is written by FFmpeg in the main process, not by this writable — `NativeFFmpegBackend.finalize()` produces the file at `__seenly-editorExportPath`. This writable still satisfies the wav/non-native export paths. The cursor handling here is simplified; for the wav `pipeTo` path it writes sequentially. If positioned writes are needed for the wav muxer, track a `cursor` like the RAM shim (Toolbar.tsx:304–316).
 
 - [ ] **Step 2: Fix the wav result fork (line ~373)**
 
 Change `if ("showSaveFilePicker" in window)` to also accept desktop:
 ```ts
-            if ("showSaveFilePicker" in window || window.openreel?.platform === "desktop") {
+            if ("showSaveFilePicker" in window || window.seenly-editor?.platform === "desktop") {
               await finalResult.blob.stream().pipeTo(writable as unknown as WritableStream<Uint8Array>);
             } else {
 ```
 
 - [ ] **Step 3: Typecheck**
 
-Run: `pnpm --filter @openreel/web typecheck`
+Run: `pnpm --filter @seenly-editor/web typecheck`
 Expected: PASS.
 
 - [ ] **Step 4: Commit**
@@ -2384,8 +2384,8 @@ import { ExportJob, buildFfmpegArgs } from "../src/main/sidecar/export-job";
 import { resolveFfmpegPath } from "../src/main/sidecar/ffmpeg-path";
 
 const run = promisify(execFile);
-const out = path.join(tmpdir(), `openreel-export-${Date.now()}.mp4`);
-const wav = path.join(tmpdir(), `openreel-export-${Date.now()}.wav`);
+const out = path.join(tmpdir(), `seenly-editor-export-${Date.now()}.mp4`);
+const wav = path.join(tmpdir(), `seenly-editor-export-${Date.now()}.wav`);
 
 describe("native export integration", () => {
   afterAll(async () => { await fs.rm(out, { force: true }); await fs.rm(wav, { force: true }); });
@@ -2418,7 +2418,7 @@ describe("native export integration", () => {
 
 - [ ] **Step 2: Run the integration test**
 
-Run: `pnpm --filter @openreel/desktop test:run export-integration`
+Run: `pnpm --filter @seenly-editor/desktop test:run export-integration`
 Expected: PASS — `ffprobe`/`-i` reports a `Video:` stream in the output mp4.
 
 - [ ] **Step 3: Commit**
@@ -2434,7 +2434,7 @@ git commit -m "test(desktop): native ffmpeg export integration (frames+audio→m
 
 - [ ] **Step 1: Build and launch**
 
-Run: `pnpm --filter @openreel/desktop build && pnpm --filter @openreel/desktop start`
+Run: `pnpm --filter @seenly-editor/desktop build && pnpm --filter @seenly-editor/desktop start`
 
 - [ ] **Step 2: Export a demanding project**
 
@@ -2464,11 +2464,11 @@ git commit -m "chore(desktop): Phase 2 acceptance — native hardware export wit
 - §6.1 ffmpeg bundling → 2.2 ✓; §6.2 encoder matrix + lifted caps → 2.3 + 2.7(Step 3) ✓; §6.3 job orchestration → 2.5/2.6 ✓; §6.4 backend, MessagePort, buffer transport, CFR, audio-temp-file, sequencing → 2.1/2.4/2.5/2.6/2.7/2.8/2.9 ✓; §6.7 hardware probe → 0.5/2.3 ✓.
 - §11 testing (IPC zod, native parity, export timing, sidecar jobs) → 0.4, 2.3, 2.4, 2.10, 2.11 ✓.
 
-**Known deferrals (correct for a 0–2 plan):** keychain/BYOK (§6.8, Phase 4), API-proxy desktop branch (§5 #2, Phase 4), native capture (§6.6, Phase 3), native transcode/proxy/decode (§6.5, Phase 3), share-link origin (§5 #7, Phase 4), packaging/signing/auto-update/CI (§8/§9, Phase 5). The `window.openreel` ambient type (Task 0.6) already declares `keychain`/`export` so those phases need no type rework.
+**Known deferrals (correct for a 0–2 plan):** keychain/BYOK (§6.8, Phase 4), API-proxy desktop branch (§5 #2, Phase 4), native capture (§6.6, Phase 3), native transcode/proxy/decode (§6.5, Phase 3), share-link origin (§5 #7, Phase 4), packaging/signing/auto-update/CI (§8/§9, Phase 5). The `window.seenly-editor` ambient type (Task 0.6) already declares `keychain`/`export` so those phases need no type rework.
 
 **Placeholder scan:** The only deliberately-narrative steps are 2.7 Step 2/3 ("move verbatim from export-engine.ts" / guard specific line ranges) — these reference exact line numbers and the precise blocks to relocate rather than re-pasting ~190 lines of existing code; the surrounding method skeletons and all new logic are fully specified. Acceptable because the source is in-repo and quoting it whole would invite drift.
 
-**Type consistency:** `window.openreel` shape (Contract A) is identical across preload (0.6), service-worker (1.4), project-manager (1.7), native backend (2.8), Toolbar (2.9). `EncoderBackend` (Contract B) members (`requiresWebCodecsClamping`, `needsFrameThrottling`, `start/addVideoFrame/addAudioBuffer/finalize/abort`) match between core interface (2.7), `WebCodecsBackend` (2.7), and `NativeFFmpegBackend` (2.8). IPC `CHANNELS` keys are defined once (0.4) and reused everywhere. Export message protocol (`frame`/`credit`/`finish`/`progress`/`done`/`error`) matches between main (2.6) and renderer backend (2.8).
+**Type consistency:** `window.seenly-editor` shape (Contract A) is identical across preload (0.6), service-worker (1.4), project-manager (1.7), native backend (2.8), Toolbar (2.9). `EncoderBackend` (Contract B) members (`requiresWebCodecsClamping`, `needsFrameThrottling`, `start/addVideoFrame/addAudioBuffer/finalize/abort`) match between core interface (2.7), `WebCodecsBackend` (2.7), and `NativeFFmpegBackend` (2.8). IPC `CHANNELS` keys are defined once (0.4) and reused everywhere. Export message protocol (`frame`/`credit`/`finish`/`progress`/`done`/`error`) matches between main (2.6) and renderer backend (2.8).
 
 ---
 

@@ -1,6 +1,6 @@
-# Contributing to OpenReel
+# Contributing to Seenly Editor
 
-Thank you for your interest in contributing to OpenReel! This document provides guidelines and instructions for contributing.
+Thank you for your interest in contributing to Seenly Editor! This document provides guidelines and instructions for contributing.
 
 ## Table of Contents
 - [Code of Conduct](#code-of-conduct)
@@ -28,8 +28,8 @@ Be respectful, constructive, and professional. We're building something great to
 
 ```bash
 # 1. Fork and clone the repository
-git clone https://github.com/Augani/openreel-video.git
-cd openreel-video
+git clone https://github.com/Augani/seenly-editor-video.git
+cd seenly-editor-video
 
 # 2. Install dependencies
 pnpm install
@@ -43,7 +43,7 @@ pnpm dev
 ## Project Structure
 
 ```
-openreel/
+seenly-editor/
 ├── apps/
 │   └── web/               # Main web application
 │       ├── public/        # Static assets
@@ -298,14 +298,14 @@ Brief description of changes
 ## Areas to Contribute
 
 ### 🐛 Bug Fixes
-- Check [Issues](https://github.com/Augani/openreel-video/issues?q=is%3Aissue+is%3Aopen+label%3Abug)
+- Check [Issues](https://github.com/Augani/seenly-editor-video/issues?q=is%3Aissue+is%3Aopen+label%3Abug)
 - Reproduce the bug
 - Write a failing test
 - Fix the bug
 - Verify the test passes
 
 ### ✨ New Features
-- Discuss in [Discussions](https://github.com/Augani/openreel-video/discussions) first
+- Discuss in [Discussions](https://github.com/Augani/seenly-editor-video/discussions) first
 - Get approval before large changes
 - Break into smaller PRs if possible
 - Update documentation
@@ -374,7 +374,7 @@ Changes to React components hot reload automatically. For core engine changes, y
 ## Questions?
 
 - **Discord**: [Join our Discord](https://discord.gg/openreeel)
-- **Discussions**: [GitHub Discussions](https://github.com/Augani/openreel-video/discussions)
+- **Discussions**: [GitHub Discussions](https://github.com/Augani/seenly-editor-video/discussions)
 - **Email**: contribute@openreeel.video
 
 ## Recognition
@@ -384,4 +384,4 @@ Contributors are recognized in:
 - GitHub contributors page
 - Release notes for significant contributions
 
-Thank you for contributing to OpenReel! 🎬
+Thank you for contributing to Seenly Editor! 🎬

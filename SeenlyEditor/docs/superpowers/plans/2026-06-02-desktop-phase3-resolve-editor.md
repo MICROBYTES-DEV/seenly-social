@@ -4,19 +4,19 @@
 
 **Goal:** Make the desktop app a usable, DaVinci-Resolve-style editor: a project-start surface, then Edit (media pool · viewer · timeline · inspector), Color (viewer · scopes · grading), and Deliver (export + render queue) pages — each a bespoke desktop layout that **reuses the existing engine-bound panels** (Preview, Timeline, AssetsPanel, InspectorPanel) and shared stores, themed charcoal/teal.
 
-**Architecture:** Reuse the heavy self-wired panels wholesale (they take zero props and bind to Zustand stores; the `.openreel-desktop` token layer already restyles them). Build the bespoke shell: a project gate + start screen, a reused **editor engine/bridge bootstrap**, and Resolve-style docked page layouts under `apps/web/src/desktop/`. No engine/renderer rewrite; desktop performance comes from the already-wired native FFmpeg sidecar + GPU cloud jobs.
+**Architecture:** Reuse the heavy self-wired panels wholesale (they take zero props and bind to Zustand stores; the `.seenly-editor-desktop` token layer already restyles them). Build the bespoke shell: a project gate + start screen, a reused **editor engine/bridge bootstrap**, and Resolve-style docked page layouts under `apps/web/src/desktop/`. No engine/renderer rewrite; desktop performance comes from the already-wired native FFmpeg sidecar + GPU cloud jobs.
 
 **Tech Stack:** React 18 + Zustand + Tailwind (apps/web), the existing core engines/bridges, Vitest/RTL.
 
 **Reference spec:** `docs/superpowers/specs/2026-06-02-desktop-native-pro-redesign-design.md` (§5 Resolve UI). Builds on Phases 1–2 (shell, theme, boot) already merged.
 
-**Conventions (CLAUDE.md):** no line comments / no JSDoc except public API; explicit return types; avoid `any`; defensive guards; Conventional Commits; run typecheck + tests before each commit. The desktop shell lives in `apps/web/src/desktop/` and is gated on `window.openreel?.platform === "desktop"`; the web app and the web `EditorInterface` are NOT modified except to extract shared, reused logic (and only in a behavior-preserving way).
+**Conventions (CLAUDE.md):** no line comments / no JSDoc except public API; explicit return types; avoid `any`; defensive guards; Conventional Commits; run typecheck + tests before each commit. The desktop shell lives in `apps/web/src/desktop/` and is gated on `window.seenly-editor?.platform === "desktop"`; the web app and the web `EditorInterface` are NOT modified except to extract shared, reused logic (and only in a behavior-preserving way).
 
 ## Key facts (verified by recon 2026-06-02)
 - **Reusable panels (zero props, store-bound, drop into any layout):** `Preview` (`components/editor/Preview.tsx:435` — the viewer canvas + WebGPU compositor + master-clock playback loop), `Timeline` (`components/editor/Timeline.tsx:56`), `AssetsPanel` (`components/editor/AssetsPanel.tsx:582` — the media library), `InspectorPanel` (`components/editor/InspectorPanel.tsx:75`), `AIPanel`, `AudioMixer` (takes `{visible,onClose}`), `KeyframeEditorPanel` (prop-driven). All wrap in `PanelErrorBoundary`.
 - **Engine/bridge bootstrap** lives in `EditorInterface.tsx` (`useEngineInitialization` ~:81-184): it runs `useEngineStore().initialize()` then sequences bridge init **Media→Playback→Render→Effects(w,h)→Transition(w,h)** (imports at :18-37, init at :116-174) and renders a loading spinner until `initialized` (391-404). Panels must mount UNDER this initialized state.
-- **Project lifecycle (store, UI-agnostic):** `useProjectStore` — `createNewProject(name?, settings?)` (project-store.ts:1481), `loadProject(project)` (:1505), `updateSettings(partial)` (:1623), `getFullProject()` (:4191), `recoverFromAutoSave(saveId)` (:4119), `initializeAutoSave()` (:4087). `project` selector is the source of truth. Presets: `SOCIAL_MEDIA_PRESETS` + `createProjectSettingsFromPreset` from `@openreel/core`; `createEmptyProject` from `stores/project/project-helpers.ts`.
-- **Recent/persistence:** auto-save (`autoSaveManager`) is the live path; `services/project-manager.ts` is already desktop-aware (`window.openreel?.fs` native open/save) but only `addToRecent` is wired today.
+- **Project lifecycle (store, UI-agnostic):** `useProjectStore` — `createNewProject(name?, settings?)` (project-store.ts:1481), `loadProject(project)` (:1505), `updateSettings(partial)` (:1623), `getFullProject()` (:4191), `recoverFromAutoSave(saveId)` (:4119), `initializeAutoSave()` (:4087). `project` selector is the source of truth. Presets: `SOCIAL_MEDIA_PRESETS` + `createProjectSettingsFromPreset` from `@seenly-editor/core`; `createEmptyProject` from `stores/project/project-helpers.ts`.
+- **Recent/persistence:** auto-save (`autoSaveManager`) is the live path; `services/project-manager.ts` is already desktop-aware (`window.seenly-editor?.fs` native open/save) but only `addToRecent` is wired today.
 - **Selection:** `useUIStore.getSelectedClipIds()` (ui-store.ts:103); inspector activates for exactly one selected clip.
 - **Color page reusables:** `ColorGradingSection` (`inspector/ColorGradingSection.tsx:65`, clipId prop), `ScopesPanel` (`inspector/ScopesPanel.tsx:406`, takes a frame `ImageBitmap`), fed by `getRenderBridge().renderCurrentFrame()` (render-bridge.ts:231) + `getEffectsBridge().generateWaveform/Vectorscope/Histogram`.
 - **Deliver reusables:** `ExportDialog` (`components/editor/ExportDialog.tsx:120`, emits `VideoExportSettings`); the actual export trigger is `runExport(...)` + `showSavePicker(...)` buried in `Toolbar.tsx:211/249` (must be extracted to a shared service). GPU cloud: `submitClipJob` (services/gpu-jobs.ts), `useGpuJobStore`, `useGpuJobPoller`.
@@ -50,7 +50,7 @@
   - Do NOT modify EditorInterface's behavior; if you extract a shared hook, EditorInterface must keep working identically (verify by running the web suite).
 - [ ] **Step 3: Implement `EditorBootstrapGate.tsx`** — `function EditorBootstrapGate({ children }: { children: React.ReactNode }): JSX.Element` that calls the hook and renders a themed loading state (`<div className="grid h-full place-items-center text-sm text-fg-muted bg-bg">Loading editor…</div>`) until `ready`, an error state on `error`, else `<>{children}</>`.
 - [ ] **Step 4: Test `EditorBootstrapGate.test.tsx`** — mock `useDesktopEditorBootstrap` to return `{ready:false}` → asserts "Loading editor…" shown and children not; `{ready:true}` → children shown. (Mock the hook module via `vi.mock`.)
-- [ ] **Step 5: Verify + commit** — `pnpm --filter @openreel/web typecheck && pnpm --filter @openreel/web test:run EditorBootstrapGate && pnpm --filter @openreel/web test:run` (full suite green — confirms no web-editor regression if you extracted the hook).
+- [ ] **Step 5: Verify + commit** — `pnpm --filter @seenly-editor/web typecheck && pnpm --filter @seenly-editor/web test:run EditorBootstrapGate && pnpm --filter @seenly-editor/web test:run` (full suite green — confirms no web-editor regression if you extracted the hook).
 ```bash
 git add apps/web/src/desktop/editor/ ; git commit -m "feat(web): desktop editor engine/bridge bootstrap gate (reuses the EditorInterface init path)"
 ```
@@ -69,7 +69,7 @@ git add apps/web/src/desktop/editor/ ; git commit -m "feat(web): desktop editor 
   - `export function hasOpenProject(): boolean` → returns whether a real editable project is loaded (per the condition found in Step 1).
 - [ ] **Step 3: Test `desktop-project-actions.test.ts`** — mock `useProjectStore.getState` + the recovery source; assert `startNewProject` calls `createNewProject` with the right name+settings; `openRecentProject` calls `recoverFromAutoSave`; `DESKTOP_FORMATS` has the 3 expected entries with correct dims.
 - [ ] **Step 4: Implement `DesktopStartScreen.tsx`** — a charcoal/teal start surface: a header ("New Project"), the `DESKTOP_FORMATS` as clickable cards (onClick → `startNewProject(fmt)`), and a "Recent" list (from `listRecentProjects`, click → `openRecentProject`). Pure presentational over the actions; explicit return type; uses the existing token utilities (`bg-bg`, `bg-bg-2`, `text-fg`, `border-border`, `bg-accent-soft`, `text-accent`).
-- [ ] **Step 5: Wire the gate in `DesktopApp.tsx`** — read `const hasProject = useProjectStore((s) => /* the condition */)`. If `!hasProject`, render `<DesktopStartScreen/>` (inside the title-bar shell); else render the existing `<Workspace/>` wrapped in `<EditorBootstrapGate>`. The title bar stays in both states. Keep the `.openreel-desktop` root + ErrorBoundary.
+- [ ] **Step 5: Wire the gate in `DesktopApp.tsx`** — read `const hasProject = useProjectStore((s) => /* the condition */)`. If `!hasProject`, render `<DesktopStartScreen/>` (inside the title-bar shell); else render the existing `<Workspace/>` wrapped in `<EditorBootstrapGate>`. The title bar stays in both states. Keep the `.seenly-editor-desktop` root + ErrorBoundary.
 - [ ] **Step 6: Test** — extend `DesktopApp.test.tsx`: with no project → start screen ("New Project") shown; with a project (mock the store selector) → workspace tablist shown.
 - [ ] **Step 7: Verify + commit** — typecheck + `test:run DesktopApp desktop-project-actions` + full suite.
 ```bash
@@ -92,7 +92,7 @@ import { PanelErrorBoundary } from "../../components/ErrorBoundary";
 ```
 (Confirm the exact export names/paths of `Preview`, `Timeline`, `AssetsPanel`, `InspectorPanel`, `PanelErrorBoundary` by reading them — match named vs default. Give the panels sensible flex/min-h-0 containers so the canvas + timeline size correctly.)
 - [ ] **Step 2: Wire into `Workspace.tsx`** — replace the `edit` branch of `PagePlaceholder` with `<EditPage/>`. Keep `color`/`deliver` as placeholders for now (Milestones B/C). The Workspace is already inside `EditorBootstrapGate`? No — put `<EditorBootstrapGate>` around the page bodies in Workspace (so engines init once for the workspace), OR wrap each page. Simplest: wrap the page-body container in Workspace with `<EditorBootstrapGate>` so all three pages mount under initialized engines.
-- [ ] **Step 3: Verify build + tests** — `pnpm --filter @openreel/web typecheck && pnpm --filter @openreel/web test:run` (full suite; the Workspace test must still pass — it asserts tablist + page testids, which remain). Then `pnpm --filter @openreel/desktop build`.
+- [ ] **Step 3: Verify build + tests** — `pnpm --filter @seenly-editor/web typecheck && pnpm --filter @seenly-editor/web test:run` (full suite; the Workspace test must still pass — it asserts tablist + page testids, which remain). Then `pnpm --filter @seenly-editor/desktop build`.
 - [ ] **Step 4: Commit**
 ```bash
 git add apps/web/src/desktop/pages/EditPage.tsx apps/web/src/desktop/shell/Workspace.tsx
@@ -103,7 +103,7 @@ git commit -m "feat(web): desktop Edit page (Resolve docked layout reusing media
 
 **Files:** none (verification + parity note).
 
-- [ ] **Step 1:** `pnpm --filter @openreel/desktop build && pnpm --filter @openreel/desktop start` (launch). Confirm: the start screen appears; creating a project transitions into the Edit page; the Media Pool, Viewer (canvas), Timeline, and Inspector all render and the editor is interactive (import a media file, drop a clip, scrub/play, select a clip → inspector shows). This is the milestone: a usable desktop editor.
+- [ ] **Step 1:** `pnpm --filter @seenly-editor/desktop build && pnpm --filter @seenly-editor/desktop start` (launch). Confirm: the start screen appears; creating a project transitions into the Edit page; the Media Pool, Viewer (canvas), Timeline, and Inspector all render and the editor is interactive (import a media file, drop a clip, scrub/play, select a clip → inspector shows). This is the milestone: a usable desktop editor.
 - [ ] **Step 2:** Record outcome + any issues in `apps/desktop/test/parity.md` under a "Phase 3 — Edit page" subsection (what works, what needs follow-up). Note that full interaction (WebGPU preview, playback, media import via native fs) is human-verified.
 - [ ] **Step 3: Commit** the parity note.
 
@@ -128,8 +128,8 @@ git commit -m "feat(web): desktop Edit page (Resolve docked layout reusing media
 
 **Files:** Create `apps/web/src/services/export-runner.ts` (+ test); modify `apps/web/src/components/editor/Toolbar.tsx`.
 
-- [ ] **Step 1: READ** `Toolbar.tsx` `runExport` (:211), `showSavePicker` (:249), `handleCustomExport` (:500), `handleCancelExport` (:488) — capture exact signatures + the `getExportEngine().exportVideo(project, settings, writableStream)` async-generator loop and the desktop `window.__openreelExportPath` side-effect.
-- [ ] **Step 2: Extract** `runExport`/`showSavePicker` (and the cancel handle) into `export-runner.ts` as standalone functions/hook with the SAME behavior (a `useExportRunner()` hook returning `{ runExport, showSavePicker, cancel, state }`, or plain functions + a small store). Keep desktop `__openreelExportPath` behavior. Unit-test the pure pieces (e.g. filename/ext resolution, the generator-progress reducer) with a mocked export engine.
+- [ ] **Step 1: READ** `Toolbar.tsx` `runExport` (:211), `showSavePicker` (:249), `handleCustomExport` (:500), `handleCancelExport` (:488) — capture exact signatures + the `getExportEngine().exportVideo(project, settings, writableStream)` async-generator loop and the desktop `window.__seenly-editorExportPath` side-effect.
+- [ ] **Step 2: Extract** `runExport`/`showSavePicker` (and the cancel handle) into `export-runner.ts` as standalone functions/hook with the SAME behavior (a `useExportRunner()` hook returning `{ runExport, showSavePicker, cancel, state }`, or plain functions + a small store). Keep desktop `__seenly-editorExportPath` behavior. Unit-test the pure pieces (e.g. filename/ext resolution, the generator-progress reducer) with a mocked export engine.
 - [ ] **Step 3: Refactor `Toolbar.tsx`** to consume `export-runner` instead of its inline `useCallback`s — behavior must be identical (web export still works). Run the full web suite to confirm no regression.
 - [ ] **Step 4: Commit** `refactor(web): extract export runner from Toolbar into shared service`.
 

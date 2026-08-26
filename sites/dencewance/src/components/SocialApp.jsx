@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import './SocialApp.css';
 import ReelsViewer from './ReelsViewer';
-import CreateInstagramMenu from './CreateInstagramMenu';
+import CreateSeenly SocialMenu from './CreateSeenly SocialMenu';
 import ProfileDashboard from './ProfileDashboard';
 import CRMDashboard from './CRMDashboard';
 import SkeletonImage from './SkeletonImage';
@@ -1006,7 +1006,7 @@ export default function SocialApp() {
           ) : activeTab === 'messages' ? (
             <div style={{ padding: '20px', color: '#fff', textAlign: 'center' }}><h2>Scrolls (Messages)</h2><p>No new scrolls received from the archivists...</p></div>
           ) : activeTab === 'profile' ? (
-             <ProfileDashboard /> ) : activeTab === 'add' ? ( <CreateInstagramMenu onComplete={handleUploadPanelComplete} />
+             <ProfileDashboard /> ) : activeTab === 'add' ? ( <CreateSeenly SocialMenu onComplete={handleUploadPanelComplete} />
           ) : isLoading ? (
             <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', color: '#fff', flexDirection: 'column' }}>
               <DenceWanceLogo width={80} height={80} />

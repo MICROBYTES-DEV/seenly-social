@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import type { RunTurnInput, RunTurnResult } from "@openreel/agent";
+import type { RunTurnInput, RunTurnResult } from "@seenly-editor/agent";
 
 const h = vi.hoisted(() => ({
   runTurn: vi.fn(),
@@ -16,7 +16,7 @@ const h = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@openreel/agent", () => ({
+vi.mock("@seenly-editor/agent", () => ({
   runTurn: h.runTurn,
   toAnthropicTools: () => [],
   toOpenAITools: () => [],

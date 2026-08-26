@@ -6,7 +6,7 @@
 
 ## 1. Goal
 
-Let the OpenReel **desktop** app use the GPU/cloud render server (`ai.openreel.video`) the same way the iOS/Android apps do — submit AI jobs (upscale, matting, reframe, stabilization, transcription, music-gen, …), track progress, and pull results back into the project. Two pieces: (1) a way for a desktop install to **earn a GPU JWT** (the one gap — there is no desktop device-attestation primitive), and (2) the **cloud-job client + a full AI panel UI** in the editor.
+Let the Seenly Editor **desktop** app use the GPU/cloud render server (`ai.seenly-editor.video`) the same way the iOS/Android apps do — submit AI jobs (upscale, matting, reframe, stabilization, transcription, music-gen, …), track progress, and pull results back into the project. Two pieces: (1) a way for a desktop install to **earn a GPU JWT** (the one gap — there is no desktop device-attestation primitive), and (2) the **cloud-job client + a full AI panel UI** in the editor.
 
 Decisions already made with the user:
 - **Auth model:** add a `plat:"desktop"` leg to the existing Cloudflare Worker `/auth/token`, minting real short-lived (600s) ES256 JWTs keyed by a persisted install UUID, gated only by the existing single-use challenge + per-instance/IP rate limits (no device attestation — abuse is rate-limited, not prevented). The GPU worker needs **no change** (it ignores `plat`; verified `infra/gpu-worker/core/auth.py:100`).
@@ -14,9 +14,9 @@ Decisions already made with the user:
 
 ## 2. Why the client lives in the Electron main process
 
-The desktop renderer is the `apps/web` bundle served over `app://`. A renderer `fetch` to `ai.openreel.video`, the Worker, or the R2 presigned URL is **cross-origin** and would require CORS allow-listing of `app://` on all three servers (the native mobile apps don't hit CORS). Routing every GPU/broker/R2/artifact call through the **main process** (Node `fetch`, no CORS, no preflight) avoids that entirely and matches the Phase 4 `cloud.fetch` precedent. Main also already owns the OS keychain (persist install id / cache token), native fs (`readFileBytes`, `tempFilePath`, streamed `writeChunk`), and is robust against renderer reloads.
+The desktop renderer is the `apps/web` bundle served over `app://`. A renderer `fetch` to `ai.seenly-editor.video`, the Worker, or the R2 presigned URL is **cross-origin** and would require CORS allow-listing of `app://` on all three servers (the native mobile apps don't hit CORS). Routing every GPU/broker/R2/artifact call through the **main process** (Node `fetch`, no CORS, no preflight) avoids that entirely and matches the Phase 4 `cloud.fetch` precedent. Main also already owns the OS keychain (persist install id / cache token), native fs (`readFileBytes`, `tempFilePath`, streamed `writeChunk`), and is robust against renderer reloads.
 
-So: **all network + token logic runs in `apps/desktop` main**; the renderer drives UX and calls `window.openreel.gpu.*` over IPC.
+So: **all network + token logic runs in `apps/desktop` main**; the renderer drives UX and calls `window.seenly-editor.gpu.*` over IPC.
 
 ## 3. Architecture
 
@@ -24,18 +24,18 @@ So: **all network + token logic runs in `apps/desktop` main**; the renderer driv
 ┌── apps/web renderer (app://) ───────────────────────────────────────┐
 │  AI Panel UI ── gpu-job-store (persisted) ── useGpuJobPoller (1×)    │
 │        │                      │                      │              │
-│        └──────── window.openreel.gpu.* (IPC, contextBridge) ────────┘
+│        └──────── window.seenly-editor.gpu.* (IPC, contextBridge) ────────┘
                                │
 ┌── apps/desktop main (Node) ──┴──────────────────────────────────────┐
 │  GpuTokenProvider ──(challenge→token, cache+refresh)──► Worker /auth │
 │  GpuJobClient: presign→PUT(R2)→submit→status→manifest→artifact       │
 │      uses native fs for source bytes + artifact temp files          │
 └──────────────────────────────────────────────────────────────────────┘
-        │ Bearer <plat:"desktop" JWT> + X-Bundle-ID: com.openreel.video
+        │ Bearer <plat:"desktop" JWT> + X-Bundle-ID: com.seenly-editor.video
         ▼
-   ai.openreel.video  (GPU worker — UNCHANGED)
+   ai.seenly-editor.video  (GPU worker — UNCHANGED)
         ▲
-   openreel-cloud Worker  (NEW desktop leg in /auth/token)
+   seenly-editor-cloud Worker  (NEW desktop leg in /auth/token)
 ```
 
 Shared wire types live in `packages/core/src/ai/cloud-job-types.ts` (importable by both renderer and, via relative path, the desktop client — or duplicated in desktop if cross-package import is awkward; see §9).
@@ -57,7 +57,7 @@ A challenge-only leg: the client gets a challenge, then exchanges it for a token
 
 **Request/response (external):**
 - `POST /auth/challenge` `{ platform:"desktop", instanceId }` → `{ challengeId, challenge }`.
-- `POST /auth/token` `{ platform:"desktop", challengeId }` → `{ token, exp }` (ES256, `iss=openreel-cloud`, `aud=gpu`, `scope=gpu:submit`, `plat=desktop`, `sub=sha256("instance:"+instanceId)`, ttl 600s).
+- `POST /auth/token` `{ platform:"desktop", challengeId }` → `{ token, exp }` (ES256, `iss=seenly-editor-cloud`, `aud=gpu`, `scope=gpu:submit`, `plat=desktop`, `sub=sha256("instance:"+instanceId)`, ttl 600s).
 - `POST /auth/upload-url` (unchanged; already platform-agnostic, only reads `sub`).
 
 **No new bindings** — uses `AUTH_KV` + `AUTH_SIGNING_JWK` only.
@@ -71,7 +71,7 @@ A challenge-only leg: the client gets a challenge, then exchanges it for a token
 ### 5.1 `GpuTokenProvider` (`src/main/gpu/token-provider.ts`)
 - Install id: persisted UUID. Reuse the keychain (`getKeyStore().get/set("gpu-instance-id")`) or a small `userData` file; generate once.
 - `getToken()`: if cached `{token, exp}` and `exp - now > 60s` → return cached; else `POST {broker}/auth/challenge {platform:"desktop", instanceId}` → `POST {broker}/auth/token {platform:"desktop", challengeId}` → cache `{token, exp}`. Single-flight (no concurrent mints). `invalidate()` clears cache; called on a 401 from the GPU host (improves on mobile, which never auto-recovers).
-- Broker base URL: config (env `OPENREEL_AUTH_BROKER_BASE_URL`, default the deployed Worker — confirm host in §10). `X-Bundle-ID: com.openreel.video` on all broker calls.
+- Broker base URL: config (env `OPENREEL_AUTH_BROKER_BASE_URL`, default the deployed Worker — confirm host in §10). `X-Bundle-ID: com.seenly-editor.video` on all broker calls.
 
 ### 5.2 `GpuJobClient` (`src/main/gpu/job-client.ts`)
 - `uploadMedia({ srcPath, filename, contentType })`: `POST {broker}/auth/upload-url {filename, contentType}` (Bearer token) → normalize dual-shape presign (`putUrl|uploadURL`, `objectKey|mediaKey`) → stream `PUT` the file bytes to the presigned URL (Content-Type from presign headers else sniffed; **no** Bearer/X-Bundle-ID on the PUT) → return `{ mediaKey }`.
@@ -82,7 +82,7 @@ A challenge-only leg: the client gets a challenge, then exchanges it for a token
 - `cancelJob(jobID)` → DELETE.
 - On any GPU-host 401: `tokenProvider.invalidate()` then one retry.
 
-### 5.3 IPC surface (`window.openreel.gpu`)
+### 5.3 IPC surface (`window.seenly-editor.gpu`)
 Channels in `src/shared/channels.ts` (`gpu:*`), zod schemas in `ipc-contract.ts`, handlers in `main/index.ts`, preload namespace, and `apps/web/src/types/global.d.ts` + the `packages/core` bridge slice:
 ```
 gpu: {
@@ -111,7 +111,7 @@ Ported from the mobile catalog (exact wire strings):
 Mirror `kieai-store` (persisted, key `"gpu-pending-jobs"`): `PendingGpuJob { jobID; mediaId; projectId; kind; suggestedName; createdAt; retries; failed }`; actions `addJob/removeJob/incrementRetry/markFailed/retryJob/getJobsForProject`. 3-day expiry like KieAI.
 
 ### 6.3 `useGpuJobPoller` (`apps/web/src/hooks/useGpuJobPoller.ts`)
-Mounted **once** in `App.tsx` (desktop only — gate on `window.openreel?.platform==="desktop"`). Mirror `useKieAIPoller`: recursive `setTimeout` (2s base), in-flight/timer guards, re-read job state from the store to avoid stale closures, Android-style transient retry (HTTP 5xx/408/429 + network error, ≤5 consecutive, exp backoff capped 15s), overall 30-min cap → mark failed. On `completed`: `fetchManifest` → pick primary artifact → `downloadArtifact` → `readFileBytes(tempPath)` → re-import (see §7). On `failed`/`cancelled`: `markFailed` + set the asset's pending/error flags.
+Mounted **once** in `App.tsx` (desktop only — gate on `window.seenly-editor?.platform==="desktop"`). Mirror `useKieAIPoller`: recursive `setTimeout` (2s base), in-flight/timer guards, re-read job state from the store to avoid stale closures, Android-style transient retry (HTTP 5xx/408/429 + network error, ≤5 consecutive, exp backoff capped 15s), overall 30-min cap → mark failed. On `completed`: `fetchManifest` → pick primary artifact → `downloadArtifact` → `readFileBytes(tempPath)` → re-import (see §7). On `failed`/`cancelled`: `markFailed` + set the asset's pending/error flags.
 
 ## 7. Component 4 — Media in/out + AI Panel UI (`apps/web`)
 
@@ -141,7 +141,7 @@ Param forms are intentionally minimal in v1 (kind + context + a couple of per-ki
 - Renderer: `apps/web/src/stores/gpu-job-store.ts`, `apps/web/src/hooks/useGpuJobPoller.ts`, `apps/web/src/components/editor/ai-panel/*`, plus `ui-store`/`EditorInterface`/`global.d.ts` edits and a `packages/core` bridge-slice extension for the new `fs`/`gpu` methods.
 
 ## 10. Open items to confirm before/while building
-- **Broker production host** for desktop config: iOS uses `https://api.openreel.video`; web `api-endpoints.ts` uses `https://openreel-cloud.niiyeboah1996.workers.dev`. Pick the canonical one for `OPENREEL_AUTH_BROKER_BASE_URL` (default) — likely the same Worker. (Auth-broker-deployed memo has the live URL.)
+- **Broker production host** for desktop config: iOS uses `https://api.seenly-editor.video`; web `api-endpoints.ts` uses `https://seenly-editor-cloud.niiyeboah1996.workers.dev`. Pick the canonical one for `OPENREEL_AUTH_BROKER_BASE_URL` (default) — likely the same Worker. (Auth-broker-deployed memo has the live URL.)
 - **CORS not needed** because calls go through main — confirmed by design.
 - **Deploy:** the Worker change must be deployed (`apps/cloud`) for desktop tokens to mint; until then desktop AI is non-functional. GPU worker unchanged.
 - **`>150MB` pre-compression** deferred to follow-up.

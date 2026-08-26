@@ -2,7 +2,7 @@ import type {
   Template,
   TemplateSummary,
   ScriptableTemplate,
-} from "@openreel/core";
+} from "@seenly-editor/core";
 
 import { OPENREEL_CLOUD_URL } from "../config/api-endpoints";
 

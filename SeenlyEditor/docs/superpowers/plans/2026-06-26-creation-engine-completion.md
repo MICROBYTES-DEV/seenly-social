@@ -1,4 +1,4 @@
-# OpenReel Creation Engine — Plan to Completion
+# Seenly Editor Creation Engine — Plan to Completion
 
 **Date:** 2026-06-26
 **Status:** Proposed

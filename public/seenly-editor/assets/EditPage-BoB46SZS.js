@@ -144,7 +144,7 @@ function EditPage() {
     max: 520,
     axis: "x",
     direction: 1,
-    storageKey: "openreel-desktop-media-w"
+    storageKey: "seenly-editor-desktop-media-w"
   });
   const inspectorW = useResizable({
     initial: 340,
@@ -152,7 +152,7 @@ function EditPage() {
     max: 560,
     axis: "x",
     direction: -1,
-    storageKey: "openreel-desktop-inspector-w"
+    storageKey: "seenly-editor-desktop-inspector-w"
   });
   const timelineH = useResizable({
     initial: 320,
@@ -160,7 +160,7 @@ function EditPage() {
     max: 640,
     axis: "y",
     direction: -1,
-    storageKey: "openreel-desktop-timeline-h"
+    storageKey: "seenly-editor-desktop-timeline-h"
   });
   const gridStyle = {
     gridTemplateColumns: `${mediaW.value}px 1fr ${inspectorW.value}px`,

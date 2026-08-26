@@ -2,22 +2,22 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Make OpenReel's editing surface fully reachable through one undoable, serialized action seam with a plug-and-play action registry, a single capability manifest, a correct unified undo facade, headless-capable core, and `project` as the single source of truth — the prerequisites for the AI agent / MCP layer.
+**Goal:** Make Seenly Editor's editing surface fully reachable through one undoable, serialized action seam with a plug-and-play action registry, a single capability manifest, a correct unified undo facade, headless-capable core, and `project` as the single source of truth — the prerequisites for the AI agent / MCP layer.
 
 **Architecture:** Introduce an action-handler **registry** that the executor/validator/inverse-generator consult first (legacy `switch` as fallback), so new and migrated actions live in one place. Add the missing actions and persisted clip schema there. Build a typed **capability manifest**. Replace `project-store`'s tri-stack undo arbitration with a single timestamp-ordered **HistoryFacade**. Make the core run in pure Node. Migrate text/graphics/overlay state out of engine memory onto real timeline tracks so `project` is authoritative.
 
-**Tech Stack:** TypeScript (strict), `@openreel/core` (pure TS, Vitest), `apps/web` (React + Zustand + Immer), pnpm workspaces, Vitest.
+**Tech Stack:** TypeScript (strict), `@seenly-editor/core` (pure TS, Vitest), `apps/web` (React + Zustand + Immer), pnpm workspaces, Vitest.
 
 ## Global Constraints
 
 - TypeScript strict mode; avoid `any`; explicit return types on exported functions (project + global rules).
 - NO inline comments / docstrings except on public API needing them (global rule).
 - Conventional Commits (`feat:`/`fix:`/`refactor:`/`test:`); frequent, focused commits.
-- Behavior-preserving refactors MUST keep the existing suite green: `pnpm --filter @openreel/core test:run` (baseline: `src/actions/action-executor.test.ts` = 27 passing).
+- Behavior-preserving refactors MUST keep the existing suite green: `pnpm --filter @seenly-editor/core test:run` (baseline: `src/actions/action-executor.test.ts` = 27 passing).
 - Time units in the project model are **seconds (float)**.
 - `Action` shape is `{ readonly type: string; readonly id: string; readonly timestamp: number; readonly params: Record<string, unknown> }` (`packages/core/src/types/actions.ts:15`).
 - `ActionResult` is `{ readonly success: boolean; error?: ActionError; warnings?: string[]; actionId?: string }`.
-- Run `pnpm --filter @openreel/core typecheck` (and `pnpm typecheck` for web-touching tasks) before each commit; fix all errors/warnings.
+- Run `pnpm --filter @seenly-editor/core typecheck` (and `pnpm typecheck` for web-touching tasks) before each commit; fix all errors/warnings.
 - Cross-platform JSON schema parity: any new persisted `Clip`/`Timeline` field is part of the shared iOS/Android schema — additive + optional only.
 
 ## Execution order (dependency-sequenced)
@@ -69,18 +69,18 @@ describe("ClipAction union completeness", () => {
 
 - [ ] **Step 3: Run the test — expect FAIL** (TS error: members not in union).
 
-Run: `pnpm --filter @openreel/core exec vitest run src/actions/action-types.test.ts`
+Run: `pnpm --filter @seenly-editor/core exec vitest run src/actions/action-types.test.ts`
 
 - [ ] **Step 4: Add the members to `ClipAction`** with the exact param shapes confirmed in Step 1 (e.g. `| { type: "clip/slip"; params: { clipId: string; delta: number } }`, etc.). Do NOT guess — copy from the executor.
 
 - [ ] **Step 5: Run the new test + the full action suite — expect PASS, 27 prior tests still green.**
 
-Run: `pnpm --filter @openreel/core test:run src/actions/`
+Run: `pnpm --filter @seenly-editor/core test:run src/actions/`
 
 - [ ] **Step 6: typecheck + commit.**
 
 ```bash
-pnpm --filter @openreel/core typecheck
+pnpm --filter @seenly-editor/core typecheck
 git add packages/core/src/types/actions.ts packages/core/src/actions/action-types.test.ts
 git commit -m "refactor(core): complete ClipAction union with executor-handled ops"
 ```
@@ -140,12 +140,12 @@ describe("action registry", () => {
 
 - [ ] **Step 6: Run the FULL action suite — expect all green (27 + new).** Any regression means the registry path changed behavior; fix until identical.
 
-Run: `pnpm --filter @openreel/core test:run src/actions/`
+Run: `pnpm --filter @seenly-editor/core test:run src/actions/`
 
 - [ ] **Step 7: typecheck + commit.**
 
 ```bash
-pnpm --filter @openreel/core typecheck
+pnpm --filter @seenly-editor/core typecheck
 git add packages/core/src/actions/registry.ts packages/core/src/actions/registry.test.ts packages/core/src/actions/action-executor.ts packages/core/src/actions/action-validator.ts packages/core/src/actions/inverse-action-generator.ts
 git commit -m "feat(core): add action-handler registry consulted before legacy switch"
 ```
@@ -220,7 +220,7 @@ Per-method cycle: write/extend a test asserting the method dispatches the action
 - Create: `packages/core/src/actions/headless.node.test.ts` (runs in Node env, no jsdom)
 
 **Interfaces:**
-- Produces: a pure-Node-safe import graph for `@openreel/core` actions + types; `requireOpenProject()` on the store.
+- Produces: a pure-Node-safe import graph for `@seenly-editor/core` actions + types; `requireOpenProject()` on the store.
 
 - [ ] **Step 1: Write a Node-environment test** (`// @vitest-environment node`) that imports `ActionExecutor`, builds a project, applies ≥10 actions across domains, undoes/redoes, serializes — asserting no throw.
 - [ ] **Step 2: Run — expect FAIL** (browser-API crash at import/exec). Record the first crashing module.
@@ -330,4 +330,4 @@ Per feature (independent S/M tasks): add the persisted field(s) → add a regist
 ## Self-review notes
 - **Spec coverage:** WS1–WS10 map to spec §4 W0.1 (WS8), W0.2 (WS2), W0.3 (WS1+WS3), W0.4 (WS7), W0.5 (WS4), W0.6 (WS6), W0.7 (WS5), W0.8 (WS9), W0.9 (WS10).
 - **Sequencing:** registry (WS2) precedes new actions (WS3) and overlay migration (WS8); manifest (WS4) precedes nothing hard but feeds the agent layer; HistoryFacade (WS7) is independent of WS8 but cleaner after it (clip entries fold into actions) — kept before WS8 to fix the correctness bug early, with WS8 simplifying it further.
-- **Acceptance (Phase 0 done):** save/reload preserves all overlay/speed/chroma state from `project` alone; every capability has an undoable action; interleaved undo/redo correct; pure-Node script applies all-domain edits with no crash; `CAPABILITY_MANIFEST` exposes ranges; `pnpm typecheck` + `pnpm --filter @openreel/core test:run` + web tests green.
+- **Acceptance (Phase 0 done):** save/reload preserves all overlay/speed/chroma state from `project` alone; every capability has an undoable action; interleaved undo/redo correct; pure-Node script applies all-domain edits with no crash; `CAPABILITY_MANIFEST` exposes ranges; `pnpm typecheck` + `pnpm --filter @seenly-editor/core test:run` + web tests green.

@@ -76,7 +76,7 @@ export const TEMPLATE_CATEGORIES: TemplateCategory[] = [
     name: 'Social Media',
     templates: [
       {
-        id: 'instagram-post-minimal',
+        id: 'seenly-post-minimal',
         name: 'Minimal Quote',
         thumbnail: '',
         category: 'social-media',
@@ -89,7 +89,7 @@ export const TEMPLATE_CATEGORIES: TemplateCategory[] = [
         ],
       },
       {
-        id: 'instagram-post-gradient',
+        id: 'seenly-post-gradient',
         name: 'Gradient Announcement',
         thumbnail: '',
         category: 'social-media',
@@ -114,7 +114,7 @@ export const TEMPLATE_CATEGORIES: TemplateCategory[] = [
         ],
       },
       {
-        id: 'instagram-story-promo',
+        id: 'seenly-story-promo',
         name: 'Story Promo',
         thumbnail: '',
         category: 'social-media',
@@ -129,8 +129,8 @@ export const TEMPLATE_CATEGORIES: TemplateCategory[] = [
         ],
       },
       {
-        id: 'youtube-thumbnail',
-        name: 'YouTube Thumbnail',
+        id: 'seenly-video-thumbnail',
+        name: 'Seenly Video Thumbnail',
         thumbnail: '',
         category: 'social-media',
         size: { width: 1280, height: 720 },

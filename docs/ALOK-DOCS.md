@@ -75,7 +75,7 @@ npm run dev
 - `category`: टैगिंग के लिए
 - `tags`: ऐरे (JSON)
 - `cover_image_url`: कवर इमेज
-- `video_url`: वीडियो (YouTube embed)
+- `video_url`: वीडियो (Seenly Video embed)
 - `ai_summary`: स्टोरी सारांश
 - `published_at`: ISO टाइमस्टैम्प
 - `reading_time`: ऑटो कैलकुलेट

@@ -1,4 +1,4 @@
-import { normalizeResultManifest, primaryArtifact, MEDIA_OPTIONAL_KINDS } from "@openreel/core";
+import { normalizeResultManifest, primaryArtifact, MEDIA_OPTIONAL_KINDS } from "@seenly-editor/core";
 import { getWebGpuClient } from "./gpu-web-client";
 
 export const TRANSIENT_GPU_CODES: ReadonlySet<number> = new Set([
@@ -18,7 +18,7 @@ export function gpuBackoffMs(attempt: number, baseMs: number = POLL_BASE_MS): nu
 }
 
 export function isDesktopGpuAvailable(): boolean {
-  return typeof window !== "undefined" && window.openreel?.platform === "desktop" && !!window.openreel.gpu;
+  return typeof window !== "undefined" && window.seenly-editor?.platform === "desktop" && !!window.seenly-editor.gpu;
 }
 
 export function isWebGpuAvailable(): boolean {
@@ -53,7 +53,7 @@ export async function submitClipJob(args: SubmitClipJobArgs): Promise<{ jobID: s
 }
 
 async function submitClipJobDesktop(args: SubmitClipJobArgs): Promise<{ jobID: string }> {
-  const gpu = window.openreel!.gpu;
+  const gpu = window.seenly-editor!.gpu;
   let mediaKey: string | undefined;
   let mediaFilename: string | undefined;
   if (args.srcPath && args.filename) {

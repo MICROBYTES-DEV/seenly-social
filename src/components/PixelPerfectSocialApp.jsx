@@ -1769,7 +1769,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           </div>
         )}
 
-        {/* Create / Studio Tab (TikTok & CapCut Hybrid Studio) */}
+        {/* Create / Studio Tab (Seenly Clips & Seenly Studio Hybrid Studio) */}
         {activeTab === 'add' && (
           <SeenlyCreateStudio 
             onClose={() => setActiveTab('home')} 
@@ -1896,7 +1896,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               <span className={`text-[9px] font-extrabold ${activeTab === 'stories' ? 'text-[#3A125E]' : 'text-[#3A125E]/70'}`}>Clips</span>
             </button>
 
-            {/* Tab 3: Add (TikTok Style) */}
+            {/* Tab 3: Add (Seenly Clips Style) */}
             <button 
               onClick={() => requireValidProfile(() => setActiveTab('add'))}
               className="flex flex-col items-center justify-center flex-1 h-full relative cursor-pointer"

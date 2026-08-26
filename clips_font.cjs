@@ -9,7 +9,7 @@ const newClipsSpan = `<span className="text-[23px] ml-1 mt-0.5" style={{ fontFam
 if (jsxContent.includes(oldClipsSpan)) {
     jsxContent = jsxContent.replace(oldClipsSpan, newClipsSpan);
     fs.writeFileSync(jsxFile, jsxContent);
-    console.log("Updated Clips text to Instagram font!");
+    console.log("Updated Clips text to Seenly Social font!");
 } else {
     console.log("Could not find Clips span.");
 }

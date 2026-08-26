@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { Project, MotionComposition } from "@openreel/core";
-import { IDENTITY_TRANSFORM } from "@openreel/core/creation/index";
+import type { Project, MotionComposition } from "@seenly-editor/core";
+import { IDENTITY_TRANSFORM } from "@seenly-editor/core/creation/index";
 import type {
   CreationAssetRecipe,
   CreationProjectState,
   CreationScene,
-} from "@openreel/core/creation/index";
+} from "@seenly-editor/core/creation/index";
 import { planCreationObjectEdit } from "./creation-object-editing";
 
 function asset(): CreationAssetRecipe {

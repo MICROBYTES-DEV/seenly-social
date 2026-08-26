@@ -4,7 +4,7 @@ import path from "path";
 
 function rawCssUrlForTests() {
   return {
-    name: "openreel-raw-css-url-for-tests",
+    name: "seenly-editor-raw-css-url-for-tests",
     enforce: "pre" as const,
     transform(code: string, id: string) {
       if (!id.endsWith(".test.ts") && !id.endsWith(".test.tsx")) return null;
@@ -44,8 +44,8 @@ export default defineConfig({
       react: path.resolve(__dirname, "./node_modules/react"),
       "react-dom": path.resolve(__dirname, "./node_modules/react-dom"),
       "@": path.resolve(__dirname, "./src"),
-      "@openreel/core": path.resolve(__dirname, "../../packages/core/src"),
-      "@openreel/agent": path.resolve(__dirname, "../../packages/agent/src"),
+      "@seenly-editor/core": path.resolve(__dirname, "../../packages/core/src"),
+      "@seenly-editor/agent": path.resolve(__dirname, "../../packages/agent/src"),
     },
   },
 });

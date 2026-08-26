@@ -44,7 +44,7 @@ Reuse the existing `quality: number` (0–100) as the quality target; `bitrate` 
 
 ### 2. Export dialog (desktop only)
 
-In `ExportDialog.tsx`, when `window.openreel?.platform === "desktop"`, render a compact **Fast / Balanced / Smallest** segmented control (default Balanced) wired into `customSettings.encodeMode` and applied to preset-derived settings too. A one-line helper under it states the trade-off (e.g., "Balanced — hardware HEVC, great quality, much smaller files"). Non-desktop: control hidden, behavior unchanged.
+In `ExportDialog.tsx`, when `window.seenly-editor?.platform === "desktop"`, render a compact **Fast / Balanced / Smallest** segmented control (default Balanced) wired into `customSettings.encodeMode` and applied to preset-derived settings too. A one-line helper under it states the trade-off (e.g., "Balanced — hardware HEVC, great quality, much smaller files"). Non-desktop: control hidden, behavior unchanged.
 
 ### 3. Data flow
 
@@ -52,7 +52,7 @@ In `ExportDialog.tsx`, when `window.openreel?.platform === "desktop"`, render a 
 
 `encodeMode` and `quality` must be threaded through the two boundaries that currently drop them:
 - `NativeFFmpegBackend.start` (`apps/web/src/services/native-ffmpeg-backend.ts`): include `encodeMode` and `quality` in the `bridge.export.start` payload.
-- IPC contract (`apps/web/src/types/global.d.ts` `OpenReelExportStartArgs`, `apps/desktop/src/main/ipc/export.ts` `ExportStartArgs`): add `encodeMode` and `quality`.
+- IPC contract (`apps/web/src/types/global.d.ts` `Seenly EditorExportStartArgs`, `apps/desktop/src/main/ipc/export.ts` `ExportStartArgs`): add `encodeMode` and `quality`.
 
 ### 4. Encoder + rate-control matrix
 

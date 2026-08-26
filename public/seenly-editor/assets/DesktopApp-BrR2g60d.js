@@ -43,7 +43,7 @@ const headingColorClassName = {
 
 function WindowControls({ platform }) {
   if (platform === "darwin") return null;
-  const api = typeof window !== "undefined" ? window.openreel?.win : void 0;
+  const api = typeof window !== "undefined" ? window.seenly-editor?.win : void 0;
   if (!api) return null;
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center", style: { WebkitAppRegion: "no-drag" }, children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -542,7 +542,7 @@ function DesktopStartScreen() {
 }
 
 const NO_DRAG = { WebkitAppRegion: "no-drag" };
-const resolveExportOutputPath = () => window.__openreelExportPath ?? "";
+const resolveExportOutputPath = () => window.__seenly-editorExportPath ?? "";
 const NOOP_WRITABLE = {
   async seek() {
   },
@@ -575,8 +575,8 @@ function DesktopExportButton() {
   } = useExportRunner({ project });
   reactExports.useEffect(() => {
     const open = () => setIsDialogOpen(true);
-    window.addEventListener("openreel:menu:export", open);
-    return () => window.removeEventListener("openreel:menu:export", open);
+    window.addEventListener("seenly-editor:menu:export", open);
+    return () => window.removeEventListener("seenly-editor:menu:export", open);
   }, []);
   const handleExport = reactExports.useCallback(
     async (settings) => {
@@ -709,7 +709,7 @@ function UpdateBanner() {
   const [status, setStatus] = reactExports.useState(null);
   const [dismissed, setDismissed] = reactExports.useState(false);
   reactExports.useEffect(() => {
-    const updater = window.openreel?.updater;
+    const updater = window.seenly-editor?.updater;
     if (!updater) return;
     return updater.onStatus((next) => {
       setStatus(next);
@@ -737,7 +737,7 @@ function UpdateBanner() {
             label: "Download",
             variant: "primary",
             size: "sm",
-            onClick: () => void window.openreel?.updater.download()
+            onClick: () => void window.seenly-editor?.updater.download()
           }
         ),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -779,7 +779,7 @@ function UpdateBanner() {
             label: "Restart & Install",
             variant: "primary",
             size: "sm",
-            onClick: () => void window.openreel?.updater.install()
+            onClick: () => void window.seenly-editor?.updater.install()
           }
         ),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -800,7 +800,7 @@ const DEDUPE_MS = 5e3;
 const recent = /* @__PURE__ */ new Map();
 function reportRendererCrash(input) {
   try {
-    const crash = window.openreel?.crash;
+    const crash = window.seenly-editor?.crash;
     if (!crash) return;
     const message = input.message?.slice(0, 8e3);
     if (!message) return;
@@ -954,7 +954,7 @@ async function handleMcpBridgeRequest(req) {
   }
 }
 function installMcpListener() {
-  const mcp = window.openreel?.mcp;
+  const mcp = window.seenly-editor?.mcp;
   if (!mcp) return () => {
   };
   return mcp.onRequest(handleMcpBridgeRequest);
@@ -1064,11 +1064,11 @@ function sanitizeName(name) {
 }
 function nativeBackendFactory() {
   return new NativeFFmpegBackend(
-    () => window.__openreelExportPath ?? ""
+    () => window.__seenly-editorExportPath ?? ""
   );
 }
 async function uploadExport(blob, projectName, ext, contentType) {
-  const bridge = window.openreel?.gpu?.uploadExport;
+  const bridge = window.seenly-editor?.gpu?.uploadExport;
   if (typeof bridge !== "function") {
     return { ok: false, error: "Export upload is only available in the desktop app" };
   }
@@ -1189,7 +1189,7 @@ function DesktopApp() {
   const isVideoEditing = desktopPage !== "motion";
   useGpuJobPoller();
   reactExports.useEffect(() => {
-    const bridge = window.openreel;
+    const bridge = window.seenly-editor;
     if (!bridge?.onMenuAction) return;
     return bridge.onMenuAction((id) => {
       switch (id) {
@@ -1202,7 +1202,7 @@ function DesktopApp() {
         case "newProject":
         case "open":
         case "export":
-          window.dispatchEvent(new CustomEvent(`openreel:menu:${id}`));
+          window.dispatchEvent(new CustomEvent(`seenly-editor:menu:${id}`));
           break;
         case "settings":
           useSettingsStore.getState().openSettings();
@@ -1216,7 +1216,7 @@ function DesktopApp() {
     return installMcpListener();
   }, []);
   reactExports.useEffect(() => {
-    const lifecycle = window.openreel?.lifecycle;
+    const lifecycle = window.seenly-editor?.lifecycle;
     if (!lifecycle) return;
     const offQuery = lifecycle.onQueryUnsaved(
       () => autoSaveManager.hasUnsavedChanges(useProjectStore.getState().getFullProject())
@@ -1229,7 +1229,7 @@ function DesktopApp() {
       offFlush();
     };
   }, []);
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "openreel-desktop isolate flex h-screen w-screen flex-col overflow-hidden bg-bg text-fg", children: [
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "seenly-editor-desktop isolate flex h-screen w-screen flex-col overflow-hidden bg-bg text-fg", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(DesktopTitleBar, { platform, children: [
       hasProject && isVideoEditing ? /* @__PURE__ */ jsxRuntimeExports.jsx(DesktopExportButton, {}) : null,
       /* @__PURE__ */ jsxRuntimeExports.jsx(

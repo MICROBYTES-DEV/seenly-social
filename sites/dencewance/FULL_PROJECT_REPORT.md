@@ -208,14 +208,14 @@ ALOK एक हाई-टेक, फ्यूचर-रेडी न्यूज
 | tags | TEXT | NULL | JSON array of tags |
 | cover_image_url | TEXT | NULL | Cover image URL |
 | gallery_urls | TEXT | NULL | Gallery image URLs |
-| video_url | TEXT | NULL | YouTube embed URL |
+| video_url | TEXT | NULL | Seenly Video embed URL |
 | audio_url | TEXT | NULL | Audio file URL |
 | source | TEXT | NULL | News source |
 | ai_summary | TEXT | NULL | AI-generated summary |
 | author_name | TEXT | NULL | Author name |
 | author_email | TEXT | NULL | Author email |
 | author_twitter | TEXT | NULL | Author Twitter handle |
-| author_instagram | TEXT | NULL | Author Instagram |
+| author_seenly | TEXT | NULL | Author Seenly Social |
 | meta_description | TEXT | NULL | SEO meta description |
 | meta_keywords | TEXT | NULL | SEO keywords |
 | seo_title | TEXT | NULL | SEO page title |
@@ -223,8 +223,8 @@ ALOK एक हाई-टेक, फ्यूचर-रेडी न्यूज
 | coordinates | TEXT | NULL | GPS coordinates |
 | twitter_url | TEXT | NULL | Related Twitter post |
 | facebook_url | TEXT | NULL | Related Facebook post |
-| instagram_url | TEXT | NULL | Related Instagram post |
-| youtube_url | TEXT | NULL | Related YouTube video |
+| seenly_url | TEXT | NULL | Related Seenly Social post |
+| seenly-video_url | TEXT | NULL | Related Seenly Video video |
 | published_at | TEXT | NOT NULL | Publish timestamp |
 | reading_time | INTEGER | 3 | Estimated read time (min) |
 | is_featured | INTEGER | 0 | Featured flag (0/1) |
@@ -331,7 +331,7 @@ ALOK एक हाई-टेक, फ्यूचर-रेडी न्यूज
 ### Public Pages
 1. **होम (Home)** — Featured news slider, breaking news banner, latest articles
 2. **ट्रेंडिंग (Trending)** — News sorted by views (most popular)
-3. **वीडियो (Video)** — News with YouTube video embeds
+3. **वीडियो (Video)** — News with Seenly Video video embeds
 4. **फ़ोटो (Photos)** — News with cover images gallery
 5. **कैटेगरी फ़िल्टर** — Filter by category (कैंपस, टेक, डेटा, इवेंट, etc.)
 
@@ -409,7 +409,7 @@ ALOK एक हाई-टेक, फ्यूचर-रेडी न्यूज
 - Cover Image URL, Gallery URLs, Video URL, Audio URL
 
 ### Author Fields
-- Author Name, Email, Twitter, Instagram
+- Author Name, Email, Twitter, Seenly Social
 
 ### SEO Fields
 - Meta Description, Meta Keywords, SEO Title
@@ -418,7 +418,7 @@ ALOK एक हाई-टेक, फ्यूचर-रेडी न्यूज
 - Location Name, GPS Coordinates
 
 ### Social Media Links
-- Twitter URL, Facebook URL, Instagram URL, YouTube URL
+- Twitter URL, Facebook URL, Seenly Social URL, Seenly Video URL
 
 ### Publishing Controls
 - Published At, Is Featured, Is Breaking

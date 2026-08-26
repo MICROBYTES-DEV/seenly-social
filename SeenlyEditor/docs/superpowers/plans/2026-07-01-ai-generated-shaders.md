@@ -6,18 +6,18 @@
 
 **Architecture:** Phase 1 (core + agent): a runtime-extensible shader registry (built-ins ∪ runtime), a GLSL validator (real compile in-browser + a headless contract check), per-project persistence via a new `project/registerGeneratedShader` action, and `create_ai_shader`/`list_ai_shaders`/`remove_ai_shader` MCP tools — so agent-driven generation works end to end. Phase 2 (UI): a `generateAiShader` service (user's configured provider + a category-specific authoring prompt + repair loop) and a "Generate shader" box in the shader galleries.
 
-**Tech Stack:** TypeScript strict, WebGL2, Vitest + RTL, the existing `@openreel/agent` LLM stack.
+**Tech Stack:** TypeScript strict, WebGL2, Vitest + RTL, the existing `@seenly-editor/agent` LLM stack.
 
 ## Global Constraints
 
 - Do NOT git commit/add/stash/revert — leave changes in the working tree.
 - NO line comments, NO docstrings. TS strict, NEVER `any`/unsafe casts. Validate inputs, guard nulls, fail fast, immutable updates.
-- Reuse the existing `MotionShaderRenderer` for validation (no second GL context beyond a dedicated validation context) and the existing `@openreel/agent` `llm.ts`/web `llm-transport` for the LLM call — do NOT add a new provider client.
+- Reuse the existing `MotionShaderRenderer` for validation (no second GL context beyond a dedicated validation context) and the existing `@seenly-editor/agent` `llm.ts`/web `llm-transport` for the LLM call — do NOT add a new provider client.
 - Generated shader ids are namespaced `ai-<slug>-<shorthash>`; `registerMotionShader` MUST refuse to overwrite a built-in id.
 - Generated defs carry `origin: "generated"`; built-ins are `"builtin"` (or undefined). A generated def is a normal `MotionShaderDef` (`id, name, category, glsl, params`).
 - Shader authoring contract (the prompt + the validator enforce it): `#version 300 es`; `in vec2 vUv; uniform vec2 u_resolution; uniform float u_time; uniform float u_<param>; out vec4 fragColor;`; effect/text also declare `uniform sampler2D u_input;`; text also `uniform float u_progress;`; fills MUST NOT sample `u_input`; no unbounded loops.
 - The generated runtime registry is cleared + rehydrated on project switch/close — never leak shaders across projects.
-- Gate per task: core+web+agent `tsc --noEmit --ignoreDeprecations 6.0` → 0; the task's Vitest test green; `pnpm --filter @openreel/core test:run src/motion` no regressions.
+- Gate per task: core+web+agent `tsc --noEmit --ignoreDeprecations 6.0` → 0; the task's Vitest test green; `pnpm --filter @seenly-editor/core test:run src/motion` no regressions.
 
 **Execution note:** Phase 1 = Tasks 1–5, Phase 2 = Tasks 6–8. Task 1 (registry) and Task 2 (validator) touch disjoint files and can run in parallel; Task 3 needs Task 1; Task 4 needs 1+2+3; Task 6 needs 1+2+3; Task 7 needs 6. Task 5 gates Phase 1; Task 8 gates Phase 2.
 
@@ -140,7 +140,7 @@ it("rejects an effect shader missing u_input and a text shader missing u_progres
 
 ### Task 5: Phase 1 verification
 
-- [ ] **Step 1:** core+agent tsc → 0. **Step 2:** `pnpm --filter @openreel/core test:run src/motion` + core storage tests + `packages/agent` vitest (the new ai-shader test + existing shader tests) → all pass. **Step 3:** confirm no cross-project leak: a `project-shaders` test that switching projects clears the prior set. **Step 4:** record minors. No commit.
+- [ ] **Step 1:** core+agent tsc → 0. **Step 2:** `pnpm --filter @seenly-editor/core test:run src/motion` + core storage tests + `packages/agent` vitest (the new ai-shader test + existing shader tests) → all pass. **Step 3:** confirm no cross-project leak: a `project-shaders` test that switching projects clears the prior set. **Step 4:** record minors. No commit.
 
 ---
 
@@ -205,7 +205,7 @@ it("fails after exhausting retries", async () => {
 
 ### Task 8: Integration verification + live visual
 
-- [ ] **Step 1:** core+web+agent tsc → 0. **Step 2:** `pnpm --filter @openreel/core test:run src/motion`, core storage tests, `packages/agent` vitest, `apps/web && npx vitest run src/motion src/services` → all new tests pass; only the 2 known pre-existing `PropertiesPanel.scene3d.test.tsx` failures remain.
+- [ ] **Step 1:** core+web+agent tsc → 0. **Step 2:** `pnpm --filter @seenly-editor/core test:run src/motion`, core storage tests, `packages/agent` vitest, `apps/web && npx vitest run src/motion src/services` → all new tests pass; only the 2 known pre-existing `PropertiesPanel.scene3d.test.tsx` failures remain.
 - [ ] **Step 3:** Live visual (dev server, Playwright, if a provider/key is configured): open the shader gallery, generate a fill shader from a prompt (e.g. "holographic foil"), confirm it compiles + registers + appears as an "AI" card + renders on a shape; reload and confirm it persisted with the project. 0 console errors. If no provider/key or the app can't launch, document that unit tests (incl. the mocked repair loop) fully cover the pipeline and mark the live gen a manual follow-up.
 - [ ] **Step 4:** record minors for the final review.
 

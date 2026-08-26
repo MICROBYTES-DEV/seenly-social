@@ -1,5 +1,5 @@
 const fs = require('fs');
-let code = fs.readFileSync('src/components/CreateInstagramMenu.jsx', 'utf8');
+let code = fs.readFileSync('src/components/CreateSeenly SocialMenu.jsx', 'utf8');
 
 const regexPost = /const handleCreatePost = async \(e\) => \{[\s\S]*?setIsUploading\(false\);\n  \};/;
 const nextPost = `const handleCreatePost = async (e) => {
@@ -128,4 +128,4 @@ const nextReel = `const handleCreateReel = async (e) => {
 
 code = code.replace(regexReel, nextReel);
 
-fs.writeFileSync('src/components/CreateInstagramMenu.jsx', code);
+fs.writeFileSync('src/components/CreateSeenly SocialMenu.jsx', code);

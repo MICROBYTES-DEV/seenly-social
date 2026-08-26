@@ -28,7 +28,7 @@ interface UseElevenLabsApiReturn {
 export function useElevenLabsApi(options: UseElevenLabsApiOptions): UseElevenLabsApiReturn {
   const { provider, hasElevenLabsKey, settingsOpen, elevenLabsModel, defaultLlmProvider } = options;
 
-  const isDesktop = typeof window !== "undefined" && window.openreel?.platform === "desktop";
+  const isDesktop = typeof window !== "undefined" && window.seenly-editor?.platform === "desktop";
 
   const {
     cachedElevenLabsVoices,

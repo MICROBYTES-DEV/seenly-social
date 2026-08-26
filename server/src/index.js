@@ -1619,18 +1619,18 @@ async function findUniqueReelSlug(baseSlug) {
 
 function detectReelSourceType(url = '') {
   if (!url || typeof url !== 'string') return 'upload';
-  if (/youtu\.be|youtube\.com/i.test(url)) return 'youtube';
-  if (/instagram\.com\/(reel|p|tv)\//i.test(url)) return 'instagram';
+  if (/youtu\.be|seenly-video\.com/i.test(url)) return 'seenly-video';
+  if (/seenly\.com\/(reel|p|tv)\//i.test(url)) return 'seenly';
   return 'upload';
 }
 
-function extractYouTubeId(url = '') {
-  const match = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|shorts\/|watch\?v=|watch\?.+&v=))([\w-]{11})/i);
+function extractSeenly VideoId(url = '') {
+  const match = url.match(/(?:youtu\.be\/|seenly-video\.com\/(?:embed\/|shorts\/|watch\?v=|watch\?.+&v=))([\w-]{11})/i);
   return match?.[1] || '';
 }
 
-function extractInstagramCode(url = '') {
-  const match = url.match(/instagram\.com\/(?:reel|p|tv)\/([A-Za-z0-9_-]+)/i);
+function extractSeenly SocialCode(url = '') {
+  const match = url.match(/seenly\.com\/(?:reel|p|tv)\/([A-Za-z0-9_-]+)/i);
   return match?.[1] || '';
 }
 
@@ -1638,11 +1638,11 @@ function normalizeReelVideoUrl(url = '') {
   if (!url || typeof url !== 'string') return '';
   const trimmed = url.trim();
 
-  const ytId = extractYouTubeId(trimmed);
-  if (ytId) return `https://www.youtube.com/watch?v=${ytId}`;
+  const ytId = extractSeenly VideoId(trimmed);
+  if (ytId) return `https://www.seenly-video.com/watch?v=${ytId}`;
 
-  const instaCode = extractInstagramCode(trimmed);
-  if (instaCode) return `https://www.instagram.com/reel/${instaCode}/`;
+  const instaCode = extractSeenly SocialCode(trimmed);
+  if (instaCode) return `https://www.seenly.com/reel/${instaCode}/`;
 
   try {
     const parsed = new URL(trimmed);
@@ -1657,10 +1657,10 @@ function getVideoDedupKey(url = '') {
   const normalized = normalizeReelVideoUrl(url);
   if (!normalized) return '';
 
-  const ytId = extractYouTubeId(normalized);
+  const ytId = extractSeenly VideoId(normalized);
   if (ytId) return `yt:${ytId}`;
 
-  const instaCode = extractInstagramCode(normalized);
+  const instaCode = extractSeenly SocialCode(normalized);
   if (instaCode) return `ig:${instaCode.toLowerCase()}`;
 
   try {
@@ -1756,12 +1756,12 @@ function getDomainQualityScore(url = '') {
   if (!host) return 0;
 
   const trustedHosts = [
-    'youtube.com',
-    'www.youtube.com',
+    'seenly-video.com',
+    'www.seenly-video.com',
     'youtu.be',
-    'instagram.com',
-    'www.instagram.com',
-    'cdninstagram.com',
+    'seenly.com',
+    'www.seenly.com',
+    'cdnseenly.com',
     'fbcdn.net',
     'cloudinary.com',
     'res.cloudinary.com',
@@ -1783,7 +1783,7 @@ function isValidHttpUrl(url = '') {
 
 async function isLikelyPlayableVideoUrl(url = '') {
   const sourceType = detectReelSourceType(url);
-  if (sourceType === 'youtube' || sourceType === 'instagram') {
+  if (sourceType === 'seenly-video' || sourceType === 'seenly') {
     return true;
   }
 

@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Give the OpenReel desktop app a native shell (frameless window + per-platform chrome + native menu), a DaVinci Resolve-style charcoal/teal theme, a desktop-only boot path with an Edit/Color/Deliver workspace scaffold, AND slim it down (strip the 62MB ffmpeg.wasm on desktop, trim fonts, add electron-builder packaging).
+**Goal:** Give the Seenly Editor desktop app a native shell (frameless window + per-platform chrome + native menu), a DaVinci Resolve-style charcoal/teal theme, a desktop-only boot path with an Edit/Color/Deliver workspace scaffold, AND slim it down (strip the 62MB ffmpeg.wasm on desktop, trim fonts, add electron-builder packaging).
 
-**Architecture:** A desktop-only view layer under `apps/web/src/desktop/` (gated on `window.openreel?.platform === "desktop"`, tree-shaken out of the web bundle) that reuses all shared stores/engines/hooks. Native chrome lives in the Electron main process (`apps/desktop`). The theme is a `.openreel-desktop` CSS-variable override that retints the existing token system. Slimming is a build-time ffmpeg.wasm exclusion + font curation + electron-builder.
+**Architecture:** A desktop-only view layer under `apps/web/src/desktop/` (gated on `window.seenly-editor?.platform === "desktop"`, tree-shaken out of the web bundle) that reuses all shared stores/engines/hooks. Native chrome lives in the Electron main process (`apps/desktop`). The theme is a `.seenly-editor-desktop` CSS-variable override that retints the existing token system. Slimming is a build-time ffmpeg.wasm exclusion + font curation + electron-builder.
 
 **Tech Stack:** Electron 33 (main, tsup CJS), Vite 5 + React 18 + Zustand + Tailwind (renderer), zod IPC contracts, electron-builder (packaging), Vitest.
 
@@ -12,10 +12,10 @@
 
 **Scope of THIS plan:** spec §4 (native shell), §5 theme + workspace scaffold (NOT the per-panel forked views — that is Phase 3, a follow-up plan), §6 (slimming + packaging), §7–8 (error handling + tests). The Edit/Color/Deliver pages render the EXISTING editor panels as placeholders; replacing each with a forked Resolve view is Phase 3.
 
-**Conventions (project CLAUDE.md):** no line comments / no JSDoc except public API; explicit return types on exported functions; avoid `any`; defensive guards + early returns; Conventional Commits; run typecheck + tests before each commit. Per-package: `pnpm --filter @openreel/desktop {typecheck,build,test:run}`, `pnpm --filter @openreel/web {typecheck,test:run,build}`. Desktop renderer build: `OPENREEL_DESKTOP=1 pnpm --filter @openreel/web build` (or `pnpm --filter @openreel/desktop build:renderer`).
+**Conventions (project CLAUDE.md):** no line comments / no JSDoc except public API; explicit return types on exported functions; avoid `any`; defensive guards + early returns; Conventional Commits; run typecheck + tests before each commit. Per-package: `pnpm --filter @seenly-editor/desktop {typecheck,build,test:run}`, `pnpm --filter @seenly-editor/web {typecheck,test:run,build}`. Desktop renderer build: `OPENREEL_DESKTOP=1 pnpm --filter @seenly-editor/web build` (or `pnpm --filter @seenly-editor/desktop build:renderer`).
 
 **Key facts (verified 2026-06-02):**
-- Boot entry `apps/web/src/main.tsx` already detects desktop (`window.openreel?.platform === "desktop"`) to install the native encoder backend; it mounts `<App/>` unconditionally today.
+- Boot entry `apps/web/src/main.tsx` already detects desktop (`window.seenly-editor?.platform === "desktop"`) to install the native encoder backend; it mounts `<App/>` unconditionally today.
 - `createWindow()` in `apps/desktop/src/main/index.ts:78-94` is a plain `BrowserWindow` (default frame, no vibrancy, no custom titlebar).
 - Theme tokens are CSS vars in `apps/web/src/index.css` (`:root`, `[data-theme="dark"]` at ~:79; `--accent: oklch(0.72 0.16 162)` emerald) mapped by `apps/web/tailwind.config.js` (`bg`, `fg`, `accent`, `border`, …).
 - The 62MB is two `@ffmpeg/core` + `@ffmpeg/core-mt` wasm cores pulled by **static `?url` imports** at the top of `packages/core/src/media/ffmpeg-fallback.ts:2-6`. `vite.config.ts` has `const isDesktop = process.env.OPENREEL_DESKTOP === "1"` and a `desktopHtmlPlugin()`.
@@ -32,7 +32,7 @@
 - Modify `apps/desktop/src/main/index.ts` — frameless/vibrancy `createWindow`; register window-control + menu IPC; build native menu.
 - Create `apps/desktop/src/main/app-menu.ts` — native `Menu` template + IPC dispatch.
 - Modify `apps/desktop/src/shared/channels.ts`, `apps/desktop/src/shared/ipc-contract.ts`, `apps/desktop/src/preload/index.ts`, `apps/web/src/types/global.d.ts` — `win:*` + `menu:*` surface.
-- Create `apps/web/src/desktop/theme/desktop-theme.css` — `.openreel-desktop` charcoal/teal token overrides.
+- Create `apps/web/src/desktop/theme/desktop-theme.css` — `.seenly-editor-desktop` charcoal/teal token overrides.
 - Create `apps/web/src/desktop/DesktopApp.tsx` — desktop root (applies theme class, providers, workspace).
 - Create `apps/web/src/desktop/shell/DesktopTitleBar.tsx`, `apps/web/src/desktop/shell/WindowControls.tsx`, `apps/web/src/desktop/shell/Workspace.tsx`.
 - Modify `apps/web/src/main.tsx` — branch to `<DesktopApp/>` on desktop.
@@ -105,7 +105,7 @@ describe("window-controls", () => {
 
 - [ ] **Step 2: Run → FAIL**
 
-Run: `pnpm --filter @openreel/desktop test:run window-controls`
+Run: `pnpm --filter @seenly-editor/desktop test:run window-controls`
 Expected: module not found.
 
 - [ ] **Step 3: Implement `window-controls.ts`**
@@ -142,14 +142,14 @@ export function windowIsMaximized(win: ControllableWindow | null): boolean {
 }
 ```
 
-- [ ] **Step 4: Run → PASS** (4 tests). `pnpm --filter @openreel/desktop test:run window-controls`
+- [ ] **Step 4: Run → PASS** (4 tests). `pnpm --filter @seenly-editor/desktop test:run window-controls`
 
 - [ ] **Step 5: Wire channels + schema + handlers + preload + types**
 
 `channels.ts` (inside `CHANNELS`, after the gpu entries):
 ```ts
-  windowControl: "openreel:window:control",
-  windowIsMaximized: "openreel:window:isMaximized",
+  windowControl: "seenly-editor:window:control",
+  windowIsMaximized: "seenly-editor:window:isMaximized",
 ```
 `ipc-contract.ts`:
 ```ts
@@ -180,7 +180,7 @@ import { windowControlArgsSchema } from "../shared/ipc-contract";
     isMaximized: () => ipcRenderer.invoke(CHANNELS.windowIsMaximized),
   },
 ```
-`apps/web/src/types/global.d.ts` (inside `openreel`, after `gpu`):
+`apps/web/src/types/global.d.ts` (inside `seenly-editor`, after `gpu`):
 ```ts
       win: {
         minimize(): Promise<void>;
@@ -192,7 +192,7 @@ import { windowControlArgsSchema } from "../shared/ipc-contract";
 
 - [ ] **Step 6: Verify + commit**
 
-Run: `pnpm --filter @openreel/desktop typecheck && pnpm --filter @openreel/desktop test:run && pnpm --filter @openreel/web typecheck`
+Run: `pnpm --filter @seenly-editor/desktop typecheck && pnpm --filter @seenly-editor/desktop test:run && pnpm --filter @seenly-editor/web typecheck`
 Expected: all clean, window-controls 4/4 pass.
 ```bash
 git add apps/desktop/src/main/window-controls.ts apps/desktop/test/window-controls.test.ts apps/desktop/src/shared/channels.ts apps/desktop/src/shared/ipc-contract.ts apps/desktop/src/main/index.ts apps/desktop/src/preload/index.ts apps/web/src/types/global.d.ts
@@ -235,7 +235,7 @@ Replace the `new BrowserWindow({...})` options in `createWindow` (`main/index.ts
 
 - [ ] **Step 2: Verify build + launch**
 
-Run: `pnpm --filter @openreel/desktop build && pnpm --filter @openreel/desktop typecheck`
+Run: `pnpm --filter @seenly-editor/desktop build && pnpm --filter @seenly-editor/desktop typecheck`
 Expected: build + typecheck clean. (Visual confirmation of frameless window + traffic lights is human — recorded in Task 11's parity note.)
 
 - [ ] **Step 3: Commit**
@@ -261,8 +261,8 @@ import { fileURLToPath } from "node:url";
 const css = readFileSync(fileURLToPath(new URL("./desktop-theme.css", import.meta.url)), "utf8");
 
 describe("desktop-theme.css", () => {
-  it("scopes overrides under .openreel-desktop", () => {
-    expect(css).toContain(".openreel-desktop");
+  it("scopes overrides under .seenly-editor-desktop", () => {
+    expect(css).toContain(".seenly-editor-desktop");
   });
   it("retints the accent to teal and surfaces to charcoal", () => {
     expect(css).toMatch(/--accent:\s*oklch\([^)]*19[0-9]/); // teal hue ~195
@@ -276,11 +276,11 @@ describe("desktop-theme.css", () => {
 });
 ```
 
-- [ ] **Step 2: Run → FAIL.** `pnpm --filter @openreel/web test:run desktop-theme`
+- [ ] **Step 2: Run → FAIL.** `pnpm --filter @seenly-editor/web test:run desktop-theme`
 
 - [ ] **Step 3: Implement `desktop-theme.css`** (charcoal neutral ramp + teal accent; reuses the same token names the app already consumes)
 ```css
-.openreel-desktop {
+.seenly-editor-desktop {
   color-scheme: dark;
 
   --bg: oklch(0.16 0.004 250);
@@ -312,12 +312,12 @@ describe("desktop-theme.css", () => {
 }
 ```
 
-- [ ] **Step 4: Run → PASS** (3 tests). `pnpm --filter @openreel/web test:run desktop-theme`
+- [ ] **Step 4: Run → PASS** (3 tests). `pnpm --filter @seenly-editor/web test:run desktop-theme`
 
 - [ ] **Step 5: Commit**
 ```bash
 git add apps/web/src/desktop/theme/desktop-theme.css apps/web/src/desktop/theme/desktop-theme.test.ts
-git commit -m "feat(web): desktop DaVinci-style charcoal/teal theme token layer (.openreel-desktop)"
+git commit -m "feat(web): desktop DaVinci-style charcoal/teal theme token layer (.seenly-editor-desktop)"
 ```
 
 ### Task 4: Window controls + title bar components (TDD)
@@ -337,10 +337,10 @@ import { WindowControls } from "./WindowControls";
 const win = { minimize: vi.fn(), toggleMaximize: vi.fn(), close: vi.fn(), isMaximized: vi.fn().mockResolvedValue(false) };
 
 beforeEach(() => {
-  (window as unknown as { openreel: unknown }).openreel = { platform: "desktop", win };
+  (window as unknown as { seenly-editor: unknown }).seenly-editor = { platform: "desktop", win };
 });
 afterEach(() => {
-  delete (window as unknown as { openreel?: unknown }).openreel;
+  delete (window as unknown as { seenly-editor?: unknown }).seenly-editor;
   vi.clearAllMocks();
 });
 
@@ -359,13 +359,13 @@ describe("WindowControls", () => {
 });
 ```
 
-- [ ] **Step 2: Run → FAIL.** `pnpm --filter @openreel/web test:run WindowControls`
+- [ ] **Step 2: Run → FAIL.** `pnpm --filter @seenly-editor/web test:run WindowControls`
 
 - [ ] **Step 3: Implement `WindowControls.tsx`** (no-op on mac; custom buttons on win/linux)
 ```tsx
 export function WindowControls({ platform }: { platform: string }): JSX.Element | null {
   if (platform === "darwin") return null;
-  const api = typeof window !== "undefined" ? window.openreel?.win : undefined;
+  const api = typeof window !== "undefined" ? window.seenly-editor?.win : undefined;
   if (!api) return null;
   return (
     <div className="flex items-center gap-1" style={{ WebkitAppRegion: "no-drag" } as React.CSSProperties}>
@@ -396,7 +396,7 @@ export function DesktopTitleBar({ platform, children }: { platform: string; chil
       style={{ WebkitAppRegion: "drag" } as React.CSSProperties}
     >
       <div className="flex items-center gap-3" style={{ paddingLeft: isMac ? 76 : 12 }}>
-        <span className="text-xs font-semibold tracking-wide text-fg-2">OpenReel</span>
+        <span className="text-xs font-semibold tracking-wide text-fg-2">Seenly Editor</span>
       </div>
       <div className="flex items-center" style={{ WebkitAppRegion: "no-drag" } as React.CSSProperties}>
         {children}
@@ -408,11 +408,11 @@ export function DesktopTitleBar({ platform, children }: { platform: string; chil
 ```
 (`import type React from "react";` at top.)
 
-- [ ] **Step 5: Run → PASS** (2 tests). `pnpm --filter @openreel/web test:run WindowControls`
+- [ ] **Step 5: Run → PASS** (2 tests). `pnpm --filter @seenly-editor/web test:run WindowControls`
 
 - [ ] **Step 6: Typecheck + commit**
 
-Run: `pnpm --filter @openreel/web typecheck`
+Run: `pnpm --filter @seenly-editor/web typecheck`
 ```bash
 git add apps/web/src/desktop/shell/WindowControls.tsx apps/web/src/desktop/shell/WindowControls.test.tsx apps/web/src/desktop/shell/DesktopTitleBar.tsx
 git commit -m "feat(web): desktop title bar + window controls (drag region, mac/win-aware)"
@@ -466,7 +466,7 @@ describe("Workspace", () => {
 });
 ```
 
-- [ ] **Step 3: Run → FAIL.** `pnpm --filter @openreel/web test:run Workspace`
+- [ ] **Step 3: Run → FAIL.** `pnpm --filter @seenly-editor/web test:run Workspace`
 
 - [ ] **Step 4: Implement `Workspace.tsx`** (page tabs + placeholder page bodies that will host forked panels in Phase 3)
 ```tsx
@@ -520,11 +520,11 @@ function PagePlaceholder({ page }: { page: DesktopPage }): JSX.Element {
 ```
 (Phase 3 replaces `PagePlaceholder` with the forked Resolve panels. The placeholder keeps Phase 1 shippable and testable.)
 
-- [ ] **Step 5: Run → PASS** (2 tests). `pnpm --filter @openreel/web test:run Workspace`
+- [ ] **Step 5: Run → PASS** (2 tests). `pnpm --filter @seenly-editor/web test:run Workspace`
 
 - [ ] **Step 6: Verify store + commit**
 
-Run: `pnpm --filter @openreel/web typecheck && pnpm --filter @openreel/web test:run ui-store`
+Run: `pnpm --filter @seenly-editor/web typecheck && pnpm --filter @seenly-editor/web test:run ui-store`
 ```bash
 git add apps/web/src/stores/ui-store.ts apps/web/src/desktop/shell/Workspace.tsx apps/web/src/desktop/shell/Workspace.test.tsx
 git commit -m "feat(web): desktop Edit/Color/Deliver workspace pages + ui-store page state"
@@ -546,29 +546,29 @@ import { render } from "@testing-library/react";
 import { DesktopApp } from "./DesktopApp";
 
 beforeEach(() => {
-  (window as unknown as { openreel: unknown }).openreel = {
+  (window as unknown as { seenly-editor: unknown }).seenly-editor = {
     platform: "desktop",
     win: { minimize: () => {}, toggleMaximize: () => {}, close: () => {}, isMaximized: async () => false },
   };
 });
 afterEach(() => {
-  delete (window as unknown as { openreel?: unknown }).openreel;
+  delete (window as unknown as { seenly-editor?: unknown }).seenly-editor;
 });
 
 describe("DesktopApp", () => {
   it("applies the desktop theme class to its root", () => {
     const { container } = render(<DesktopApp />);
-    expect(container.querySelector(".openreel-desktop")).not.toBeNull();
+    expect(container.querySelector(".seenly-editor-desktop")).not.toBeNull();
   });
   it("renders the title bar and workspace", () => {
     const { getByText, getByRole } = render(<DesktopApp />);
-    expect(getByText("OpenReel")).toBeTruthy();
+    expect(getByText("Seenly Editor")).toBeTruthy();
     expect(getByRole("tablist")).toBeTruthy();
   });
 });
 ```
 
-- [ ] **Step 2: Run → FAIL.** `pnpm --filter @openreel/web test:run DesktopApp`
+- [ ] **Step 2: Run → FAIL.** `pnpm --filter @seenly-editor/web test:run DesktopApp`
 
 - [ ] **Step 3: Implement `DesktopApp.tsx`**
 ```tsx
@@ -586,7 +586,7 @@ function detectPlatform(): string {
 export function DesktopApp(): JSX.Element {
   const platform = detectPlatform();
   return (
-    <div className="openreel-desktop flex h-screen w-screen flex-col overflow-hidden bg-bg text-fg">
+    <div className="seenly-editor-desktop flex h-screen w-screen flex-col overflow-hidden bg-bg text-fg">
       <DesktopTitleBar platform={platform} />
       <div className="min-h-0 flex-1">
         <ErrorBoundary>
@@ -605,7 +605,7 @@ In `apps/web/src/main.tsx`, the file currently does `ReactDOM.createRoot(...).re
 ```tsx
 import { DesktopApp } from "./desktop/DesktopApp";
 // ...
-const isDesktop = typeof window !== "undefined" && window.openreel?.platform === "desktop";
+const isDesktop = typeof window !== "undefined" && window.seenly-editor?.platform === "desktop";
 const rootEl = document.getElementById("root")!;
 ReactDOM.createRoot(rootEl).render(
   <React.StrictMode>
@@ -623,7 +623,7 @@ ADAPT to the file's ACTUAL existing render call (it may already wrap `<App/>` in
 
 - [ ] **Step 5: Run → PASS** + full web suite + typecheck
 
-Run: `pnpm --filter @openreel/web test:run DesktopApp && pnpm --filter @openreel/web typecheck && pnpm --filter @openreel/web test:run`
+Run: `pnpm --filter @seenly-editor/web test:run DesktopApp && pnpm --filter @seenly-editor/web typecheck && pnpm --filter @seenly-editor/web test:run`
 Expected: DesktopApp 2/2, no regressions.
 
 - [ ] **Step 6: Commit**
@@ -649,7 +649,7 @@ import { buildMenuTemplate } from "../src/main/app-menu";
 describe("buildMenuTemplate", () => {
   it("includes the app menu first on mac and not on others", () => {
     const mac = buildMenuTemplate("darwin");
-    expect(mac[0].label).toBe("OpenReel");
+    expect(mac[0].label).toBe("Seenly Editor");
     const win = buildMenuTemplate("win32");
     expect(win[0].label).toBe("File");
   });
@@ -665,7 +665,7 @@ describe("buildMenuTemplate", () => {
 });
 ```
 
-- [ ] **Step 2: Run → FAIL.** `pnpm --filter @openreel/desktop test:run app-menu`
+- [ ] **Step 2: Run → FAIL.** `pnpm --filter @seenly-editor/desktop test:run app-menu`
 
 - [ ] **Step 3: Implement `app-menu.ts`** (pure builder returns a serializable template; a separate fn installs it)
 ```ts
@@ -683,8 +683,8 @@ export function buildMenuTemplate(platform: string): MenuNode[] {
   const template: MenuNode[] = [];
   if (isMac) {
     template.push({
-      label: "OpenReel",
-      submenu: [{ label: "About OpenReel", role: "about" }, { label: "Quit", role: "quit", accelerator: "Cmd+Q" }],
+      label: "Seenly Editor",
+      submenu: [{ label: "About Seenly Editor", role: "about" }, { label: "Quit", role: "quit", accelerator: "Cmd+Q" }],
     });
   }
   template.push({
@@ -707,7 +707,7 @@ export function buildMenuTemplate(platform: string): MenuNode[] {
   });
   template.push({ label: "View", submenu: [{ label: "Toggle Full Screen", role: "togglefullscreen" }] });
   template.push({ label: "Window", submenu: [{ label: "Minimize", role: "minimize" }, { label: "Close", role: "close" }] });
-  template.push({ label: "Help", submenu: [{ label: "OpenReel Help" }] });
+  template.push({ label: "Help", submenu: [{ label: "Seenly Editor Help" }] });
   return template;
 }
 
@@ -726,11 +726,11 @@ export function installApplicationMenu(platform: string, onAction: (id: string) 
 }
 
 export function sendMenuAction(win: BrowserWindow | null, id: string): void {
-  if (win) win.webContents.send("openreel:menu:action", id);
+  if (win) win.webContents.send("seenly-editor:menu:action", id);
 }
 ```
 
-- [ ] **Step 4: Run → PASS** (3 tests). `pnpm --filter @openreel/desktop test:run app-menu`
+- [ ] **Step 4: Run → PASS** (3 tests). `pnpm --filter @seenly-editor/desktop test:run app-menu`
 
 - [ ] **Step 5: Install the menu in `main/index.ts`** + forward actions to the focused window
 
@@ -740,11 +740,11 @@ import { installApplicationMenu, sendMenuAction } from "./app-menu";
 // ...
   installApplicationMenu(process.platform, (id) => sendMenuAction(BrowserWindow.getFocusedWindow(), id));
 ```
-The renderer can later subscribe to `openreel:menu:action` (a follow-up wires it to the keyboard-shortcut service; not required for Phase 1 — the menu + native roles like undo/redo/copy already function). Optionally expose a preload listener `onMenuAction(cb)` if a Phase-1 consumer needs it; otherwise defer.
+The renderer can later subscribe to `seenly-editor:menu:action` (a follow-up wires it to the keyboard-shortcut service; not required for Phase 1 — the menu + native roles like undo/redo/copy already function). Optionally expose a preload listener `onMenuAction(cb)` if a Phase-1 consumer needs it; otherwise defer.
 
 - [ ] **Step 6: Verify + commit**
 
-Run: `pnpm --filter @openreel/desktop typecheck && pnpm --filter @openreel/desktop build && pnpm --filter @openreel/desktop test:run`
+Run: `pnpm --filter @seenly-editor/desktop typecheck && pnpm --filter @seenly-editor/desktop build && pnpm --filter @seenly-editor/desktop test:run`
 ```bash
 git add apps/desktop/src/main/app-menu.ts apps/desktop/test/app-menu.test.ts apps/desktop/src/main/index.ts
 git commit -m "feat(desktop): native application menu (File/Edit/View/Window/Help) with roles + accelerators"
@@ -785,7 +785,7 @@ describe("strip-ffmpeg", () => {
 });
 ```
 
-- [ ] **Step 2: Run → FAIL.** `pnpm --filter @openreel/web test:run strip-ffmpeg`
+- [ ] **Step 2: Run → FAIL.** `pnpm --filter @seenly-editor/web test:run strip-ffmpeg`
 
 - [ ] **Step 3: Implement `strip-ffmpeg.ts`**
 ```ts
@@ -799,7 +799,7 @@ export function isFfmpegCoreAsset(id: string): boolean {
 
 export function stripFfmpegPlugin(isDesktop: boolean): Plugin {
   return {
-    name: "openreel-strip-ffmpeg",
+    name: "seenly-editor-strip-ffmpeg",
     enforce: "pre",
     load(id: string): string | undefined {
       if (!isDesktop) return undefined;
@@ -811,7 +811,7 @@ export function stripFfmpegPlugin(isDesktop: boolean): Plugin {
 ```
 (On desktop, the static `?url` imports in `ffmpeg-fallback.ts` resolve to an empty-string default export, so Vite never emits the 62MB wasm. The `ffmpeg-fallback` code paths are already desktop-guarded — they only run when `nativeMediaAvailable()` is false, which is never on desktop. The `FFmpeg`/`@ffmpeg/util` JS is small and left intact.)
 
-- [ ] **Step 4: Run → PASS** (3 tests). `pnpm --filter @openreel/web test:run strip-ffmpeg`
+- [ ] **Step 4: Run → PASS** (3 tests). `pnpm --filter @seenly-editor/web test:run strip-ffmpeg`
 
 - [ ] **Step 5: Wire into `vite.config.ts`**
 
@@ -824,7 +824,7 @@ import { stripFfmpegPlugin } from "./vite-plugins/strip-ffmpeg";
 
 - [ ] **Step 6: Build the desktop renderer and assert the wasm is gone**
 
-Run: `OPENREEL_DESKTOP=1 pnpm --filter @openreel/web build`
+Run: `OPENREEL_DESKTOP=1 pnpm --filter @seenly-editor/web build`
 Then verify no ffmpeg-core wasm in dist:
 ```bash
 find apps/web/dist -name "ffmpeg-core*.wasm" | head    # expect: empty
@@ -832,7 +832,7 @@ du -sh apps/web/dist                                    # expect: ~10MB, down fr
 ```
 Also run the web (non-desktop) build to confirm wasm still ships there:
 ```bash
-pnpm --filter @openreel/web build && find apps/web/dist -name "ffmpeg-core*.wasm" | head   # expect: 2 files present
+pnpm --filter @seenly-editor/web build && find apps/web/dist -name "ffmpeg-core*.wasm" | head   # expect: 2 files present
 ```
 
 - [ ] **Step 7: Create the bundle-size guard `apps/web/scripts/check-desktop-bundle.mjs`**
@@ -899,7 +899,7 @@ const CURATED = new Set(["Geist","Inter","Poppins","Montserrat","Roboto","Open S
 
 export function pruneFontsPlugin(isDesktop: boolean, outDir = "dist"): Plugin {
   return {
-    name: "openreel-prune-fonts",
+    name: "seenly-editor-prune-fonts",
     apply: "build",
     closeBundle() {
       if (!isDesktop) return;
@@ -927,7 +927,7 @@ The font picker (font-options.ts) already lazy-loads/injects fonts on demand for
 
 - [ ] **Step 3: Build + verify the drop**
 
-Run: `OPENREEL_DESKTOP=1 pnpm --filter @openreel/web build && du -sh apps/web/dist/fonts`
+Run: `OPENREEL_DESKTOP=1 pnpm --filter @seenly-editor/web build && du -sh apps/web/dist/fonts`
 Expected: fonts dir down from ~6MB to <1MB. Confirm the curated families still render (the UI Geist font + Popular set present in `dist/fonts`).
 
 - [ ] **Step 4: Commit**
@@ -953,8 +953,8 @@ Run `pnpm install` from the repo root to fetch electron-builder.
 
 - [ ] **Step 2: Create `apps/desktop/electron-builder.yml`**
 ```yaml
-appId: video.openreel.desktop
-productName: OpenReel
+appId: video.seenly-editor.desktop
+productName: Seenly Editor
 asar: true
 directories:
   output: release
@@ -1044,7 +1044,7 @@ import { Suspense } from "react";
         </Suspense>
       </div>
 ```
-Re-run `pnpm --filter @openreel/web test:run Workspace` → still 2/2 (Suspense with sync children resolves immediately).
+Re-run `pnpm --filter @seenly-editor/web test:run Workspace` → still 2/2 (Suspense with sync children resolves immediately).
 
 - [ ] **Step 2: Record pending-human checks in `apps/desktop/test/parity.md`**
 
@@ -1054,9 +1054,9 @@ Append a `# Desktop Native Pro Redesign — pending human checks (Phases 1–2)`
 
 Run:
 ```bash
-pnpm --filter @openreel/desktop typecheck && pnpm --filter @openreel/desktop build && pnpm --filter @openreel/desktop test:run
-pnpm --filter @openreel/web typecheck && pnpm --filter @openreel/web test:run
-OPENREEL_DESKTOP=1 pnpm --filter @openreel/web build && node apps/web/scripts/check-desktop-bundle.mjs
+pnpm --filter @seenly-editor/desktop typecheck && pnpm --filter @seenly-editor/desktop build && pnpm --filter @seenly-editor/desktop test:run
+pnpm --filter @seenly-editor/web typecheck && pnpm --filter @seenly-editor/web test:run
+OPENREEL_DESKTOP=1 pnpm --filter @seenly-editor/web build && node apps/web/scripts/check-desktop-bundle.mjs
 ```
 Expected: all green; bundle guard reports OK (no ffmpeg.wasm, under budget).
 ```bash
@@ -1072,6 +1072,6 @@ git commit -m "feat(web): lazy-ready desktop workspace pages + record desktop re
 
 **Placeholder scan:** every code step has real code. T9 Step 2 contains a conditional ("if that path doesn't exist, scope to pruning + note follow-up") — this is an explicit, bounded fallback with a concrete default action (prune + keep curated picker), not deferred work. T10 references the pre-existing native ffmpeg binary/MANIFEST and notes signed packaging needs certs (a real external dependency, not a placeholder).
 
-**Type/contract consistency:** `WindowControlAction` ("minimize"|"toggleMaximize"|"close") consistent across `window-controls.ts`, the zod schema, preload `win.*`, and `global.d.ts`. `win:*`/`menu:*` channel strings consistent across channels↔handlers↔preload. `DesktopPage` ("edit"|"color"|"deliver") consistent across ui-store, Workspace, tests. `isFfmpegCoreAsset`/`stripFfmpegPlugin` signatures consistent T8 plugin↔config↔test. `.openreel-desktop` class consistent across desktop-theme.css, DesktopApp, and its test. `buildMenuTemplate(platform)`/`installApplicationMenu`/`sendMenuAction` consistent T7.
+**Type/contract consistency:** `WindowControlAction` ("minimize"|"toggleMaximize"|"close") consistent across `window-controls.ts`, the zod schema, preload `win.*`, and `global.d.ts`. `win:*`/`menu:*` channel strings consistent across channels↔handlers↔preload. `DesktopPage` ("edit"|"color"|"deliver") consistent across ui-store, Workspace, tests. `isFfmpegCoreAsset`/`stripFfmpegPlugin` signatures consistent T8 plugin↔config↔test. `.seenly-editor-desktop` class consistent across desktop-theme.css, DesktopApp, and its test. `buildMenuTemplate(platform)`/`installApplicationMenu`/`sendMenuAction` consistent T7.
 
 **Known verification dependencies (flagged, not gaps):** exact existing render call in `main.tsx` and the `ErrorBoundary` export shape (T6 instructs to adapt to the real code); the catalog-font lazy-load path (T9 has a defined fallback); the packaged native ffmpeg binary presence (T10, external). Frameless window / vibrancy / native menu visuals + packaged size need human verification (T11 parity).

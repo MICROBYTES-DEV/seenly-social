@@ -1,7 +1,7 @@
 const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./native-profile-C_VY-kXc.js","./index-DXMqAQce.js","./index-GXGTFKWS.css"])))=>i.map(i=>d[i]);
 import { kk as __vitePreload } from './index-DXMqAQce.js';
 
-const STORAGE_KEY = "openreel_device_profile";
+const STORAGE_KEY = "seenly-editor_device_profile";
 function getCpuTier(cores) {
   if (cores >= 8) return "high";
   if (cores >= 4) return "mid";
@@ -243,7 +243,7 @@ async function getDeviceProfile(forceRefresh = false) {
   if (!forceRefresh && cachedProfile) {
     return cachedProfile;
   }
-  const bridge = globalThis.openreel;
+  const bridge = globalThis.seenly-editor;
   if (bridge?.platform === "desktop" && typeof bridge.probeHardware === "function") {
     const info = await bridge.probeHardware();
     const { buildProfileFromNativeSpecs } = await __vitePreload(async () => { const { buildProfileFromNativeSpecs } = await import('./native-profile-C_VY-kXc.js');return { buildProfileFromNativeSpecs }},true?__vite__mapDeps([0,1,2]):void 0,import.meta.url);

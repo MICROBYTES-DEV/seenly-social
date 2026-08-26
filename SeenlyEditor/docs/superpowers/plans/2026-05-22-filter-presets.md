@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Ship a curated ~60-filter catalog (LUT-based color grades) on iOS and Android, streamed from Cloudflare R2, with a CapCut-style picker (dynamic thumbnails, 0–100% intensity), backed by a code-generated recipe → `.cube` toolchain.
+**Goal:** Ship a curated ~60-filter catalog (LUT-based color grades) on iOS and Android, streamed from Cloudflare R2, with a Seenly Studio-style picker (dynamic thumbnails, 0–100% intensity), backed by a code-generated recipe → `.cube` toolchain.
 
-**Architecture:** Three layers. (1) Build-time Python tool reads YAML recipes and emits `.cube` LUTs + `manifest.json`. (2) Cloudflare R2 hosts the bundle behind a public custom domain (`filters.openreel.video`) — no Worker proxy needed; R2 natively serves with ETag + immutable caching. (3) Mobile clients (iOS Swift + Android Kotlin) fetch the manifest, lazy-load LUTs on demand with `sha256` integrity, render via `CIColorCube` (iOS) or a Media3 `GlEffect` with `GL_TEXTURE_3D` (Android). One new optional field `clip.filter: AppliedFilter?` carries id + intensity.
+**Architecture:** Three layers. (1) Build-time Python tool reads YAML recipes and emits `.cube` LUTs + `manifest.json`. (2) Cloudflare R2 hosts the bundle behind a public custom domain (`filters.seenly-editor.video`) — no Worker proxy needed; R2 natively serves with ETag + immutable caching. (3) Mobile clients (iOS Swift + Android Kotlin) fetch the manifest, lazy-load LUTs on demand with `sha256` integrity, render via `CIColorCube` (iOS) or a Media3 `GlEffect` with `GL_TEXTURE_3D` (Android). One new optional field `clip.filter: AppliedFilter?` carries id + intensity.
 
 **Tech Stack:** Python 3.11 (NumPy, PyYAML, jsonschema, Pillow) for the tool. Cloudflare Workers + Hono + R2 for hosting. Swift 5.10 + CoreImage + SwiftUI on iOS. Kotlin 2.2 + Media3 1.5 + OkHttp + Compose on Android.
 
@@ -14,35 +14,35 @@ Spec: `docs/superpowers/specs/2026-05-22-filter-presets-design.md`
 
 ## Phase 0 — Foundations
 
-> **Architecture deviation from spec.** During execution we elected to serve filter content directly from R2 via a public custom domain (`filters.openreel.video`), bypassing the `apps/cloud` Worker. R2 natively provides ETags, immutable caching, and 304s. Rationale: `apps/cloud/` is gitignored by repo convention (only `infra/` carries tracked backend code), and the Worker layer didn't add value for static-content delivery. Tasks 0.7 (wrangler R2 binding) and 0.8 (Worker routes) are deleted. Renumbered: old Task 0.9 (deploy script) becomes new Task 0.8.
+> **Architecture deviation from spec.** During execution we elected to serve filter content directly from R2 via a public custom domain (`filters.seenly-editor.video`), bypassing the `apps/cloud` Worker. R2 natively provides ETags, immutable caching, and 304s. Rationale: `apps/cloud/` is gitignored by repo convention (only `infra/` carries tracked backend code), and the Worker layer didn't add value for static-content delivery. Tasks 0.7 (wrangler R2 binding) and 0.8 (Worker routes) are deleted. Renumbered: old Task 0.9 (deploy script) becomes new Task 0.8.
 
-### Task 0.1: Create R2 bucket `openreel-filters` + public access + custom domain
+### Task 0.1: Create R2 bucket `seenly-editor-filters` + public access + custom domain
 
 **Files:** none. Cloudflare config only.
 
 - [ ] **Step 1: Create the R2 bucket**
 
 ```bash
-npx wrangler r2 bucket create openreel-filters
+npx wrangler r2 bucket create seenly-editor-filters
 ```
 
-Expected: `Created bucket 'openreel-filters'.`
+Expected: `Created bucket 'seenly-editor-filters'.`
 
 - [ ] **Step 2: Bind the public custom domain**
 
 ```bash
-npx wrangler r2 bucket domain add openreel-filters --domain filters.openreel.video
+npx wrangler r2 bucket domain add seenly-editor-filters --domain filters.seenly-editor.video
 ```
 
-Expected: domain creation request acknowledged. If wrangler can't manage the zone, do it in the Cloudflare dashboard: R2 → openreel-filters → Settings → Custom Domains → add `filters.openreel.video`.
+Expected: domain creation request acknowledged. If wrangler can't manage the zone, do it in the Cloudflare dashboard: R2 → seenly-editor-filters → Settings → Custom Domains → add `filters.seenly-editor.video`.
 
 - [ ] **Step 3: Verify**
 
 ```bash
-npx wrangler r2 bucket list | grep openreel-filters
+npx wrangler r2 bucket list | grep seenly-editor-filters
 ```
 
-Expected: line containing `openreel-filters`. After DNS propagates, `curl -I https://filters.openreel.video/manifest.json` returns 404 (no content uploaded yet) — proving the route resolves to R2.
+Expected: line containing `seenly-editor-filters`. After DNS propagates, `curl -I https://filters.seenly-editor.video/manifest.json` returns 404 (no content uploaded yet) — proving the route resolves to R2.
 
 - [ ] **Step 4: Commit nothing** — infra-only step.
 
@@ -90,7 +90,7 @@ __pycache__/
 
 Write `scripts/filters/README.md`:
 ```markdown
-# OpenReel filter recipes → LUT generator
+# Seenly Editor filter recipes → LUT generator
 
 Build LUTs from YAML recipes for the filter-presets subsystem.
 
@@ -702,10 +702,10 @@ def test_build_manifest_entry_includes_sha_and_bytes(tmp_path: Path):
     entry = build_manifest_entry(
         recipe=recipe,
         cube_path=cube_path,
-        base_url="https://filters.openreel.video",
+        base_url="https://filters.seenly-editor.video",
     )
     assert entry["id"] == "cinematic.demo"
-    assert entry["cubeUrl"] == "https://filters.openreel.video/cube/cinematic.demo.cube"
+    assert entry["cubeUrl"] == "https://filters.seenly-editor.video/cube/cinematic.demo.cube"
     assert entry["sha256"] == hashlib.sha256(b"hello world").hexdigest()
     assert entry["bytes"] == len(b"hello world")
 
@@ -722,7 +722,7 @@ def test_write_manifest_validates_against_schema(tmp_path: Path):
                 "category": "x",
                 "accent": "#000000",
                 "sort": 1,
-                "cubeUrl": "https://filters.openreel.video/cube/x.y.cube",
+                "cubeUrl": "https://filters.seenly-editor.video/cube/x.y.cube",
                 "sha256": "a" * 64,
                 "bytes": 100,
             }
@@ -959,7 +959,7 @@ from scripts.filters.manifest import build_manifest_entry, write_manifest
 from scripts.filters.recipe import load_recipe, recipe_to_transform_steps
 
 
-DEFAULT_BASE_URL = "https://filters.openreel.video"
+DEFAULT_BASE_URL = "https://filters.seenly-editor.video"
 ROOT = Path(__file__).parent
 RECIPE_ROOT = ROOT / "recipes"
 OUT_ROOT = ROOT / "out"
@@ -1122,7 +1122,7 @@ Write `scripts/filters/deploy.sh`:
 set -euo pipefail
 cd "$(dirname "$0")"
 
-BUCKET="${OPENREEL_FILTERS_BUCKET:-openreel-filters}"
+BUCKET="${OPENREEL_FILTERS_BUCKET:-seenly-editor-filters}"
 OUT="${OUT_DIR:-out}"
 
 if [[ ! -f "$OUT/manifest.json" ]]; then
@@ -1139,7 +1139,7 @@ done
 echo "Uploading manifest..."
 npx wrangler r2 object put "$BUCKET/manifest.json" --file "$OUT/manifest.json" --content-type "application/json"
 
-echo "Done. https://filters.openreel.video/manifest.json"
+echo "Done. https://filters.seenly-editor.video/manifest.json"
 ```
 
 - [ ] **Step 2: Make it executable**
@@ -1159,8 +1159,8 @@ Expected: one `.cube` uploaded, then `manifest.json`, both via wrangler. No Work
 - [ ] **Step 4: Smoke-test the live routes**
 
 ```bash
-curl -s https://filters.openreel.video/manifest.json | head -20
-curl -sI https://filters.openreel.video/cube/cinematic.teal_orange.cube | head -10
+curl -s https://filters.seenly-editor.video/manifest.json | head -20
+curl -sI https://filters.seenly-editor.video/cube/cinematic.teal_orange.cube | head -10
 ```
 
 Expected: JSON manifest (one filter); 200 with an ETag header. (R2 sets `Cache-Control` on upload via the `--cache-control` flag if you want long-cache headers — see Step 5 below.)
@@ -1178,7 +1178,7 @@ For the manifest:
 npx wrangler r2 object put "$BUCKET/manifest.json" --file "$OUT/manifest.json" --content-type "application/json" --cache-control "public, max-age=300, s-maxage=3600"
 ```
 
-Re-run `./deploy.sh`. `curl -sI https://filters.openreel.video/cube/cinematic.teal_orange.cube` should now include `Cache-Control: public, max-age=31536000, immutable`.
+Re-run `./deploy.sh`. `curl -sI https://filters.seenly-editor.video/cube/cinematic.teal_orange.cube` should now include `Cache-Control: public, max-age=31536000, immutable`.
 
 - [ ] **Step 6: Commit**
 
@@ -1195,7 +1195,7 @@ git commit -m "chore(filters): deploy script for R2 sync"
 
 **Files:**
 - Create: `Openreel Video/Openreel Video/Core/Filters/AppliedFilter.swift`
-- Modify: `Openreel Video/Openreel Video/Core/Models/OpenReelProject.swift` (the `Clip` struct — add an optional `filter` field; do NOT change any other fields)
+- Modify: `Openreel Video/Openreel Video/Core/Models/Seenly EditorProject.swift` (the `Clip` struct — add an optional `filter` field; do NOT change any other fields)
 
 - [ ] **Step 1: Create the `AppliedFilter` type**
 
@@ -1216,10 +1216,10 @@ nonisolated struct AppliedFilter: Codable, Equatable, Sendable {
 
 - [ ] **Step 2: Extend the `Clip` struct**
 
-In `Openreel Video/Openreel Video/Core/Models/OpenReelProject.swift`, locate the `Clip` struct and add the new optional field. Make it the last stored property; decode-default to nil for project backwards compatibility:
+In `Openreel Video/Openreel Video/Core/Models/Seenly EditorProject.swift`, locate the `Clip` struct and add the new optional field. Make it the last stored property; decode-default to nil for project backwards compatibility:
 
 ```swift
-// Inside extension OpenReelProject { ... struct Clip: ... } add:
+// Inside extension Seenly EditorProject { ... struct Clip: ... } add:
 var filter: AppliedFilter? = nil
 ```
 
@@ -1229,7 +1229,7 @@ And in the `Clip` `init(from decoder:)` (if present), default missing key to nil
 
 Run:
 ```bash
-cd "Openreel Video" && xcodebuild -project "Openreel Video.xcodeproj" -scheme "Openreel Video" -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/openreel-ios-build build CODE_SIGNING_ALLOWED=NO 2>&1 | tail -3
+cd "Openreel Video" && xcodebuild -project "Openreel Video.xcodeproj" -scheme "Openreel Video" -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/seenly-editor-ios-build build CODE_SIGNING_ALLOWED=NO 2>&1 | tail -3
 ```
 
 Expected: `BUILD SUCCEEDED`.
@@ -1237,7 +1237,7 @@ Expected: `BUILD SUCCEEDED`.
 - [ ] **Step 4: Commit**
 
 ```bash
-git add "Openreel Video/Openreel Video/Core/Filters/AppliedFilter.swift" "Openreel Video/Openreel Video/Core/Models/OpenReelProject.swift"
+git add "Openreel Video/Openreel Video/Core/Filters/AppliedFilter.swift" "Openreel Video/Openreel Video/Core/Models/Seenly EditorProject.swift"
 git commit -m "feat(ios): AppliedFilter model + Clip.filter field"
 ```
 
@@ -1304,7 +1304,7 @@ final class FilterCatalogServiceTests: XCTestCase {
                 "category": "cinematic",
                 "accent": "#38BDF8",
                 "sort": 10,
-                "cubeUrl": "https://filters.openreel.video/cube/\(id).cube",
+                "cubeUrl": "https://filters.seenly-editor.video/cube/\(id).cube",
                 "sha256": String(repeating: "a", count: 64),
                 "bytes": 100,
             ]
@@ -2204,7 +2204,7 @@ private extension Color {
 
 Run:
 ```bash
-cd "Openreel Video" && xcodebuild -project "Openreel Video.xcodeproj" -scheme "Openreel Video" -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/openreel-ios-build build CODE_SIGNING_ALLOWED=NO 2>&1 | tail -3
+cd "Openreel Video" && xcodebuild -project "Openreel Video.xcodeproj" -scheme "Openreel Video" -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/seenly-editor-ios-build build CODE_SIGNING_ALLOWED=NO 2>&1 | tail -3
 ```
 
 Expected: `BUILD SUCCEEDED`.
@@ -2244,11 +2244,11 @@ Update the call sites that invoke `effectRenderer.render(...)` to pass the new `
 Append to `AppState.swift` initialization:
 ```swift
 let filterCatalogService: FilterCatalogService = FilterCatalogService(
-    manifestURL: URL(string: "https://filters.openreel.video/manifest")!,
+    manifestURL: URL(string: "https://filters.seenly-editor.video/manifest")!,
     store: UserDefaultsFilterCatalogStore()
 )
 let filterLutCache = FilterLutCache(
-    directory: FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first!.appendingPathComponent("openreel-filters"),
+    directory: FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first!.appendingPathComponent("seenly-editor-filters"),
     urlSession: URLSession.shared
 )
 let filterRenderer = FilterRenderer(context: CIContext())
@@ -2260,8 +2260,8 @@ import Foundation
 
 final class UserDefaultsFilterCatalogStore: FilterCatalogStore {
     private let defaults = UserDefaults.standard
-    private let manifestKey = "openreel.filter.catalog.v1"
-    private let etagKey = "openreel.filter.catalog.etag.v1"
+    private let manifestKey = "seenly-editor.filter.catalog.v1"
+    private let etagKey = "seenly-editor.filter.catalog.etag.v1"
 
     func loadCatalog() -> FilterCatalog? {
         guard let data = defaults.data(forKey: manifestKey) else { return nil }
@@ -2288,7 +2288,7 @@ Find the existing "Filter" button/sheet in `EditorView.swift` and present `Filte
 
 Run:
 ```bash
-cd "Openreel Video" && xcodebuild -project "Openreel Video.xcodeproj" -scheme "Openreel Video" -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/openreel-ios-build build CODE_SIGNING_ALLOWED=NO 2>&1 | tail -3
+cd "Openreel Video" && xcodebuild -project "Openreel Video.xcodeproj" -scheme "Openreel Video" -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/seenly-editor-ios-build build CODE_SIGNING_ALLOWED=NO 2>&1 | tail -3
 ```
 
 Expected: `BUILD SUCCEEDED`.
@@ -2369,14 +2369,14 @@ git commit -m "test(ios): teal-orange end-to-end snapshot"
 ### Task 1.8 (Android): `AppliedFilter` data class + extend `Clip`
 
 **Files:**
-- Create: `Openreel Video Android/app/src/main/java/com/pythonxi/openreelvideo/core/filters/AppliedFilter.kt`
+- Create: `Openreel Video Android/app/src/main/java/com/pythonxi/seenly-editorvideo/core/filters/AppliedFilter.kt`
 - Modify: the `Clip` data class in the Android project's model package (it lives next to where `FilterPresetCatalog` references it — find via `grep -rn "data class Clip" "Openreel Video Android/app/src/main/java"`).
 
 - [ ] **Step 1: Create `AppliedFilter`**
 
-Write `Openreel Video Android/app/src/main/java/com/pythonxi/openreelvideo/core/filters/AppliedFilter.kt`:
+Write `Openreel Video Android/app/src/main/java/com/pythonxi/seenly-editorvideo/core/filters/AppliedFilter.kt`:
 ```kotlin
-package com.pythonxi.openreelvideo.core.filters
+package com.pythonxi.seenly-editorvideo.core.filters
 
 import kotlinx.serialization.Serializable
 
@@ -2407,7 +2407,7 @@ Expected: `BUILD SUCCESSFUL`.
 - [ ] **Step 4: Commit**
 
 ```bash
-git add "Openreel Video Android/app/src/main/java/com/pythonxi/openreelvideo/core/filters/AppliedFilter.kt" "Openreel Video Android/app/src/main/java/com/pythonxi/openreelvideo/core/model/"*.kt
+git add "Openreel Video Android/app/src/main/java/com/pythonxi/seenly-editorvideo/core/filters/AppliedFilter.kt" "Openreel Video Android/app/src/main/java/com/pythonxi/seenly-editorvideo/core/model/"*.kt
 git commit -m "feat(android): AppliedFilter model + Clip.filter field"
 ```
 
@@ -2416,15 +2416,15 @@ git commit -m "feat(android): AppliedFilter model + Clip.filter field"
 ### Task 1.9 (Android): `FilterCatalogService`
 
 **Files:**
-- Create: `Openreel Video Android/app/src/main/java/com/pythonxi/openreelvideo/core/filters/FilterCatalog.kt`
-- Create: `Openreel Video Android/app/src/main/java/com/pythonxi/openreelvideo/core/filters/FilterCatalogService.kt`
-- Create: `Openreel Video Android/app/src/test/java/com/pythonxi/openreelvideo/core/filters/FilterCatalogServiceTest.kt`
+- Create: `Openreel Video Android/app/src/main/java/com/pythonxi/seenly-editorvideo/core/filters/FilterCatalog.kt`
+- Create: `Openreel Video Android/app/src/main/java/com/pythonxi/seenly-editorvideo/core/filters/FilterCatalogService.kt`
+- Create: `Openreel Video Android/app/src/test/java/com/pythonxi/seenly-editorvideo/core/filters/FilterCatalogServiceTest.kt`
 
 - [ ] **Step 1: Catalog types**
 
 Write `FilterCatalog.kt`:
 ```kotlin
-package com.pythonxi.openreelvideo.core.filters
+package com.pythonxi.seenly-editorvideo.core.filters
 
 import kotlinx.serialization.Serializable
 
@@ -2469,7 +2469,7 @@ interface FilterCatalogStore {
 
 Write `FilterCatalogServiceTest.kt`:
 ```kotlin
-package com.pythonxi.openreelvideo.core.filters
+package com.pythonxi.seenly-editorvideo.core.filters
 
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
@@ -2550,7 +2550,7 @@ Expected: compile errors on `FilterCatalogService`.
 
 Write `FilterCatalogService.kt`:
 ```kotlin
-package com.pythonxi.openreelvideo.core.filters
+package com.pythonxi.seenly-editorvideo.core.filters
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -2611,7 +2611,7 @@ Expected: tests PASS.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add "Openreel Video Android/app/src/main/java/com/pythonxi/openreelvideo/core/filters/" "Openreel Video Android/app/src/test/java/com/pythonxi/openreelvideo/core/filters/"
+git add "Openreel Video Android/app/src/main/java/com/pythonxi/seenly-editorvideo/core/filters/" "Openreel Video Android/app/src/test/java/com/pythonxi/seenly-editorvideo/core/filters/"
 git commit -m "feat(android): FilterCatalogService with ETag + offline fallback"
 ```
 
@@ -2620,14 +2620,14 @@ git commit -m "feat(android): FilterCatalogService with ETag + offline fallback"
 ### Task 1.10 (Android): `FilterLutCache`
 
 **Files:**
-- Create: `Openreel Video Android/app/src/main/java/com/pythonxi/openreelvideo/core/filters/FilterLutCache.kt`
-- Create: `Openreel Video Android/app/src/test/java/com/pythonxi/openreelvideo/core/filters/FilterLutCacheTest.kt`
+- Create: `Openreel Video Android/app/src/main/java/com/pythonxi/seenly-editorvideo/core/filters/FilterLutCache.kt`
+- Create: `Openreel Video Android/app/src/test/java/com/pythonxi/seenly-editorvideo/core/filters/FilterLutCacheTest.kt`
 
 - [ ] **Step 1: Write failing tests**
 
 Write `FilterLutCacheTest.kt`:
 ```kotlin
-package com.pythonxi.openreelvideo.core.filters
+package com.pythonxi.seenly-editorvideo.core.filters
 
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
@@ -2714,9 +2714,9 @@ Expected: compile errors.
 
 Write `FilterLutCache.kt`:
 ```kotlin
-package com.pythonxi.openreelvideo.core.filters
+package com.pythonxi.seenly-editorvideo.core.filters
 
-import com.pythonxi.openreelvideo.core.effects.CubeLUTParser
+import com.pythonxi.seenly-editorvideo.core.effects.CubeLUTParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -2802,7 +2802,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add "Openreel Video Android/app/src/main/java/com/pythonxi/openreelvideo/core/filters/FilterLutCache.kt" "Openreel Video Android/app/src/main/java/com/pythonxi/openreelvideo/core/effects/CubeLUTParser.kt" "Openreel Video Android/app/src/test/java/com/pythonxi/openreelvideo/core/filters/FilterLutCacheTest.kt"
+git add "Openreel Video Android/app/src/main/java/com/pythonxi/seenly-editorvideo/core/filters/FilterLutCache.kt" "Openreel Video Android/app/src/main/java/com/pythonxi/seenly-editorvideo/core/effects/CubeLUTParser.kt" "Openreel Video Android/app/src/test/java/com/pythonxi/seenly-editorvideo/core/filters/FilterLutCacheTest.kt"
 git commit -m "feat(android): FilterLutCache with sha verify + LRU eviction"
 ```
 
@@ -2811,13 +2811,13 @@ git commit -m "feat(android): FilterLutCache with sha verify + LRU eviction"
 ### Task 1.11 (Android): `FilterLutGlEffect` — Media3 `GL_TEXTURE_3D` sampler
 
 **Files:**
-- Create: `Openreel Video Android/app/src/main/java/com/pythonxi/openreelvideo/core/filters/FilterLutGlEffect.kt`
+- Create: `Openreel Video Android/app/src/main/java/com/pythonxi/seenly-editorvideo/core/filters/FilterLutGlEffect.kt`
 
 - [ ] **Step 1: Implement the GL effect**
 
 Write `FilterLutGlEffect.kt`:
 ```kotlin
-package com.pythonxi.openreelvideo.core.filters
+package com.pythonxi.seenly-editorvideo.core.filters
 
 import android.content.Context
 import android.opengl.GLES20
@@ -2953,7 +2953,7 @@ Expected: `BUILD SUCCESSFUL`.
 - [ ] **Step 3: Commit**
 
 ```bash
-git add "Openreel Video Android/app/src/main/java/com/pythonxi/openreelvideo/core/filters/FilterLutGlEffect.kt"
+git add "Openreel Video Android/app/src/main/java/com/pythonxi/seenly-editorvideo/core/filters/FilterLutGlEffect.kt"
 git commit -m "feat(android): LUT GlEffect with 3D texture + intensity uniform"
 ```
 
@@ -2962,14 +2962,14 @@ git commit -m "feat(android): LUT GlEffect with 3D texture + intensity uniform"
 ### Task 1.12 (Android): `FilterRenderer` orchestrator + wire into `ClipEffectPipeline`
 
 **Files:**
-- Create: `Openreel Video Android/app/src/main/java/com/pythonxi/openreelvideo/core/filters/FilterRenderer.kt`
-- Modify: `Openreel Video Android/app/src/main/java/com/pythonxi/openreelvideo/core/effects/ClipEffectPipeline.kt`
+- Create: `Openreel Video Android/app/src/main/java/com/pythonxi/seenly-editorvideo/core/filters/FilterRenderer.kt`
+- Modify: `Openreel Video Android/app/src/main/java/com/pythonxi/seenly-editorvideo/core/effects/ClipEffectPipeline.kt`
 
 - [ ] **Step 1: Orchestrator that returns the `GlEffect` for a clip's filter**
 
 Write `FilterRenderer.kt`:
 ```kotlin
-package com.pythonxi.openreelvideo.core.filters
+package com.pythonxi.seenly-editorvideo.core.filters
 
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.GlEffect
@@ -3008,7 +3008,7 @@ Expected: `BUILD SUCCESSFUL`.
 - [ ] **Step 4: Commit**
 
 ```bash
-git add "Openreel Video Android/app/src/main/java/com/pythonxi/openreelvideo/core/filters/FilterRenderer.kt" "Openreel Video Android/app/src/main/java/com/pythonxi/openreelvideo/core/effects/ClipEffectPipeline.kt"
+git add "Openreel Video Android/app/src/main/java/com/pythonxi/seenly-editorvideo/core/filters/FilterRenderer.kt" "Openreel Video Android/app/src/main/java/com/pythonxi/seenly-editorvideo/core/effects/ClipEffectPipeline.kt"
 git commit -m "feat(android): wire FilterRenderer into ClipEffectPipeline"
 ```
 
@@ -3017,19 +3017,19 @@ git commit -m "feat(android): wire FilterRenderer into ClipEffectPipeline"
 ### Task 1.13 (Android): Picker view-model + Compose UI
 
 **Files:**
-- Create: `Openreel Video Android/app/src/main/java/com/pythonxi/openreelvideo/ui/editor/FilterPickerViewModel.kt`
-- Create: `Openreel Video Android/app/src/main/java/com/pythonxi/openreelvideo/ui/editor/FilterPicker.kt`
+- Create: `Openreel Video Android/app/src/main/java/com/pythonxi/seenly-editorvideo/ui/editor/FilterPickerViewModel.kt`
+- Create: `Openreel Video Android/app/src/main/java/com/pythonxi/seenly-editorvideo/ui/editor/FilterPicker.kt`
 
 - [ ] **Step 1: Implement the view-model**
 
 Write `FilterPickerViewModel.kt`:
 ```kotlin
-package com.pythonxi.openreelvideo.ui.editor
+package com.pythonxi.seenly-editorvideo.ui.editor
 
 import android.graphics.Bitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.pythonxi.openreelvideo.core.filters.*
+import com.pythonxi.seenly-editorvideo.core.filters.*
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
@@ -3116,7 +3116,7 @@ class FilterPickerViewModel(
 
 Write `FilterPicker.kt`:
 ```kotlin
-package com.pythonxi.openreelvideo.ui.editor
+package com.pythonxi.seenly-editorvideo.ui.editor
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -3210,7 +3210,7 @@ Expected: `BUILD SUCCESSFUL`. Fix any imports the IDE flags; the snippet shows t
 - [ ] **Step 4: Commit**
 
 ```bash
-git add "Openreel Video Android/app/src/main/java/com/pythonxi/openreelvideo/ui/editor/FilterPickerViewModel.kt" "Openreel Video Android/app/src/main/java/com/pythonxi/openreelvideo/ui/editor/FilterPicker.kt"
+git add "Openreel Video Android/app/src/main/java/com/pythonxi/seenly-editorvideo/ui/editor/FilterPickerViewModel.kt" "Openreel Video Android/app/src/main/java/com/pythonxi/seenly-editorvideo/ui/editor/FilterPicker.kt"
 git commit -m "feat(android): Compose FilterPicker + ViewModel"
 ```
 
@@ -3219,21 +3219,21 @@ git commit -m "feat(android): Compose FilterPicker + ViewModel"
 ### Task 1.14 (Android): Wire singletons into `AppState` + entry in `EditorScreen`
 
 **Files:**
-- Modify: `Openreel Video Android/app/src/main/java/com/pythonxi/openreelvideo/state/AppState.kt`
-- Modify: `Openreel Video Android/app/src/main/java/com/pythonxi/openreelvideo/ui/editor/EditorScreen.kt`
-- Create: `Openreel Video Android/app/src/main/java/com/pythonxi/openreelvideo/core/filters/SharedPrefsFilterCatalogStore.kt`
+- Modify: `Openreel Video Android/app/src/main/java/com/pythonxi/seenly-editorvideo/state/AppState.kt`
+- Modify: `Openreel Video Android/app/src/main/java/com/pythonxi/seenly-editorvideo/ui/editor/EditorScreen.kt`
+- Create: `Openreel Video Android/app/src/main/java/com/pythonxi/seenly-editorvideo/core/filters/SharedPrefsFilterCatalogStore.kt`
 
 - [ ] **Step 1: Add the persistent store**
 
 Write `SharedPrefsFilterCatalogStore.kt`:
 ```kotlin
-package com.pythonxi.openreelvideo.core.filters
+package com.pythonxi.seenly-editorvideo.core.filters
 
 import android.content.Context
 import kotlinx.serialization.json.Json
 
 class SharedPrefsFilterCatalogStore(context: Context) : FilterCatalogStore {
-    private val prefs = context.applicationContext.getSharedPreferences("openreel.filters", Context.MODE_PRIVATE)
+    private val prefs = context.applicationContext.getSharedPreferences("seenly-editor.filters", Context.MODE_PRIVATE)
     private val json = Json { ignoreUnknownKeys = true }
 
     override fun loadCatalog(): FilterCatalog? = prefs.getString("manifest", null)?.let { runCatching { json.decodeFromString<FilterCatalog>(it) }.getOrNull() }
@@ -3250,12 +3250,12 @@ class SharedPrefsFilterCatalogStore(context: Context) : FilterCatalogStore {
 In `AppState.kt` (Android), add (mirroring the iOS singletons):
 ```kotlin
 val filterCatalogService = FilterCatalogService(
-    manifestURL = "https://filters.openreel.video/manifest",
+    manifestURL = "https://filters.seenly-editor.video/manifest",
     client = OkHttpClient(),
     store = SharedPrefsFilterCatalogStore(application.applicationContext),
 )
 val filterLutCache = FilterLutCache(
-    directory = java.io.File(application.cacheDir, "openreel-filters").toPath(),
+    directory = java.io.File(application.cacheDir, "seenly-editor-filters").toPath(),
     client = OkHttpClient(),
 )
 val filterRenderer = FilterRenderer(filterLutCache)
@@ -3285,7 +3285,7 @@ Expected: `BUILD SUCCESSFUL`. Install on a device and open a video clip → tap 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add "Openreel Video Android/app/src/main/java/com/pythonxi/openreelvideo/core/filters/SharedPrefsFilterCatalogStore.kt" "Openreel Video Android/app/src/main/java/com/pythonxi/openreelvideo/state/AppState.kt" "Openreel Video Android/app/src/main/java/com/pythonxi/openreelvideo/ui/editor/EditorScreen.kt"
+git add "Openreel Video Android/app/src/main/java/com/pythonxi/seenly-editorvideo/core/filters/SharedPrefsFilterCatalogStore.kt" "Openreel Video Android/app/src/main/java/com/pythonxi/seenly-editorvideo/state/AppState.kt" "Openreel Video Android/app/src/main/java/com/pythonxi/seenly-editorvideo/ui/editor/EditorScreen.kt"
 git commit -m "feat(android): wire FilterPicker into editor + persistent store"
 ```
 
@@ -3294,7 +3294,7 @@ git commit -m "feat(android): wire FilterPicker into editor + persistent store"
 ### Task 1.15 (Android): End-to-end thumbnail snapshot
 
 **Files:**
-- Create: `Openreel Video Android/app/src/test/java/com/pythonxi/openreelvideo/core/filters/FilterEndToEndTest.kt`
+- Create: `Openreel Video Android/app/src/test/java/com/pythonxi/seenly-editorvideo/core/filters/FilterEndToEndTest.kt`
 - Add fixture: `Openreel Video Android/app/src/test/resources/cinematic.teal_orange.cube`
 - Add fixture (seeded then committed): `Openreel Video Android/app/src/test/resources/teal_orange_50_avg.txt`
 
@@ -3308,9 +3308,9 @@ cp scripts/filters/out/cube/cinematic.teal_orange.cube "Openreel Video Android/a
 
 Write `FilterEndToEndTest.kt`:
 ```kotlin
-package com.pythonxi.openreelvideo.core.filters
+package com.pythonxi.seenly-editorvideo.core.filters
 
-import com.pythonxi.openreelvideo.core.effects.CubeLUTParser
+import com.pythonxi.seenly-editorvideo.core.effects.CubeLUTParser
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File
@@ -3376,7 +3376,7 @@ First run: error mentions seeded path. Re-run for PASS.
 - [ ] **Step 4: Commit**
 
 ```bash
-git add "Openreel Video Android/app/src/test/java/com/pythonxi/openreelvideo/core/filters/FilterEndToEndTest.kt" "Openreel Video Android/app/src/test/resources/"
+git add "Openreel Video Android/app/src/test/java/com/pythonxi/seenly-editorvideo/core/filters/FilterEndToEndTest.kt" "Openreel Video Android/app/src/test/resources/"
 git commit -m "test(android): teal-orange end-to-end snapshot"
 ```
 
@@ -3429,7 +3429,7 @@ on:
     paths:
       - "scripts/filters/**"
       - "Openreel Video/Openreel Video/Core/Filters/**"
-      - "Openreel Video Android/app/src/main/java/com/pythonxi/openreelvideo/core/filters/**"
+      - "Openreel Video Android/app/src/main/java/com/pythonxi/seenly-editorvideo/core/filters/**"
 jobs:
   parity:
     runs-on: macos-14
@@ -3471,7 +3471,7 @@ These tasks are content authoring, not engineering — but they're real work tha
 ### Task 2.1: Bake the existing 20 Android `FilterPresetCatalog` presets
 
 **Files:**
-- Read: `Openreel Video Android/app/src/main/java/com/pythonxi/openreelvideo/core/catalog/FilterPresetCatalog.kt`
+- Read: `Openreel Video Android/app/src/main/java/com/pythonxi/seenly-editorvideo/core/catalog/FilterPresetCatalog.kt`
 - Create: `scripts/filters/recipes/<category>/<id>.yaml` (×20)
 
 - [ ] **Step 1: Pull the parameter tuples from `FilterPresetCatalog.kt`**
@@ -3659,7 +3659,7 @@ private func mapLegacyPresetId(_ id: String) -> String? {
 - [ ] **Step 2: Build**
 
 ```bash
-cd "Openreel Video" && xcodebuild -project "Openreel Video.xcodeproj" -scheme "Openreel Video" -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/openreel-ios-build build CODE_SIGNING_ALLOWED=NO 2>&1 | tail -3
+cd "Openreel Video" && xcodebuild -project "Openreel Video.xcodeproj" -scheme "Openreel Video" -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/seenly-editor-ios-build build CODE_SIGNING_ALLOWED=NO 2>&1 | tail -3
 ```
 
 Expected: `BUILD SUCCEEDED`.
@@ -3680,14 +3680,14 @@ git commit -m "feat(ios): migrate legacy filterPreset effects to clip.filter"
 ### Task 3.2 (Android): Project-load migration
 
 **Files:**
-- Modify: `Openreel Video Android/app/src/main/java/com/pythonxi/openreelvideo/state/AppState.kt`
+- Modify: `Openreel Video Android/app/src/main/java/com/pythonxi/seenly-editorvideo/state/AppState.kt`
 
 - [ ] **Step 1: Mirror the iOS migration**
 
 After loading a project, walk clips. For each clip with `filter == null` and a legacy `filterPreset` entry in `effects`, set `clip.filter = AppliedFilter(...)` and drop the effect entry.
 
 ```kotlin
-fun migrateLegacyFilterPresets(project: OpenReelProject): OpenReelProject {
+fun migrateLegacyFilterPresets(project: Seenly EditorProject): Seenly EditorProject {
     val newTracks = project.timeline.tracks.map { track ->
         val newClips = track.clips.map { clip ->
             if (clip.filter != null) return@map clip
@@ -3722,7 +3722,7 @@ Expected: `BUILD SUCCESSFUL`.
 - [ ] **Step 3: Commit**
 
 ```bash
-git add "Openreel Video Android/app/src/main/java/com/pythonxi/openreelvideo/state/AppState.kt"
+git add "Openreel Video Android/app/src/main/java/com/pythonxi/seenly-editorvideo/state/AppState.kt"
 git commit -m "feat(android): migrate legacy filterPreset effects to clip.filter"
 ```
 
@@ -3734,7 +3734,7 @@ git commit -m "feat(android): migrate legacy filterPreset effects to clip.filter
 
 iOS: maintain a `UserDefaults`-backed `["filterId"]` array. Append on Apply, keep last 12, deduped. Surface as the first category chip in the picker.
 
-Android: same with SharedPreferences (`"openreel.filters.recents"` key).
+Android: same with SharedPreferences (`"seenly-editor.filters.recents"` key).
 
 In both pickers, when `selectedCategoryId == "recents"`, show tiles for those ids instead of category-filtered ones.
 
@@ -3764,7 +3764,7 @@ Expected: both green; long-press menu fires on a real device; recents persist ac
 ```bash
 git add "Openreel Video/Openreel Video/Features/FilterPicker/"
 git commit -m "feat(ios): recents + apply-to-all + retry"
-git add "Openreel Video Android/app/src/main/java/com/pythonxi/openreelvideo/ui/editor/"
+git add "Openreel Video Android/app/src/main/java/com/pythonxi/seenly-editorvideo/ui/editor/"
 git commit -m "feat(android): recents + apply-to-all + retry"
 ```
 

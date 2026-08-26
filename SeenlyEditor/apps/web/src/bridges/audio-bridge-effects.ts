@@ -1,6 +1,6 @@
-import type { Effect } from "@openreel/core";
-import { AudioEffectsEngine, getAudioEffectsEngine } from "@openreel/core";
-import type { EQBand } from "@openreel/core";
+import type { Effect } from "@seenly-editor/core";
+import { AudioEffectsEngine, getAudioEffectsEngine } from "@seenly-editor/core";
+import type { EQBand } from "@seenly-editor/core";
 import { useProjectStore } from "../stores/project-store";
 
 /**

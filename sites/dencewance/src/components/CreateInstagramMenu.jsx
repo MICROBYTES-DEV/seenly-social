@@ -4,7 +4,7 @@ import { apiPost, getApiErrorMessage } from '../utils/apiClient';
 
 const API_URL = import.meta.env.VITE_API_URL || '';
 
-export default function CreateInstagramMenu({ onComplete }) {
+export default function CreateSeenly SocialMenu({ onComplete }) {
   const [token] = useState(localStorage.getItem('adminToken') || '');
   const [activeTab, setActiveTab] = useState('post'); // 'post' or 'reel'
 

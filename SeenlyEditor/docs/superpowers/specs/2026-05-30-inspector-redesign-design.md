@@ -2,7 +2,7 @@
 
 Date: 2026-05-30
 Status: Approved design, pending spec review
-Area: `apps/web` (@openreel/web) — editor inspector panel
+Area: `apps/web` (@seenly-editor/web) — editor inspector panel
 
 ## 1. Problem
 
@@ -12,7 +12,7 @@ AI stylize) are **scroll anchors**, not real tabs: clicking one smooth-scrolls a
 column to a `data-inspector-tab` marker. Every section for the selected clip is stacked in one
 scroll view. Users cannot find a control quickly, and the all-in-one file is hard to maintain.
 
-Reference target (a Google AI Studio "Flowcut" prototype the user supplied, NOT openreel code):
+Reference target (a Google AI Studio "Flowcut" prototype the user supplied, NOT seenly-editor code):
 a clean top tab strip where each tab shows **only its own controls** with simple sliders.
 
 ## 2. Goals
@@ -103,7 +103,7 @@ sections receive them today.
 
 ## 7. Control ergonomics (bounded)
 
-Standardize numeric controls on the existing `LabeledSlider` (`@openreel/ui`) and add two
+Standardize numeric controls on the existing `LabeledSlider` (`@seenly-editor/ui`) and add two
 behaviors via a thin wrapper or extension:
 - **Double-click the value pill → reset to that control's default.**
 - **Click the value pill → type an exact value** (commit on Enter/blur, validate to min/max).

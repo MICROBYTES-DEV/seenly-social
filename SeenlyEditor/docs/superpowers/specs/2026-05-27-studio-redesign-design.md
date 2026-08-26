@@ -1,4 +1,4 @@
-# OpenReel Studio — Ground-Up Redesign
+# Seenly Editor Studio — Ground-Up Redesign
 
 **Date:** 2026-05-27
 **Status:** Draft — sections walked through and approved in brainstorming; awaiting final review of this written spec
@@ -12,13 +12,13 @@
 
 The current studio (`apps/studio`, branch `feat/studio-app`) is built around a raw node-graph canvas as its primary authoring surface. In practice this is too low-level — creators land on the editor and don't know how to start, and even the project's own author can't build a working effect or filter without friction. The complaint isn't about missing features; it's about navigation, discoverability, and mental model.
 
-The reference point is Snap Lens Studio's authoring experience, where creators think in terms of "track this subject, apply these behaviors". The output of OpenReel Studio is still `.fxpkg` video-VFX artifacts (per `STUDIO_PLAN.md`), but the **authoring experience** is being redesigned to be subject-first instead of graph-first.
+The reference point is Snap Lens Studio's authoring experience, where creators think in terms of "track this subject, apply these behaviors". The output of Seenly Editor Studio is still `.fxpkg` video-VFX artifacts (per `STUDIO_PLAN.md`), but the **authoring experience** is being redesigned to be subject-first instead of graph-first.
 
 `packages/fxpkg`, `apps/cloud`, and `infra/gpu-worker` are out of scope structurally — the redesign generates the same `.fxpkg` format the existing infrastructure consumes. The change is the studio UX and the new internal scene-store that drives it.
 
 ## 2. Goals
 
-1. **A creator with no prior exposure can ship a useful effect in under 5 minutes.** The default flow from `studio.openreel.video` → published effect must be obvious.
+1. **A creator with no prior exposure can ship a useful effect in under 5 minutes.** The default flow from `studio.seenly-editor.video` → published effect must be obvious.
 2. **Subject tracking is a first-class concept**, not buried inside graph nodes. A creator thinks "what do I want to track?" then "what should happen to it?"
 3. **Hide complexity behind polished presets**, while leaving an atomic-block escape hatch for power users — without exposing the raw graph.
 4. **Reuse the existing `.fxpkg` runtime contract verbatim.** The redesign compiles a high-level Scene model to the same `Graph` the runtime, compiler, and validator already understand.
@@ -51,7 +51,7 @@ The new editor's **Scene** model is the canonical source of truth in the studio'
 
 ## 6. Information architecture
 
-One React/Vite app at `studio.openreel.video`. One shell, three editors, one hub.
+One React/Vite app at `studio.seenly-editor.video`. One shell, three editors, one hub.
 
 | View (internal state) | Component | Purpose |
 |---|---|---|
@@ -249,7 +249,7 @@ See §7.5. Filtering by selected subject's `kind` happens against `acceptsSubjec
 - `DetectorPool.ts` — lazily instantiates only the detectors the current Scene needs (MediaPipe Tasks Vision: `FaceLandmarker`, `ImageSegmenter`); tears down when a subject is removed.
 - `RenderLoop.ts` — `requestVideoFrameCallback` (fallback `requestAnimationFrame`); each frame: pull video frame → run detectors → execute compiled pipeline → composite.
 
-The pipeline execution itself uses the existing `packages/fxpkg` runtime — WebGPU primary path, WebGL2/Canvas2D fallback as already established for the OpenReel core. The preview engine is the studio-side host; the rendering primitives are shared with the rest of OpenReel.
+The pipeline execution itself uses the existing `packages/fxpkg` runtime — WebGPU primary path, WebGL2/Canvas2D fallback as already established for the Seenly Editor core. The preview engine is the studio-side host; the rendering primitives are shared with the rest of Seenly Editor.
 
 **Recompile vs. uniform update:**
 - Scene mutations (add/remove subject/behavior, reorder) → debounced 250ms → `sceneToGraph()` runs → pipeline rebuilt.
@@ -353,7 +353,7 @@ commands: {
 
 - Auto-save 2s after idle on any mutation (debounced).
 - Manual via ⌘S or Save button — flushes immediately.
-- Writes to IndexedDB (`openreel-studio.drafts`).
+- Writes to IndexedDB (`seenly-editor-studio.drafts`).
 - Thumbnail regenerated on each save: capture preview canvas at current scrub → downscale to 320×320 → encode `image/webp` data URL.
 
 ### 13.2 Publish

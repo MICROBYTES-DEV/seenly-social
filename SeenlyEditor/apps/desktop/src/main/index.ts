@@ -113,9 +113,9 @@ if (!hasSingleInstanceLock) {
 }
 
 const BROKER_BASE_URL =
-  process.env.OPENREEL_AUTH_BROKER_BASE_URL ?? "https://api.openreel.video";
-const GPU_BASE_URL = process.env.OPENREEL_GPU_BASE_URL ?? "https://ai.openreel.video";
-const GPU_BUNDLE_ID = "com.openreel.video";
+  process.env.OPENREEL_AUTH_BROKER_BASE_URL ?? "https://api.seenly-editor.video";
+const GPU_BASE_URL = process.env.OPENREEL_GPU_BASE_URL ?? "https://ai.seenly-editor.video";
+const GPU_BUNDLE_ID = "com.seenly-editor.video";
 
 let gpuClient: GpuJobClient | null = null;
 async function getGpuClient(): Promise<GpuJobClient> {

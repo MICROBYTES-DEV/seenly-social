@@ -4,17 +4,17 @@ import { generateShareableLink } from "../hooks/use-router";
 import { getSharePageUrl } from "./share-service";
 
 afterEach(() => {
-  delete (window as unknown as { openreel?: unknown }).openreel;
+  delete (window as unknown as { seenly-editor?: unknown }).seenly-editor;
 });
 
 describe("shareBaseOrigin", () => {
   it("uses publicOrigin on desktop for share + deep links", () => {
-    (window as unknown as { openreel: unknown }).openreel = {
+    (window as unknown as { seenly-editor: unknown }).seenly-editor = {
       platform: "desktop",
       publicOrigin: "https://app.seenly.com",
     };
     expect(shareBaseOrigin()).toBe("https://app.seenly.com");
-    expect(generateShareableLink("share")).toMatch(/^https:\/\/app\.openreel\.video#\//);
+    expect(generateShareableLink("share")).toMatch(/^https:\/\/app\.seenly-editor\.video#\//);
     expect(getSharePageUrl("x")).toBe("https://app.seenly.com#/share/x");
   });
 
