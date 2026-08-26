@@ -8,9 +8,9 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { 
   X, Camera, RotateCcw, Zap, ZapOff, Timer, Music, Sparkles, 
-  Upload, Check, ArrowLeft, Sliders, Volume2, Hash, Video, 
+  Upload, Check, ArrowLeft, Sliders, Volume2, VolumeX, Hash, Video, 
   Image as ImageIcon, Type, Wand2, Play, Pause, RefreshCw, Send,
-  ChevronRight, Scissors, Film
+  ChevronRight, Scissors, Film, Maximize2, Minimize2, Radio
 } from 'lucide-react';
 import MusicLibrarySelector from './MusicLibrarySelector';
 import SeenlyEditorView from './SeenlyEditorView';
@@ -31,7 +31,7 @@ const SPEED_OPTIONS = [0.5, 1, 2, 3];
 const TRENDING_HASHTAGS = ['#seenly', '#viral', '#trending', '#dance', '#shorts', '#explore', '#creative'];
 
 export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser, token }) {
-  // Navigation & Modes: 'camera' | 'preview' | 'text'
+  // Navigation & Stages: 'camera' | 'preview' | 'text'
   const [stage, setStage] = useState('camera');
   const [recordMode, setRecordMode] = useState('reel15'); // 'photo' | 'reel15' | 'reel60' | 'text'
   
@@ -56,6 +56,7 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
   
   // Audio / Sound State
   const [showMusicModal, setShowMusicModal] = useState(false);
+  const [showAudioMixer, setShowAudioMixer] = useState(false);
   const [selectedAudio, setSelectedAudio] = useState(null);
   const bgAudioRef = useRef(new Audio());
   const [musicVolume, setMusicVolume] = useState(0.8);
@@ -64,6 +65,7 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
   // Captured / Uploaded Media State
   const [capturedMedia, setCapturedMedia] = useState(null); // { type: 'video' | 'image', blob, url, file }
   const [previewPlaying, setPreviewPlaying] = useState(true);
+  const [fitMode, setFitMode] = useState('contain'); // 'contain' (no stretch/zoom) vs 'cover' (fill screen)
   const previewVideoRef = useRef(null);
   
   // Text Post State
@@ -91,8 +93,7 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
         video: {
           facingMode: facingMode,
           width: { ideal: 1080 },
-          height: { ideal: 1920 },
-          aspectRatio: 9 / 16
+          height: { ideal: 1920 }
         },
         audio: true
       };
@@ -105,7 +106,7 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
       }
       setHasCameraPermission(true);
     } catch (err) {
-      console.warn('Camera access error:', err);
+      console.warn('Camera access note:', err);
       setHasCameraPermission(false);
     }
   }, [facingMode]);
@@ -118,9 +119,34 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
       if (streamRef.current) {
         streamRef.current.getTracks().forEach(t => t.stop());
       }
-      bgAudioRef.current.pause();
+      if (bgAudioRef.current) {
+        bgAudioRef.current.pause();
+      }
     };
   }, [stage, recordMode, startCamera]);
+
+  // Sync background music during preview playback
+  useEffect(() => {
+    const bgAudio = bgAudioRef.current;
+    if (stage === 'preview' && selectedAudio && bgAudio.src) {
+      bgAudio.volume = musicVolume;
+      if (previewPlaying) {
+        bgAudio.currentTime = selectedAudio.startTime || 0;
+        bgAudio.play().catch(e => console.log('Audio autoplay note:', e));
+      } else {
+        bgAudio.pause();
+      }
+    } else {
+      bgAudio.pause();
+    }
+  }, [stage, selectedAudio, previewPlaying, musicVolume]);
+
+  // Video volume change sync
+  useEffect(() => {
+    if (previewVideoRef.current) {
+      previewVideoRef.current.volume = videoVolume;
+    }
+  }, [videoVolume]);
 
   // Handle Camera Flip
   const toggleFacingMode = () => {
@@ -209,6 +235,7 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
         });
         setStage('preview');
         setTargetDestination('reels');
+        setFitMode('contain');
       };
       
       recorder.start(100);
@@ -218,7 +245,7 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
       
       // Play selected background music in sync
       if (selectedAudio) {
-        bgAudioRef.current.currentTime = 0;
+        bgAudioRef.current.currentTime = selectedAudio.startTime || 0;
         bgAudioRef.current.play().catch(e => console.log(e));
       }
       
@@ -245,7 +272,9 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
       mediaRecorderRef.current.stop();
     }
-    bgAudioRef.current.pause();
+    if (bgAudioRef.current) {
+      bgAudioRef.current.pause();
+    }
     setIsRecording(false);
   };
 
@@ -283,6 +312,7 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
       });
       setStage('preview');
       setTargetDestination('feed');
+      setFitMode('contain');
     }, 'image/jpeg', 0.95);
   };
 
@@ -308,12 +338,25 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
     });
     setStage('preview');
     setTargetDestination(isVideo ? 'reels' : 'feed');
+    setFitMode('contain'); // Default to contain to avoid cropping user's video!
   };
 
   // Handle Music Selection
   const handleSelectAudio = (track) => {
     setSelectedAudio(track);
     bgAudioRef.current.src = track.audio_url;
+    bgAudioRef.current.currentTime = track.startTime || 0;
+    if (stage === 'preview') {
+      bgAudioRef.current.play().catch(e => console.log(e));
+    }
+  };
+
+  // Video looping listener to restart audio in sync
+  const handleVideoLoop = () => {
+    if (selectedAudio && bgAudioRef.current) {
+      bgAudioRef.current.currentTime = selectedAudio.startTime || 0;
+      bgAudioRef.current.play().catch(e => console.log(e));
+    }
   };
 
   // Publish Media to Seenly Social Feed / Reels
@@ -363,8 +406,12 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
           video_url: uploadedMediaUrl,
           media_url: uploadedMediaUrl,
           aspect_ratio: '9:16',
+          fit_mode: fitMode,
           music_title: selectedAudio?.title || 'Original Audio',
           music_artist: selectedAudio?.artist || creatorIdentity?.name || 'Seenly Creator',
+          music_url: selectedAudio?.audio_url || '',
+          music_cover: selectedAudio?.cover_image_url || '',
+          music_start_time: selectedAudio?.startTime || 0,
           user_id: localStorage.getItem('adminId') || currentUser?.id || 'creator',
           author_name: creatorIdentity?.name || 'Seenly Creator',
           author_avatar: creatorIdentity?.avatar_url || localStorage.getItem('userAvatar') || '',
@@ -394,6 +441,9 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
           image_url: uploadedMediaUrl || '',
           cover_image_url: uploadedMediaUrl || '',
           media_url: uploadedMediaUrl || '',
+          music_title: selectedAudio?.title || '',
+          music_artist: selectedAudio?.artist || '',
+          music_url: selectedAudio?.audio_url || '',
           author_name: creatorIdentity?.name || 'Seenly Creator',
           author_avatar: creatorIdentity?.avatar_url || localStorage.getItem('userAvatar') || '',
           type: recordMode === 'text' ? 'thread' : 'photo'
@@ -445,6 +495,7 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
               file: new File([exportedData.blob], `seenly_studio_${Date.now()}.mp4`, { type: 'video/mp4' })
             });
             setStage('preview');
+            setFitMode('contain');
           }
         }}
       />
@@ -464,7 +515,7 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
           <div className="relative flex-1 w-full h-full bg-black overflow-hidden flex flex-col justify-between">
             
             {/* Viewfinder Video Stream */}
-            <div className="absolute inset-0 z-0">
+            <div className="absolute inset-0 z-0 bg-black flex items-center justify-center">
               {hasCameraPermission === false ? (
                 <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-gray-900 to-black">
                   <Camera size={48} className="text-purple-400 mb-3 opacity-60" />
@@ -515,16 +566,16 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
               {/* Sound / Music Selector Pill */}
               <button 
                 onClick={() => setShowMusicModal(true)}
-                className="flex items-center gap-2 px-4 py-2 rounded-full bg-black/50 backdrop-blur-md border border-purple-500/30 text-white shadow-lg active:scale-95 transition-all max-w-[200px]"
+                className={`flex items-center gap-2 px-4 py-2 rounded-full backdrop-blur-md border text-white shadow-lg active:scale-95 transition-all max-w-[210px] ${selectedAudio ? 'bg-gradient-to-r from-pink-600/80 to-purple-600/80 border-pink-400/50 shadow-[0_0_15px_rgba(236,72,153,0.4)]' : 'bg-black/50 border-purple-500/30'}`}
               >
-                <Music size={15} className="text-purple-400 shrink-0 animate-pulse" />
-                <span className="text-xs font-semibold truncate">
-                  {selectedAudio ? `${selectedAudio.title} • ${selectedAudio.artist}` : 'Add Sound'}
+                <Music size={15} className="text-pink-300 shrink-0 animate-pulse" />
+                <span className="text-xs font-bold truncate">
+                  {selectedAudio ? `${selectedAudio.title} • ${selectedAudio.artist}` : '🎵 Add Sound'}
                 </span>
                 {selectedAudio && (
                   <span 
                     onClick={(e) => { e.stopPropagation(); setSelectedAudio(null); }}
-                    className="text-gray-400 hover:text-white ml-1"
+                    className="text-white/80 hover:text-white ml-1 font-bold text-sm"
                   >
                     ×
                   </span>
@@ -738,8 +789,8 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
         {stage === 'preview' && capturedMedia && (
           <div className="relative flex-1 w-full h-full bg-black flex flex-col justify-between overflow-hidden">
             
-            {/* Background Looping Media Preview */}
-            <div className="absolute inset-0 z-0 bg-black flex items-center justify-center">
+            {/* Background Looping Media Preview - Smart Fit / Fill without Stretch */}
+            <div className="absolute inset-0 z-0 bg-black flex items-center justify-center overflow-hidden">
               {capturedMedia.type === 'video' ? (
                 <video 
                   ref={previewVideoRef}
@@ -747,38 +798,62 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
                   autoPlay
                   loop
                   playsInline
-                  className="w-full h-full object-cover"
+                  onEnded={handleVideoLoop}
+                  className={`w-full h-full ${fitMode === 'contain' ? 'object-contain' : 'object-cover'} transition-all duration-300`}
                 />
               ) : (
                 <img 
                   src={capturedMedia.url} 
                   alt="Preview" 
-                  className="w-full h-full object-cover" 
+                  className={`w-full h-full ${fitMode === 'contain' ? 'object-contain' : 'object-cover'} transition-all duration-300`} 
                 />
               )}
             </div>
 
-            {/* Top Bar: Retake & Audio Track Info */}
+            {/* Top Bar: Retake, Music Badge & Fit/Fill Toggle */}
             <div className="relative z-20 flex items-center justify-between px-4 pt-4 pb-2 bg-gradient-to-b from-black/80 via-black/40 to-transparent">
               <button 
                 onClick={() => {
                   setStage('camera');
                   setCapturedMedia(null);
+                  if (bgAudioRef.current) bgAudioRef.current.pause();
                 }}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/50 backdrop-blur-md border border-white/10 text-xs font-semibold text-white/90 hover:text-white active:scale-95"
               >
                 <ArrowLeft size={16} /> Retake
               </button>
 
-              {selectedAudio && (
-                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-purple-950/60 border border-purple-500/40 text-xs text-purple-200">
-                  <Music size={13} className="animate-spin" />
-                  <span className="max-w-[120px] truncate">{selectedAudio.title}</span>
-                </div>
-              )}
+              {/* Prominent Music Badge / Selector on Preview */}
+              <button 
+                onClick={() => setShowMusicModal(true)}
+                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full backdrop-blur-md border shadow-lg transition-all active:scale-95 max-w-[200px] ${selectedAudio ? 'bg-gradient-to-r from-pink-600/90 to-purple-600/90 border-pink-400 text-white shadow-[0_0_15px_rgba(236,72,153,0.4)]' : 'bg-black/60 border-purple-500/40 text-purple-200 hover:text-white'}`}
+              >
+                <Music size={14} className="text-pink-300 animate-pulse shrink-0" />
+                <span className="text-xs font-bold truncate">
+                  {selectedAudio ? `${selectedAudio.title}` : '🎵 Add Music'}
+                </span>
+                {selectedAudio && (
+                  <span 
+                    onClick={(e) => { e.stopPropagation(); setSelectedAudio(null); if (bgAudioRef.current) bgAudioRef.current.pause(); }}
+                    className="text-white/80 hover:text-white ml-1 font-bold text-sm"
+                  >
+                    ×
+                  </span>
+                )}
+              </button>
+
+              {/* Fit / Fill Aspect Ratio Mode Switcher */}
+              <button 
+                onClick={() => setFitMode(prev => prev === 'contain' ? 'cover' : 'contain')}
+                className="px-2.5 py-1.5 rounded-full bg-black/50 backdrop-blur-md border border-white/10 text-xs font-bold text-white/90 hover:text-white active:scale-95 flex items-center gap-1"
+                title={fitMode === 'contain' ? 'Fit to Screen (No Crop)' : 'Fill Screen (Crop to Fit)'}
+              >
+                {fitMode === 'contain' ? <Maximize2 size={13} className="text-cyan-400" /> : <Minimize2 size={13} className="text-pink-400" />}
+                <span className="text-[10px]">{fitMode === 'contain' ? 'Fit' : 'Fill'}</span>
+              </button>
             </div>
 
-            {/* Right Quick Tools: Open in Studio Engine, Adjust Audio, Filters */}
+            {/* Right Quick Tools: CapCut Studio Engine, Audio Mixer, Add Music */}
             <div className="relative z-20 self-end mr-3 flex flex-col items-center gap-3 bg-black/40 backdrop-blur-md py-3 px-2 rounded-2xl border border-white/10">
               
               {/* CapCut / Deep Studio Engine Bridge Button */}
@@ -793,21 +868,78 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
                 <span className="text-[9px] font-bold tracking-tight text-pink-300 uppercase">Studio</span>
               </button>
 
-              {/* Sound Mixer */}
-              {capturedMedia.type === 'video' && (
-                <button 
-                  onClick={() => {
-                    const nextVol = videoVolume === 1 ? 0 : 1;
-                    setVideoVolume(nextVol);
-                    if (previewVideoRef.current) previewVideoRef.current.volume = nextVol;
-                  }}
-                  className="flex flex-col items-center gap-1 text-white/90 hover:text-white active:scale-90 transition-all"
-                >
-                  <Volume2 size={20} className={videoVolume > 0 ? "text-cyan-400" : "text-gray-500"} />
-                  <span className="text-[10px] font-medium">{videoVolume > 0 ? 'Mute' : 'Unmute'}</span>
-                </button>
-              )}
+              {/* Add / Change Music Button */}
+              <button 
+                onClick={() => setShowMusicModal(true)}
+                className="flex flex-col items-center gap-1 text-white/90 hover:text-white active:scale-90 transition-all"
+              >
+                <div className="w-8 h-8 rounded-xl bg-purple-600/30 border border-purple-400/40 flex items-center justify-center">
+                  <Music size={16} className="text-pink-400" />
+                </div>
+                <span className="text-[9px] font-medium">Sounds</span>
+              </button>
+
+              {/* Audio Mixer (Original Sound vs Background Music) */}
+              <button 
+                onClick={() => setShowAudioMixer(!showAudioMixer)}
+                className="flex flex-col items-center gap-1 text-white/90 hover:text-white active:scale-90 transition-all"
+              >
+                <div className="w-8 h-8 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center">
+                  <Volume2 size={16} className={showAudioMixer ? "text-pink-400" : "text-cyan-400"} />
+                </div>
+                <span className="text-[9px] font-medium">Volume</span>
+              </button>
             </div>
+
+            {/* Audio Mixer Popup Panel */}
+            {showAudioMixer && (
+              <div className="relative z-30 mx-4 mb-2 p-3.5 bg-[#170a2c]/95 backdrop-blur-xl border border-purple-500/40 rounded-2xl shadow-2xl flex flex-col gap-2.5 animate-in slide-in-from-bottom-5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-white flex items-center gap-1.5">
+                    <Volume2 size={14} className="text-pink-400" /> Audio Volume Mixer
+                  </span>
+                  <button onClick={() => setShowAudioMixer(false)} className="text-gray-400 hover:text-white text-xs">✕</button>
+                </div>
+
+                {/* Original Video Volume */}
+                {capturedMedia.type === 'video' && (
+                  <div className="flex flex-col gap-1">
+                    <div className="flex justify-between text-[11px] font-medium text-purple-200">
+                      <span>Original Video Sound</span>
+                      <span className="font-mono">{Math.round(videoVolume * 100)}%</span>
+                    </div>
+                    <input 
+                      type="range" 
+                      min="0" 
+                      max="1" 
+                      step="0.05" 
+                      value={videoVolume} 
+                      onChange={(e) => setVideoVolume(Number(e.target.value))}
+                      className="w-full accent-cyan-400 h-1.5 bg-white/20 rounded-lg cursor-pointer"
+                    />
+                  </div>
+                )}
+
+                {/* Background Added Music Volume */}
+                {selectedAudio && (
+                  <div className="flex flex-col gap-1">
+                    <div className="flex justify-between text-[11px] font-medium text-pink-200">
+                      <span>Added Song Volume</span>
+                      <span className="font-mono">{Math.round(musicVolume * 100)}%</span>
+                    </div>
+                    <input 
+                      type="range" 
+                      min="0" 
+                      max="1" 
+                      step="0.05" 
+                      value={musicVolume} 
+                      onChange={(e) => setMusicVolume(Number(e.target.value))}
+                      className="w-full accent-pink-500 h-1.5 bg-white/20 rounded-lg cursor-pointer"
+                    />
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Bottom Publishing Panel: Caption, Hashtags, Destination, Post Button */}
             <div className="relative z-20 p-4 bg-gradient-to-t from-black via-black/90 to-transparent flex flex-col gap-3 rounded-t-3xl border-t border-white/10 backdrop-blur-md">
