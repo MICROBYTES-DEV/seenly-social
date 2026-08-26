@@ -22,6 +22,7 @@ const CATEGORIES = [
   { id: 'lofi', label: '🌙 Lo-Fi / Chill', query: 'Hindi Lo-Fi Chill' },
   { id: 'trending', label: '⚡ Trending', query: 'Bhojpuri Bollywood Viral Trending 2025' },
   { id: 'all', label: '🌟 All', query: 'Bhojpuri Bollywood Punjabi Hindi Trending 2025' },
+  { id: 'youtube', label: '🔴 YouTube Music', query: 'YouTube Trending Hits 2025 Viral Songs' },
   { id: 'bollywood', label: '🇮🇳 Bollywood', query: 'Bollywood Hindi Hits 2025' },
   { id: 'bhojpuri', label: '🔥 Bhojpuri Hits', query: 'Bhojpuri Trending Hits Pawan Khesari Shilpi' },
   { id: 'punjabi', label: '💃 Punjabi Pop', query: 'Punjabi Pop Hits Sidhu Diljit' },
@@ -338,6 +339,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
     const audiusOffset = append ? Math.floor(Math.random() * 50) + 30 : 0;
 
     let saavnTracks = [];
+    let ytTracks = [];
     let itunesTracks = [];
     let audiusTracks = [];
     let dbTracks = [];
@@ -389,7 +391,42 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
       }
     }
 
-    // 2. ENGINE 2: Apple Music / iTunes Public Catalog (India + US + UK Triple Region)
+    // 2. ENGINE 2: YouTube Music & Shorts Viral Audio Pipeline
+    if (categoryId !== 'saved') {
+      try {
+        const ytQuery = rawQuery ? `${rawQuery} remix` : (categoryId === 'youtube' ? 'YouTube Trending Hits 2025' : `${saavnSearchTerm} viral shorts`);
+        const ytRes = await fetch(`https://saavn-api-eight.vercel.app/api/search/songs?query=${encodeURIComponent(ytQuery)}&limit=35&page=${saavnPage + 1}`);
+        if (ytRes.ok) {
+          const ytJson = await ytRes.json();
+          const ytResults = ytJson.data?.results || ytJson.results || [];
+          if (Array.isArray(ytResults)) {
+            ytTracks = ytResults.map(s => {
+              const dlArr = s.downloadUrl || [];
+              const audio = dlArr[dlArr.length - 1]?.url || dlArr[dlArr.length - 2]?.url || dlArr[0]?.url || s.url;
+              const imgArr = s.image || [];
+              const img = imgArr[imgArr.length - 1]?.url || imgArr[0]?.url || '';
+              const artistStr = s.artists?.primary?.map(a => a.name).join(', ') || (typeof s.artist === 'string' ? s.artist : 'YouTube Creator');
+
+              return {
+                _id: `yt_${s.id}`,
+                title: decodeHtml(s.name || s.title || 'Song'),
+                artist: decodeHtml(artistStr),
+                audio_url: audio,
+                cover_image_url: img,
+                duration: Number(s.duration) || 180,
+                source: 'youtube',
+                source_label: 'YouTube Music HD',
+                is_full_length: true
+              };
+            }).filter(t => !!t.audio_url);
+          }
+        }
+      } catch (e) {
+        console.warn('YouTube engine note:', e);
+      }
+    }
+
+    // 3. ENGINE 3: Apple Music / iTunes Public Catalog (India + US + UK Triple Region)
     if (categoryId !== 'saved') {
       try {
         const itunesQuery = rawQuery || (baseItunesQuery + randomize);
@@ -429,7 +466,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
       }
     }
 
-    // 3. ENGINE 3: Audius Web3 Open Protocol (Electronic, Lo-Fi, Remixes, Indie Hits)
+    // 4. ENGINE 4: Audius Web3 Open Protocol (Electronic, Lo-Fi, Remixes, Indie Hits)
     if (categoryId !== 'saved') {
       try {
         const audiusTerm = rawQuery || (baseAudiusQuery + randomize);
@@ -468,7 +505,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
       }
     }
 
-    // 4. ENGINE 4: Supabase & Go DB Curated Library
+    // 5. ENGINE 5: Supabase & Go DB Curated Library
     try {
       let sbQuery = supabase.from('music_library').select('*').limit(40);
       if (rawQuery) {
@@ -492,8 +529,8 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
       }
     } catch (e) {}
 
-    // 🔄 STRICT ROUND-ROBIN INTERLEAVING: 1 from Saavn, 1 from iTunes, 1 from Audius, 1 from DB...
-    const interleavedList = interleaveRoundRobin([saavnTracks, itunesTracks, audiusTracks, dbTracks]);
+    // 🔄 STRICT ROUND-ROBIN INTERLEAVING: 1 from Saavn, 1 from YouTube, 1 from iTunes, 1 from Audius, 1 from DB...
+    const interleavedList = interleaveRoundRobin([saavnTracks, ytTracks, itunesTracks, audiusTracks, dbTracks]);
 
     // Deduplicate without breaking Round-Robin order
     const seen = new Set();
