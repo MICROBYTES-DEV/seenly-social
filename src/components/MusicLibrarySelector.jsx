@@ -22,7 +22,7 @@ const CATEGORIES = [
   { id: 'lofi', label: '🌙 Lo-Fi / Chill', query: 'Hindi Lo-Fi Chill' },
   { id: 'trending', label: '⚡ Trending', query: 'Bhojpuri Bollywood Viral Trending 2025' },
   { id: 'all', label: '🌟 All', query: 'Bhojpuri Bollywood Punjabi Hindi Trending 2025' },
-  { id: 'youtube', label: '🔴 YouTube Music', query: 'YouTube Trending Hits 2025 Viral Songs' },
+  { id: 'youtube', label: '🔴 YouTube Music', query: 'Viral Hits' },
   { id: 'bollywood', label: '🇮🇳 Bollywood', query: 'Bollywood Hindi Hits 2025' },
   { id: 'bhojpuri', label: '🔥 Bhojpuri Hits', query: 'Bhojpuri Trending Hits Pawan Khesari Shilpi' },
   { id: 'punjabi', label: '💃 Punjabi Pop', query: 'Punjabi Pop Hits Sidhu Diljit' },
@@ -331,6 +331,13 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
       baseAudiusQuery = 'trending';
     }
 
+    if (categoryId === 'youtube' && !rawQuery) {
+      const ytMix = ['Trending Mashup', 'DJ Remix Viral', 'Viral Hits', 'Speed Up', 'Club Remix'];
+      baseSaavnQuery = ytMix[Math.floor(Math.random() * ytMix.length)];
+      baseItunesQuery = 'Viral Hits';
+      baseAudiusQuery = 'remix';
+    }
+
     const saavnSearchTerm = rawQuery || (baseSaavnQuery + randomize);
     
     // Pagination helpers
@@ -394,31 +401,44 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
     // 2. ENGINE 2: YouTube Music & Shorts Viral Audio Pipeline
     if (categoryId !== 'saved') {
       try {
-        const ytQuery = rawQuery ? `${rawQuery} remix` : (categoryId === 'youtube' ? 'YouTube Trending Hits 2025' : `${saavnSearchTerm} viral shorts`);
-        const ytRes = await fetch(`https://saavn-api-eight.vercel.app/api/search/songs?query=${encodeURIComponent(ytQuery)}&limit=35&page=${saavnPage + 1}`);
-        if (ytRes.ok) {
-          const ytJson = await ytRes.json();
-          const ytResults = ytJson.data?.results || ytJson.results || [];
-          if (Array.isArray(ytResults)) {
-            ytTracks = ytResults.map(s => {
-              const dlArr = s.downloadUrl || [];
-              const audio = dlArr[dlArr.length - 1]?.url || dlArr[dlArr.length - 2]?.url || dlArr[0]?.url || s.url;
-              const imgArr = s.image || [];
-              const img = imgArr[imgArr.length - 1]?.url || imgArr[0]?.url || '';
-              const artistStr = s.artists?.primary?.map(a => a.name).join(', ') || (typeof s.artist === 'string' ? s.artist : 'YouTube Creator');
+        const ytMixList = ['Trending Mashup', 'DJ Remix Viral', 'Speed Up Viral', 'Viral Hits', 'Club Remix'];
+        const ytSearchQuery = rawQuery ? `${rawQuery} remix` : (categoryId === 'youtube' ? ytMixList[Math.floor(Math.random() * ytMixList.length)] : `${baseSaavnQuery} viral`);
+        const ytUrls = [
+          `https://saavn-api-eight.vercel.app/api/search/songs?query=${encodeURIComponent(ytSearchQuery)}&limit=45&page=${saavnPage + 1}`,
+          `https://saavn-api-eight.vercel.app/api/search/songs?query=${encodeURIComponent(ytSearchQuery)}&limit=45&page=1`
+        ];
 
-              return {
-                _id: `yt_${s.id}`,
-                title: decodeHtml(s.name || s.title || 'Song'),
-                artist: decodeHtml(artistStr),
-                audio_url: audio,
-                cover_image_url: img,
-                duration: Number(s.duration) || 180,
-                source: 'youtube',
-                source_label: 'YouTube Music HD',
-                is_full_length: true
-              };
-            }).filter(t => !!t.audio_url);
+        for (const ep of ytUrls) {
+          try {
+            const ytRes = await fetch(ep);
+            if (ytRes.ok) {
+              const ytJson = await ytRes.json();
+              const ytResults = ytJson.data?.results || ytJson.results || [];
+              if (Array.isArray(ytResults) && ytResults.length > 0) {
+                ytTracks = ytResults.map(s => {
+                  const dlArr = s.downloadUrl || [];
+                  const audio = dlArr[dlArr.length - 1]?.url || dlArr[dlArr.length - 2]?.url || dlArr[0]?.url || s.url;
+                  const imgArr = s.image || [];
+                  const img = imgArr[imgArr.length - 1]?.url || imgArr[0]?.url || '';
+                  const artistStr = s.artists?.primary?.map(a => a.name).join(', ') || (typeof s.artist === 'string' ? s.artist : 'YouTube Creator');
+
+                  return {
+                    _id: `yt_${s.id}`,
+                    title: decodeHtml(s.name || s.title || 'Song'),
+                    artist: decodeHtml(artistStr),
+                    audio_url: audio,
+                    cover_image_url: img,
+                    duration: Number(s.duration) || 180,
+                    source: 'youtube',
+                    source_label: 'YouTube Music HD',
+                    is_full_length: true
+                  };
+                }).filter(t => !!t.audio_url);
+                break;
+              }
+            }
+          } catch (err) {
+            console.warn('YT fallback note:', err);
           }
         }
       } catch (e) {
