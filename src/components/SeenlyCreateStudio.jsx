@@ -975,27 +975,27 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
               </div>
             )}
 
-            {/* 🔒 Song-to-Video Timeline Lock & Offset Bar */}
+            {/* 🔒 Song-to-Video Timeline Lock & Offset Bar (Full 3-5 Min Song Support) */}
             {selectedAudio && (
               <div className="relative z-20 mx-4 my-1.5 p-3 bg-gradient-to-r from-purple-950/90 to-black/90 backdrop-blur-xl border border-pink-500/40 rounded-2xl flex flex-col gap-2 shadow-2xl animate-in fade-in slide-in-from-bottom-2">
                 <div className="flex items-center justify-between text-[11px]">
                   <span className="font-bold text-pink-300 flex items-center gap-1.5 truncate">
                     <Disc3 size={14} className="text-pink-400 animate-spin" />
                     <span>🔒 Song Locked:</span> 
-                    <span className="text-white truncate max-w-[150px]">{selectedAudio.title}</span>
+                    <span className="text-white truncate max-w-[140px]">{selectedAudio.title}</span>
                   </span>
                   <span className="font-mono text-[10px] font-bold bg-pink-500/20 text-pink-300 px-2 py-0.5 rounded-full border border-pink-500/30 shrink-0">
-                    {Math.round(audioStartTime)}s - {Math.round(audioStartTime + 15)}s
+                    {Math.floor(audioStartTime / 60)}:{String(Math.floor(audioStartTime % 60)).padStart(2, '0')} - {Math.floor((audioStartTime + 15) / 60)}:{String(Math.floor((audioStartTime + 15) % 60)).padStart(2, '0')} ({Math.floor((selectedAudio.duration || 180) / 60)}:{String(Math.floor((selectedAudio.duration || 180) % 60)).padStart(2, '0')})
                   </span>
                 </div>
                 
-                {/* Waveform Scrubber with Offset Slider */}
+                {/* Waveform Scrubber with Extended Full-Length Range */}
                 <div className="flex items-center gap-2">
-                  <span className="text-[9px] font-bold text-gray-400">0s</span>
+                  <span className="text-[9px] font-bold text-gray-400 font-mono">0:00</span>
                   <input 
                     type="range"
                     min={0}
-                    max={30}
+                    max={Math.max(30, (selectedAudio.duration || 180) - 15)}
                     step={1}
                     value={audioStartTime}
                     onChange={(e) => {
@@ -1005,7 +1005,9 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
                     }}
                     className="w-full h-1.5 bg-white/20 rounded-lg appearance-none cursor-pointer accent-pink-500"
                   />
-                  <span className="text-[9px] font-bold text-gray-400">30s</span>
+                  <span className="text-[9px] font-bold text-gray-400 font-mono">
+                    {Math.floor((selectedAudio.duration || 180) / 60)}:{String(Math.floor((selectedAudio.duration || 180) % 60)).padStart(2, '0')}
+                  </span>
                 </div>
               </div>
             )}

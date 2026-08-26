@@ -1,14 +1,14 @@
 /**
  * @project Seenly Social (Dencewance)
  * @component MusicLibrarySelector
- * @description Master Music Library with Vector User Preferences, Admin Trending Pin/Ranking, Full Audio Player Bar & Multi-Source Search
+ * @description Master Music Library with Full-Length 320kbps Audio (3-5 Minutes), Vector User Preferences, Admin Trending Pin/Ranking, Full Audio Player Bar & Multi-Source Search
  * @license GPL-3.0
  */
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { 
   Play, Pause, Search, Music, X, Globe, Database, Heart, Volume2, 
-  Check, Flame, Sparkles, Disc3, ShieldCheck, Pin, PinOff, Sliders, ChevronRight
+  Check, Flame, Sparkles, Disc3, ShieldCheck, Pin, PinOff, Sliders, ChevronRight, Radio
 } from 'lucide-react';
 import { supabase } from '../supabase';
 import { 
@@ -29,6 +29,14 @@ const CATEGORIES = [
   { id: 'favorites', label: '❤️ My Favorites', query: '' },
   { id: 'saved', label: '💾 Seenly DB', query: '' }
 ];
+
+// Helper to decode HTML entities in song titles
+function decodeHtml(html) {
+  if (!html) return '';
+  const txt = document.createElement('textarea');
+  txt.innerHTML = html;
+  return txt.value;
+}
 
 export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
   const [tracks, setTracks] = useState([]);
@@ -107,6 +115,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
             audio_url: track.audio_url,
             cover_image_url: track.cover_image_url || '',
             category: selectedCategory || 'all',
+            duration: track.duration || 180,
             source: 'database'
           }
         ]);
@@ -159,7 +168,6 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
 
     setAdminPins(updatedPins);
     await saveAdminTrendingPins(updatedPins);
-    // Re-rank tracks
     setTracks(prev => rankTracksHybrid(prev, updatedPins));
   };
 
@@ -167,7 +175,6 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
     if (!editingPinTrack) return;
     const trackId = editingPinTrack._id || editingPinTrack.id || editingPinTrack.audio_url;
     
-    // Remove if previously existed
     const filtered = adminPins.filter(p => p.trackId !== trackId && p.audio_url !== editingPinTrack.audio_url);
     const newPin = {
       trackId: trackId,
@@ -175,6 +182,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
       artist: editingPinTrack.artist,
       audio_url: editingPinTrack.audio_url,
       cover_image_url: editingPinTrack.cover_image_url,
+      duration: editingPinTrack.duration || 180,
       rank: Number(pinRankInput) || 1,
       pinned_at: new Date().toISOString()
     };
@@ -183,11 +191,10 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
     setAdminPins(updated);
     await saveAdminTrendingPins(updated);
     setEditingPinTrack(null);
-    // Re-rank
     setTracks(prev => rankTracksHybrid(prev, updated));
   };
 
-  // Load tracks from DB and APIs
+  // Load tracks from Full-Length Audio CDN, DB and Fallbacks
   const fetchAllMusic = useCallback(async (query = '', categoryId = 'all') => {
     setIsLoading(true);
     let allTracks = [];
@@ -219,6 +226,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
           artist: t.artist,
           audio_url: t.audio_url,
           cover_image_url: t.cover_image_url,
+          duration: t.duration || 180,
           source: 'database'
         }));
         allTracks = [...allTracks, ...sbTracks];
@@ -240,6 +248,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
             artist: t.artist || 'Artist',
             audio_url: t.audio_url || t.url,
             cover_image_url: t.cover_image_url || t.cover_url || '',
+            duration: t.duration || 180,
             source: 'database'
           }));
           allTracks = [...allTracks, ...apiTracks];
@@ -249,44 +258,70 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
       console.warn('API music fetch note:', e);
     }
 
-    // 3. Live Indian & Global Search
+    // 3. Live FULL-LENGTH JioSaavn Audio Search (Full 3-5 Minute Songs in 320kbps/160kbps HD)
     if (categoryId !== 'saved') {
+      const activeCat = CATEGORIES.find(c => c.id === categoryId);
+      const searchTerm = query || (activeCat ? activeCat.query : 'trending');
+
       try {
-        const activeCat = CATEGORIES.find(c => c.id === categoryId);
-        const searchTerm = query || (activeCat ? activeCat.query : 'trending');
+        const saavnRes = await fetch(`https://saavn-api-eight.vercel.app/api/search/songs?query=${encodeURIComponent(searchTerm)}&limit=40`);
+        if (saavnRes.ok) {
+          const saavnJson = await saavnRes.json();
+          const saavnResults = saavnJson.data?.results || saavnJson.results || [];
+          
+          if (Array.isArray(saavnResults) && saavnResults.length > 0) {
+            const saavnTracks = saavnResults.map(s => {
+              // Pick highest quality audio (320kbps -> 160kbps -> 96kbps)
+              const downloadArr = s.downloadUrl || [];
+              const bestAudio = downloadArr[downloadArr.length - 1]?.url || downloadArr[downloadArr.length - 2]?.url || s.url;
+              
+              // Pick highest quality image (500x500)
+              const imgArr = s.image || [];
+              const bestImage = imgArr[imgArr.length - 1]?.url || imgArr[0]?.url || '';
 
-        // Parallel fetch for India (country=in) and Global
-        const [resIn, resGlobal] = await Promise.allSettled([
-          fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(searchTerm)}&country=in&entity=song&limit=50`),
-          fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(searchTerm)}&entity=song&limit=40`)
-        ]);
+              // Artists list
+              const primaryArtists = s.artists?.primary?.map(a => a.name).join(', ');
+              const artistStr = primaryArtists || (typeof s.artist === 'string' ? s.artist : 'Artist');
 
-        let itunesResults = [];
-        if (resIn.status === 'fulfilled' && resIn.value.ok) {
-          const jsonIn = await resIn.value.json();
-          if (jsonIn && Array.isArray(jsonIn.results)) {
-            itunesResults.push(...jsonIn.results);
+              return {
+                _id: `saavn_${s.id}`,
+                title: decodeHtml(s.name || s.title || 'Song'),
+                artist: decodeHtml(artistStr),
+                audio_url: bestAudio,
+                cover_image_url: bestImage,
+                duration: Number(s.duration) || 180, // Full 3-5 minutes length!
+                source: 'saavn_full',
+                is_full_length: true
+              };
+            }).filter(t => !!t.audio_url);
+
+            allTracks = [...allTracks, ...saavnTracks];
           }
         }
-        if (resGlobal.status === 'fulfilled' && resGlobal.value.ok) {
-          const jsonGlobal = await resGlobal.value.json();
-          if (jsonGlobal && Array.isArray(jsonGlobal.results)) {
-            itunesResults.push(...jsonGlobal.results);
-          }
-        }
-
-        const itTracks = itunesResults.map(t => ({
-          _id: `itunes_${t.trackId}`,
-          title: t.trackName || 'Song',
-          artist: t.artistName || 'Artist',
-          audio_url: t.previewUrl,
-          cover_image_url: t.artworkUrl100?.replace('100x100', '400x400') || t.artworkUrl60 || '',
-          source: 'itunes'
-        }));
-        allTracks = [...allTracks, ...itTracks];
-
       } catch (e) {
-        console.warn('iTunes multi-search note:', e);
+        console.warn('Saavn full song engine note:', e);
+      }
+
+      // Fallback: iTunes search for any missing tracks
+      if (allTracks.length < 15) {
+        try {
+          const itunesRes = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(searchTerm)}&country=in&entity=song&limit=30`);
+          if (itunesRes.ok) {
+            const itunesData = await itunesRes.json();
+            if (itunesData && Array.isArray(itunesData.results)) {
+              const itTracks = itunesData.results.map(t => ({
+                _id: `itunes_${t.trackId}`,
+                title: t.trackName || 'Song',
+                artist: t.artistName || 'Artist',
+                audio_url: t.previewUrl,
+                cover_image_url: t.artworkUrl100?.replace('100x100', '400x400') || t.artworkUrl60 || '',
+                duration: 30,
+                source: 'itunes'
+              }));
+              allTracks = [...allTracks, ...itTracks];
+            }
+          }
+        } catch (e) {}
       }
     }
 
@@ -335,9 +370,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
       audio.play().then(() => {
         setPlayingTrack(track);
         setIsPlaying(true);
-        // Record user activity in vector
         recordMusicActivity(track, 'play');
-        // Auto-save to DB
         saveTrackToDatabase(track);
       }).catch(e => {
         console.warn('Audio play error:', e);
@@ -375,7 +408,6 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
       audioRef.current.pause();
     }
     setIsPlaying(false);
-    // Record clip usage in vector
     recordMusicActivity(track, 'use_in_clips');
     saveTrackToDatabase(track);
     onSelect(track);
@@ -433,7 +465,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
             <input 
               type="text" 
-              placeholder="Search songs, Bollywood, Bhojpuri, Punjabi, Artists..."
+              placeholder="Search Bhojpuri, Bollywood, Punjabi, Pop, Artists..."
               className="w-full bg-white border border-gray-200 rounded-2xl py-3 pl-10 pr-4 text-sm font-semibold text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#3A125E] shadow-sm"
               value={searchQuery}
               onChange={handleSearch}
@@ -459,7 +491,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
           {isLoading ? (
             <div className="flex flex-col justify-center items-center h-48 gap-3">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#3A125E]" />
-              <span className="text-xs text-gray-500 font-semibold">Personalizing music feed...</span>
+              <span className="text-xs text-gray-500 font-semibold">Searching full 3-5 min song catalog...</span>
             </div>
           ) : filteredTracks.length === 0 ? (
             <div className="text-center text-gray-500 mt-12 font-medium flex flex-col items-center gap-2">
@@ -514,13 +546,13 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
                           🔥 #{pinnedInfo.rank} Trending
                         </span>
                       )}
-                      {track.source === 'itunes' && (
-                        <span className="flex items-center gap-1 bg-pink-50 text-pink-700 text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-pink-200">
-                          <Globe size={9} /> Online
+                      {track.is_full_length && (
+                        <span className="flex items-center gap-1 bg-emerald-50 text-emerald-700 text-[9px] font-black px-1.5 py-0.5 rounded-full border border-emerald-200">
+                          <Radio size={9} /> Full Song ({formatTime(track.duration)})
                         </span>
                       )}
                       {track.source === 'database' && (
-                        <span className="flex items-center gap-1 bg-purple-50 text-[#3A125E] text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-purple-200">
+                        <span className="flex items-center gap-1 bg-purple-50 text-[#3A125E] text-[9px] font-bold px-1.5 py-0.5 rounded-full border border-purple-200">
                           <Database size={9} /> Seenly DB
                         </span>
                       )}
@@ -572,13 +604,13 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
               <input 
                 type="range"
                 min={0}
-                max={duration || 100}
+                max={duration || playingTrack.duration || 180}
                 step={0.1}
                 value={currentTime}
                 onChange={handleSeek}
                 className="flex-1 h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-[#3A125E]"
               />
-              <span className="text-[10px] font-bold text-gray-500 w-8">{formatTime(duration)}</span>
+              <span className="text-[10px] font-bold text-gray-500 w-8">{formatTime(duration || playingTrack.duration || 180)}</span>
             </div>
 
             {/* Controls Bar */}
