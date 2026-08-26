@@ -58,6 +58,7 @@ import AdvancedVideoPlayer from './AdvancedVideoPlayer';
 import GlobalLoaderOverlay from './GlobalLoaderOverlay';
 import NetworkStatusBanner from './NetworkStatusBanner';
 import SeenlyEditorView from './SeenlyEditorView';
+import SeenlyCreateStudio from './SeenlyCreateStudio';
 import { io } from 'socket.io-client';
 import seenlyLogo from '../assets/seenly-logo.png';
 import seenlyLogoSvg from '../assets/seenly-logo.svg';
@@ -1768,11 +1769,17 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           </div>
         )}
 
-        {/* Create/Add Tab (New Snapchat/Insta style camera) */}
+        {/* Create / Studio Tab (TikTok & CapCut Hybrid Studio) */}
         {activeTab === 'add' && (
-          <div className="fixed inset-0 z-[100] h-[100dvh] w-[100dvw] bg-black animate-in zoom-in-95 duration-200">
-            <SeenlyEditorView onClose={() => setActiveTab('home')} />
-          </div>
+          <SeenlyCreateStudio 
+            onClose={() => setActiveTab('home')} 
+            onPostSuccess={(newMedia) => {
+              handleUploadPanelComplete(newMedia);
+              setActiveTab(newMedia?.video_url ? 'reels' : 'home');
+            }}
+            currentUser={adminData}
+            token={token}
+          />
         )}
 
         {/* Developer Control Panel */}

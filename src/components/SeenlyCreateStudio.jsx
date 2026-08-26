@@ -1,0 +1,902 @@
+/**
+ * @project Seenly Social (Dencewance)
+ * @component SeenlyCreateStudio
+ * @description TikTok & CapCut Hybrid Creator Studio with Live Camera, Filters, Audio Sync, and Deep Editor Engine
+ * @license GPL-3.0
+ */
+
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { 
+  X, Camera, RotateCcw, Zap, ZapOff, Timer, Music, Sparkles, 
+  Upload, Check, ArrowLeft, Sliders, Volume2, Hash, Video, 
+  Image as ImageIcon, Type, Wand2, Play, Pause, RefreshCw, Send,
+  ChevronRight, Scissors, Film
+} from 'lucide-react';
+import MusicLibrarySelector from './MusicLibrarySelector';
+import SeenlyEditorView from './SeenlyEditorView';
+import { uploadMediaToAppwrite } from '../utils/appwriteClient';
+import { buildCreatorIdentity, getPreferredCreatorMode } from '../utils/creatorIdentity';
+
+const FILTERS = [
+  { id: 'normal', name: 'Normal', css: 'none' },
+  { id: 'glow', name: 'Soft Glow', css: 'brightness(1.1) contrast(1.05) saturate(1.2)' },
+  { id: 'vintage', name: 'Vintage', css: 'sepia(0.35) contrast(1.1) brightness(0.95)' },
+  { id: 'cyberpunk', name: 'Cyberpunk', css: 'hue-rotate(290deg) saturate(1.4) contrast(1.15)' },
+  { id: 'bw', name: 'Noir B&W', css: 'grayscale(1) contrast(1.3)' },
+  { id: 'warm', name: 'Sunset', css: 'sepia(0.2) saturate(1.35) hue-rotate(-15deg)' },
+  { id: 'cinematic', name: 'Cinematic', css: 'contrast(1.25) saturate(1.1) brightness(0.92)' }
+];
+
+const SPEED_OPTIONS = [0.5, 1, 2, 3];
+const TRENDING_HASHTAGS = ['#seenly', '#viral', '#trending', '#dance', '#shorts', '#explore', '#creative'];
+
+export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser, token }) {
+  // Navigation & Modes: 'camera' | 'preview' | 'text'
+  const [stage, setStage] = useState('camera');
+  const [recordMode, setRecordMode] = useState('reel15'); // 'photo' | 'reel15' | 'reel60' | 'text'
+  
+  // Camera & Stream States
+  const videoRef = useRef(null);
+  const mediaRecorderRef = useRef(null);
+  const streamRef = useRef(null);
+  const recordedChunksRef = useRef([]);
+  
+  const [hasCameraPermission, setHasCameraPermission] = useState(null);
+  const [facingMode, setFacingMode] = useState('user'); // 'user' or 'environment'
+  const [flashOn, setFlashOn] = useState(false);
+  const [selectedFilter, setSelectedFilter] = useState('normal');
+  const [selectedSpeed, setSelectedSpeed] = useState(1);
+  const [timerDelay, setTimerDelay] = useState(0); // 0, 3, 10
+  const [countdown, setCountdown] = useState(null);
+  
+  // Recording State
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordDuration, setRecordDuration] = useState(0);
+  const recordIntervalRef = useRef(null);
+  
+  // Audio / Sound State
+  const [showMusicModal, setShowMusicModal] = useState(false);
+  const [selectedAudio, setSelectedAudio] = useState(null);
+  const bgAudioRef = useRef(new Audio());
+  const [musicVolume, setMusicVolume] = useState(0.8);
+  const [videoVolume, setVideoVolume] = useState(1);
+  
+  // Captured / Uploaded Media State
+  const [capturedMedia, setCapturedMedia] = useState(null); // { type: 'video' | 'image', blob, url, file }
+  const [previewPlaying, setPreviewPlaying] = useState(true);
+  const previewVideoRef = useRef(null);
+  
+  // Text Post State
+  const [textContent, setTextContent] = useState('');
+  const [textBgGradient, setTextBgGradient] = useState('from-purple-900 via-indigo-900 to-black');
+  
+  // Post Details State
+  const [caption, setCaption] = useState('');
+  const [targetDestination, setTargetDestination] = useState('reels'); // 'reels' | 'feed'
+  const [isPublishing, setIsPublishing] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [statusMessage, setStatusMessage] = useState('');
+  
+  // CapCut/Seenly Studio Bridge
+  const [openDeepEditor, setOpenDeepEditor] = useState(false);
+
+  // Initialize Camera
+  const startCamera = useCallback(async () => {
+    try {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach(track => track.stop());
+      }
+      
+      const constraints = {
+        video: {
+          facingMode: facingMode,
+          width: { ideal: 1080 },
+          height: { ideal: 1920 },
+          aspectRatio: 9 / 16
+        },
+        audio: true
+      };
+      
+      const stream = await navigator.mediaDevices.getUserMedia(constraints);
+      streamRef.current = stream;
+      
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+      }
+      setHasCameraPermission(true);
+    } catch (err) {
+      console.warn('Camera access error:', err);
+      setHasCameraPermission(false);
+    }
+  }, [facingMode]);
+
+  useEffect(() => {
+    if (stage === 'camera' && recordMode !== 'text') {
+      startCamera();
+    }
+    return () => {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach(t => t.stop());
+      }
+      bgAudioRef.current.pause();
+    };
+  }, [stage, recordMode, startCamera]);
+
+  // Handle Camera Flip
+  const toggleFacingMode = () => {
+    setFacingMode(prev => prev === 'user' ? 'environment' : 'user');
+  };
+
+  // Handle Flash / Light Toggle
+  const toggleFlash = async () => {
+    if (streamRef.current) {
+      const track = streamRef.current.getVideoTracks()[0];
+      if (track && track.getCapabilities && track.getCapabilities().torch) {
+        try {
+          await track.applyConstraints({
+            advanced: [{ torch: !flashOn }]
+          });
+          setFlashOn(!flashOn);
+        } catch (e) {
+          setFlashOn(!flashOn);
+        }
+      } else {
+        setFlashOn(!flashOn);
+      }
+    }
+  };
+
+  // Start Video Recording with Timer Countdown
+  const handleShutterPress = () => {
+    if (recordMode === 'photo') {
+      snapPhoto();
+      return;
+    }
+
+    if (isRecording) {
+      stopRecording();
+      return;
+    }
+
+    if (timerDelay > 0) {
+      setCountdown(timerDelay);
+      let count = timerDelay;
+      const countTimer = setInterval(() => {
+        count -= 1;
+        if (count <= 0) {
+          clearInterval(countTimer);
+          setCountdown(null);
+          startRecording();
+        } else {
+          setCountdown(count);
+        }
+      }, 1000);
+    } else {
+      startRecording();
+    }
+  };
+
+  const startRecording = () => {
+    if (!streamRef.current) return;
+    recordedChunksRef.current = [];
+    
+    try {
+      const mimeTypes = [
+        'video/webm;codecs=vp9,opus',
+        'video/webm;codecs=vp8,opus',
+        'video/webm',
+        'video/mp4'
+      ];
+      let selectedMime = mimeTypes.find(type => MediaRecorder.isTypeSupported(type)) || 'video/webm';
+      
+      const recorder = new MediaRecorder(streamRef.current, { mimeType: selectedMime });
+      
+      recorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) {
+          recordedChunksRef.current.push(e.data);
+        }
+      };
+      
+      recorder.onstop = () => {
+        const blob = new Blob(recordedChunksRef.current, { type: selectedMime });
+        const videoUrl = URL.createObjectURL(blob);
+        const file = new File([blob], `seenly_reel_${Date.now()}.mp4`, { type: selectedMime });
+        setCapturedMedia({
+          type: 'video',
+          blob,
+          url: videoUrl,
+          file
+        });
+        setStage('preview');
+        setTargetDestination('reels');
+      };
+      
+      recorder.start(100);
+      mediaRecorderRef.current = recorder;
+      setIsRecording(true);
+      setRecordDuration(0);
+      
+      // Play selected background music in sync
+      if (selectedAudio) {
+        bgAudioRef.current.currentTime = 0;
+        bgAudioRef.current.play().catch(e => console.log(e));
+      }
+      
+      const maxSeconds = recordMode === 'reel15' ? 15 : 60;
+      recordIntervalRef.current = setInterval(() => {
+        setRecordDuration(prev => {
+          const next = prev + 0.1;
+          if (next >= maxSeconds) {
+            stopRecording();
+            return maxSeconds;
+          }
+          return next;
+        });
+      }, 100);
+    } catch (err) {
+      console.error('Recording initialization error:', err);
+    }
+  };
+
+  const stopRecording = () => {
+    if (recordIntervalRef.current) {
+      clearInterval(recordIntervalRef.current);
+    }
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      mediaRecorderRef.current.stop();
+    }
+    bgAudioRef.current.pause();
+    setIsRecording(false);
+  };
+
+  // Snap Photo from Video Stream
+  const snapPhoto = () => {
+    if (!videoRef.current) return;
+    const video = videoRef.current;
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth || 1080;
+    canvas.height = video.videoHeight || 1920;
+    const ctx = canvas.getContext('2d');
+    
+    // Apply selected filter to canvas
+    const filterObj = FILTERS.find(f => f.id === selectedFilter);
+    if (filterObj && filterObj.css !== 'none') {
+      ctx.filter = filterObj.css;
+    }
+    
+    // Mirror front camera
+    if (facingMode === 'user') {
+      ctx.translate(canvas.width, 0);
+      ctx.scale(-1, 1);
+    }
+    
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    
+    canvas.toBlob((blob) => {
+      const url = URL.createObjectURL(blob);
+      const file = new File([blob], `seenly_photo_${Date.now()}.jpg`, { type: 'image/jpeg' });
+      setCapturedMedia({
+        type: 'image',
+        blob,
+        url,
+        file
+      });
+      setStage('preview');
+      setTargetDestination('feed');
+    }, 'image/jpeg', 0.95);
+  };
+
+  // Gallery File Selection
+  const handleFileSelect = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    
+    const isVideo = file.type.startsWith('video/');
+    const isImage = file.type.startsWith('image/');
+    
+    if (!isVideo && !isImage) {
+      alert('Please select a valid image or video file.');
+      return;
+    }
+    
+    const url = URL.createObjectURL(file);
+    setCapturedMedia({
+      type: isVideo ? 'video' : 'image',
+      blob: file,
+      url,
+      file
+    });
+    setStage('preview');
+    setTargetDestination(isVideo ? 'reels' : 'feed');
+  };
+
+  // Handle Music Selection
+  const handleSelectAudio = (track) => {
+    setSelectedAudio(track);
+    bgAudioRef.current.src = track.audio_url;
+  };
+
+  // Publish Media to Seenly Social Feed / Reels
+  const handlePublish = async () => {
+    if (!capturedMedia && recordMode !== 'text') {
+      alert('No media ready to publish.');
+      return;
+    }
+    
+    setIsPublishing(true);
+    setStatusMessage('Uploading media to Seenly CDN...');
+    setUploadProgress(10);
+    
+    try {
+      const API_URL = import.meta.env.VITE_API_URL || 'https://seenly-go-engine.onrender.com';
+      const bucketId = import.meta.env.VITE_APPWRITE_BUCKET_ID || 'media';
+      const authToken = token || localStorage.getItem('adminToken') || '';
+      
+      const creatorIdentity = buildCreatorIdentity({
+        mode: getPreferredCreatorMode(),
+        seed: caption || currentUser?.username || 'seenly-creator',
+        name: currentUser?.name || localStorage.getItem('userName') || 'Seenly Creator'
+      });
+
+      let uploadedMediaUrl = '';
+      
+      if (capturedMedia) {
+        uploadedMediaUrl = await uploadMediaToAppwrite(
+          capturedMedia.file, 
+          bucketId, 
+          (prog) => {
+            const p = Math.round(prog.progress || 0);
+            setUploadProgress(10 + Math.floor(p * 0.75));
+            setStatusMessage(`Uploading: ${p}%`);
+          }
+        );
+      }
+      
+      setStatusMessage('Broadcasting to feeds...');
+      setUploadProgress(90);
+
+      // Determine Payload and Endpoint
+      if (targetDestination === 'reels' && capturedMedia?.type === 'video') {
+        const reelPayload = {
+          caption: caption || 'New Seenly Reel #trending',
+          description: caption,
+          video_url: uploadedMediaUrl,
+          media_url: uploadedMediaUrl,
+          aspect_ratio: '9:16',
+          music_title: selectedAudio?.title || 'Original Audio',
+          music_artist: selectedAudio?.artist || creatorIdentity?.name || 'Seenly Creator',
+          user_id: localStorage.getItem('adminId') || currentUser?.id || 'creator',
+          author_name: creatorIdentity?.name || 'Seenly Creator',
+          author_avatar: creatorIdentity?.avatar_url || localStorage.getItem('userAvatar') || '',
+          likes: 0,
+          views: 0
+        };
+        
+        const res = await fetch(`${API_URL}/api/reels`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(authToken ? { Authorization: `Bearer ${authToken}` } : {})
+          },
+          body: JSON.stringify(reelPayload)
+        });
+        
+        const savedData = res.ok ? await res.json() : reelPayload;
+        setUploadProgress(100);
+        setStatusMessage('Published successfully!');
+        if (onPostSuccess) onPostSuccess(savedData);
+      } else {
+        // Feed Post or Thread
+        const postPayload = {
+          title: caption ? caption.slice(0, 40) : 'Seenly Post',
+          caption: caption,
+          content: caption || textContent,
+          image_url: uploadedMediaUrl || '',
+          cover_image_url: uploadedMediaUrl || '',
+          media_url: uploadedMediaUrl || '',
+          author_name: creatorIdentity?.name || 'Seenly Creator',
+          author_avatar: creatorIdentity?.avatar_url || localStorage.getItem('userAvatar') || '',
+          type: recordMode === 'text' ? 'thread' : 'photo'
+        };
+        
+        const res = await fetch(`${API_URL}/api/news`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(authToken ? { Authorization: `Bearer ${authToken}` } : {})
+          },
+          body: JSON.stringify(postPayload)
+        });
+        
+        const savedData = res.ok ? await res.json() : postPayload;
+        setUploadProgress(100);
+        setStatusMessage('Post shared!');
+        if (onPostSuccess) onPostSuccess(savedData);
+      }
+
+      setTimeout(() => {
+        onClose();
+      }, 500);
+
+    } catch (err) {
+      console.error('Publishing error:', err);
+      alert('Upload failed. Please check network connection and try again.');
+    } finally {
+      setIsPublishing(false);
+    }
+  };
+
+  const activeFilterCss = FILTERS.find(f => f.id === selectedFilter)?.css || 'none';
+  const maxRecordTime = recordMode === 'reel15' ? 15 : 60;
+  const progressPercent = Math.min(100, (recordDuration / maxRecordTime) * 100);
+
+  // If user selected Deep CapCut/Seenly Studio
+  if (openDeepEditor) {
+    return (
+      <SeenlyEditorView 
+        onClose={() => setOpenDeepEditor(false)}
+        onExportComplete={(exportedData) => {
+          setOpenDeepEditor(false);
+          if (exportedData && exportedData.url) {
+            setCapturedMedia({
+              type: 'video',
+              url: exportedData.url,
+              blob: exportedData.blob,
+              file: new File([exportedData.blob], `seenly_studio_${Date.now()}.mp4`, { type: 'video/mp4' })
+            });
+            setStage('preview');
+          }
+        }}
+      />
+    );
+  }
+
+  return (
+    <div className="fixed inset-0 z-[100] bg-black text-white flex items-center justify-center select-none overflow-hidden font-sans">
+      
+      {/* Container - Native Phone Sized with Glass Glow on Desktop */}
+      <div className="relative w-full h-full md:max-w-[440px] md:h-[95vh] md:rounded-[36px] overflow-hidden bg-[#0a0515] flex flex-col md:border md:border-purple-500/30 md:shadow-[0_0_50px_rgba(168,85,247,0.25)]">
+
+        {/* ========================================================= */}
+        {/* STAGE 1: LIVE CAMERA VIEWFINDER (TIKTOK STYLE) */}
+        {/* ========================================================= */}
+        {stage === 'camera' && recordMode !== 'text' && (
+          <div className="relative flex-1 w-full h-full bg-black overflow-hidden flex flex-col justify-between">
+            
+            {/* Viewfinder Video Stream */}
+            <div className="absolute inset-0 z-0">
+              {hasCameraPermission === false ? (
+                <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-gray-900 to-black">
+                  <Camera size={48} className="text-purple-400 mb-3 opacity-60" />
+                  <h3 className="text-lg font-bold text-white">Camera Access Disabled</h3>
+                  <p className="text-xs text-gray-400 mt-1 max-w-xs">
+                    Please grant camera permission or use the gallery upload button below to pick a video.
+                  </p>
+                  <label className="mt-4 px-5 py-2.5 bg-gradient-to-r from-purple-600 to-pink-600 rounded-full text-xs font-bold text-white shadow-lg cursor-pointer flex items-center gap-2">
+                    <Upload size={14} /> Upload from Gallery
+                    <input type="file" accept="video/*,image/*" onChange={handleFileSelect} className="hidden" />
+                  </label>
+                </div>
+              ) : (
+                <video 
+                  ref={videoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  style={{ filter: activeFilterCss }}
+                  className={`w-full h-full object-cover ${facingMode === 'user' ? 'scale-x-[-1]' : ''}`}
+                />
+              )}
+
+              {/* Flash Screen Overlay for Soft Selfie Light */}
+              {flashOn && (
+                <div className="absolute inset-0 bg-amber-100/20 pointer-events-none mix-blend-screen backdrop-brightness-125" />
+              )}
+
+              {/* Big Countdown Display */}
+              {countdown !== null && (
+                <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/40 backdrop-blur-sm">
+                  <span className="text-8xl font-black text-white drop-shadow-[0_0_30px_rgba(236,72,153,0.8)] animate-ping">
+                    {countdown}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Top Bar: Close, Sound Picker & Top Actions */}
+            <div className="relative z-20 flex items-center justify-between px-4 pt-4 pb-2">
+              <button 
+                onClick={onClose}
+                className="w-10 h-10 rounded-full bg-black/40 backdrop-blur-md border border-white/10 flex items-center justify-center text-white/80 hover:text-white transition-all active:scale-95"
+              >
+                <X size={20} />
+              </button>
+
+              {/* Sound / Music Selector Pill */}
+              <button 
+                onClick={() => setShowMusicModal(true)}
+                className="flex items-center gap-2 px-4 py-2 rounded-full bg-black/50 backdrop-blur-md border border-purple-500/30 text-white shadow-lg active:scale-95 transition-all max-w-[200px]"
+              >
+                <Music size={15} className="text-purple-400 shrink-0 animate-pulse" />
+                <span className="text-xs font-semibold truncate">
+                  {selectedAudio ? `${selectedAudio.title} • ${selectedAudio.artist}` : 'Add Sound'}
+                </span>
+                {selectedAudio && (
+                  <span 
+                    onClick={(e) => { e.stopPropagation(); setSelectedAudio(null); }}
+                    className="text-gray-400 hover:text-white ml-1"
+                  >
+                    ×
+                  </span>
+                )}
+              </button>
+
+              {/* Flash / Light */}
+              <button 
+                onClick={toggleFlash}
+                className={`w-10 h-10 rounded-full backdrop-blur-md border flex items-center justify-center transition-all active:scale-95 ${flashOn ? 'bg-amber-400 text-black border-amber-300 shadow-[0_0_15px_rgba(251,191,36,0.6)]' : 'bg-black/40 text-white/80 border-white/10'}`}
+              >
+                {flashOn ? <Zap size={18} fill="currentColor" /> : <ZapOff size={18} />}
+              </button>
+            </div>
+
+            {/* Right Action Bar (TikTok Style Stack) */}
+            <div className="relative z-20 self-end mr-3 flex flex-col items-center gap-3.5 bg-black/35 backdrop-blur-md py-3 px-2 rounded-2xl border border-white/10">
+              {/* Flip Camera */}
+              <button 
+                onClick={toggleFacingMode}
+                className="flex flex-col items-center gap-1 text-white/90 hover:text-white active:scale-90 transition-all"
+              >
+                <RotateCcw size={20} className="text-cyan-400" />
+                <span className="text-[10px] font-medium">Flip</span>
+              </button>
+
+              {/* Speed Controls */}
+              <button 
+                onClick={() => {
+                  const nextIdx = (SPEED_OPTIONS.indexOf(selectedSpeed) + 1) % SPEED_OPTIONS.length;
+                  setSelectedSpeed(SPEED_OPTIONS[nextIdx]);
+                }}
+                className="flex flex-col items-center gap-1 text-white/90 hover:text-white active:scale-90 transition-all"
+              >
+                <div className="w-6 h-6 rounded-full bg-purple-500/30 border border-purple-400 flex items-center justify-center text-[10px] font-bold text-purple-300">
+                  {selectedSpeed}x
+                </div>
+                <span className="text-[10px] font-medium">Speed</span>
+              </button>
+
+              {/* Timer */}
+              <button 
+                onClick={() => {
+                  setTimerDelay(prev => prev === 0 ? 3 : prev === 3 ? 10 : 0);
+                }}
+                className="flex flex-col items-center gap-1 text-white/90 hover:text-white active:scale-90 transition-all"
+              >
+                <Timer size={20} className={timerDelay > 0 ? "text-pink-400 animate-pulse" : "text-white/80"} />
+                <span className="text-[10px] font-medium">{timerDelay > 0 ? `${timerDelay}s` : 'Timer'}</span>
+              </button>
+
+              {/* Filters */}
+              <button 
+                onClick={() => {
+                  const currentIdx = FILTERS.findIndex(f => f.id === selectedFilter);
+                  const nextIdx = (currentIdx + 1) % FILTERS.length;
+                  setSelectedFilter(FILTERS[nextIdx].id);
+                }}
+                className="flex flex-col items-center gap-1 text-white/90 hover:text-white active:scale-90 transition-all"
+              >
+                <Sparkles size={20} className="text-yellow-400" />
+                <span className="text-[10px] font-medium">Filter</span>
+              </button>
+
+              {/* CapCut / Deep Studio Launcher */}
+              <button 
+                onClick={() => setOpenDeepEditor(true)}
+                className="flex flex-col items-center gap-1 text-white/90 hover:text-white active:scale-90 transition-all pt-1 border-t border-white/10"
+                title="Open Full CapCut-Style Timeline Studio"
+              >
+                <Film size={20} className="text-pink-400" />
+                <span className="text-[9px] font-bold text-pink-300 uppercase">Studio</span>
+              </button>
+            </div>
+
+            {/* Bottom Controls: Filter Pills, Shutter, Gallery Picker, & Mode Selector */}
+            <div className="relative z-20 pb-4 pt-2 bg-gradient-to-t from-black via-black/80 to-transparent flex flex-col items-center gap-3">
+              
+              {/* Recording Progress Bar */}
+              {isRecording && (
+                <div className="w-11/12 h-1.5 bg-white/20 rounded-full overflow-hidden mb-1">
+                  <div 
+                    className="h-full bg-gradient-to-r from-pink-500 to-purple-500 transition-all duration-100 ease-linear"
+                    style={{ width: `${progressPercent}%` }}
+                  />
+                </div>
+              )}
+
+              {/* Center Recording Bar */}
+              <div className="w-full flex items-center justify-around px-8">
+                
+                {/* Visual Effects Chip Indicator */}
+                <div className="w-14 flex flex-col items-center">
+                  <span className="text-[11px] font-medium text-gray-300 truncate max-w-[65px]">
+                    {FILTERS.find(f => f.id === selectedFilter)?.name}
+                  </span>
+                </div>
+
+                {/* Big Shutter Record Button */}
+                <div className="relative flex items-center justify-center">
+                  <button 
+                    onClick={handleShutterPress}
+                    className={`relative w-20 h-20 rounded-full p-1.5 flex items-center justify-center transition-all duration-200 active:scale-90 ${isRecording ? 'bg-red-500/20 ring-4 ring-red-500 animate-pulse' : 'bg-white/20 ring-2 ring-white/40'}`}
+                  >
+                    <div className={`w-full h-full rounded-full transition-all duration-300 flex items-center justify-center ${isRecording ? 'bg-red-600 rounded-2xl scale-75' : recordMode === 'photo' ? 'bg-white' : 'bg-gradient-to-tr from-pink-600 to-red-500'}`}>
+                      {isRecording && <div className="w-4 h-4 bg-white rounded-sm" />}
+                    </div>
+                  </button>
+                </div>
+
+                {/* Gallery Upload Picker */}
+                <label className="w-14 flex flex-col items-center gap-1 cursor-pointer active:scale-95 transition-all">
+                  <div className="w-10 h-10 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-white/90 hover:bg-white/20">
+                    <Upload size={18} className="text-purple-300" />
+                  </div>
+                  <span className="text-[10px] font-semibold text-gray-300">Upload</span>
+                  <input type="file" accept="video/*,image/*" onChange={handleFileSelect} className="hidden" />
+                </label>
+              </div>
+
+              {/* Mode Selector Tabs (Photo | 15s Reel | 60s Reel | Text) */}
+              <div className="flex items-center gap-5 px-4 pt-1 overflow-x-auto no-scrollbar">
+                <button 
+                  onClick={() => { setRecordMode('photo'); setStage('camera'); }}
+                  className={`text-xs font-bold tracking-wider uppercase transition-all ${recordMode === 'photo' ? 'text-yellow-400 scale-105 drop-shadow-[0_0_8px_rgba(250,204,21,0.6)]' : 'text-gray-400 hover:text-white'}`}
+                >
+                  Photo
+                </button>
+                <button 
+                  onClick={() => { setRecordMode('reel15'); setStage('camera'); }}
+                  className={`text-xs font-bold tracking-wider uppercase transition-all ${recordMode === 'reel15' ? 'text-pink-400 scale-105 drop-shadow-[0_0_8px_rgba(244,114,182,0.6)]' : 'text-gray-400 hover:text-white'}`}
+                >
+                  15s Reel
+                </button>
+                <button 
+                  onClick={() => { setRecordMode('reel60'); setStage('camera'); }}
+                  className={`text-xs font-bold tracking-wider uppercase transition-all ${recordMode === 'reel60' ? 'text-purple-400 scale-105 drop-shadow-[0_0_8px_rgba(192,132,252,0.6)]' : 'text-gray-400 hover:text-white'}`}
+                >
+                  60s Reel
+                </button>
+                <button 
+                  onClick={() => { setRecordMode('text'); setStage('text'); }}
+                  className={`text-xs font-bold tracking-wider uppercase transition-all ${recordMode === 'text' ? 'text-cyan-400 scale-105 drop-shadow-[0_0_8px_rgba(34,211,238,0.6)]' : 'text-gray-400 hover:text-white'}`}
+                >
+                  Text Post
+                </button>
+              </div>
+
+            </div>
+
+          </div>
+        )}
+
+        {/* ========================================================= */}
+        {/* STAGE 2: TEXT THREAD COMPOSER MODE */}
+        {/* ========================================================= */}
+        {stage === 'text' && (
+          <div className={`relative flex-1 w-full h-full bg-gradient-to-br ${textBgGradient} p-6 flex flex-col justify-between overflow-hidden`}>
+            
+            {/* Top Bar */}
+            <div className="flex items-center justify-between z-10">
+              <button 
+                onClick={() => { setStage('camera'); setRecordMode('reel15'); }}
+                className="w-10 h-10 rounded-full bg-black/30 backdrop-blur-md flex items-center justify-center text-white active:scale-95"
+              >
+                <ArrowLeft size={20} />
+              </button>
+              
+              <div className="flex items-center gap-2">
+                {['from-purple-900 via-indigo-900 to-black', 'from-pink-900 via-rose-900 to-black', 'from-emerald-900 via-teal-900 to-black', 'from-amber-900 via-orange-900 to-black'].map((grad, i) => (
+                  <button 
+                    key={i} 
+                    onClick={() => setTextBgGradient(grad)}
+                    className={`w-6 h-6 rounded-full bg-gradient-to-br ${grad} border-2 ${textBgGradient === grad ? 'border-white scale-110' : 'border-transparent'}`}
+                  />
+                ))}
+              </div>
+            </div>
+
+            {/* Center Editable Text Area */}
+            <div className="flex-1 flex items-center justify-center my-4 z-10">
+              <textarea 
+                value={textContent}
+                onChange={(e) => setTextContent(e.target.value)}
+                placeholder="What's on your mind? Share your thoughts, vibes, or questions..."
+                className="w-full bg-transparent text-center text-2xl font-bold text-white placeholder:text-white/40 focus:outline-none resize-none overflow-y-auto max-h-[350px] drop-shadow-md leading-relaxed"
+                autoFocus
+              />
+            </div>
+
+            {/* Bottom Actions */}
+            <div className="z-10 flex flex-col gap-3">
+              <div className="flex items-center justify-between text-xs text-white/60 px-2">
+                <span>{textContent.length} / 500 characters</span>
+              </div>
+              <button 
+                disabled={!textContent.trim() || isPublishing}
+                onClick={handlePublish}
+                className="w-full py-3.5 bg-gradient-to-r from-cyan-500 to-blue-600 disabled:opacity-50 text-white font-bold rounded-2xl shadow-lg flex items-center justify-center gap-2 transition-all active:scale-98"
+              >
+                {isPublishing ? 'Sharing...' : <><Send size={16} /> Share to Feed</>}
+              </button>
+            </div>
+
+          </div>
+        )}
+
+        {/* ========================================================= */}
+        {/* STAGE 3: TIKTOK / INSTA STYLE PREVIEW & POLISH SCREEN */}
+        {/* ========================================================= */}
+        {stage === 'preview' && capturedMedia && (
+          <div className="relative flex-1 w-full h-full bg-black flex flex-col justify-between overflow-hidden">
+            
+            {/* Background Looping Media Preview */}
+            <div className="absolute inset-0 z-0 bg-black flex items-center justify-center">
+              {capturedMedia.type === 'video' ? (
+                <video 
+                  ref={previewVideoRef}
+                  src={capturedMedia.url}
+                  autoPlay
+                  loop
+                  playsInline
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <img 
+                  src={capturedMedia.url} 
+                  alt="Preview" 
+                  className="w-full h-full object-cover" 
+                />
+              )}
+            </div>
+
+            {/* Top Bar: Retake & Audio Track Info */}
+            <div className="relative z-20 flex items-center justify-between px-4 pt-4 pb-2 bg-gradient-to-b from-black/80 via-black/40 to-transparent">
+              <button 
+                onClick={() => {
+                  setStage('camera');
+                  setCapturedMedia(null);
+                }}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/50 backdrop-blur-md border border-white/10 text-xs font-semibold text-white/90 hover:text-white active:scale-95"
+              >
+                <ArrowLeft size={16} /> Retake
+              </button>
+
+              {selectedAudio && (
+                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-purple-950/60 border border-purple-500/40 text-xs text-purple-200">
+                  <Music size={13} className="animate-spin" />
+                  <span className="max-w-[120px] truncate">{selectedAudio.title}</span>
+                </div>
+              )}
+            </div>
+
+            {/* Right Quick Tools: Open in Studio Engine, Adjust Audio, Filters */}
+            <div className="relative z-20 self-end mr-3 flex flex-col items-center gap-3 bg-black/40 backdrop-blur-md py-3 px-2 rounded-2xl border border-white/10">
+              
+              {/* CapCut / Deep Studio Engine Bridge Button */}
+              <button 
+                onClick={() => setOpenDeepEditor(true)}
+                className="group flex flex-col items-center gap-1 text-pink-300 hover:text-pink-200 active:scale-90 transition-all"
+                title="Open in Deep CapCut Timeline Studio"
+              >
+                <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-pink-600 to-purple-600 p-0.5 flex items-center justify-center shadow-lg">
+                  <Scissors size={18} className="text-white" />
+                </div>
+                <span className="text-[9px] font-bold tracking-tight text-pink-300 uppercase">Studio</span>
+              </button>
+
+              {/* Sound Mixer */}
+              {capturedMedia.type === 'video' && (
+                <button 
+                  onClick={() => {
+                    const nextVol = videoVolume === 1 ? 0 : 1;
+                    setVideoVolume(nextVol);
+                    if (previewVideoRef.current) previewVideoRef.current.volume = nextVol;
+                  }}
+                  className="flex flex-col items-center gap-1 text-white/90 hover:text-white active:scale-90 transition-all"
+                >
+                  <Volume2 size={20} className={videoVolume > 0 ? "text-cyan-400" : "text-gray-500"} />
+                  <span className="text-[10px] font-medium">{videoVolume > 0 ? 'Mute' : 'Unmute'}</span>
+                </button>
+              )}
+            </div>
+
+            {/* Bottom Publishing Panel: Caption, Hashtags, Destination, Post Button */}
+            <div className="relative z-20 p-4 bg-gradient-to-t from-black via-black/90 to-transparent flex flex-col gap-3 rounded-t-3xl border-t border-white/10 backdrop-blur-md">
+              
+              {/* Caption Input */}
+              <div className="flex items-center gap-2 bg-white/10 border border-white/15 rounded-2xl px-3.5 py-2.5 focus-within:border-purple-500 transition-all">
+                <input 
+                  type="text"
+                  value={caption}
+                  onChange={(e) => setCaption(e.target.value)}
+                  placeholder="Add caption, tags, or description..."
+                  className="w-full bg-transparent text-sm text-white placeholder:text-white/40 focus:outline-none"
+                />
+              </div>
+
+              {/* Quick Hashtag Pills */}
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
+                {TRENDING_HASHTAGS.map((tag) => (
+                  <button 
+                    key={tag}
+                    onClick={() => {
+                      if (!caption.includes(tag)) {
+                        setCaption(prev => (prev ? `${prev} ${tag}` : tag));
+                      }
+                    }}
+                    className="px-2.5 py-1 rounded-full bg-white/10 hover:bg-purple-600/30 border border-white/10 hover:border-purple-500/40 text-[11px] font-medium text-purple-200 whitespace-nowrap transition-all"
+                  >
+                    {tag}
+                  </button>
+                ))}
+              </div>
+
+              {/* Destination Selector: Reel vs Feed Post */}
+              <div className="flex items-center justify-between pt-1">
+                <div className="flex items-center gap-2">
+                  <button 
+                    onClick={() => setTargetDestination('reels')}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${targetDestination === 'reels' ? 'bg-gradient-to-r from-pink-600 to-purple-600 text-white shadow-md' : 'bg-white/10 text-gray-400'}`}
+                  >
+                    <Video size={14} /> Clips / Reels
+                  </button>
+                  <button 
+                    onClick={() => setTargetDestination('feed')}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${targetDestination === 'feed' ? 'bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-md' : 'bg-white/10 text-gray-400'}`}
+                  >
+                    <ImageIcon size={14} /> Feed Post
+                  </button>
+                </div>
+
+                {/* Upload Status */}
+                {isPublishing && (
+                  <span className="text-[11px] text-purple-300 animate-pulse font-medium">
+                    {statusMessage} ({uploadProgress}%)
+                  </span>
+                )}
+              </div>
+
+              {/* Post Now Action Button */}
+              <button 
+                disabled={isPublishing}
+                onClick={handlePublish}
+                className="w-full py-3.5 bg-gradient-to-r from-purple-600 via-pink-600 to-red-500 hover:from-purple-500 hover:to-red-400 disabled:opacity-50 text-white font-extrabold text-sm rounded-2xl shadow-[0_4px_25px_rgba(236,72,153,0.4)] flex items-center justify-center gap-2 transition-all active:scale-98 tracking-wide uppercase"
+              >
+                {isPublishing ? (
+                  <RefreshCw size={18} className="animate-spin" />
+                ) : (
+                  <>
+                    <Send size={18} />
+                    Post to Seenly Social
+                  </>
+                )}
+              </button>
+
+            </div>
+
+          </div>
+        )}
+
+      </div>
+
+      {/* Music Library Modal */}
+      {showMusicModal && (
+        <MusicLibrarySelector 
+          isOpen={showMusicModal}
+          onClose={() => setShowMusicModal(false)}
+          onSelect={handleSelectAudio}
+        />
+      )}
+
+    </div>
+  );
+}
