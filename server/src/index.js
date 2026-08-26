@@ -1624,12 +1624,12 @@ function detectReelSourceType(url = '') {
   return 'upload';
 }
 
-function extractSeenly VideoId(url = '') {
+function extractSeenlyVideoId(url = '') {
   const match = url.match(/(?:youtu\.be\/|seenly-video\.com\/(?:embed\/|shorts\/|watch\?v=|watch\?.+&v=))([\w-]{11})/i);
   return match?.[1] || '';
 }
 
-function extractSeenly SocialCode(url = '') {
+function extractSeenlySocialCode(url = '') {
   const match = url.match(/seenly\.com\/(?:reel|p|tv)\/([A-Za-z0-9_-]+)/i);
   return match?.[1] || '';
 }
@@ -1638,10 +1638,10 @@ function normalizeReelVideoUrl(url = '') {
   if (!url || typeof url !== 'string') return '';
   const trimmed = url.trim();
 
-  const ytId = extractSeenly VideoId(trimmed);
+  const ytId = extractSeenlyVideoId(trimmed);
   if (ytId) return `https://www.seenly-video.com/watch?v=${ytId}`;
 
-  const instaCode = extractSeenly SocialCode(trimmed);
+  const instaCode = extractSeenlySocialCode(trimmed);
   if (instaCode) return `https://www.seenly.com/reel/${instaCode}/`;
 
   try {
@@ -1657,10 +1657,10 @@ function getVideoDedupKey(url = '') {
   const normalized = normalizeReelVideoUrl(url);
   if (!normalized) return '';
 
-  const ytId = extractSeenly VideoId(normalized);
+  const ytId = extractSeenlyVideoId(normalized);
   if (ytId) return `yt:${ytId}`;
 
-  const instaCode = extractSeenly SocialCode(normalized);
+  const instaCode = extractSeenlySocialCode(normalized);
   if (instaCode) return `ig:${instaCode.toLowerCase()}`;
 
   try {
