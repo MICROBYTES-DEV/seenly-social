@@ -2285,6 +2285,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       {showGlobalMusicModal && (
         <MusicLibrarySelector 
           isOpen={showGlobalMusicModal}
+          mode="global"
           onClose={() => setShowGlobalMusicModal(false)}
           onSelect={(audio) => {
             setShowGlobalMusicModal(false);

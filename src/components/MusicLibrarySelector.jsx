@@ -8,7 +8,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { 
   Play, Pause, Search, Music, X, Globe, Database, Heart, Volume2, 
-  Check, Flame, Sparkles, Disc3, ShieldCheck, Pin, PinOff, Sliders, ChevronRight, Radio, Zap, Layers, RefreshCw, PlusCircle
+  Check, Flame, Sparkles, Disc3, ShieldCheck, Pin, PinOff, Sliders, ChevronRight, Radio, Zap, Layers, RefreshCw, PlusCircle, SkipBack, SkipForward, Repeat, Repeat1, Video
 } from 'lucide-react';
 import { supabase } from '../supabase';
 import { 
@@ -56,13 +56,19 @@ function interleaveRoundRobin(arrays) {
   return result;
 }
 
-export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
+export default function MusicLibrarySelector({ isOpen, onClose, onSelect, mode = 'create' }) {
   const [tracks, setTracks] = useState([]);
-  const [displayLimit, setDisplayLimit] = useState(25); // Progressive pagination to prevent memory lag
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('all');
-  const [playingTrack, setPlayingTrack] = useState(null);
+  const [displayLimit, setDisplayLimit] = useState(() => parseInt(sessionStorage.getItem('music_lib_limit')) || 25);
+  const [searchQuery, setSearchQuery] = useState(() => sessionStorage.getItem('music_lib_search') || '');
+  const [selectedCategory, setSelectedCategory] = useState(() => sessionStorage.getItem('music_lib_cat') || 'all');
+  const [playingTrack, setPlayingTrack] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem('music_lib_playing');
+      return saved ? JSON.parse(saved) : null;
+    } catch { return null; }
+  });
   const [isPlaying, setIsPlaying] = useState(false);
+  const [loopMode, setLoopMode] = useState(() => sessionStorage.getItem('music_lib_loop') || 'none'); // 'none', 'all', 'one'
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
@@ -84,6 +90,15 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
 
   const audioRef = useRef(new Audio());
   const debounceTimerRef = useRef(null);
+
+  useEffect(() => { sessionStorage.setItem('music_lib_search', searchQuery); }, [searchQuery]);
+  useEffect(() => { sessionStorage.setItem('music_lib_cat', selectedCategory); }, [selectedCategory]);
+  useEffect(() => { sessionStorage.setItem('music_lib_limit', displayLimit.toString()); }, [displayLimit]);
+  useEffect(() => {
+    if (playingTrack) { sessionStorage.setItem('music_lib_playing', JSON.stringify(playingTrack)); } 
+    else { sessionStorage.removeItem('music_lib_playing'); }
+  }, [playingTrack]);
+  useEffect(() => { sessionStorage.setItem('music_lib_loop', loopMode); }, [loopMode]);
 
   // Check Admin Status & Load Admin Pins with Cloud Sync
   useEffect(() => {
@@ -110,7 +125,29 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
     };
   }, []);
 
-  // Track Audio Time Updates
+  // Filtered tracks reference for next/prev
+  const filteredTracks = useMemo(() => {
+    if (!searchQuery) return tracks;
+    const query = searchQuery.toLowerCase().trim();
+    const queryWords = query.split(/\s+/).filter(w => w.length > 1);
+    
+    return tracks.filter(t => {
+      const title = (t.title || '').toLowerCase();
+      const artist = (t.artist || '').toLowerCase();
+      const fullText = `${title} ${artist}`;
+      
+      // Exact substring match
+      if (fullText.includes(query)) return true;
+      
+      // Fuzzy/Word match (at least one word matches)
+      for (const word of queryWords) {
+        if (fullText.includes(word)) return true;
+      }
+      return false;
+    });
+  }, [tracks, searchQuery]);
+
+  // Track Audio Time Updates and Loop Logic
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
@@ -118,8 +155,27 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
     const onTimeUpdate = () => setCurrentTime(audio.currentTime || 0);
     const onLoadedMetadata = () => setDuration(audio.duration || 0);
     const onEnded = () => {
-      setIsPlaying(false);
-      setCurrentTime(0);
+      if (loopMode === 'one') {
+        audio.currentTime = 0;
+        audio.play().catch(console.error);
+      } else if (loopMode === 'all' && playingTrack) {
+        // Find next track
+        const currentIndex = filteredTracks.findIndex(t => (t._id || t.id || t.audio_url) === (playingTrack._id || playingTrack.id || playingTrack.audio_url));
+        if (currentIndex !== -1 && filteredTracks.length > 0) {
+          const nextIndex = (currentIndex + 1) % filteredTracks.length;
+          const nextTrack = filteredTracks[nextIndex];
+          setPlayingTrack(nextTrack);
+          audio.src = nextTrack.audio_url;
+          audio.currentTime = 0;
+          audio.play().then(() => setIsPlaying(true)).catch(console.error);
+        } else {
+          setIsPlaying(false);
+          setCurrentTime(0);
+        }
+      } else {
+        setIsPlaying(false);
+        setCurrentTime(0);
+      }
     };
 
     audio.addEventListener('timeupdate', onTimeUpdate);
@@ -131,7 +187,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
       audio.removeEventListener('loadedmetadata', onLoadedMetadata);
       audio.removeEventListener('ended', onEnded);
     };
-  }, []);
+  }, [loopMode, playingTrack, filteredTracks]);
 
   // Universal Persist & Save to Database on Heart/Use/Pin
   const persistTrackToDatabase = async (track, action = 'save') => {
@@ -420,41 +476,52 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
         uniqueInterleaved.push(t);
       }
     }
-
-    // Attach Admin Pinned Tracks at Top (Rank #1, #2, #3...) while preserving Round-Robin for the rest
-    const pinnedTracks = [];
-    const nonPinnedTracks = [];
-
-    const sortedPins = [...adminPins].sort((a, b) => a.rank - b.rank);
-    const pinnedUrls = new Set(sortedPins.map(p => p.audio_url));
-
-    for (const pin of sortedPins) {
-      const found = uniqueInterleaved.find(t => t.audio_url === pin.audio_url || t._id === pin.trackId);
-      if (found) {
-        pinnedTracks.push({ ...found, rank: pin.rank, is_pinned: true });
-      } else {
-        pinnedTracks.push({
-          _id: pin.trackId || `pin_${Math.random()}`,
-          title: pin.title,
-          artist: pin.artist,
-          audio_url: pin.audio_url,
-          cover_image_url: pin.cover_image_url,
-          duration: pin.duration || 180,
-          source: 'database',
-          source_label: 'Pinned Trending',
-          rank: pin.rank,
-          is_pinned: true
-        });
+    
+    // Shuffle the tracks to keep them fresh and different every time (unless explicitly searching)
+    if (!rawQuery) {
+      for (let i = uniqueInterleaved.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [uniqueInterleaved[i], uniqueInterleaved[j]] = [uniqueInterleaved[j], uniqueInterleaved[i]];
       }
     }
 
-    for (const t of uniqueInterleaved) {
-      if (!pinnedUrls.has(t.audio_url)) {
-        nonPinnedTracks.push(t);
-      }
-    }
+    // Attach Admin Pinned Tracks at Top ONLY for Trending category without explicit search
+    if (categoryId === 'trending' && !rawQuery) {
+      const pinnedTracks = [];
+      const nonPinnedTracks = [];
+      const sortedPins = [...adminPins].sort((a, b) => a.rank - b.rank);
+      const pinnedUrls = new Set(sortedPins.map(p => p.audio_url));
 
-    setTracks([...pinnedTracks, ...nonPinnedTracks]);
+      for (const pin of sortedPins) {
+        const found = uniqueInterleaved.find(t => t.audio_url === pin.audio_url || t._id === pin.trackId);
+        if (found) {
+          pinnedTracks.push({ ...found, rank: pin.rank, is_pinned: true });
+        } else {
+          pinnedTracks.push({
+            _id: pin.trackId || `pin_${Math.random()}`,
+            title: pin.title,
+            artist: pin.artist,
+            audio_url: pin.audio_url,
+            cover_image_url: pin.cover_image_url,
+            duration: pin.duration || 180,
+            source: 'database',
+            source_label: 'Pinned Trending',
+            rank: pin.rank,
+            is_pinned: true
+          });
+        }
+      }
+
+      for (const t of uniqueInterleaved) {
+        if (!pinnedUrls.has(t.audio_url)) {
+          nonPinnedTracks.push(t);
+        }
+      }
+      setTracks([...pinnedTracks, ...nonPinnedTracks]);
+    } else {
+      setTracks(uniqueInterleaved);
+    }
+    
     setIsLoading(false);
   }, [adminPins]);
 
@@ -534,10 +601,35 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
     return `${m}:${s < 10 ? '0' : ''}${s}`;
   };
 
-  const filteredTracks = tracks.filter(t => 
-    (t.title || '').toLowerCase().includes(searchQuery.toLowerCase()) || 
-    (t.artist || '').toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const playNext = () => {
+    if (!playingTrack || filteredTracks.length === 0) return;
+    const currentIndex = filteredTracks.findIndex(t => (t._id || t.id || t.audio_url) === (playingTrack._id || playingTrack.id || playingTrack.audio_url));
+    if (currentIndex !== -1) {
+      const nextIndex = (currentIndex + 1) % filteredTracks.length;
+      const nextTrack = filteredTracks[nextIndex];
+      setPlayingTrack(nextTrack);
+      const audio = audioRef.current;
+      audio.src = nextTrack.audio_url;
+      audio.currentTime = 0;
+      audio.play().then(() => setIsPlaying(true)).catch(console.error);
+    }
+  };
+
+  const playPrev = () => {
+    if (!playingTrack || filteredTracks.length === 0) return;
+    const currentIndex = filteredTracks.findIndex(t => (t._id || t.id || t.audio_url) === (playingTrack._id || playingTrack.id || playingTrack.audio_url));
+    if (currentIndex !== -1) {
+      const prevIndex = (currentIndex - 1 + filteredTracks.length) % filteredTracks.length;
+      const prevTrack = filteredTracks[prevIndex];
+      setPlayingTrack(prevTrack);
+      const audio = audioRef.current;
+      audio.src = prevTrack.audio_url;
+      audio.currentTime = 0;
+      audio.play().then(() => setIsPlaying(true)).catch(console.error);
+    }
+  };
+
+
 
   // Paginated Sliced Tracks (Prevents DOM heavy lag)
   const visibleTracks = filteredTracks.slice(0, displayLimit);
@@ -550,12 +642,12 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
         onClick={onClose}
       />
       
-      {/* Bottom Sheet Modal with Authentic Palette */}
-      <div className={`fixed bottom-0 left-0 right-0 max-w-[460px] mx-auto bg-[#FAF7EE] rounded-t-[32px] shadow-[0_-10px_40px_rgba(0,0,0,0.35)] z-[301] transition-transform duration-300 ease-out flex flex-col ${isOpen ? 'translate-y-0' : 'translate-y-full'}`} style={{ height: '86vh' }}>
+      {/* Bottom Sheet / Full Screen Modal with Authentic Palette */}
+      <div className={`fixed bottom-0 left-0 right-0 ${mode === 'global' ? 'top-0 max-w-[600px] rounded-none sm:rounded-none' : 'max-w-[460px] rounded-t-[32px]'} mx-auto bg-[#FAF7EE] shadow-[0_-10px_40px_rgba(0,0,0,0.35)] z-[301] transition-transform duration-300 ease-out flex flex-col ${isOpen ? 'translate-y-0' : 'translate-y-full'}`} style={{ height: mode === 'global' ? '100dvh' : '86vh' }}>
         
         {/* Header */}
-        <div className="flex flex-col px-6 pt-4 pb-3 border-b border-gray-200/80 bg-white/70 backdrop-blur rounded-t-[32px] sticky top-0 z-10 gap-3">
-          <div className="w-12 h-1.5 bg-gray-300 rounded-full mx-auto" />
+        <div className={`flex flex-col px-6 pt-4 pb-3 border-b border-gray-200/80 bg-white/70 backdrop-blur ${mode === 'global' ? '' : 'rounded-t-[32px]'} sticky top-0 z-10 gap-3`}>
+          {mode !== 'global' && <div className="w-12 h-1.5 bg-gray-300 rounded-full mx-auto" />}
           
           <div className="flex justify-between items-center">
             <div className="flex flex-col">
@@ -773,20 +865,49 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
 
               {/* Action Buttons: Play/Pause and High-Visibility Apply Song Button */}
               <div className="flex items-center gap-2.5 shrink-0">
+                {mode === 'global' && (
+                  <>
+                    <button onClick={() => {
+                      const nextMode = loopMode === 'none' ? 'all' : loopMode === 'all' ? 'one' : 'none';
+                      setLoopMode(nextMode);
+                    }} className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${loopMode !== 'none' ? 'text-pink-400 bg-pink-400/10' : 'text-white/60 hover:text-white'}`}>
+                      {loopMode === 'one' ? <Repeat1 size={16} /> : <Repeat size={16} />}
+                    </button>
+                    <button onClick={playPrev} className="w-8 h-8 rounded-full flex items-center justify-center text-white/90 hover:text-white transition-all active:scale-95">
+                      <SkipBack size={18} fill="currentColor" />
+                    </button>
+                  </>
+                )}
+
                 <button 
                   onClick={() => togglePlay(playingTrack)}
                   className="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center border border-white/20 active:scale-95 shadow"
                 >
                   {isPlaying ? <Pause size={18} fill="white" /> : <Play size={18} fill="white" className="ml-0.5" />}
                 </button>
+
+                {mode === 'global' && (
+                  <button onClick={playNext} className="w-8 h-8 rounded-full flex items-center justify-center text-white/90 hover:text-white transition-all active:scale-95">
+                    <SkipForward size={18} fill="currentColor" />
+                  </button>
+                )}
                 
                 {/* Prominent High-Contrast Apply Button with Black Outer Border & Shadow */}
                 <button 
                   onClick={() => handleSelect(playingTrack)}
                   className="px-5 py-2.5 bg-gradient-to-r from-pink-600 via-purple-600 to-indigo-600 hover:from-pink-500 hover:to-indigo-500 text-white font-black text-xs rounded-full border-2 border-black shadow-[0_4px_16px_rgba(0,0,0,0.6)] ring-2 ring-white/60 active:scale-95 flex items-center gap-1.5 transition-all"
                 >
-                  <Check size={14} className="stroke-[3]" />
-                  <span className="drop-shadow-[0_1px_2px_rgba(0,0,0,1)] tracking-wider">APPLY SONG</span>
+                  {mode === 'global' ? (
+                    <>
+                      <Video size={14} className="stroke-[2.5]" />
+                      <span className="drop-shadow-[0_1px_2px_rgba(0,0,0,1)] tracking-wider">CREATE CLIP</span>
+                    </>
+                  ) : (
+                    <>
+                      <Check size={14} className="stroke-[3]" />
+                      <span className="drop-shadow-[0_1px_2px_rgba(0,0,0,1)] tracking-wider">APPLY SONG</span>
+                    </>
+                  )}
                 </button>
               </div>
             </div>
