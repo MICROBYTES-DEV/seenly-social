@@ -11,7 +11,8 @@ export async function mergeVideoAndAudioInBrowser(videoFileOrBlob, audioUrl, opt
     startTime = 0,
     videoVolume = 1,
     musicVolume = 1,
-    onProgress = () => {}
+    onProgress = () => {},
+    textOverlays = [] // Array of {text, x, y, size, color, font, align} (x and y are percentages 0-100)
   } = options;
 
   return new Promise(async (resolve, reject) => {
@@ -20,11 +21,13 @@ export async function mergeVideoAndAudioInBrowser(videoFileOrBlob, audioUrl, opt
     let audioCtx = null;
     let recorder = null;
     let cleanupDone = false;
+    let rafId = null;
 
     const cleanup = () => {
       if (cleanupDone) return;
       cleanupDone = true;
       try {
+        if (rafId) cancelAnimationFrame(rafId);
         if (videoEl) {
           videoEl.pause();
           videoEl.removeAttribute('src');
@@ -61,22 +64,29 @@ export async function mergeVideoAndAudioInBrowser(videoFileOrBlob, audioUrl, opt
       videoEl.crossOrigin = 'anonymous';
       videoEl.src = URL.createObjectURL(videoFileOrBlob);
 
-      // 2. Prepare Audio Element
-      audioEl = document.createElement('audio');
-      audioEl.crossOrigin = 'anonymous';
-      audioEl.src = audioUrl;
+      // 2. Prepare Audio Element (Optional)
+      if (audioUrl) {
+        audioEl = document.createElement('audio');
+        audioEl.crossOrigin = 'anonymous';
+        audioEl.src = audioUrl;
+      }
 
       // Wait for metadata
-      await Promise.all([
+      const promises = [
         new Promise((res, rej) => {
           videoEl.onloadedmetadata = () => res();
           videoEl.onerror = () => rej(new Error('Failed to load video metadata'));
-        }),
-        new Promise((res, rej) => {
+        })
+      ];
+      
+      if (audioEl) {
+        promises.push(new Promise((res, rej) => {
           audioEl.onloadedmetadata = () => res();
           audioEl.onerror = () => rej(new Error('Failed to load music metadata'));
-        })
-      ]);
+        }));
+      }
+      
+      await Promise.all(promises);
 
       const duration = Math.min(videoEl.duration || 15, 60); // max 60s reel
 
@@ -92,24 +102,70 @@ export async function mergeVideoAndAudioInBrowser(videoFileOrBlob, audioUrl, opt
       }
 
       // 4. Connect Background Music Track to Gain
-      try {
-        const musicSource = audioCtx.createMediaElementSource(audioEl);
-        const musicGain = audioCtx.createGain();
-        musicGain.gain.value = Number(musicVolume) || 1;
-        musicSource.connect(musicGain);
-        musicGain.connect(dest);
-      } catch (e) {
-        console.warn('Music audio track connect note:', e);
+      if (audioEl) {
+        try {
+          const musicSource = audioCtx.createMediaElementSource(audioEl);
+          const musicGain = audioCtx.createGain();
+          musicGain.gain.value = Number(musicVolume) || 1;
+          musicSource.connect(musicGain);
+          musicGain.connect(dest);
+        } catch (e) {
+          console.warn('Music audio track connect note:', e);
+        }
       }
 
-      // 5. Capture Video Stream
+      // 5. Capture Video Stream (Direct or via Canvas for text overlays)
       let videoStream = null;
-      if (typeof videoEl.captureStream === 'function') {
-        videoStream = videoEl.captureStream();
-      } else if (typeof videoEl.mozCaptureStream === 'function') {
-        videoStream = videoEl.mozCaptureStream();
+      let canvas = null;
+      let ctx = null;
+
+      if (textOverlays && textOverlays.length > 0) {
+        canvas = document.createElement('canvas');
+        canvas.width = videoEl.videoWidth || 720;
+        canvas.height = videoEl.videoHeight || 1280;
+        ctx = canvas.getContext('2d');
+
+        const drawFrame = () => {
+          if (videoEl.paused || videoEl.ended) return;
+          ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+          
+          textOverlays.forEach(overlay => {
+            const fontScale = canvas.width / 1080; // Scale font relative to HD width
+            const fontSize = (overlay.size || 60) * fontScale;
+            ctx.font = `bold ${fontSize}px ${overlay.font || 'Arial, sans-serif'}`;
+            ctx.fillStyle = overlay.color || '#ffffff';
+            ctx.textAlign = overlay.align || 'center';
+            
+            // Text shadow and stroke for readability
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
+            ctx.shadowBlur = 10;
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = 'black';
+            
+            const x = (overlay.x !== undefined ? overlay.x / 100 : 0.5) * canvas.width;
+            const y = (overlay.y !== undefined ? overlay.y / 100 : 0.5) * canvas.height;
+            
+            ctx.strokeText(overlay.text, x, y);
+            ctx.fillText(overlay.text, x, y);
+          });
+          
+          rafId = requestAnimationFrame(drawFrame);
+        };
+        
+        videoEl.addEventListener('play', () => {
+          if (rafId) cancelAnimationFrame(rafId);
+          drawFrame();
+        });
+
+        videoStream = canvas.captureStream(30); // 30 FPS
       } else {
-        throw new Error('Video stream capture not supported on this browser');
+        if (typeof videoEl.captureStream === 'function') {
+          videoStream = videoEl.captureStream();
+        } else if (typeof videoEl.mozCaptureStream === 'function') {
+          videoStream = videoEl.mozCaptureStream();
+        } else {
+          throw new Error('Video stream capture not supported on this browser');
+        }
       }
 
       const videoTracks = videoStream.getVideoTracks();
@@ -157,15 +213,14 @@ export async function mergeVideoAndAudioInBrowser(videoFileOrBlob, audioUrl, opt
       };
 
       // Set audio starting offset
-      audioEl.currentTime = Number(startTime) || 0;
+      if (audioEl) audioEl.currentTime = Number(startTime) || 0;
       videoEl.currentTime = 0;
 
       // Start recording
       recorder.start(100);
-      await Promise.all([
-        videoEl.play(),
-        audioEl.play()
-      ]);
+      const playPromises = [videoEl.play()];
+      if (audioEl) playPromises.push(audioEl.play());
+      await Promise.all(playPromises);
 
       // Progress Tracker
       const interval = setInterval(() => {

@@ -62,6 +62,9 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
   const [audioStartTime, setAudioStartTime] = useState(0);
   const bgAudioRef = useRef(new Audio());
   const [musicVolume, setMusicVolume] = useState(0.8);
+  const [textOverlays, setTextOverlays] = useState([]);
+  const [showTextEditor, setShowTextEditor] = useState(false);
+  const [draftText, setDraftText] = useState({ id: null, text: '', font: 'Arial', color: '#ffffff', size: 60, y: 50, x: 50 });
   const [videoVolume, setVideoVolume] = useState(1);
   
   // Captured / Uploaded Media State
@@ -427,23 +430,25 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
       let uploadedMediaUrl = '';
       let fileToUpload = capturedMedia ? capturedMedia.file : null;
       
-      // 1. Client-Side Video & Audio Burn (Permanent MP4 burn before upload)
-      if (capturedMedia?.type === 'video' && selectedAudio?.audio_url) {
-        setStatusMessage(`Burning "${selectedAudio.title}" into video...`);
+      // 1. Client-Side Video & Audio/Text Burn (Permanent MP4 burn before upload)
+      if (capturedMedia?.type === 'video' && (selectedAudio?.audio_url || textOverlays.length > 0)) {
+        setStatusMessage(`Rendering video...`);
         setUploadProgress(15);
         try {
-          const mergedFile = await mergeVideoAndAudioInBrowser(capturedMedia.file, selectedAudio.audio_url, {
+          const audioToMerge = selectedAudio?.audio_url || null;
+          const mergedFile = await mergeVideoAndAudioInBrowser(capturedMedia.file, audioToMerge, {
             startTime: audioStartTime || 0,
             videoVolume: videoVolume,
             musicVolume: musicVolume,
+            textOverlays: textOverlays,
             onProgress: (pct) => {
-              setStatusMessage(`Processing Audio Mix: ${pct}%`);
+              setStatusMessage(`Rendering Video: ${pct}%`);
               setUploadProgress(15 + Math.floor(pct * 0.35));
             }
           });
           if (mergedFile) {
             fileToUpload = mergedFile;
-            console.log('✅ Client-side Video+Audio burn completed successfully:', mergedFile.name, mergedFile.size);
+            console.log('✅ Client-side Video render completed successfully:', mergedFile.name, mergedFile.size);
           }
         } catch (err) {
           console.warn('Client-side audio burn fallback note:', err);
@@ -884,6 +889,33 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
                   className={`w-full h-full ${fitMode === 'contain' ? 'object-contain' : 'object-cover'} transition-all duration-300`} 
                 />
               )}
+              
+              {/* Text Overlays Rendering on Preview */}
+              {textOverlays.map((overlay, index) => (
+                <div 
+                  key={index} 
+                  className="absolute cursor-pointer hover:border-2 border-dashed border-white/50 p-1"
+                  style={{
+                    top: `${overlay.y}%`, 
+                    left: `${overlay.x}%`, 
+                    transform: 'translate(-50%, -50%)',
+                    color: overlay.color,
+                    fontFamily: overlay.font,
+                    fontSize: `${overlay.size / 2.5}px`, // Scale down visually for screen preview
+                    fontWeight: 'bold',
+                    textShadow: '2px 2px 4px rgba(0,0,0,0.8), -1px -1px 2px rgba(0,0,0,0.5)',
+                    textAlign: overlay.align,
+                    whiteSpace: 'pre-wrap',
+                    zIndex: 10
+                  }}
+                  onClick={() => {
+                    setDraftText(overlay);
+                    setShowTextEditor(true);
+                  }}
+                >
+                  {overlay.text}
+                </div>
+              ))}
             </div>
 
             {/* Top Bar: Retake, Music Badge & Fit/Fill Toggle */}
@@ -953,6 +985,20 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
                   <Music size={16} className="text-pink-400" />
                 </div>
                 <span className="text-[9px] font-medium">Sounds</span>
+              </button>
+
+              {/* Add Text Overlay Button */}
+              <button 
+                onClick={() => {
+                  setDraftText({ id: null, text: '', font: 'Arial', color: '#ffffff', size: 60, y: 50, x: 50 });
+                  setShowTextEditor(true);
+                }}
+                className="flex flex-col items-center gap-1 text-white/90 hover:text-white active:scale-90 transition-all"
+              >
+                <div className="w-8 h-8 rounded-xl bg-purple-600/30 border border-purple-400/40 flex items-center justify-center">
+                  <Type size={16} className="text-pink-400" />
+                </div>
+                <span className="text-[9px] font-medium">Text</span>
               </button>
 
               {/* Audio Mixer (Original Sound vs Background Music) */}
@@ -1132,6 +1178,74 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
         )}
 
       </div>
+
+      {/* Text Editor Modal */}
+      {showTextEditor && (
+        <div className="absolute inset-0 z-50 bg-black/80 backdrop-blur-sm flex flex-col justify-center items-center p-4">
+          <textarea
+            autoFocus
+            className="w-full bg-transparent text-center border-none outline-none resize-none overflow-hidden placeholder-white/30"
+            style={{
+              color: draftText.color,
+              fontFamily: draftText.font,
+              fontSize: '32px',
+              fontWeight: 'bold',
+              textShadow: '2px 2px 4px rgba(0,0,0,0.8)'
+            }}
+            placeholder="Type something..."
+            value={draftText.text}
+            onChange={(e) => setDraftText({ ...draftText, text: e.target.value })}
+            rows={3}
+          />
+          
+          {/* Controls */}
+          <div className="absolute bottom-20 left-0 right-0 px-4 flex flex-col gap-4">
+            <div className="flex justify-between items-center bg-black/50 p-2 rounded-xl backdrop-blur">
+              <div className="flex gap-2">
+                {['#ffffff', '#000000', '#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6'].map(c => (
+                  <button key={c} onClick={() => setDraftText({...draftText, color: c})} className="w-6 h-6 rounded-full border border-white/20" style={{backgroundColor: c}} />
+                ))}
+              </div>
+            </div>
+            <div className="flex justify-between items-center bg-black/50 p-2 rounded-xl backdrop-blur gap-2 overflow-x-auto hide-scrollbar">
+               {['Arial', 'Courier New', 'Georgia', 'Impact', 'Comic Sans MS', 'Verdana'].map(f => (
+                 <button key={f} onClick={() => setDraftText({...draftText, font: f})} className={`px-3 py-1 rounded-full text-xs whitespace-nowrap ${draftText.font === f ? 'bg-white text-black' : 'bg-white/10 text-white'}`} style={{fontFamily: f}}>
+                   {f.split(' ')[0]}
+                 </button>
+               ))}
+            </div>
+            
+            {/* Position Y Slider */}
+             <div className="flex items-center gap-2 bg-black/50 p-2 rounded-xl backdrop-blur">
+               <span className="text-xs font-bold text-white/70">Top</span>
+               <input 
+                 type="range" min="10" max="90" 
+                 value={draftText.y} 
+                 onChange={(e) => setDraftText({...draftText, y: parseInt(e.target.value)})} 
+                 className="flex-1 accent-pink-500" 
+               />
+               <span className="text-xs font-bold text-white/70">Bottom</span>
+             </div>
+          </div>
+
+          <div className="absolute top-4 right-4 flex gap-2">
+            <button onClick={() => setShowTextEditor(false)} className="px-4 py-1.5 rounded-full bg-white/20 text-white font-bold text-sm">Cancel</button>
+            <button onClick={() => {
+              if (draftText.text.trim()) {
+                if (draftText.id) {
+                   setTextOverlays(textOverlays.map(o => o.id === draftText.id ? draftText : o));
+                } else {
+                   setTextOverlays([...textOverlays, { ...draftText, id: Date.now() }]);
+                }
+              } else if (draftText.id) {
+                // If empty text and it exists, delete it
+                setTextOverlays(textOverlays.filter(o => o.id !== draftText.id));
+              }
+              setShowTextEditor(false);
+            }} className="px-4 py-1.5 rounded-full bg-gradient-to-r from-pink-600 to-purple-600 text-white font-bold text-sm">Done</button>
+          </div>
+        </div>
+      )}
 
       {/* Music Library Modal */}
       {showMusicModal && (
