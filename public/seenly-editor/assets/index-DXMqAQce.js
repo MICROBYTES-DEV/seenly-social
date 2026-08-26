@@ -60401,7 +60401,7 @@ const SOCIAL_MEDIA_PRESETS = {
   }
 };
 const SOCIAL_MEDIA_CATEGORY_INFO = [
-  { id: "seenly-clips", name: "Seenly Clips", icon: "smartphone", platform: "Seenly Clips" },
+  { id: "seenly-clips", name: "Seenly Clips (9:16)", icon: "smartphone", platform: "Seenly Clips (9:16)" },
   { id: "seenly-reels", name: "Reels", icon: "film", platform: "Seenly Social" },
   {
     id: "seenly-stories",
@@ -60418,7 +60418,7 @@ const SOCIAL_MEDIA_CATEGORY_INFO = [
   },
   { id: "seenly-video-video", name: "Video", icon: "monitor", platform: "Seenly Video" },
   { id: "facebook", name: "Facebook", icon: "users", platform: "Facebook" },
-  { id: "twitter", name: "Twitter/X", icon: "at-sign", platform: "Twitter" },
+  { id: "twitter", name: "Seenly Threads", icon: "at-sign", platform: "Twitter" },
   { id: "linkedin", name: "LinkedIn", icon: "briefcase", platform: "LinkedIn" },
   {
     id: "pinterest",
@@ -202118,7 +202118,7 @@ const BUILTIN_TEMPLATES = [
   },
   {
     id: "builtin-seenly-clips-promo",
-    name: "Seenly Clips Promo",
+    name: "Seenly Clips (9:16) Promo",
     description: "Vertical 15-second promo with call-to-action text",
     category: "seenly-clips",
     thumbnailUrl: null,
@@ -202807,7 +202807,7 @@ const BUILTIN_TEMPLATES = [
   {
     id: "builtin-product-promo",
     name: "Product Promo",
-    description: "15-second Seenly Clips-style product showcase",
+    description: "15-second Seenly Clips (9:16)-style product showcase",
     category: "seenly-clips",
     thumbnailUrl: null,
     previewUrl: null,
@@ -213406,8 +213406,8 @@ class ExportEngine {
       },
       {
         id: "seenly-clips-1080p",
-        name: "Seenly Clips/Reels",
-        description: "Vertical 1080x1920 for Seenly Clips/Reels",
+        name: "Seenly Clips (9:16)",
+        description: "Vertical 1080x1920 for Seenly Clips (9:16)",
         category: "social",
         settings: {
           ...DEFAULT_VIDEO_SETTINGS,
@@ -213420,7 +213420,7 @@ class ExportEngine {
       },
       {
         id: "twitter",
-        name: "Twitter/X",
+        name: "Seenly Threads",
         description: "Optimized for Twitter",
         category: "social",
         settings: {
@@ -218895,7 +218895,7 @@ const DEFAULT_TEMPLATES = [
   },
   {
     id: "seenly-video-landscape",
-    name: "Seenly Video Landscape",
+    name: "Landscape Cinema (16:9)",
     description: "1920x1080 at 30fps - Standard Seenly Video format",
     category: "Social Media",
     settings: { width: 1920, height: 1080, frameRate: 30 },
@@ -218907,7 +218907,7 @@ const DEFAULT_TEMPLATES = [
   },
   {
     id: "seenly-video-short",
-    name: "Seenly Clips",
+    name: "Seenly Clips (9:16)",
     description: "1080x1920 at 60fps - Vertical short-form content",
     category: "Social Media",
     settings: { width: 1080, height: 1920, frameRate: 60 },
@@ -218919,8 +218919,8 @@ const DEFAULT_TEMPLATES = [
   },
   {
     id: "seenly-clips",
-    name: "Seenly Clips",
-    description: "1080x1920 at 60fps - Optimized for Seenly Clips",
+    name: "Seenly Clips (9:16)",
+    description: "1080x1920 at 60fps - Optimized for Seenly Clips (9:16)",
     category: "Social Media",
     settings: { width: 1080, height: 1920, frameRate: 60 },
     tracks: [
@@ -218931,7 +218931,7 @@ const DEFAULT_TEMPLATES = [
   {
     id: "seenly-reel",
     name: "Seenly Clip",
-    description: "1080x1920 at 30fps - Seenly Clips format",
+    description: "1080x1920 at 30fps - Seenly Clips (9:16) format",
     category: "Social Media",
     settings: { width: 1080, height: 1920, frameRate: 30 },
     tracks: [
@@ -218941,7 +218941,7 @@ const DEFAULT_TEMPLATES = [
   },
   {
     id: "seenly-post",
-    name: "Seenly Social Post",
+    name: "Square Feed Post (1:1)",
     description: "1080x1080 at 30fps - Square format for posts",
     category: "Social Media",
     settings: { width: 1080, height: 1080, frameRate: 30 },
@@ -224498,9 +224498,9 @@ const CATEGORY_ICONS$1 = {
   custom: Settings,
   all: LayoutGrid
 };
-const PLATFORMS = ["Seenly Clips", "Seenly Social", "Seenly Video", "General"];
+const PLATFORMS = ["Seenly Clips (9:16)", "Seenly Social", "Seenly Video", "General"];
 const PLATFORM_CATEGORIES = {
-  Seenly Clips: ["seenly-clips"],
+  Seenly Clips (9:16): ["seenly-clips"],
   Seenly Social: ["seenly-reels", "seenly-stories", "seenly-post"],
   Seenly Video: ["seenly-video-shorts", "seenly-video-video"],
   General: ["intro", "outro", "promo", "lower-third", "slideshow", "custom"]
@@ -225621,7 +225621,7 @@ const FORMAT_OPTIONS = [
     id: "vertical",
     preset: "seenly-clips",
     label: "Vertical",
-    description: "Seenly Clips, Reels, Shorts",
+    description: "Seenly Clips (9:16), Reels, Shorts",
     dimensions: "1080 × 1920",
     icon: Smartphone,
     gradient: "from-emerald-500/20 to-teal-500/20"

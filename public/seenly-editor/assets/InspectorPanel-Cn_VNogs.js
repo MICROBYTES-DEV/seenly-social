@@ -7369,7 +7369,7 @@ const ASPECT_RATIO_OPTIONS = [
   { value: "9:16", label: "9:16 Story" },
   { value: "2:3", label: "2:3  Portrait" },
   { value: "3:2", label: "3:2  Landscape" },
-  { value: "21:9", label: "21:9 Cinematic" }
+  { value: "21:9", label: "Ultra-Wide Cinema (21:9)" }
 ];
 const ASPECT_RATIO_OPTIONS_AUTO = [
   { value: "auto", label: "Auto" },

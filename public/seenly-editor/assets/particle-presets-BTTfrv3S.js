@@ -1,7 +1,7 @@
 const TEMPLATE_CATEGORIES = [
   { id: "social-media", name: "Social Media", icon: "share" },
   { id: "seenly-video", name: "Seenly Video", icon: "seenly-video" },
-  { id: "seenly-clips", name: "Seenly Clips", icon: "smartphone" },
+  { id: "seenly-clips", name: "Seenly Clips (9:16)", icon: "smartphone" },
   { id: "seenly", name: "Seenly Social", icon: "seenly" },
   { id: "business", name: "Business", icon: "briefcase" },
   { id: "personal", name: "Personal", icon: "user" },
@@ -1636,14 +1636,14 @@ const PLATFORM_PRESETS = {
     platform: "seenly-video"
   },
   seenly-clips: {
-    name: "Seenly Clips",
+    name: "Seenly Clips (9:16)",
     ratio: 9 / 16,
     width: 1080,
     height: 1920,
     platform: "seenly-clips"
   },
   "seenly-reels": {
-    name: "Seenly Clips",
+    name: "Seenly Clips (9:16)",
     ratio: 9 / 16,
     width: 1080,
     height: 1920,
@@ -1664,7 +1664,7 @@ const PLATFORM_PRESETS = {
     platform: "seenly-stories"
   },
   "seenly-video-shorts": {
-    name: "Seenly Clips",
+    name: "Seenly Clips (9:16)",
     ratio: 9 / 16,
     width: 1080,
     height: 1920,
@@ -1678,7 +1678,7 @@ const PLATFORM_PRESETS = {
     platform: "facebook"
   },
   twitter: {
-    name: "Twitter/X",
+    name: "Seenly Threads",
     ratio: 16 / 9,
     width: 1920,
     height: 1080,

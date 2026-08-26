@@ -357,8 +357,8 @@ const SOCIAL_MEDIA_PRESETS = [
   },
   {
     id: "seenly-video-shorts",
-    name: "Seenly Clips",
-    description: "Vertical format for Seenly Clips (60s max)",
+    name: "Seenly Clips (9:16)",
+    description: "Vertical format for Seenly Clips (9:16) (60s max)",
     platform: "Seenly Video",
     category: "social",
     aspectRatio: "9:16",
@@ -384,9 +384,9 @@ const SOCIAL_MEDIA_PRESETS = [
   },
   {
     id: "seenly-clips",
-    name: "Seenly Clips",
-    description: "Optimized for Seenly Clips (3min max)",
-    platform: "Seenly Clips",
+    name: "Seenly Clips (9:16)",
+    description: "Optimized for Seenly Clips (9:16) (3min max)",
+    platform: "Seenly Clips (9:16)",
     category: "social",
     aspectRatio: "9:16",
     maxDuration: 180,
@@ -413,7 +413,7 @@ const SOCIAL_MEDIA_PRESETS = [
   },
   {
     id: "seenly-reels",
-    name: "Seenly Clips",
+    name: "Seenly Clips (9:16)",
     description: "Vertical format for Reels (90s max)",
     platform: "Seenly Social",
     category: "social",
@@ -494,7 +494,7 @@ const SOCIAL_MEDIA_PRESETS = [
   },
   {
     id: "twitter",
-    name: "Twitter/X",
+    name: "Seenly Threads",
     description: "Optimized for Twitter (2min 20s max)",
     platform: "Twitter",
     category: "social",
@@ -1151,7 +1151,7 @@ function getRecommendedPresetsForAspectRatio(presets, aspectType) {
 function getAspectRatioLabel(aspectType) {
   switch (aspectType) {
     case "vertical":
-      return "Vertical (Seenly Clips, Reels, Shorts)";
+      return "Vertical (Seenly Clips (9:16), Reels, Shorts)";
     case "square":
       return "Square (Seenly Social Feed)";
     case "horizontal":
@@ -1162,7 +1162,7 @@ const PLATFORM_ICONS = {
   Seenly Video: Video,
   Seenly Social: Share2,
   Twitter: Share2,
-  Seenly Clips: Music,
+  Seenly Clips (9:16): Music,
   Facebook: Share2,
   LinkedIn: Share2,
   Broadcast: Monitor,
@@ -2134,12 +2134,12 @@ function deriveSourceExportMatch(project) {
 }
 
 const ASPECT_PRESETS = [
-  { label: "16:9 Landscape (1080p)", width: 1920, height: 1080 },
-  { label: "9:16 Vertical (Seenly Clips/Reels)", width: 1080, height: 1920 },
-  { label: "1:1 Square", width: 1080, height: 1080 },
-  { label: "4:5 Portrait", width: 1080, height: 1350 },
+  { label: "Landscape Cinema (16:9)", width: 1920, height: 1080 },
+  { label: "Seenly Clips (9:16 Portrait)", width: 1080, height: 1920 },
+  { label: "Square Feed Post (1:1)", width: 1080, height: 1080 },
+  { label: "Portrait Feed (4:5)", width: 1080, height: 1350 },
   { label: "4:3 Standard", width: 1440, height: 1080 },
-  { label: "21:9 Cinematic", width: 2560, height: 1080 },
+  { label: "Ultra-Wide Cinema (21:9)", width: 2560, height: 1080 },
   { label: "4K Landscape", width: 3840, height: 2160 }
 ];
 const BACKGROUND_SWATCHES = [
@@ -2215,7 +2215,7 @@ const GeneralPanel = () => {
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(ToolcraftText, { type: "body", color: "primary", className: "text-sm font-medium", children: "Project Composition" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(ToolcraftText, { type: "supporting", color: "secondary", className: "mt-0.5 text-xs", children: "Set the canvas dimensions for your project. Pick a preset for Seenly Clips, Reels, Seenly Video, or enter custom values." })
+        /* @__PURE__ */ jsxRuntimeExports.jsx(ToolcraftText, { type: "supporting", color: "secondary", className: "mt-0.5 text-xs", children: "Set the canvas dimensions for your project. Pick a preset for Seenly Clips (9:16), Reels, Seenly Video, or enter custom values." })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-2 gap-2", children: ASPECT_PRESETS.map((preset) => {
         const isActive = preset.width === projectWidth && preset.height === projectHeight;
