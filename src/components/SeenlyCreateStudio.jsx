@@ -58,6 +58,7 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
   const [showMusicModal, setShowMusicModal] = useState(false);
   const [showAudioMixer, setShowAudioMixer] = useState(false);
   const [selectedAudio, setSelectedAudio] = useState(null);
+  const [audioStartTime, setAudioStartTime] = useState(0);
   const bgAudioRef = useRef(new Audio());
   const [musicVolume, setMusicVolume] = useState(0.8);
   const [videoVolume, setVideoVolume] = useState(1);
@@ -344,17 +345,22 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
   // Handle Music Selection
   const handleSelectAudio = (track) => {
     setSelectedAudio(track);
-    bgAudioRef.current.src = track.audio_url;
-    bgAudioRef.current.currentTime = track.startTime || 0;
-    if (stage === 'preview') {
-      bgAudioRef.current.play().catch(e => console.log(e));
+    const st = Number(track.startTime) || 0;
+    setAudioStartTime(st);
+    if (bgAudioRef.current) {
+      bgAudioRef.current.src = track.audio_url;
+      bgAudioRef.current.currentTime = st;
+      bgAudioRef.current.loop = true;
+      if (stage === 'preview') {
+        bgAudioRef.current.play().catch(e => console.log(e));
+      }
     }
   };
 
   // Video looping listener to restart audio in sync
   const handleVideoLoop = () => {
     if (selectedAudio && bgAudioRef.current) {
-      bgAudioRef.current.currentTime = selectedAudio.startTime || 0;
+      bgAudioRef.current.currentTime = audioStartTime || 0;
       bgAudioRef.current.play().catch(e => console.log(e));
     }
   };
@@ -395,8 +401,36 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
         );
       }
       
+      // Merge background audio into video using Go Backend FFmpeg Engine
+      if (targetDestination === 'reels' && capturedMedia?.type === 'video' && selectedAudio?.audio_url) {
+        setStatusMessage('Merging audio with video via FFmpeg engine...');
+        setUploadProgress(80);
+        try {
+          const mergeRes = await fetch(`${API_URL}/api/video/merge-audio`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              video_url: uploadedMediaUrl,
+              audio_url: selectedAudio.audio_url,
+              music_start_time: audioStartTime || 0,
+              video_volume: videoVolume,
+              audio_volume: musicVolume
+            })
+          });
+          if (mergeRes.ok) {
+            const mergeData = await mergeRes.json();
+            if (mergeData.merged_url) {
+              uploadedMediaUrl = mergeData.merged_url;
+              console.log('✅ Video and Audio merged into single MP4:', uploadedMediaUrl);
+            }
+          }
+        } catch (e) {
+          console.warn('FFmpeg merge note:', e);
+        }
+      }
+
       setStatusMessage('Broadcasting to feeds...');
-      setUploadProgress(90);
+      setUploadProgress(92);
 
       // Determine Payload and Endpoint
       if (targetDestination === 'reels' && capturedMedia?.type === 'video') {
@@ -411,7 +445,7 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
           music_artist: selectedAudio?.artist || creatorIdentity?.name || 'Seenly Creator',
           music_url: selectedAudio?.audio_url || '',
           music_cover: selectedAudio?.cover_image_url || '',
-          music_start_time: selectedAudio?.startTime || 0,
+          music_start_time: audioStartTime || 0,
           user_id: localStorage.getItem('adminId') || currentUser?.id || 'creator',
           author_name: creatorIdentity?.name || 'Seenly Creator',
           author_avatar: creatorIdentity?.avatar_url || localStorage.getItem('userAvatar') || '',
@@ -938,6 +972,41 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
                     />
                   </div>
                 )}
+              </div>
+            )}
+
+            {/* 🔒 Song-to-Video Timeline Lock & Offset Bar */}
+            {selectedAudio && (
+              <div className="relative z-20 mx-4 my-1.5 p-3 bg-gradient-to-r from-purple-950/90 to-black/90 backdrop-blur-xl border border-pink-500/40 rounded-2xl flex flex-col gap-2 shadow-2xl animate-in fade-in slide-in-from-bottom-2">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="font-bold text-pink-300 flex items-center gap-1.5 truncate">
+                    <Disc3 size={14} className="text-pink-400 animate-spin" />
+                    <span>🔒 Song Locked:</span> 
+                    <span className="text-white truncate max-w-[150px]">{selectedAudio.title}</span>
+                  </span>
+                  <span className="font-mono text-[10px] font-bold bg-pink-500/20 text-pink-300 px-2 py-0.5 rounded-full border border-pink-500/30 shrink-0">
+                    {Math.round(audioStartTime)}s - {Math.round(audioStartTime + 15)}s
+                  </span>
+                </div>
+                
+                {/* Waveform Scrubber with Offset Slider */}
+                <div className="flex items-center gap-2">
+                  <span className="text-[9px] font-bold text-gray-400">0s</span>
+                  <input 
+                    type="range"
+                    min={0}
+                    max={30}
+                    step={1}
+                    value={audioStartTime}
+                    onChange={(e) => {
+                      const st = Number(e.target.value);
+                      setAudioStartTime(st);
+                      if (bgAudioRef.current) bgAudioRef.current.currentTime = st;
+                    }}
+                    className="w-full h-1.5 bg-white/20 rounded-lg appearance-none cursor-pointer accent-pink-500"
+                  />
+                  <span className="text-[9px] font-bold text-gray-400">30s</span>
+                </div>
               </div>
             )}
 

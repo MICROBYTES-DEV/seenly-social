@@ -97,6 +97,7 @@ func main() {
 	// New Native API Routes
 	http.HandleFunc("/api/upload/presign", handleApiPresign)
 	http.HandleFunc("/api/upload", handleApiUpload)
+	http.HandleFunc("/api/video/merge-audio", handleMergeVideoAudio)
 	http.HandleFunc("/api/reels", handleApiReels)
 	http.HandleFunc("/api/news", handleApiNews)
 	http.HandleFunc("/api/interactions/like", handleApiLike)
