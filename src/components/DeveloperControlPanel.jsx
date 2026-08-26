@@ -872,44 +872,103 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
                 </div>
               </div>
 
-              {/* Music List */}
-              <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden flex flex-col h-[400px]">
-                <div className="p-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/50">
-                  <h3 className="font-bold text-gray-800 flex items-center gap-2"><Music size={18} className="text-[#3A125E]"/> Current Library Tracks ({musicTracks.length})</h3>
-                </div>
-                <div className="flex-1 overflow-y-auto p-2 space-y-1">
-                  {musicTracks.map(track => (
-                    <div key={track._id || track.id} className="flex items-center gap-4 hover:bg-gray-50 p-2 rounded-xl transition-colors group">
-                      <div className="w-12 h-12 bg-gray-100 rounded-lg overflow-hidden shrink-0 border border-gray-200">
-                        {track.cover_image_url ? <img src={track.cover_image_url} alt="Cover" className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-gray-400"><Music size={20}/></div>}
+              {/* Music List & Admin Trending Ranking Manager */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                
+                {/* 1. All Library Tracks */}
+                <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden flex flex-col h-[450px]">
+                  <div className="p-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/50">
+                    <h3 className="font-bold text-gray-800 flex items-center gap-2"><Music size={18} className="text-[#3A125E]"/> Current Library Tracks ({musicTracks.length})</h3>
+                  </div>
+                  <div className="flex-1 overflow-y-auto p-2 space-y-1">
+                    {musicTracks.map(track => (
+                      <div key={track._id || track.id} className="flex items-center gap-3 hover:bg-gray-50 p-2 rounded-xl transition-colors group">
+                        <div className="w-11 h-11 bg-gray-100 rounded-lg overflow-hidden shrink-0 border border-gray-200">
+                          {track.cover_image_url ? <img src={track.cover_image_url} alt="Cover" className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-gray-400"><Music size={18}/></div>}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="text-xs font-bold text-gray-900 truncate">{track.title}</div>
+                          <div className="text-[10px] font-semibold text-gray-500 truncate">{track.artist || 'Unknown Artist'}</div>
+                        </div>
+                        <button onClick={async () => {
+                          if(window.confirm('Are you sure you want to delete this track from the platform library?')) {
+                              await fetch(`${GO_API_URL}/api/music/${track._id || track.id}`, { 
+                                method: 'DELETE', 
+                                headers: { 
+                                  'Authorization': `Bearer ${token}`,
+                                  'x-developer-secret': import.meta.env.VITE_DEVELOPER_SECRET 
+                                }
+                              });
+                              loadMusicTracks();
+                          }
+                        }} className="w-7 h-7 rounded-full flex items-center justify-center text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100">
+                          <Trash2 size={14} />
+                        </button>
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-sm font-bold text-gray-900 truncate">{track.title}</div>
-                        <div className="text-xs font-semibold text-gray-500 truncate">{track.artist || 'Unknown Artist'}</div>
+                    ))}
+                    {musicTracks.length === 0 && (
+                      <div className="h-full flex flex-col items-center justify-center text-gray-400 gap-2">
+                        <Music size={32} className="opacity-20" />
+                        <p className="text-xs font-semibold">No tracks found in database</p>
                       </div>
-                      <button onClick={async () => {
-                        if(window.confirm('Are you sure you want to delete this track from the platform library?')) {
-                            await fetch(`${GO_API_URL}/api/music/${track._id || track.id}`, { 
-                              method: 'DELETE', 
-                              headers: { 
-                                'Authorization': `Bearer ${token}`,
-                                'x-developer-secret': import.meta.env.VITE_DEVELOPER_SECRET 
-                              }
-                            });
-                            loadMusicTracks();
-                        }
-                      }} className="w-8 h-8 rounded-full flex items-center justify-center text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100">
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
-                  ))}
-                  {musicTracks.length === 0 && (
-                    <div className="h-full flex flex-col items-center justify-center text-gray-400 gap-3">
-                      <Music size={40} className="opacity-20" />
-                      <p className="text-sm font-semibold">No music tracks found in database</p>
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </div>
+
+                {/* 2. Admin Trending Ranking Manager */}
+                <div className="bg-white rounded-2xl border border-amber-200 shadow-sm overflow-hidden flex flex-col h-[450px]">
+                  <div className="p-4 border-b border-amber-100 flex items-center justify-between bg-amber-50/60">
+                    <h3 className="font-bold text-amber-900 flex items-center gap-2 text-sm">
+                      <Flame size={18} className="text-amber-600"/> Pinned Trending Ranks
+                    </h3>
+                    <span className="text-[11px] font-extrabold bg-amber-200/80 text-amber-900 px-2 py-0.5 rounded-full">
+                      Strict Verification
+                    </span>
+                  </div>
+                  <div className="flex-1 overflow-y-auto p-2 space-y-2">
+                    {(() => {
+                      let pins = [];
+                      try {
+                        pins = JSON.parse(localStorage.getItem('seenly_admin_trending_pins') || '[]');
+                      } catch(e) {}
+                      if (!pins.length) {
+                        return (
+                          <div className="h-full flex flex-col items-center justify-center text-gray-400 p-6 text-center gap-2">
+                            <Flame size={32} className="text-amber-300 opacity-50" />
+                            <p className="text-xs font-bold text-gray-600">No Custom Trending Pins</p>
+                            <p className="text-[11px] text-gray-400">Open Music Library inside Create Studio and click the Pin icon on any track to set custom ranks.</p>
+                          </div>
+                        );
+                      }
+                      return pins.sort((a, b) => a.rank - b.rank).map((pin, idx) => (
+                        <div key={pin.trackId || idx} className="flex items-center gap-3 bg-amber-50/40 border border-amber-100 p-2 rounded-xl">
+                          <span className="w-7 h-7 rounded-lg bg-amber-500 text-white font-black text-xs flex items-center justify-center shrink-0">
+                            #{pin.rank || idx + 1}
+                          </span>
+                          <div className="w-10 h-10 rounded-lg overflow-hidden bg-gray-100 shrink-0 border border-amber-200">
+                            {pin.cover_image_url ? <img src={pin.cover_image_url} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center"><Music size={14}/></div>}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="text-xs font-bold text-gray-900 truncate">{pin.title}</div>
+                            <div className="text-[10px] text-gray-500 truncate">{pin.artist}</div>
+                          </div>
+                          <button 
+                            onClick={() => {
+                              const filtered = pins.filter(p => p.trackId !== pin.trackId);
+                              localStorage.setItem('seenly_admin_trending_pins', JSON.stringify(filtered));
+                              window.location.reload();
+                            }}
+                            className="p-1.5 text-gray-400 hover:text-red-500 rounded-lg hover:bg-red-50 transition-colors"
+                            title="Unpin from Trending"
+                          >
+                            <X size={14} />
+                          </button>
+                        </div>
+                      ));
+                    })()}
+                  </div>
+                </div>
+
               </div>
 
             </div>

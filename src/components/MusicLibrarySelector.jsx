@@ -1,20 +1,26 @@
 /**
  * @project Seenly Social (Dencewance)
  * @component MusicLibrarySelector
- * @description Supercharged Music Library with All Categories, Regional Search (Bhojpuri, Bollywood, Punjabi, etc.), Favorites/Save DB System & Reliable Audio Playback
+ * @description Master Music Library with Vector User Preferences, Admin Trending Pin/Ranking, Full Audio Player Bar & Multi-Source Search
  * @license GPL-3.0
  */
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Play, Pause, Search, Music, X, Globe, Database, Heart, Volume2, Check, Flame, Sparkles, Disc3 } from 'lucide-react';
+import { 
+  Play, Pause, Search, Music, X, Globe, Database, Heart, Volume2, 
+  Check, Flame, Sparkles, Disc3, ShieldCheck, Pin, PinOff, Sliders, ChevronRight
+} from 'lucide-react';
 import { supabase } from '../supabase';
+import { 
+  getUserMusicVector, recordMusicActivity, getAdminTrendingPins, 
+  saveAdminTrendingPins, rankTracksHybrid 
+} from '../utils/musicAlgorithmVector';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://seenly-go-engine.onrender.com';
 
 const CATEGORIES = [
-  { id: 'all', label: '🌟 All', query: 'trending viral hits' },
+  { id: 'all', label: '🌟 All', query: 'trending hits' },
   { id: 'trending', label: '🔥 Trending', query: 'trending' },
-  { id: 'bhojpuri', label: '🌾 Bhojpuri', query: 'bhojpuri' },
   { id: 'bollywood', label: '🇮🇳 Bollywood', query: 'bollywood' },
   { id: 'punjabi', label: '💃 Punjabi Pop', query: 'punjabi' },
   { id: 'hiphop', label: '🎧 Hip Hop', query: 'hip hop' },
@@ -28,8 +34,18 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
   const [tracks, setTracks] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
-  const [playingId, setPlayingId] = useState(null);
+  const [playingTrack, setPlayingTrack] = useState(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
+
+  // Admin and Favorites State
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [adminPins, setAdminPins] = useState([]);
+  const [editingPinTrack, setEditingPinTrack] = useState(null);
+  const [pinRankInput, setPinRankInput] = useState(1);
+
   const [favoriteTrackIds, setFavoriteTrackIds] = useState(() => {
     try {
       const saved = localStorage.getItem('seenly_favorite_tracks');
@@ -42,11 +58,41 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
   const audioRef = useRef(new Audio());
   const debounceTimerRef = useRef(null);
 
+  // Check Admin Status & Load Admin Pins
+  useEffect(() => {
+    const adminToken = localStorage.getItem('adminToken');
+    const devSecret = localStorage.getItem('developerToken') || localStorage.getItem('adminToken');
+    setIsAdmin(!!(adminToken || devSecret));
+    setAdminPins(getAdminTrendingPins());
+  }, [isOpen]);
+
+  // Track Audio Time Updates
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    const onTimeUpdate = () => setCurrentTime(audio.currentTime || 0);
+    const onLoadedMetadata = () => setDuration(audio.duration || 0);
+    const onEnded = () => {
+      setIsPlaying(false);
+      setCurrentTime(0);
+    };
+
+    audio.addEventListener('timeupdate', onTimeUpdate);
+    audio.addEventListener('loadedmetadata', onLoadedMetadata);
+    audio.addEventListener('ended', onEnded);
+
+    return () => {
+      audio.removeEventListener('timeupdate', onTimeUpdate);
+      audio.removeEventListener('loadedmetadata', onLoadedMetadata);
+      audio.removeEventListener('ended', onEnded);
+    };
+  }, []);
+
   // Auto-Save track to Supabase/DB with deduplication
   const saveTrackToDatabase = async (track) => {
     if (!track || !track.audio_url || track.source === 'database') return;
     try {
-      // Check if already in Supabase
       const { data: existing } = await supabase
         .from('music_library')
         .select('id')
@@ -64,7 +110,6 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
             source: 'database'
           }
         ]);
-        console.log('✅ Track saved in Seenly DB:', track.title);
       }
     } catch (e) {
       console.warn('Auto DB sync note:', e);
@@ -80,9 +125,9 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
       updated = favoriteTrackIds.filter(id => id !== trackId);
     } else {
       updated = [...favoriteTrackIds, trackId];
-      // Auto-save to Supabase DB
+      recordMusicActivity(track, 'favorite');
       await saveTrackToDatabase(track);
-      // Save track object in local favorites storage
+
       try {
         const storedFavorites = JSON.parse(localStorage.getItem('seenly_favorite_objects') || '[]');
         if (!storedFavorites.some(t => (t._id || t.id) === trackId)) {
@@ -95,6 +140,53 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
     localStorage.setItem('seenly_favorite_tracks', JSON.stringify(updated));
   };
 
+  // Admin Pin / Unpin to Trending
+  const handleAdminTogglePin = async (e, track) => {
+    e.stopPropagation();
+    const trackId = track._id || track.id || track.audio_url;
+    const existingIndex = adminPins.findIndex(p => p.trackId === trackId || p.audio_url === track.audio_url);
+
+    let updatedPins;
+    if (existingIndex >= 0) {
+      // Remove pin
+      updatedPins = adminPins.filter((_, idx) => idx !== existingIndex);
+    } else {
+      // Open rank modal
+      setEditingPinTrack(track);
+      setPinRankInput(adminPins.length + 1);
+      return;
+    }
+
+    setAdminPins(updatedPins);
+    await saveAdminTrendingPins(updatedPins);
+    // Re-rank tracks
+    setTracks(prev => rankTracksHybrid(prev, updatedPins));
+  };
+
+  const confirmAdminPinRank = async () => {
+    if (!editingPinTrack) return;
+    const trackId = editingPinTrack._id || editingPinTrack.id || editingPinTrack.audio_url;
+    
+    // Remove if previously existed
+    const filtered = adminPins.filter(p => p.trackId !== trackId && p.audio_url !== editingPinTrack.audio_url);
+    const newPin = {
+      trackId: trackId,
+      title: editingPinTrack.title,
+      artist: editingPinTrack.artist,
+      audio_url: editingPinTrack.audio_url,
+      cover_image_url: editingPinTrack.cover_image_url,
+      rank: Number(pinRankInput) || 1,
+      pinned_at: new Date().toISOString()
+    };
+
+    const updated = [...filtered, newPin].sort((a, b) => a.rank - b.rank);
+    setAdminPins(updated);
+    await saveAdminTrendingPins(updated);
+    setEditingPinTrack(null);
+    // Re-rank
+    setTracks(prev => rankTracksHybrid(prev, updated));
+  };
+
   // Load tracks from DB and APIs
   const fetchAllMusic = useCallback(async (query = '', categoryId = 'all') => {
     setIsLoading(true);
@@ -104,7 +196,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
     if (categoryId === 'favorites') {
       try {
         const storedFavorites = JSON.parse(localStorage.getItem('seenly_favorite_objects') || '[]');
-        setTracks(storedFavorites);
+        setTracks(rankTracksHybrid(storedFavorites, adminPins));
         setIsLoading(false);
         return;
       } catch (e) {}
@@ -135,7 +227,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
       console.warn('Supabase music fetch note:', e);
     }
 
-    // 2. Fetch from Go/Node Backend API (/api/music)
+    // 2. Fetch from Go Backend API (/api/music)
     try {
       const res = await fetch(`${API_URL}/api/music`);
       if (res.ok) {
@@ -157,7 +249,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
       console.warn('API music fetch note:', e);
     }
 
-    // 3. Live Region-Aware iTunes Multi-Search (Bhojpuri, Bollywood, Punjabi, Global)
+    // 3. Live Indian & Global Search
     if (categoryId !== 'saved') {
       try {
         const activeCat = CATEGORIES.find(c => c.id === categoryId);
@@ -210,9 +302,11 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
       }
     }
 
-    setTracks(uniqueTracks);
+    // Apply Vector Preference & Admin Ranking Algorithm
+    const rankedTracks = rankTracksHybrid(uniqueTracks, adminPins);
+    setTracks(rankedTracks);
     setIsLoading(false);
-  }, []);
+  }, [adminPins]);
 
   useEffect(() => {
     if (isOpen) {
@@ -221,40 +315,52 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
       if (audioRef.current) {
         audioRef.current.pause();
       }
-      setPlayingId(null);
+      setIsPlaying(false);
+      setPlayingTrack(null);
     }
   }, [isOpen, selectedCategory, fetchAllMusic]);
 
   // Audio Playback Toggle
   const togglePlay = (track) => {
-    const trackId = track._id || track.id;
+    const trackId = track._id || track.id || track.audio_url;
+    const currentPlayingId = playingTrack ? (playingTrack._id || playingTrack.id || playingTrack.audio_url) : null;
     const audio = audioRef.current;
 
-    if (playingId === trackId) {
+    if (currentPlayingId === trackId && isPlaying) {
       audio.pause();
-      setPlayingId(null);
+      setIsPlaying(false);
     } else {
       audio.src = track.audio_url;
       audio.currentTime = 0;
       audio.play().then(() => {
-        setPlayingId(trackId);
-        // Auto-save playing track to DB in background
+        setPlayingTrack(track);
+        setIsPlaying(true);
+        // Record user activity in vector
+        recordMusicActivity(track, 'play');
+        // Auto-save to DB
         saveTrackToDatabase(track);
       }).catch(e => {
         console.warn('Audio play error:', e);
-        setPlayingId(null);
+        setIsPlaying(false);
       });
     }
   };
 
-  // Category Tab Click
+  // Seek Scrubber
+  const handleSeek = (e) => {
+    const time = Number(e.target.value);
+    setCurrentTime(time);
+    if (audioRef.current) {
+      audioRef.current.currentTime = time;
+    }
+  };
+
   const handleCategoryClick = (cat) => {
     setSelectedCategory(cat.id);
     setSearchQuery('');
     fetchAllMusic('', cat.id);
   };
 
-  // Search input change handler with Debounce
   const handleSearch = (e) => {
     const val = e.target.value;
     setSearchQuery(val);
@@ -268,11 +374,19 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
     if (audioRef.current) {
       audioRef.current.pause();
     }
-    setPlayingId(null);
-    // Auto-save selected track to database
+    setIsPlaying(false);
+    // Record clip usage in vector
+    recordMusicActivity(track, 'use_in_clips');
     saveTrackToDatabase(track);
     onSelect(track);
     onClose();
+  };
+
+  const formatTime = (secs) => {
+    if (!secs || isNaN(secs)) return '0:00';
+    const m = Math.floor(secs / 60);
+    const s = Math.floor(secs % 60);
+    return `${m}:${s < 10 ? '0' : ''}${s}`;
   };
 
   const filteredTracks = tracks.filter(t => 
@@ -289,7 +403,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
       />
       
       {/* Bottom Sheet Modal with Authentic Seenly Social Palette */}
-      <div className={`fixed bottom-0 left-0 right-0 max-w-[460px] mx-auto bg-[#FAF7EE] rounded-t-[32px] shadow-[0_-10px_40px_rgba(0,0,0,0.35)] z-[301] transition-transform duration-300 ease-out flex flex-col ${isOpen ? 'translate-y-0' : 'translate-y-full'}`} style={{ height: '84vh' }}>
+      <div className={`fixed bottom-0 left-0 right-0 max-w-[460px] mx-auto bg-[#FAF7EE] rounded-t-[32px] shadow-[0_-10px_40px_rgba(0,0,0,0.35)] z-[301] transition-transform duration-300 ease-out flex flex-col ${isOpen ? 'translate-y-0' : 'translate-y-full'}`} style={{ height: '86vh' }}>
         
         {/* Header */}
         <div className="flex flex-col px-6 pt-4 pb-3 border-b border-gray-200/80 bg-white/70 backdrop-blur rounded-t-[32px] sticky top-0 z-10 gap-3">
@@ -299,12 +413,19 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
             <h2 className="text-[22px] font-black italic font-serif text-[#2B2315] flex items-center gap-2">
               <Music size={22} className="text-[#3A125E]" /> Music Library
             </h2>
-            <button 
-              onClick={onClose} 
-              className="w-9 h-9 bg-gray-100 hover:bg-gray-200 rounded-full text-gray-600 flex items-center justify-center transition-all active:scale-95"
-            >
-              <X size={18} />
-            </button>
+            <div className="flex items-center gap-2">
+              {isAdmin && (
+                <span className="flex items-center gap-1 bg-[#3A125E]/10 text-[#3A125E] text-[11px] font-extrabold px-2.5 py-1 rounded-full border border-[#3A125E]/20">
+                  <ShieldCheck size={13} /> Admin Controls
+                </span>
+              )}
+              <button 
+                onClick={onClose} 
+                className="w-9 h-9 bg-gray-100 hover:bg-gray-200 rounded-full text-gray-600 flex items-center justify-center transition-all active:scale-95"
+              >
+                <X size={18} />
+              </button>
+            </div>
           </div>
           
           {/* Search Bar */}
@@ -312,14 +433,14 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
             <input 
               type="text" 
-              placeholder="Search Bhojpuri, Bollywood, Punjabi, Pop, Artists..."
+              placeholder="Search songs, Bollywood, Bhojpuri, Punjabi, Artists..."
               className="w-full bg-white border border-gray-200 rounded-2xl py-3 pl-10 pr-4 text-sm font-semibold text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#3A125E] shadow-sm"
               value={searchQuery}
               onChange={handleSearch}
             />
           </div>
 
-          {/* Category Filter Pills */}
+          {/* Clean Category Filter Pills */}
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
             {CATEGORIES.map(cat => (
               <button
@@ -334,27 +455,29 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
         </div>
 
         {/* Track List */}
-        <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-3">
+        <div className={`flex-1 overflow-y-auto p-4 flex flex-col gap-3 ${playingTrack ? 'pb-28' : ''}`}>
           {isLoading ? (
             <div className="flex flex-col justify-center items-center h-48 gap-3">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#3A125E]" />
-              <span className="text-xs text-gray-500 font-semibold">Searching full music library...</span>
+              <span className="text-xs text-gray-500 font-semibold">Personalizing music feed...</span>
             </div>
           ) : filteredTracks.length === 0 ? (
             <div className="text-center text-gray-500 mt-12 font-medium flex flex-col items-center gap-2">
               <Music size={48} className="text-gray-300" />
               <p className="text-sm font-bold text-gray-700">No tracks found</p>
-              <p className="text-xs text-gray-400">Try searching for a different song name, language, or singer</p>
+              <p className="text-xs text-gray-400">Try searching for any song name, singer, or language</p>
             </div>
           ) : (
             filteredTracks.map(track => {
               const trackId = track._id || track.id || track.audio_url;
-              const isPlaying = playingId === trackId;
+              const isCurrentPlaying = playingTrack && (playingTrack._id || playingTrack.id || playingTrack.audio_url) === trackId && isPlaying;
               const isFav = favoriteTrackIds.includes(trackId);
+              const pinnedInfo = adminPins.find(p => p.trackId === trackId || p.audio_url === track.audio_url);
+
               return (
                 <div 
                   key={trackId} 
-                  className={`flex items-center gap-3.5 bg-white p-3 rounded-2xl shadow-sm border transition-all ${isPlaying ? 'border-[#3A125E] shadow-md ring-2 ring-purple-100' : 'border-gray-100 hover:shadow-md hover:border-purple-200'}`}
+                  className={`flex items-center gap-3 bg-white p-3 rounded-2xl shadow-sm border transition-all ${isCurrentPlaying ? 'border-[#3A125E] shadow-md ring-2 ring-purple-100' : 'border-gray-100 hover:shadow-md hover:border-purple-200'}`}
                 >
                   {/* Cover & Play button */}
                   <div 
@@ -369,8 +492,8 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
                       </div>
                     )}
                     
-                    <div className={`absolute inset-0 bg-black/40 flex items-center justify-center transition-opacity ${isPlaying ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}>
-                      {isPlaying ? (
+                    <div className={`absolute inset-0 bg-black/40 flex items-center justify-center transition-opacity ${isCurrentPlaying ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}>
+                      {isCurrentPlaying ? (
                         <div className="flex items-end gap-0.5 h-4">
                           <span className="w-1 bg-white animate-bounce h-3 rounded-full" />
                           <span className="w-1 bg-pink-300 animate-bounce h-4 rounded-full" style={{ animationDelay: '0.15s' }} />
@@ -384,24 +507,39 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
                   
                   {/* Info */}
                   <div className="flex-1 min-w-0 cursor-pointer" onClick={() => handleSelect(track)}>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5 flex-wrap">
                       <h3 className="font-bold text-gray-900 text-sm truncate hover:text-[#3A125E] transition-colors">{track.title}</h3>
+                      {pinnedInfo && (
+                        <span className="flex items-center gap-0.5 bg-amber-50 text-amber-800 text-[10px] font-black px-2 py-0.5 rounded-full border border-amber-200">
+                          🔥 #{pinnedInfo.rank} Trending
+                        </span>
+                      )}
                       {track.source === 'itunes' && (
-                        <span className="flex items-center gap-1 bg-pink-50 text-pink-700 text-[10px] font-bold px-2 py-0.5 rounded-full border border-pink-200">
-                          <Globe size={10} /> Online
+                        <span className="flex items-center gap-1 bg-pink-50 text-pink-700 text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-pink-200">
+                          <Globe size={9} /> Online
                         </span>
                       )}
                       {track.source === 'database' && (
-                        <span className="flex items-center gap-1 bg-purple-50 text-[#3A125E] text-[10px] font-bold px-2 py-0.5 rounded-full border border-purple-200">
-                          <Database size={10} /> Seenly DB
+                        <span className="flex items-center gap-1 bg-purple-50 text-[#3A125E] text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-purple-200">
+                          <Database size={9} /> Seenly DB
                         </span>
                       )}
                     </div>
                     <p className="text-xs font-semibold text-gray-500 truncate mt-0.5">{track.artist}</p>
                   </div>
 
-                  {/* Actions: Favorite Heart & Use Button */}
-                  <div className="flex items-center gap-2 shrink-0">
+                  {/* Actions: Admin Pin, Favorite Heart & Use Button */}
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {isAdmin && (
+                      <button
+                        onClick={(e) => handleAdminTogglePin(e, track)}
+                        title={pinnedInfo ? `Pinned at Rank #${pinnedInfo.rank}. Click to edit.` : "Pin to Trending"}
+                        className={`p-2 rounded-full transition-all active:scale-90 ${pinnedInfo ? 'bg-amber-100 text-amber-700' : 'bg-gray-50 hover:bg-amber-50 text-gray-400 hover:text-amber-600'}`}
+                      >
+                        <Pin size={15} fill={pinnedInfo ? "currentColor" : "none"} />
+                      </button>
+                    )}
+
                     <button 
                       onClick={(e) => toggleFavorite(e, track)}
                       title={isFav ? "Saved to Favorites" : "Save to Favorites"}
@@ -422,7 +560,109 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
             })
           )}
         </div>
-        
+
+        {/* ========================================================= */}
+        {/* FULL AUDIO PLAYER BAR (DOCK AT BOTTOM WHEN PLAYING) */}
+        {/* ========================================================= */}
+        {playingTrack && (
+          <div className="absolute bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-purple-100 px-4 py-3 shadow-[0_-8px_30px_rgba(0,0,0,0.15)] flex flex-col gap-2 rounded-t-2xl z-20">
+            {/* Scrubber Range */}
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] font-bold text-gray-500 w-8 text-right">{formatTime(currentTime)}</span>
+              <input 
+                type="range"
+                min={0}
+                max={duration || 100}
+                step={0.1}
+                value={currentTime}
+                onChange={handleSeek}
+                className="flex-1 h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-[#3A125E]"
+              />
+              <span className="text-[10px] font-bold text-gray-500 w-8">{formatTime(duration)}</span>
+            </div>
+
+            {/* Controls Bar */}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                {playingTrack.cover_image_url ? (
+                  <img src={playingTrack.cover_image_url} alt="Cover" className="w-10 h-10 rounded-lg object-cover border border-purple-200 shrink-0" />
+                ) : (
+                  <div className="w-10 h-10 rounded-lg bg-purple-100 flex items-center justify-center shrink-0">
+                    <Music size={18} className="text-[#3A125E]" />
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <h4 className="font-bold text-xs text-gray-900 truncate">{playingTrack.title}</h4>
+                  <p className="text-[10px] font-semibold text-gray-500 truncate">{playingTrack.artist}</p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <button 
+                  onClick={() => togglePlay(playingTrack)}
+                  className="w-10 h-10 rounded-full bg-[#3A125E] text-white flex items-center justify-center shadow-md active:scale-95"
+                >
+                  {isPlaying ? <Pause size={18} fill="white" /> : <Play size={18} fill="white" className="ml-0.5" />}
+                </button>
+                <button 
+                  onClick={() => handleSelect(playingTrack)}
+                  className="px-4 py-2 bg-gradient-to-r from-pink-600 to-purple-600 text-white font-bold text-xs rounded-full shadow-md active:scale-95"
+                >
+                  Apply Song
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ========================================================= */}
+        {/* ADMIN PIN RANK POPUP MODAL */}
+        {/* ========================================================= */}
+        {editingPinTrack && (
+          <div className="fixed inset-0 z-[350] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="bg-white rounded-3xl p-6 max-w-xs w-full shadow-2xl border border-amber-200 flex flex-col gap-4 animate-in fade-in zoom-in-95">
+              <div className="flex justify-between items-center">
+                <h3 className="font-black text-gray-900 text-base flex items-center gap-1.5 text-amber-800">
+                  <Pin size={18} className="text-amber-600" /> Set Trending Rank
+                </h3>
+                <button onClick={() => setEditingPinTrack(null)} className="p-1 text-gray-400 hover:text-gray-600">
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div className="flex items-center gap-3 bg-amber-50 p-2.5 rounded-xl border border-amber-100">
+                {editingPinTrack.cover_image_url && (
+                  <img src={editingPinTrack.cover_image_url} alt="" className="w-10 h-10 rounded-lg object-cover shrink-0" />
+                )}
+                <div className="min-w-0">
+                  <div className="font-bold text-xs text-gray-900 truncate">{editingPinTrack.title}</div>
+                  <div className="text-[10px] text-gray-500 truncate">{editingPinTrack.artist}</div>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-bold text-gray-700">Display Rank Position (1 to 20):</label>
+                <input 
+                  type="number"
+                  min={1}
+                  max={20}
+                  value={pinRankInput}
+                  onChange={(e) => setPinRankInput(e.target.value)}
+                  className="w-full bg-gray-50 border border-gray-300 rounded-xl p-3 text-center text-lg font-black text-[#3A125E] focus:outline-none focus:ring-2 focus:ring-[#3A125E]"
+                />
+                <span className="text-[10px] text-gray-400 text-center">Rank #1 appears at the very top of Trending.</span>
+              </div>
+
+              <button 
+                onClick={confirmAdminPinRank}
+                className="w-full py-3 bg-[#3A125E] hover:bg-[#2e0e4c] text-white font-bold text-sm rounded-xl shadow-lg transition-all active:scale-95"
+              >
+                Pin as #{pinRankInput} Trending
+              </button>
+            </div>
+          </div>
+        )}
+
       </div>
     </>
   );

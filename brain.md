@@ -81,7 +81,14 @@ Seenly Social employs an intelligent client-side algorithmic ranking layer that 
 
 1. **Seen Posts Tracking**: Posts and reels viewed by the user are saved in browser storage (`localStorage`) and demoted to the bottom of the feed so fresh content is always prioritized.
 2. **Author Affinity Boosting**: When a user engages (likes, comments, shares) with a creator's content, the algorithm adds **+5 affinity points** to that author. Content from favorite creators is dynamically promoted to the top of subsequent feed loads.
-3. **Live Algorithm Memory Tracker (`AlgorithmTracker.jsx`)**: Integrated into the Developer Control Panel (`DeveloperControlPanel.jsx`), allowing admins to inspect live engagement metrics, author scores, seen post history, and clear/reset algorithmic cache with a single click.
+3. **Music Preference Vector Engine (`musicAlgorithmVector.js`)**:
+   - **Activity Vectors**: Dynamically records user listening, hearting, and clip usage patterns across artists, genres, and regional keywords.
+   - **Hybrid Trending Score**: Calculates track rank using: `(AdminPinnedRankWeight) + (ClipsUsage * 15) + (Favorites * 10) + (PlayCount * 2) + (UserAffinityVectorBoost * 4)`.
+   - **Personalized Feed Sorting**: Regional tracks (Bhojpuri, Punjabi, Bollywood, Pop, etc.) are dynamically recommended in `🌟 All` and `🔥 Trending` matching the user's taste vectors without requiring separate micro-categories.
+4. **Admin Trending Curation & Pin Manager**:
+   - Admins can pin tracks directly inside the Music Library or Developer Control Panel and assign custom ranks (`#1`, `#2`, `#3`...).
+   - Pinned tracks override baseline scores with strict developer token verification.
+5. **Live Algorithm Memory Tracker (`AlgorithmTracker.jsx`)**: Integrated into the Developer Control Panel (`DeveloperControlPanel.jsx`), allowing admins to inspect live engagement metrics, author scores, seen post history, and clear/reset algorithmic cache with a single click.
 
 ---
 
