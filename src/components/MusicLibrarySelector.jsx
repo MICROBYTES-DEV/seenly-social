@@ -1,14 +1,14 @@
 /**
  * @project Seenly Social (Dencewance)
  * @component MusicLibrarySelector
- * @description Master Music Library with Full-Length 320kbps Audio (3-5 Minutes), Vector User Preferences, Admin Trending Pin/Ranking, Full Audio Player Bar & Multi-Source Search
+ * @description Multi-Engine Public Music Aggregator (JioSaavn HD 80M+, Apple iTunes 100M+, Audius Viral 2.5M+, Seenly DB) with Interleaved Round-Robin Pipeline
  * @license GPL-3.0
  */
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { 
   Play, Pause, Search, Music, X, Globe, Database, Heart, Volume2, 
-  Check, Flame, Sparkles, Disc3, ShieldCheck, Pin, PinOff, Sliders, ChevronRight, Radio
+  Check, Flame, Sparkles, Disc3, ShieldCheck, Pin, PinOff, Sliders, ChevronRight, Radio, Zap, Layers
 } from 'lucide-react';
 import { supabase } from '../supabase';
 import { 
@@ -20,22 +20,39 @@ const API_URL = import.meta.env.VITE_API_URL || 'https://seenly-go-engine.onrend
 
 const CATEGORIES = [
   { id: 'all', label: '🌟 All', query: 'trending hits' },
-  { id: 'trending', label: '🔥 Trending', query: 'trending' },
+  { id: 'trending', label: '🔥 Trending', query: 'trending viral' },
   { id: 'bollywood', label: '🇮🇳 Bollywood', query: 'bollywood' },
   { id: 'punjabi', label: '💃 Punjabi Pop', query: 'punjabi' },
   { id: 'hiphop', label: '🎧 Hip Hop', query: 'hip hop' },
   { id: 'edm', label: '⚡ EDM / Dance', query: 'edm dance' },
   { id: 'lofi', label: '🌙 Lo-Fi / Chill', query: 'lofi chill' },
+  { id: 'remix', label: '🚀 Viral Remixes', query: 'remix' },
   { id: 'favorites', label: '❤️ My Favorites', query: '' },
   { id: 'saved', label: '💾 Seenly DB', query: '' }
 ];
 
-// Helper to decode HTML entities in song titles
 function decodeHtml(html) {
   if (!html) return '';
   const txt = document.createElement('textarea');
   txt.innerHTML = html;
   return txt.value;
+}
+
+// Interleave multiple arrays in Round-Robin pattern (1 from A, 1 from B, 1 from C...)
+function interleaveArrays(arrays) {
+  const result = [];
+  const validArrays = arrays.filter(a => Array.isArray(a) && a.length > 0);
+  if (validArrays.length === 0) return result;
+
+  const maxLen = Math.max(...validArrays.map(a => a.length));
+  for (let i = 0; i < maxLen; i++) {
+    for (const arr of validArrays) {
+      if (i < arr.length) {
+        result.push(arr[i]);
+      }
+    }
+  }
+  return result;
 }
 
 export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
@@ -157,10 +174,8 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
 
     let updatedPins;
     if (existingIndex >= 0) {
-      // Remove pin
       updatedPins = adminPins.filter((_, idx) => idx !== existingIndex);
     } else {
-      // Open rank modal
       setEditingPinTrack(track);
       setPinRankInput(adminPins.length + 1);
       return;
@@ -194,12 +209,10 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
     setTracks(prev => rankTracksHybrid(prev, updated));
   };
 
-  // Load tracks from Full-Length Audio CDN, DB and Fallbacks
+  // Multi-Engine Public API Fetch with Round-Robin Interleaving
   const fetchAllMusic = useCallback(async (query = '', categoryId = 'all') => {
     setIsLoading(true);
-    let allTracks = [];
 
-    // If "Favorites" category selected, load saved favorites directly
     if (categoryId === 'favorites') {
       try {
         const storedFavorites = JSON.parse(localStorage.getItem('seenly_favorite_objects') || '[]');
@@ -209,9 +222,17 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
       } catch (e) {}
     }
 
-    // 1. Fetch from Supabase Table
+    const activeCat = CATEGORIES.find(c => c.id === categoryId);
+    const searchTerm = query || (activeCat ? activeCat.query : 'trending hits');
+
+    let saavnTracks = [];
+    let itunesTracks = [];
+    let audiusTracks = [];
+    let dbTracks = [];
+
+    // 1. Fetch from Supabase DB
     try {
-      let sbQuery = supabase.from('music_library').select('*').limit(60);
+      let sbQuery = supabase.from('music_library').select('*').limit(30);
       if (query) {
         sbQuery = sbQuery.ilike('title', `%${query}%`);
       } else if (categoryId && categoryId !== 'saved' && categoryId !== 'all') {
@@ -219,7 +240,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
       }
       const { data: dbData } = await sbQuery;
       if (dbData && Array.isArray(dbData)) {
-        const sbTracks = dbData.map(t => ({
+        dbTracks = dbData.map(t => ({
           ...t,
           _id: `sb_${t.id || t._id}`,
           title: t.title,
@@ -229,19 +250,16 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
           duration: t.duration || 180,
           source: 'database'
         }));
-        allTracks = [...allTracks, ...sbTracks];
       }
-    } catch (e) {
-      console.warn('Supabase music fetch note:', e);
-    }
+    } catch (e) {}
 
-    // 2. Fetch from Go Backend API (/api/music)
+    // 2. Fetch from Go Backend API
     try {
       const res = await fetch(`${API_URL}/api/music`);
       if (res.ok) {
         const json = await res.json();
         if (json && json.success && Array.isArray(json.data)) {
-          const apiTracks = json.data.map(t => ({
+          const apiT = json.data.map(t => ({
             ...t,
             _id: `api_${t.id || t._id || Math.random()}`,
             title: t.title || 'Track',
@@ -251,84 +269,104 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
             duration: t.duration || 180,
             source: 'database'
           }));
-          allTracks = [...allTracks, ...apiTracks];
+          dbTracks = [...dbTracks, ...apiT];
         }
       }
-    } catch (e) {
-      console.warn('API music fetch note:', e);
-    }
+    } catch (e) {}
 
-    // 3. Live FULL-LENGTH JioSaavn Audio Search (Full 3-5 Minute Songs in 320kbps/160kbps HD)
     if (categoryId !== 'saved') {
-      const activeCat = CATEGORIES.find(c => c.id === categoryId);
-      const searchTerm = query || (activeCat ? activeCat.query : 'trending');
-
+      // 3. Engine A: JioSaavn Full-Length HD (80M+ Songs)
       try {
-        const saavnRes = await fetch(`https://saavn-api-eight.vercel.app/api/search/songs?query=${encodeURIComponent(searchTerm)}&limit=40`);
+        const saavnRes = await fetch(`https://saavn-api-eight.vercel.app/api/search/songs?query=${encodeURIComponent(searchTerm)}&limit=35`);
         if (saavnRes.ok) {
           const saavnJson = await saavnRes.json();
-          const saavnResults = saavnJson.data?.results || saavnJson.results || [];
-          
-          if (Array.isArray(saavnResults) && saavnResults.length > 0) {
-            const saavnTracks = saavnResults.map(s => {
-              // Pick highest quality audio (320kbps -> 160kbps -> 96kbps)
-              const downloadArr = s.downloadUrl || [];
-              const bestAudio = downloadArr[downloadArr.length - 1]?.url || downloadArr[downloadArr.length - 2]?.url || s.url;
-              
-              // Pick highest quality image (500x500)
-              const imgArr = s.image || [];
-              const bestImage = imgArr[imgArr.length - 1]?.url || imgArr[0]?.url || '';
+          const results = saavnJson.data?.results || saavnJson.results || [];
+          saavnTracks = results.map(s => {
+            const dlArr = s.downloadUrl || [];
+            const audio = dlArr[dlArr.length - 1]?.url || dlArr[dlArr.length - 2]?.url || s.url;
+            const imgArr = s.image || [];
+            const img = imgArr[imgArr.length - 1]?.url || imgArr[0]?.url || '';
+            const artistStr = s.artists?.primary?.map(a => a.name).join(', ') || (typeof s.artist === 'string' ? s.artist : 'Artist');
 
-              // Artists list
-              const primaryArtists = s.artists?.primary?.map(a => a.name).join(', ');
-              const artistStr = primaryArtists || (typeof s.artist === 'string' ? s.artist : 'Artist');
+            return {
+              _id: `saavn_${s.id}`,
+              title: decodeHtml(s.name || s.title || 'Song'),
+              artist: decodeHtml(artistStr),
+              audio_url: audio,
+              cover_image_url: img,
+              duration: Number(s.duration) || 180,
+              source: 'saavn',
+              source_label: 'JioSaavn HD',
+              is_full_length: true
+            };
+          }).filter(t => !!t.audio_url);
+        }
+      } catch (e) {
+        console.warn('Saavn engine note:', e);
+      }
 
-              return {
-                _id: `saavn_${s.id}`,
-                title: decodeHtml(s.name || s.title || 'Song'),
-                artist: decodeHtml(artistStr),
-                audio_url: bestAudio,
-                cover_image_url: bestImage,
-                duration: Number(s.duration) || 180, // Full 3-5 minutes length!
-                source: 'saavn_full',
-                is_full_length: true
-              };
-            }).filter(t => !!t.audio_url);
+      // 4. Engine B: Apple iTunes Global (100M+ Songs)
+      try {
+        const [itIn, itUs] = await Promise.allSettled([
+          fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(searchTerm)}&country=in&entity=song&limit=35`),
+          fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(searchTerm)}&entity=song&limit=25`)
+        ]);
 
-            allTracks = [...allTracks, ...saavnTracks];
+        let rawItunes = [];
+        if (itIn.status === 'fulfilled' && itIn.value.ok) {
+          const jin = await itIn.value.json();
+          if (jin.results) rawItunes.push(...jin.results);
+        }
+        if (itUs.status === 'fulfilled' && itUs.value.ok) {
+          const jus = await itUs.value.json();
+          if (jus.results) rawItunes.push(...jus.results);
+        }
+
+        itunesTracks = rawItunes.map(t => ({
+          _id: `itunes_${t.trackId}`,
+          title: t.trackName || 'Song',
+          artist: t.artistName || 'Artist',
+          audio_url: t.previewUrl,
+          cover_image_url: t.artworkUrl100?.replace('100x100', '400x400') || t.artworkUrl60 || '',
+          duration: 30,
+          source: 'itunes',
+          source_label: 'iTunes'
+        })).filter(t => !!t.audio_url);
+      } catch (e) {
+        console.warn('iTunes engine note:', e);
+      }
+
+      // 5. Engine C: Audius Open Music Network (2.5M+ EDM/Viral/Remix)
+      try {
+        const audiusRes = await fetch(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(searchTerm)}&app_name=SEENLY_SOCIAL&limit=25`);
+        if (audiusRes.ok) {
+          const audiusJson = await audiusRes.json();
+          if (Array.isArray(audiusJson.data)) {
+            audiusTracks = audiusJson.data.map(t => ({
+              _id: `audius_${t.id}`,
+              title: t.title || 'Track',
+              artist: t.user?.name || 'Audius Creator',
+              audio_url: `https://discoveryprovider.audius.co/v1/tracks/${t.id}/stream?app_name=SEENLY_SOCIAL`,
+              cover_image_url: t.artwork?.['480x480'] || t.artwork?.['150x150'] || '',
+              duration: Number(t.duration) || 180,
+              source: 'audius',
+              source_label: 'Audius Viral',
+              is_full_length: true
+            })).filter(t => !!t.audio_url);
           }
         }
       } catch (e) {
-        console.warn('Saavn full song engine note:', e);
-      }
-
-      // Fallback: iTunes search for any missing tracks
-      if (allTracks.length < 15) {
-        try {
-          const itunesRes = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(searchTerm)}&country=in&entity=song&limit=30`);
-          if (itunesRes.ok) {
-            const itunesData = await itunesRes.json();
-            if (itunesData && Array.isArray(itunesData.results)) {
-              const itTracks = itunesData.results.map(t => ({
-                _id: `itunes_${t.trackId}`,
-                title: t.trackName || 'Song',
-                artist: t.artistName || 'Artist',
-                audio_url: t.previewUrl,
-                cover_image_url: t.artworkUrl100?.replace('100x100', '400x400') || t.artworkUrl60 || '',
-                duration: 30,
-                source: 'itunes'
-              }));
-              allTracks = [...allTracks, ...itTracks];
-            }
-          }
-        } catch (e) {}
+        console.warn('Audius engine note:', e);
       }
     }
+
+    // 🔄 Interleaved Round-Robin Mixing (1 from Saavn, 1 from iTunes, 1 from Audius, 1 from DB...)
+    const interleaved = interleaveArrays([saavnTracks, itunesTracks, audiusTracks, dbTracks]);
 
     // Deduplicate by audio_url & title+artist
     const seen = new Set();
     const uniqueTracks = [];
-    for (const t of allTracks) {
+    for (const t of interleaved) {
       const key = `${(t.title || '').toLowerCase()}_${(t.artist || '').toLowerCase()}`;
       if (!seen.has(key) && !seen.has(t.audio_url) && t.audio_url) {
         seen.add(key);
@@ -442,9 +480,14 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
           <div className="w-12 h-1.5 bg-gray-300 rounded-full mx-auto" />
           
           <div className="flex justify-between items-center">
-            <h2 className="text-[22px] font-black italic font-serif text-[#2B2315] flex items-center gap-2">
-              <Music size={22} className="text-[#3A125E]" /> Music Library
-            </h2>
+            <div>
+              <h2 className="text-[22px] font-black italic font-serif text-[#2B2315] flex items-center gap-2">
+                <Music size={22} className="text-[#3A125E]" /> Music Library
+              </h2>
+              <span className="text-[10px] font-bold text-gray-500 flex items-center gap-1">
+                <Layers size={10} className="text-purple-600" /> Multi-Source (180M+ Songs • Saavn • iTunes • Audius)
+              </span>
+            </div>
             <div className="flex items-center gap-2">
               {isAdmin && (
                 <span className="flex items-center gap-1 bg-[#3A125E]/10 text-[#3A125E] text-[11px] font-extrabold px-2.5 py-1 rounded-full border border-[#3A125E]/20">
@@ -465,7 +508,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
             <input 
               type="text" 
-              placeholder="Search Bhojpuri, Bollywood, Punjabi, Pop, Artists..."
+              placeholder="Search 180M+ Songs: Bhojpuri, Bollywood, Punjabi, EDM, Pop..."
               className="w-full bg-white border border-gray-200 rounded-2xl py-3 pl-10 pr-4 text-sm font-semibold text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#3A125E] shadow-sm"
               value={searchQuery}
               onChange={handleSearch}
@@ -491,7 +534,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
           {isLoading ? (
             <div className="flex flex-col justify-center items-center h-48 gap-3">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#3A125E]" />
-              <span className="text-xs text-gray-500 font-semibold">Searching full 3-5 min song catalog...</span>
+              <span className="text-xs text-gray-500 font-semibold">Aggregating 180M+ songs from Saavn, iTunes & Audius...</span>
             </div>
           ) : filteredTracks.length === 0 ? (
             <div className="text-center text-gray-500 mt-12 font-medium flex flex-col items-center gap-2">
@@ -546,13 +589,23 @@ export default function MusicLibrarySelector({ isOpen, onClose, onSelect }) {
                           🔥 #{pinnedInfo.rank} Trending
                         </span>
                       )}
-                      {track.is_full_length && (
-                        <span className="flex items-center gap-1 bg-emerald-50 text-emerald-700 text-[9px] font-black px-1.5 py-0.5 rounded-full border border-emerald-200">
-                          <Radio size={9} /> Full Song ({formatTime(track.duration)})
+                      {track.source === 'saavn' && (
+                        <span className="flex items-center gap-0.5 bg-emerald-50 text-emerald-700 text-[9px] font-black px-1.5 py-0.5 rounded-full border border-emerald-200">
+                          <Radio size={9} /> Saavn HD ({formatTime(track.duration)})
+                        </span>
+                      )}
+                      {track.source === 'audius' && (
+                        <span className="flex items-center gap-0.5 bg-purple-50 text-purple-700 text-[9px] font-black px-1.5 py-0.5 rounded-full border border-purple-200">
+                          <Zap size={9} /> Audius ({formatTime(track.duration)})
+                        </span>
+                      )}
+                      {track.source === 'itunes' && (
+                        <span className="flex items-center gap-0.5 bg-pink-50 text-pink-700 text-[9px] font-bold px-1.5 py-0.5 rounded-full border border-pink-200">
+                          <Globe size={9} /> iTunes
                         </span>
                       )}
                       {track.source === 'database' && (
-                        <span className="flex items-center gap-1 bg-purple-50 text-[#3A125E] text-[9px] font-bold px-1.5 py-0.5 rounded-full border border-purple-200">
+                        <span className="flex items-center gap-0.5 bg-indigo-50 text-[#3A125E] text-[9px] font-bold px-1.5 py-0.5 rounded-full border border-indigo-200">
                           <Database size={9} /> Seenly DB
                         </span>
                       )}
