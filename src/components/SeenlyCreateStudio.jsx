@@ -464,46 +464,7 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
         );
       }
       
-      // 3. Server FFmpeg Audio Merge (Creates permanent MP4 video with burned song)
-      if (capturedMedia?.type === 'video' && selectedAudio?.audio_url && uploadedMediaUrl) {
-        setStatusMessage('Merging song into video via FFmpeg engine...');
-        setUploadProgress(85);
-        try {
-          const backendEndpoints = [
-            `${API_URL}/api/video/merge-audio`,
-            'https://alok-backend-qyll.onrender.com/api/video/merge-audio',
-            'https://seenly-go-engine.onrender.com/api/video/merge-audio'
-          ];
 
-          for (const ep of backendEndpoints) {
-            try {
-              const mergeRes = await fetch(ep, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  video_url: uploadedMediaUrl,
-                  audio_url: selectedAudio.audio_url,
-                  music_start_time: audioStartTime || 0,
-                  video_volume: videoVolume,
-                  audio_volume: musicVolume
-                })
-              });
-              if (mergeRes.ok) {
-                const mergeData = await mergeRes.json();
-                if (mergeData && mergeData.merged_url) {
-                  uploadedMediaUrl = mergeData.merged_url;
-                  console.log('✅ Video & Audio merged into permanent MP4 via endpoint:', ep, uploadedMediaUrl);
-                  break;
-                }
-              }
-            } catch (err) {
-              console.warn('Merge endpoint fallback note:', ep, err);
-            }
-          }
-        } catch (e) {
-          console.warn('Merge total fallback note:', e);
-        }
-      }
 
       setStatusMessage('Broadcasting to feeds...');
       setUploadProgress(95);
