@@ -342,15 +342,16 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
     let audiusTracks = [];
     let dbTracks = [];
 
-    // 1. ENGINE 1: JioSaavn Full-Length HD (Multi-Endpoint Resilient Fetch)
+    // 1. ENGINE 1: JioSaavn Full-Length HD (Multi-Endpoint Resilient Parallel Fetch)
     if (categoryId !== 'saved') {
       try {
-        const saavnEndpoints = [
-          `https://saavn-api-eight.vercel.app/api/search/songs?query=${encodeURIComponent(saavnSearchTerm)}&limit=40&page=${saavnPage}`,
-          `https://saavn.dev/api/search/songs?query=${encodeURIComponent(saavnSearchTerm)}&limit=40&page=${saavnPage}`
+        const saavnUrls = [
+          `https://saavn-api-eight.vercel.app/api/search/songs?query=${encodeURIComponent(saavnSearchTerm)}&limit=50&page=${saavnPage}`,
+          `https://saavn.dev/api/search/songs?query=${encodeURIComponent(saavnSearchTerm)}&limit=50&page=${saavnPage}`,
+          `https://jiosaavn-api-privatecvc2.vercel.app/search/songs?query=${encodeURIComponent(saavnSearchTerm)}&limit=50&page=${saavnPage}`
         ];
 
-        for (const ep of saavnEndpoints) {
+        for (const ep of saavnUrls) {
           try {
             const sRes = await fetch(ep);
             if (sRes.ok) {
@@ -359,7 +360,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
               if (Array.isArray(sResults) && sResults.length > 0) {
                 saavnTracks = sResults.map(s => {
                   const dlArr = s.downloadUrl || [];
-                  const audio = dlArr[dlArr.length - 1]?.url || dlArr[dlArr.length - 2]?.url || s.url;
+                  const audio = dlArr[dlArr.length - 1]?.url || dlArr[dlArr.length - 2]?.url || dlArr[0]?.url || s.url;
                   const imgArr = s.image || [];
                   const img = imgArr[imgArr.length - 1]?.url || imgArr[0]?.url || '';
                   const artistStr = s.artists?.primary?.map(a => a.name).join(', ') || (typeof s.artist === 'string' ? s.artist : 'Artist');
@@ -388,13 +389,14 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
       }
     }
 
-    // 2. ENGINE 2: Apple iTunes Public Catalog (India + Worldwide)
+    // 2. ENGINE 2: Apple Music / iTunes Public Catalog (India + US + UK Triple Region)
     if (categoryId !== 'saved') {
       try {
         const itunesQuery = rawQuery || (baseItunesQuery + randomize);
-        const [itIn, itUs] = await Promise.allSettled([
-          fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(itunesQuery)}&country=in&entity=song&limit=40&offset=${itunesOffset}`),
-          fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(itunesQuery)}&entity=song&limit=25&offset=${Math.floor(itunesOffset / 2)}`)
+        const [itIn, itUs, itGb] = await Promise.allSettled([
+          fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(itunesQuery)}&country=in&entity=song&limit=50&offset=${itunesOffset}`),
+          fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(itunesQuery)}&country=us&entity=song&limit=35&offset=${Math.floor(itunesOffset / 2)}`),
+          fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(itunesQuery)}&country=gb&entity=song&limit=25&offset=${Math.floor(itunesOffset / 3)}`)
         ]);
 
         let rawItunes = [];
@@ -405,6 +407,10 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
         if (itUs.status === 'fulfilled' && itUs.value.ok) {
           const jus = await itUs.value.json();
           if (jus.results) rawItunes.push(...jus.results);
+        }
+        if (itGb.status === 'fulfilled' && itGb.value.ok) {
+          const jgb = await itGb.value.json();
+          if (jgb.results) rawItunes.push(...jgb.results);
         }
 
         itunesTracks = rawItunes.map(t => ({
@@ -423,25 +429,38 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
       }
     }
 
-    // 3. ENGINE 3: Audius Web3 Catalog (Electronic, Lo-Fi, Remixes)
+    // 3. ENGINE 3: Audius Web3 Open Protocol (Electronic, Lo-Fi, Remixes, Indie Hits)
     if (categoryId !== 'saved') {
       try {
         const audiusTerm = rawQuery || (baseAudiusQuery + randomize);
-        const aRes = await fetch(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(audiusTerm)}&app_name=SEENLY_SOCIAL&limit=30&offset=${audiusOffset}`);
-        if (aRes.ok) {
-          const aJson = await aRes.json();
-          if (Array.isArray(aJson.data)) {
-            audiusTracks = aJson.data.map(t => ({
-              _id: `audius_${t.id}`,
-              title: t.title || 'Track',
-              artist: t.user?.name || 'Audius Artist',
-              audio_url: `https://discoveryprovider.audius.co/v1/tracks/${t.id}/stream?app_name=SEENLY_SOCIAL`,
-              cover_image_url: t.artwork?.['480x480'] || t.artwork?.['150x150'] || '',
-              duration: Number(t.duration) || 180,
-              source: 'audius',
-              source_label: 'Audius Viral',
-              is_full_length: true
-            })).filter(t => !!t.audio_url);
+        const audiusHosts = [
+          'https://discoveryprovider.audius.co',
+          'https://audius-discovery-1.cultur3stake.com',
+          'https://discoveryprovider2.audius.co'
+        ];
+        
+        for (const host of audiusHosts) {
+          try {
+            const aRes = await fetch(`${host}/v1/tracks/search?query=${encodeURIComponent(audiusTerm)}&app_name=SEENLY_SOCIAL&limit=40&offset=${audiusOffset}`);
+            if (aRes.ok) {
+              const aJson = await aRes.json();
+              if (Array.isArray(aJson.data) && aJson.data.length > 0) {
+                audiusTracks = aJson.data.map(t => ({
+                  _id: `audius_${t.id}`,
+                  title: t.title || 'Track',
+                  artist: t.user?.name || 'Audius Artist',
+                  audio_url: `${host}/v1/tracks/${t.id}/stream?app_name=SEENLY_SOCIAL`,
+                  cover_image_url: t.artwork?.['480x480'] || t.artwork?.['150x150'] || '',
+                  duration: Number(t.duration) || 180,
+                  source: 'audius',
+                  source_label: 'Audius Web3',
+                  is_full_length: true
+                })).filter(t => !!t.audio_url);
+                break;
+              }
+            }
+          } catch (aErr) {
+            console.warn('Audius host fallback note:', aErr);
           }
         }
       } catch (e) {
