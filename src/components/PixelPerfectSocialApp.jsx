@@ -211,27 +211,6 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
   const [enableSmokeTheme, setEnableSmokeTheme] = useState(localStorage.getItem('ENABLE_SMOKE_THEME') !== 'false');
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [isGlobalLoading, setIsGlobalLoading] = useState(false);
-
-  // FIX: Global handler for broken images (e.g. from ephemeral server storage wiping)
-  useEffect(() => {
-    const handleBrokenImage = (e) => {
-      if (e.target && e.target.tagName && e.target.tagName.toLowerCase() === 'img') {
-        // Prevent infinite loop if fallback itself is broken
-        if (e.target.dataset.errorHandled) return;
-        e.target.dataset.errorHandled = "true";
-        
-        // Show fallback
-        e.target.src = '/logo512.png';
-        e.target.style.objectFit = 'contain';
-        e.target.style.padding = '10%';
-        e.target.style.backgroundColor = '#1f2937';
-        e.target.style.opacity = '0.5';
-      }
-    };
-    window.addEventListener('error', handleBrokenImage, true); // true = capture phase
-    return () => window.removeEventListener('error', handleBrokenImage, true);
-  }, []);
-
   const withAsyncTransition = (action, duration = 800) => { action(); };
   const [showLoginModal, setShowLoginModal] = useState(false);
 
@@ -682,14 +661,6 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
 
     let isMounted = true;
     const loadCoreData = async () => {
-      // FIX: Don't block UI forever. Force dismiss splash screen after 2.5 seconds so user can see UI while background loads
-      setTimeout(() => {
-        if (isMounted) {
-          setIsFadingOutSplash(true);
-          setTimeout(() => setIsLoading(false), 600);
-        }
-      }, 2500);
-
       let attempts = 0;
       let success = false;
       const MAX_ATTEMPTS = 5;
