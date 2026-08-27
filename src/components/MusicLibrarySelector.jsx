@@ -22,6 +22,7 @@ const CATEGORIES = [
   // Primary Core Genres (Instant 1-Tap Access)
   { id: 'all', label: '🌟 All', query: 'Bollywood Bhojpuri Trending 2025' },
   { id: 'trending', label: '⚡ Trending', query: 'Trending Hits 2025' },
+  { id: 'remix', label: '🚀 Viral Remixes', query: 'Remix Hindi DJ Hits' },
   { id: '30s', label: '⏱️ 30s Songs', query: 'Top Hits Worldwide Pop Bollywood' },
   { id: 'bollywood', label: '🇮🇳 Bollywood', query: 'Bollywood 2025' },
   { id: 'bhojpuri', label: '🔥 Bhojpuri', query: 'Bhojpuri Hits' },
@@ -30,7 +31,6 @@ const CATEGORIES = [
 
   // Secondary Styles & Moods (Clean "More" Menu)
   { id: 'lofi', label: '🌙 Lo-Fi / Chill', query: 'Hindi Lo-Fi', isMore: true },
-  { id: 'remix', label: '🚀 Viral Remixes', query: 'Remix Hits', isMore: true },
   { id: 'hiphop', label: '🎧 Hip Hop', query: 'Indian Hip Hop', isMore: true },
   { id: 'edm', label: '⚡ EDM / Dance', query: 'EDM Party', isMore: true },
   { id: 'saved', label: '💾 Platform DB', query: '', isMore: true }
@@ -340,7 +340,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
     const randomize = append && !rawQuery ? ` ${Math.random().toString(36).substring(2, 4)}` : '';
     
     let baseSaavnQuery = activeCat ? activeCat.query : 'Bhojpuri Bollywood Hindi Hits 2025';
-    let baseAudiusQuery = activeCat?.id === 'bhojpuri' ? 'bhojpuri' : activeCat?.id === 'edm' ? 'dance' : activeCat?.id === 'lofi' ? 'chill' : 'trending';
+    let baseAudiusQuery = activeCat?.id === 'bhojpuri' ? 'bhojpuri' : activeCat?.id === 'edm' ? 'dance' : activeCat?.id === 'lofi' ? 'chill' : activeCat?.id === 'remix' ? 'remix' : 'trending';
     let baseItunesQuery = 'Top Trending Hits Bollywood English Pop';
 
     if (categoryId === 'all' && !rawQuery) {
@@ -400,7 +400,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
       // 2. ENGINE 2: Viral Remixes & Mashups Pipeline (DJ Remixes, Mashups, Sped Up)
       (async () => {
         if (categoryId === 'saved' || categoryId === '30s') return [];
-        const remixQuery = rawQuery ? `${rawQuery} Remix` : (categoryId === 'remix' ? 'DJ Remix' : `${baseSaavnQuery} Mashup`);
+        const remixQuery = rawQuery ? `${rawQuery} Remix` : (categoryId === 'remix' ? 'DJ Remix' : 'Viral Mashup Hindi');
         try {
           const rJson = await fetchSafeJson(`https://saavn-api-eight.vercel.app/api/search/songs?query=${encodeURIComponent(remixQuery)}&page=${saavnPage}&limit=30`, 4000);
           const rResults = rJson?.data?.results || rJson?.results || [];
@@ -935,8 +935,23 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
                             <Radio size={9} /> Full ({formatTime(track.duration)})
                           </span>
                         )}
-                        {/* Admin-Only Provider Badges */}
-                        {isAdmin && track.source_label && (
+                        {/* Provider Badges */}
+                        {track.source === 'remix' && (
+                          <span className="flex items-center gap-0.5 bg-gradient-to-r from-pink-50 to-purple-50 text-pink-700 text-[9px] font-black px-1.5 py-0.5 rounded-full border border-pink-200 shadow-xs">
+                            <Zap size={9} className="text-pink-600" /> Viral Remix
+                          </span>
+                        )}
+                        {track.source === 'audius' && (
+                          <span className="flex items-center gap-0.5 bg-indigo-50 text-indigo-700 text-[9px] font-black px-1.5 py-0.5 rounded-full border border-indigo-200 shadow-xs">
+                            <Sparkles size={9} /> Web3 Viral
+                          </span>
+                        )}
+                        {track.source === 'itunes' && (
+                          <span className="flex items-center gap-0.5 bg-amber-50 text-amber-800 text-[9px] font-black px-1.5 py-0.5 rounded-full border border-amber-200">
+                            ⏱️ 30s
+                          </span>
+                        )}
+                        {isAdmin && track.source_label && !['remix', 'audius', 'itunes'].includes(track.source) && (
                           <span className="flex items-center gap-0.5 bg-purple-50 text-purple-700 text-[9px] font-bold px-1.5 py-0.5 rounded-full border border-purple-200">
                             <Zap size={8} /> {track.source_label}
                           </span>
