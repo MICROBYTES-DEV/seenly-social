@@ -77,8 +77,8 @@ const SeenlyEditorView = ({ onClose, onExportComplete }) => {
         }
       `}</style>
 
-      {/* Floating Sleek Back Button (Minimalist, Zero Vertical Screen Waste) */}
-      <div className="absolute top-3.5 left-4 z-40 flex items-center">
+      {/* Floating Sleek Back Button & Fix Layout (Minimalist, Zero Vertical Screen Waste) */}
+      <div className="absolute top-3.5 left-4 z-40 flex items-center gap-3">
         <button
           onClick={onClose}
           className="group flex items-center gap-2 bg-[#15052A]/85 hover:bg-[#15052A] backdrop-blur-xl border border-white/15 hover:border-purple-500/50 px-3.5 py-1.5 rounded-full text-white/80 hover:text-white shadow-[0_4px_20px_rgba(0,0,0,0.5)] transition-all duration-200 transform hover:scale-105"
@@ -86,6 +86,21 @@ const SeenlyEditorView = ({ onClose, onExportComplete }) => {
         >
           <ArrowLeft size={16} className="text-purple-400 group-hover:text-cyan-300 group-hover:-translate-x-0.5 transition-all" />
           <span className="text-xs font-semibold tracking-wide text-white/90 group-hover:text-white">Back</span>
+        </button>
+        
+        <button
+          onClick={() => {
+            if (iframeRef.current) {
+              iframeRef.current.src = "/seenly-editor/index.html?mode=social&reset=true";
+              setIsLoading(true);
+              setProgress(15);
+              setTimeout(() => { setProgress(100); setTimeout(() => setIsLoading(false), 400); }, 1800);
+            }
+          }}
+          className="group flex items-center gap-1.5 bg-red-900/40 hover:bg-red-800/60 backdrop-blur-xl border border-red-500/30 hover:border-red-400 px-3 py-1.5 rounded-full text-red-200 hover:text-white shadow-[0_4px_20px_rgba(0,0,0,0.5)] transition-all duration-200 transform hover:scale-105"
+          title="Fix Editor Layout Glitch"
+        >
+          <span className="text-[10px] font-bold tracking-wide uppercase">Fix Layout</span>
         </button>
       </div>
 

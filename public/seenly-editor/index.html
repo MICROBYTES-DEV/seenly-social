@@ -1,6 +1,30 @@
 <!DOCTYPE html>
 <html lang="en">
   <head>
+    <script>
+      (function() {
+        if (window.location.search.includes('reset=true')) {
+          console.log('Resetting Seenly Editor layout and workspaces...');
+          for (var i = 0; i < localStorage.length; i++) {
+            var key = localStorage.key(i);
+            if (key && (
+              key.includes('layout') || 
+              key.includes('workspace') || 
+              key.includes('openreel') || 
+              key.includes('motion-') || 
+              key.includes('panel') ||
+              key.includes('gl-')
+            )) {
+              console.log('Removing corrupted layout key:', key);
+              localStorage.removeItem(key);
+              i--;
+            }
+          }
+          window.history.replaceState({}, document.title, window.location.pathname + "?mode=social");
+        }
+      })();
+    </script>
+
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
