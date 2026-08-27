@@ -8,7 +8,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { 
   Play, Pause, Search, Music, X, Globe, Database, Heart, Volume2, 
-  Check, Flame, Sparkles, Disc3, ShieldCheck, Pin, PinOff, Sliders, ChevronRight, Radio, Zap, Layers, RefreshCw, PlusCircle, SkipBack, SkipForward, Repeat, Repeat1, Video
+  Check, Flame, Sparkles, Disc3, ShieldCheck, Pin, PinOff, Sliders, ChevronRight, ChevronDown, Radio, Zap, Layers, RefreshCw, PlusCircle, SkipBack, SkipForward, Repeat, Repeat1, Video
 } from 'lucide-react';
 import { supabase } from '../supabase';
 import { 
@@ -19,18 +19,21 @@ import {
 const API_URL = import.meta.env.VITE_API_URL || 'https://seenly-go-engine.onrender.com';
 
 const CATEGORIES = [
-  { id: 'lofi', label: '🌙 Lo-Fi / Chill', query: 'Hindi Lo-Fi Chill' },
-  { id: 'trending', label: '⚡ Trending', query: 'Bhojpuri Bollywood Viral Trending 2025' },
+  // Primary Core Genres (Instant 1-Tap Access)
   { id: 'all', label: '🌟 All', query: 'Bhojpuri Bollywood Punjabi Hindi Trending 2025' },
-  { id: 'youtube', label: '🔴 YouTube Music', query: 'Viral Hits' },
+  { id: 'trending', label: '⚡ Trending', query: 'Bhojpuri Bollywood Viral Trending 2025' },
+  { id: 'youtube', label: '🔴 YouTube', query: 'Viral Hits' },
   { id: 'bollywood', label: '🇮🇳 Bollywood', query: 'Bollywood Hindi Hits 2025' },
-  { id: 'bhojpuri', label: '🔥 Bhojpuri Hits', query: 'Bhojpuri Trending Hits Pawan Khesari Shilpi' },
-  { id: 'punjabi', label: '💃 Punjabi Pop', query: 'Punjabi Pop Hits Sidhu Diljit' },
-  { id: 'hiphop', label: '🎧 Hip Hop', query: 'Indian Hip Hop Rap' },
-  { id: 'edm', label: '⚡ EDM / Dance', query: 'EDM Dance Party' },
-  { id: 'remix', label: '🚀 Viral Remixes', query: 'Trending Viral Remix' },
-  { id: 'favorites', label: '❤️ My Favorites', query: '' },
-  { id: 'saved', label: '💾 Platform DB', query: '' }
+  { id: 'bhojpuri', label: '🔥 Bhojpuri', query: 'Bhojpuri Trending Hits Pawan Khesari Shilpi' },
+  { id: 'punjabi', label: '💃 Punjabi', query: 'Punjabi Pop Hits Sidhu Diljit' },
+  { id: 'favorites', label: '❤️ Favorites', query: '' },
+
+  // Secondary Styles & Moods (Clean "More" Menu)
+  { id: 'lofi', label: '🌙 Lo-Fi / Chill', query: 'Hindi Lo-Fi Chill', isMore: true },
+  { id: 'remix', label: '🚀 Viral Remixes', query: 'Trending Viral Remix', isMore: true },
+  { id: 'hiphop', label: '🎧 Hip Hop', query: 'Indian Hip Hop Rap', isMore: true },
+  { id: 'edm', label: '⚡ EDM / Dance', query: 'EDM Dance Party', isMore: true },
+  { id: 'saved', label: '💾 Platform DB', query: '', isMore: true }
 ];
 
 function decodeHtml(html) {
@@ -68,6 +71,12 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
+  const [showMoreMenu, setShowMoreMenu] = useState(false);
+
+  // Grouped Categories for clean & simple UI
+  const primaryCategories = useMemo(() => CATEGORIES.filter(c => !c.isMore), []);
+  const moreCategories = useMemo(() => CATEGORIES.filter(c => c.isMore), []);
+  const activeMoreCategory = useMemo(() => moreCategories.find(c => c.id === selectedCategory), [selectedCategory, moreCategories]);
 
   // Admin and Favorites State
   const [isAdmin, setIsAdmin] = useState(false);
@@ -817,17 +826,75 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
             />
           </div>
 
-          {/* Clean Category Filter Pills (Includes Bhojpuri Hits) */}
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
-            {CATEGORIES.map(cat => (
+          {/* Streamlined Category Filter Bar with "More" Popover */}
+          <div className="relative">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
+              {/* Primary Quick Pills (All, Trending, YouTube, Bollywood, Bhojpuri, Punjabi, Favorites) */}
+              {primaryCategories.map(cat => (
+                <button
+                  key={cat.id}
+                  onClick={() => {
+                    setShowMoreMenu(false);
+                    handleCategoryClick(cat);
+                  }}
+                  className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all ${selectedCategory === cat.id ? 'bg-[#3A125E] text-white shadow-sm scale-105' : 'bg-gray-100/90 text-gray-700 hover:bg-gray-200'}`}
+                >
+                  {cat.label}
+                </button>
+              ))}
+
+              {/* Dynamic Active Pill if a "More" category is currently selected */}
+              {activeMoreCategory && (
+                <button
+                  onClick={() => setShowMoreMenu(prev => !prev)}
+                  className="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all bg-[#3A125E] text-white shadow-sm scale-105 flex items-center gap-1 shrink-0"
+                >
+                  <span>{activeMoreCategory.label}</span>
+                  <ChevronDown size={13} className={`transition-transform duration-200 ${showMoreMenu ? 'rotate-180' : ''}`} />
+                </button>
+              )}
+
+              {/* "+ More" Dropdown Trigger Pill */}
               <button
-                key={cat.id}
-                onClick={() => handleCategoryClick(cat)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all ${selectedCategory === cat.id ? 'bg-[#3A125E] text-white shadow-sm scale-105' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+                onClick={() => setShowMoreMenu(prev => !prev)}
+                className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1 shrink-0 ${showMoreMenu ? 'bg-purple-100 text-[#3A125E] ring-2 ring-[#3A125E]' : activeMoreCategory ? 'bg-gray-100 text-gray-600 hover:bg-gray-200' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
               >
-                {cat.label}
+                <span>✨ More</span>
+                <ChevronDown size={13} className={`transition-transform duration-200 ${showMoreMenu ? 'rotate-180 text-[#3A125E]' : 'text-gray-500'}`} />
               </button>
-            ))}
+            </div>
+
+            {/* "More Genres" Dropdown Popover */}
+            {showMoreMenu && (
+              <>
+                <div 
+                  className="fixed inset-0 z-20" 
+                  onClick={() => setShowMoreMenu(false)} 
+                />
+                <div className="absolute right-0 top-full mt-1 z-30 bg-white/95 backdrop-blur-lg border border-purple-100 shadow-2xl rounded-2xl p-2 w-56 flex flex-col gap-1 animate-in fade-in zoom-in-95 duration-150">
+                  <div className="px-2 py-1 text-[10px] font-black uppercase tracking-wider text-gray-400 border-b border-gray-100 flex items-center justify-between">
+                    <span>More Styles & Moods</span>
+                    <Sparkles size={11} className="text-[#3A125E]" />
+                  </div>
+                  {moreCategories.map(cat => {
+                    const isSelected = selectedCategory === cat.id;
+                    return (
+                      <button
+                        key={cat.id}
+                        onClick={() => {
+                          setShowMoreMenu(false);
+                          handleCategoryClick(cat);
+                        }}
+                        className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-all text-left ${isSelected ? 'bg-[#3A125E] text-white shadow-sm' : 'hover:bg-purple-50 text-gray-800'}`}
+                      >
+                        <span>{cat.label}</span>
+                        {isSelected && <Check size={14} className="text-white" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
           </div>
         </div>
 
