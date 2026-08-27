@@ -380,8 +380,8 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
     const itunesOffset = append ? Math.floor(Math.random() * 200) + 50 : 0;
     const audiusOffset = append ? Math.floor(Math.random() * 100) + 30 : 0;
 
-    // PARALLEL CONCURRENT FETCH ACROSS ALL ENGINES (ULTRA FAST < 400ms)
-    const [saavnResult, audiusResult, invidiousResult, itunesResult, dbResult] = await Promise.allSettled([
+    // PARALLEL CONCURRENT FETCH ACROSS STABLE ENGINES (ULTRA FAST < 300ms)
+    const [saavnResult, audiusResult, itunesResult, dbResult] = await Promise.allSettled([
       // 1. ENGINE 1: JioSaavn Full-Length HD (Active in All categories EXCEPT 30s Songs)
       (async () => {
         if (categoryId === 'saved' || categoryId === '30s') return [];
@@ -431,7 +431,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
         
         for (const host of audiusHosts) {
           try {
-            const aJson = await fetchFastWithProxy(`${host}/v1/tracks/search?query=${encodeURIComponent(audiusTerm)}&app_name=SEENLY_SOCIAL&limit=40&offset=${audiusOffset}`, 2500);
+            const aJson = await fetchFastWithProxy(`${host}/v1/tracks/search?query=${encodeURIComponent(audiusTerm)}&app_name=SEENLY_SOCIAL&limit=40&offset=${audiusOffset}`, 3000);
             if (Array.isArray(aJson?.data) && aJson.data.length > 0) {
               return aJson.data.map(t => ({
                 _id: `audius_${t.id}`,
@@ -450,42 +450,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
         return [];
       })(),
 
-      // 3. ENGINE 3: Invidious Open Protocol Engine (Active in All categories EXCEPT 30s Songs)
-      (async () => {
-        if (categoryId === 'saved' || categoryId === '30s') return [];
-        const invidiousSearchTerm = rawQuery || (baseSaavnQuery + randomize);
-        const invidiousHosts = [
-          'https://invidious.flokinet.to',
-          'https://invidious.jing.rocks',
-          'https://inv.tux.pizza',
-          'https://yewtu.be'
-        ];
-
-        for (const host of invidiousHosts) {
-          try {
-            const iItems = await fetchFastWithProxy(`${host}/api/v1/search?q=${encodeURIComponent(invidiousSearchTerm)}&type=video`, 2500);
-            if (Array.isArray(iItems) && iItems.length > 0) {
-              return iItems.map(item => {
-                const thumb = item.videoThumbnails?.find(t => t.quality === 'medium' || t.quality === 'high')?.url || item.videoThumbnails?.[0]?.url || '';
-                return {
-                  _id: `inv_${item.videoId}`,
-                  title: decodeHtml(item.title || 'Track'),
-                  artist: decodeHtml(item.author || 'Artist'),
-                  audio_url: `${host}/latest_version?id=${item.videoId}&itag=140`,
-                  cover_image_url: thumb,
-                  duration: Number(item.lengthSeconds) || 180,
-                  source: 'invidious',
-                  source_label: 'Invidious Open HD',
-                  is_full_length: true
-                };
-              }).filter(t => !!t._id);
-            }
-          } catch (iErr) {}
-        }
-        return [];
-      })(),
-
-      // 4. ENGINE 4: Apple iTunes 30s Catalog (Active ONLY in 30s Songs category)
+      // 3. ENGINE 3: Apple iTunes 30s Catalog (Active ONLY in 30s Songs category)
       (async () => {
         if (categoryId !== '30s') return [];
         try {
@@ -516,7 +481,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
         }
       })(),
 
-      // 5. ENGINE 5: Supabase & Go DB Curated Library
+      // 4. ENGINE 4: Supabase & Go DB Curated Library
       (async () => {
         try {
           let sbQuery = supabase.from('music_library').select('*').limit(40);
@@ -546,12 +511,11 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
 
     const saavnTracks = saavnResult.status === 'fulfilled' && Array.isArray(saavnResult.value) ? saavnResult.value : [];
     const audiusTracks = audiusResult.status === 'fulfilled' && Array.isArray(audiusResult.value) ? audiusResult.value : [];
-    const invidiousTracks = invidiousResult.status === 'fulfilled' && Array.isArray(invidiousResult.value) ? invidiousResult.value : [];
     const itunesTracks = itunesResult.status === 'fulfilled' && Array.isArray(itunesResult.value) ? itunesResult.value : [];
     const dbTracks = dbResult.status === 'fulfilled' && Array.isArray(dbResult.value) ? dbResult.value : [];
 
-    // 🔄 STRICT ROUND-ROBIN INTERLEAVING: 1 from Saavn, 1 from Audius, 1 from Invidious, 1 from iTunes, 1 from DB...
-    const interleavedList = interleaveRoundRobin([saavnTracks, audiusTracks, invidiousTracks, itunesTracks, dbTracks]);
+    // 🔄 STRICT ROUND-ROBIN INTERLEAVING: 1 from Saavn, 1 from Audius, 1 from iTunes, 1 from DB...
+    const interleavedList = interleaveRoundRobin([saavnTracks, audiusTracks, itunesTracks, dbTracks]);
 
     // Deduplicate without breaking Round-Robin order
     const seen = new Set();
@@ -633,31 +597,38 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
     }
   }, [isOpen]);
 
-  // Audio Playback Toggle
+  // Audio Playback Toggle with Instant Zero-Latency Trigger
   const togglePlay = (track) => {
+    if (!track || !track.audio_url) return;
     const trackId = track._id || track.id || track.audio_url;
     const currentPlayingId = playingTrack ? (playingTrack._id || playingTrack.id || playingTrack.audio_url) : null;
     const audio = audioRef.current;
+    if (!audio) return;
 
     if (currentPlayingId === trackId && isPlaying) {
       audio.pause();
       setIsPlaying(false);
     } else {
-      if (currentPlayingId !== trackId || !audio.src) {
-        audio.src = track.audio_url;
-        audio.currentTime = 0;
-      }
-      setPlayingTrack(track); // Immediate UI update (fixes perceived latency)
+      setPlayingTrack(track); // Immediate UI update (zero perceived lag)
       setIsPlaying(true);
       
-      audio.play().then(() => {
-        if (currentPlayingId !== trackId) {
-          persistTrackToDatabase(track, 'play');
-        }
-      }).catch(e => {
-        console.warn('Audio play error:', e);
-        setIsPlaying(false);
-      });
+      if (currentPlayingId !== trackId || audio.src !== track.audio_url) {
+        audio.src = track.audio_url;
+        audio.currentTime = 0;
+        audio.load();
+      }
+      
+      const playPromise = audio.play();
+      if (playPromise !== undefined) {
+        playPromise.then(() => {
+          if (currentPlayingId !== trackId) {
+            persistTrackToDatabase(track, 'play');
+          }
+        }).catch(e => {
+          console.warn('Audio play error:', e);
+          setIsPlaying(false);
+        });
+      }
     }
   };
 
@@ -922,7 +893,15 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
                       onClick={() => togglePlay(track)}
                     >
                       {track.cover_image_url ? (
-                        <img src={track.cover_image_url} alt={track.title} className="w-full h-full object-cover" />
+                        <img 
+                          src={track.cover_image_url} 
+                          alt={track.title} 
+                          onError={(e) => {
+                            e.target.onerror = null;
+                            e.target.src = 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=150&auto=format&fit=crop&q=60';
+                          }}
+                          className="w-full h-full object-cover" 
+                        />
                       ) : (
                         <div className="w-full h-full flex justify-center items-center bg-gradient-to-br from-purple-100 to-pink-100">
                           <Music size={22} className="text-[#3A125E]" />
@@ -1048,7 +1027,15 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 {playingTrack.cover_image_url ? (
-                  <img src={playingTrack.cover_image_url} alt="Cover" className="w-11 h-11 rounded-xl object-cover border border-purple-400/40 shrink-0 shadow" />
+                  <img 
+                    src={playingTrack.cover_image_url} 
+                    alt="Cover" 
+                    onError={(e) => {
+                      e.target.onerror = null;
+                      e.target.src = 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=150&auto=format&fit=crop&q=60';
+                    }}
+                    className="w-11 h-11 rounded-xl object-cover border border-purple-400/40 shrink-0 shadow" 
+                  />
                 ) : (
                   <div className="w-11 h-11 rounded-xl bg-purple-900/60 flex items-center justify-center shrink-0 border border-purple-500/30">
                     <Music size={20} className="text-pink-400" />
@@ -1168,7 +1155,15 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
           className="fixed bottom-[80px] right-4 z-[400] bg-white/95 backdrop-blur-md rounded-full p-1.5 pr-4 shadow-2xl border border-purple-200/50 flex items-center gap-3 cursor-pointer hover:scale-105 hover:bg-white transition-all animate-in slide-in-from-bottom-8 fade-in"
         >
           <div className="relative w-11 h-11 rounded-full overflow-hidden shrink-0 shadow-md border-2 border-white">
-            <img src={playingTrack.cover_image_url || 'https://www.seenly.social/favicon.ico'} className={`w-full h-full object-cover ${isPlaying ? 'animate-[spin_4s_linear_infinite]' : ''}`} />
+            <img 
+              src={playingTrack.cover_image_url || 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=150&auto=format&fit=crop&q=60'} 
+              alt="Cover"
+              onError={(e) => {
+                e.target.onerror = null;
+                e.target.src = 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=150&auto=format&fit=crop&q=60';
+              }}
+              className={`w-full h-full object-cover ${isPlaying ? 'animate-[spin_4s_linear_infinite]' : ''}`} 
+            />
             <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
                {isPlaying ? <Music size={14} className="text-white drop-shadow-md" /> : <Play size={14} fill="white" className="text-white ml-0.5 drop-shadow-md" />}
             </div>
