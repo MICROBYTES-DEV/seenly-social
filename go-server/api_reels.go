@@ -55,6 +55,14 @@ func handlePostReels(w http.ResponseWriter, r *http.Request) {
 	}
 	go extractAudioAndSaveToR2(videoUrl, title, artistName)
 
+	// Trigger Custom Python Thumbnail Extractor Bot (Zero heavy load, instant extraction)
+	go func(vUrl, dId string) {
+		cmd := exec.Command("python3", "seenly_media_extractor.py", vUrl, dId)
+		if err := cmd.Start(); err != nil {
+			exec.Command("python", "seenly_media_extractor.py", vUrl, dId).Start()
+		}
+	}(videoUrl, docId)
+
 	// Trigger Microbyte Engine DNA Synthesis
 	creatorId, _ := payload["creator_id"].(string)
 	go microbyte_engine_v1.GenerateVideoDNA(docId, title, creatorId, "global")
