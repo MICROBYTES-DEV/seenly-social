@@ -355,6 +355,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
 
     let saavnTracks = [];
     let audiusTracks = [];
+    let invidiousTracks = [];
     let itunesTracks = [];
     let dbTracks = [];
 
@@ -443,7 +444,52 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
       }
     }
 
-    // 3. ENGINE 3: Apple iTunes 30s Catalog (ONLY ACTIVE IN 30s Songs category)
+    // 3. ENGINE 3: Invidious Open Protocol Engine (Decentralized Open Audio Search)
+    if (categoryId !== 'saved' && categoryId !== '30s') {
+      try {
+        const invidiousSearchTerm = rawQuery || (baseSaavnQuery + randomize);
+        const invidiousHosts = [
+          'https://invidious.flokinet.to',
+          'https://invidious.jing.rocks',
+          'https://inv.tux.pizza',
+          'https://yewtu.be'
+        ];
+
+        for (const host of invidiousHosts) {
+          try {
+            const iRes = await fetch(`${host}/api/v1/search?q=${encodeURIComponent(invidiousSearchTerm)}&type=video`, {
+              signal: AbortSignal.timeout(3500)
+            });
+            if (iRes.ok) {
+              const iItems = await iRes.json();
+              if (Array.isArray(iItems) && iItems.length > 0) {
+                invidiousTracks = iItems.map(item => {
+                  const thumb = item.videoThumbnails?.find(t => t.quality === 'medium' || t.quality === 'high')?.url || item.videoThumbnails?.[0]?.url || '';
+                  return {
+                    _id: `inv_${item.videoId}`,
+                    title: decodeHtml(item.title || 'Track'),
+                    artist: decodeHtml(item.author || 'Artist'),
+                    audio_url: `${host}/latest_version?id=${item.videoId}&itag=140`,
+                    cover_image_url: thumb,
+                    duration: Number(item.lengthSeconds) || 180,
+                    source: 'invidious',
+                    source_label: 'Invidious Open HD',
+                    is_full_length: true
+                  };
+                }).filter(t => !!t.audio_url);
+                break;
+              }
+            }
+          } catch (iErr) {
+            // Failover to next mirror host
+          }
+        }
+      } catch (e) {
+        console.warn('Invidious engine note:', e);
+      }
+    }
+
+    // 4. ENGINE 4: Apple iTunes 30s Catalog (ONLY ACTIVE IN 30s Songs category)
     if (categoryId === '30s') {
       try {
         const [itIn, itUs, itGb] = await Promise.allSettled([
@@ -482,7 +528,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
       }
     }
 
-    // 4. ENGINE 4: Supabase & Go DB Curated Library
+    // 5. ENGINE 5: Supabase & Go DB Curated Library
     try {
       let sbQuery = supabase.from('music_library').select('*').limit(40);
       if (rawQuery) {
@@ -506,8 +552,8 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
       }
     } catch (e) {}
 
-    // 🔄 STRICT ROUND-ROBIN INTERLEAVING: 1 from Saavn, 1 from Audius, 1 from iTunes, 1 from DB...
-    const interleavedList = interleaveRoundRobin([saavnTracks, audiusTracks, itunesTracks, dbTracks]);
+    // 🔄 STRICT ROUND-ROBIN INTERLEAVING: 1 from Saavn, 1 from Audius, 1 from Invidious, 1 from iTunes, 1 from DB...
+    const interleavedList = interleaveRoundRobin([saavnTracks, audiusTracks, invidiousTracks, itunesTracks, dbTracks]);
 
     // Deduplicate without breaking Round-Robin order
     const seen = new Set();
