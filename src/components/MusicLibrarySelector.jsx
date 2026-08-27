@@ -381,7 +381,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
     const audiusOffset = append ? Math.floor(Math.random() * 100) + 30 : 0;
 
     // PARALLEL CONCURRENT FETCH ACROSS STABLE ENGINES (ULTRA FAST < 300ms)
-    const [saavnResult, audiusResult, itunesResult, dbResult] = await Promise.allSettled([
+    const [saavnResult, remixResult, audiusResult, itunesResult, dbResult] = await Promise.allSettled([
       // 1. ENGINE 1: JioSaavn Full-Length HD (Active in All categories EXCEPT 30s Songs)
       (async () => {
         if (categoryId === 'saved' || categoryId === '30s') return [];
@@ -420,7 +420,40 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
         return [];
       })(),
 
-      // 2. ENGINE 2: Audius Web3 Open Protocol (Active in All categories EXCEPT 30s Songs)
+      // 2. ENGINE 2: Viral Remixes & Mashups Pipeline (DJ Remixes, Mashups, Sped Up)
+      (async () => {
+        if (categoryId === 'saved' || categoryId === '30s') return [];
+        const remixQuery = rawQuery ? `${rawQuery} Remix` : (categoryId === 'remix' ? 'DJ Remix' : `${baseSaavnQuery} Mashup`);
+        const remixUrl = `https://saavn-api-eight.vercel.app/api/search/songs?query=${encodeURIComponent(remixQuery)}&page=${saavnPage}&limit=30`;
+        try {
+          const rJson = await fetchFastWithProxy(remixUrl, 5000);
+          const rResults = rJson?.data?.results || rJson?.results || [];
+          if (Array.isArray(rResults) && rResults.length > 0) {
+            return rResults.map(s => {
+              const dlArr = s.downloadUrl || [];
+              const audio = dlArr[dlArr.length - 1]?.url || dlArr[dlArr.length - 2]?.url || dlArr[0]?.url || s.url;
+              const imgArr = s.image || [];
+              const img = imgArr[imgArr.length - 1]?.url || imgArr[0]?.url || '';
+              const artistStr = s.artists?.primary?.map(a => a.name).join(', ') || (typeof s.artist === 'string' ? s.artist : 'Remix Artist');
+
+              return {
+                _id: `remix_${s.id}`,
+                title: decodeHtml(s.name || s.title || 'Song'),
+                artist: decodeHtml(artistStr),
+                audio_url: audio,
+                cover_image_url: img,
+                duration: Number(s.duration) || 180,
+                source: 'remix',
+                source_label: 'Viral Remix HD',
+                is_full_length: true
+              };
+            }).filter(t => !!t.audio_url);
+          }
+        } catch (e) {}
+        return [];
+      })(),
+
+      // 3. ENGINE 3: Audius Web3 Open Protocol (Active in All categories EXCEPT 30s Songs)
       (async () => {
         if (categoryId === 'saved' || categoryId === '30s') return [];
         const audiusHosts = [
@@ -450,7 +483,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
         return [];
       })(),
 
-      // 3. ENGINE 3: Apple iTunes 30s Catalog (Active ONLY in 30s Songs category)
+      // 4. ENGINE 4: Apple iTunes 30s Catalog (Active ONLY in 30s Songs category)
       (async () => {
         if (categoryId !== '30s') return [];
         try {
@@ -481,7 +514,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
         }
       })(),
 
-      // 4. ENGINE 4: Supabase & Go DB Curated Library
+      // 5. ENGINE 5: Supabase & Go DB Curated Library
       (async () => {
         try {
           let sbQuery = supabase.from('music_library').select('*').limit(40);
@@ -510,12 +543,13 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
     ]);
 
     const saavnTracks = saavnResult.status === 'fulfilled' && Array.isArray(saavnResult.value) ? saavnResult.value : [];
+    const remixTracks = remixResult.status === 'fulfilled' && Array.isArray(remixResult.value) ? remixResult.value : [];
     const audiusTracks = audiusResult.status === 'fulfilled' && Array.isArray(audiusResult.value) ? audiusResult.value : [];
     const itunesTracks = itunesResult.status === 'fulfilled' && Array.isArray(itunesResult.value) ? itunesResult.value : [];
     const dbTracks = dbResult.status === 'fulfilled' && Array.isArray(dbResult.value) ? dbResult.value : [];
 
-    // 🔄 STRICT ROUND-ROBIN INTERLEAVING: 1 from Saavn, 1 from Audius, 1 from iTunes, 1 from DB...
-    const interleavedList = interleaveRoundRobin([saavnTracks, audiusTracks, itunesTracks, dbTracks]);
+    // 🔄 STRICT ROUND-ROBIN INTERLEAVING: 1 from Saavn, 1 from Remix, 1 from Audius, 1 from iTunes, 1 from DB...
+    const interleavedList = interleaveRoundRobin([saavnTracks, remixTracks, audiusTracks, itunesTracks, dbTracks]);
 
     // Deduplicate without breaking Round-Robin order
     const seen = new Set();
