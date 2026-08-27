@@ -178,10 +178,6 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     } else {
       cleanName = nameOrHandle;
     }
-    const lowerName = String(cleanName || '').toLowerCase();
-    if (lowerName.includes('kiran')) {
-      return 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&fit=crop&q=80'; // Kiran female profile
-    }
     return `https://ui-avatars.com/api/?name=${encodeURIComponent(cleanName || 'U')}&background=random`;
   };
 
@@ -285,7 +281,26 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
   // Profile Specific State
   const [profileViewMode, setProfileViewMode] = useState('dashboard'); // 'dashboard' or 'content'
   const [profileActiveTab, setProfileActiveTab] = useState('grid'); // 'grid', 'list', or 'similar'
-  const [adminData, setAdminData] = useState(null);
+  const [adminData, setAdminData] = useState(() => {
+    try {
+      const saved = localStorage.getItem('SEENLY_CURRENT_USER');
+      if (saved) return JSON.parse(saved);
+      const name = localStorage.getItem('userName');
+      const handle = localStorage.getItem('userHandle');
+      const avatar = localStorage.getItem('userAvatar');
+      const id = localStorage.getItem('adminId');
+      if (id || name || handle) {
+        return {
+          id: id || '',
+          _id: id || '',
+          name: name || 'User',
+          username: handle || 'user',
+          avatar_url: avatar || ''
+        };
+      }
+    } catch (e) {}
+    return null;
+  });
   const [allUsers, setAllUsers] = useState([]);
   const [selectedProfileId, setSelectedProfileId] = useState(null);
   const [showStorageManager, setShowStorageManager] = useState(false);
