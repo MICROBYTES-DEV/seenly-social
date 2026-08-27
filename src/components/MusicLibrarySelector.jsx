@@ -13,7 +13,8 @@ import {
 import { supabase } from '../supabase';
 import { 
   getUserMusicVector, recordMusicActivity, getAdminTrendingPins, 
-  fetchMasterAdminTrendingPins, saveAdminTrendingPins 
+  fetchMasterAdminTrendingPins, saveAdminTrendingPins,
+  calculateTrackScore, rankTracksHybrid
 } from '../utils/musicAlgorithmVector';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://seenly-go-engine.onrender.com';
@@ -106,6 +107,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
 
   const audioRef = useRef(new Audio());
   const debounceTimerRef = useRef(null);
+  const infiniteScrollSentinelRef = useRef(null);
 
   useEffect(() => { sessionStorage.setItem('music_lib_loop', loopMode); }, [loopMode]);
 
@@ -523,54 +525,19 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
       }
     }
     
-    // Shuffle the tracks to keep them fresh, pushing short songs to the bottom
-    if (!rawQuery) {
-      uniqueInterleaved.forEach(t => {
-        // Give short songs (<60s) a huge weight penalty so they appear at the bottom
-        const isShort = (t.duration || 180) < 60;
-        t._randWeight = Math.random() + (isShort ? 10 : 0);
-      });
-      uniqueInterleaved.sort((a, b) => a._randWeight - b._randWeight);
-    }
+    // 🧠 SEENLY ALGORITHMIC RANKING & HYBRID VECTOR SCORING
+    const userVector = getUserMusicVector();
+    const rankedList = rankTracksHybrid(uniqueInterleaved, adminPins, userVector);
 
-    let finalNewTracks = [];
-
-    // Attach Admin Pinned Tracks at Top ONLY for Trending category without explicit search and ONLY on first load
-    if (categoryId === 'trending' && !rawQuery && !append) {
-      const pinnedTracks = [];
-      const nonPinnedTracks = [];
-      const sortedPins = [...adminPins].sort((a, b) => a.rank - b.rank);
-      const pinnedUrls = new Set(sortedPins.map(p => p.audio_url));
-
-      for (const pin of sortedPins) {
-        const found = uniqueInterleaved.find(t => t.audio_url === pin.audio_url || t._id === pin.trackId);
-        if (found) {
-          pinnedTracks.push({ ...found, rank: pin.rank, is_pinned: true });
-        } else {
-          pinnedTracks.push({
-            _id: pin.trackId || `pin_${Math.random()}`,
-            title: pin.title,
-            artist: pin.artist,
-            audio_url: pin.audio_url,
-            cover_image_url: pin.cover_image_url,
-            duration: pin.duration || 180,
-            source: 'database',
-            source_label: 'Pinned Trending',
-            rank: pin.rank,
-            is_pinned: true
-          });
-        }
+    // Auto-mark Algorithmic "For You" picks based on user preferences
+    rankedList.forEach(t => {
+      const score = calculateTrackScore(t, adminPins, userVector);
+      if (score >= 80) {
+        t.is_algo_recommended = true;
       }
+    });
 
-      for (const t of uniqueInterleaved) {
-        if (!pinnedUrls.has(t.audio_url)) {
-          nonPinnedTracks.push(t);
-        }
-      }
-      finalNewTracks = [...pinnedTracks, ...nonPinnedTracks];
-    } else {
-      finalNewTracks = uniqueInterleaved;
-    }
+    const finalNewTracks = rankedList;
 
     if (append) {
       setTracks(prev => {
@@ -590,6 +557,40 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
       fetchAllMusic('', selectedCategory);
     }
   }, [isOpen]);
+
+  // ♾️ Auto Infinite Scroll Intersection Observer (Smooth Endless Loading)
+  useEffect(() => {
+    if (!isOpen) return;
+    const sentinel = infiniteScrollSentinelRef.current;
+    if (!sentinel) return;
+
+    const observer = new IntersectionObserver((entries) => {
+      const entry = entries[0];
+      if (entry.isIntersecting && !isLoading && selectedCategory !== 'favorites') {
+        if (filteredTracks.length > displayLimit + 5) {
+          setDisplayLimit(prev => prev + 25);
+        } else {
+          setDisplayLimit(prev => prev + 25);
+          fetchAllMusic(searchQuery, selectedCategory, true);
+        }
+      }
+    }, { root: null, rootMargin: '400px', threshold: 0.05 });
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [isOpen, isLoading, filteredTracks.length, displayLimit, searchQuery, selectedCategory, fetchAllMusic]);
+
+  // 🔄 Real-time Algorithm Vector Sync with App & Dev Panel
+  useEffect(() => {
+    const handleVectorUpdate = (e) => {
+      // Re-rank tracks dynamically if user vector is updated
+      if (e.detail?.vector && tracks.length > 0) {
+        setTracks(prev => rankTracksHybrid(prev, adminPins, e.detail.vector));
+      }
+    };
+    window.addEventListener('musicVectorUpdated', handleVectorUpdate);
+    return () => window.removeEventListener('musicVectorUpdated', handleVectorUpdate);
+  }, [adminPins, tracks.length]);
 
   // Audio Playback Toggle with Instant Zero-Latency Trigger
   const togglePlay = (track) => {
@@ -935,6 +936,11 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
                             <Radio size={9} /> Full ({formatTime(track.duration)})
                           </span>
                         )}
+                        {track.is_algo_recommended && !pinnedInfo && (
+                          <span className="flex items-center gap-0.5 bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full shadow-xs">
+                            <Sparkles size={8} /> For You
+                          </span>
+                        )}
                         {/* Provider Badges */}
                         {track.source === 'remix' && (
                           <span className="flex items-center gap-0.5 bg-gradient-to-r from-pink-50 to-purple-50 text-pink-700 text-[9px] font-black px-1.5 py-0.5 rounded-full border border-pink-200 shadow-xs">
@@ -991,27 +997,22 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
                 );
               })}
 
-              {/* Show More Button (Dynamic pagination & API Fetch) */}
+              {/* Unlimited Auto-Scroll Infinite Sentinel */}
               {selectedCategory !== 'favorites' && (
-                <div className="flex flex-col items-center gap-2 pt-3 pb-6">
-                  <button 
-                    onClick={() => {
-                      if (filteredTracks.length > displayLimit + 10) {
-                        setDisplayLimit(prev => prev + 25);
-                      } else {
-                        setDisplayLimit(prev => prev + 25);
-                        fetchAllMusic(searchQuery, selectedCategory, true);
-                      }
-                    }}
-                    disabled={isLoading}
-                    className="flex items-center gap-2 px-6 py-2.5 bg-white hover:bg-gray-50 text-[#3A125E] font-bold text-xs rounded-full border-2 border-purple-200 shadow-md hover:shadow-lg transition-all active:scale-95 disabled:opacity-50 disabled:active:scale-100"
-                  >
-                    <PlusCircle size={15} className={isLoading ? "animate-spin" : ""} /> 
-                    {isLoading ? "Finding Fresh Tracks..." : "Show More Tracks"}
-                  </button>
-                  <span className="text-[10px] font-semibold text-gray-400">
-                    Showing {visibleTracks.length} of {filteredTracks.length} tracks
-                  </span>
+                <div ref={infiniteScrollSentinelRef} className="flex flex-col items-center justify-center gap-2 pt-4 pb-8">
+                  {isLoading ? (
+                    <div className="flex items-center gap-2 text-xs font-bold text-[#3A125E] animate-pulse bg-white/80 backdrop-blur px-4 py-2 rounded-full border border-purple-200 shadow-sm">
+                      <RefreshCw size={14} className="animate-spin text-pink-600" />
+                      <span>Loading fresh songs dynamically...</span>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center gap-1 text-center">
+                      <div className="w-8 h-1 bg-purple-200 rounded-full mb-1" />
+                      <span className="text-[10px] font-bold text-gray-400">
+                        Showing {visibleTracks.length} songs • Scroll down for endless music
+                      </span>
+                    </div>
+                  )}
                 </div>
               )}
             </>
