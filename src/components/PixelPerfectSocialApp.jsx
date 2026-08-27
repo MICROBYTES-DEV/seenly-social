@@ -64,6 +64,7 @@ import { io } from 'socket.io-client';
 import seenlyLogo from '../assets/seenly-logo.png';
 import seenlyLogoSvg from '../assets/seenly-logo.svg';
 import seenlyLogoHd from '../assets/seenly-logo-hd.png';
+import SmartMediaThumbnail from './SmartMediaThumbnail';
 
 // Component to handle auto-cropping images smoothly
 const AutoCroppedImage = ({ src, alt, className, onError }) => {
@@ -185,18 +186,27 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
   };
 
   const [activeTab, setActiveTab] = useState(() => {
-    // Clear old login flag if present
     localStorage.removeItem('just_logged_in_admin');
     return 'home';
   });
   const [activeStoryIndex, setActiveStoryIndex] = useState(0);
   const [viewingMedia, setViewingMedia] = useState('reel');
   const [showGlobalMusicModal, setShowGlobalMusicModal] = useState(false);
-  const [statuses, setStatuses] = useState([]);
-  const [reelsFeed, setReelsFeed] = useState([]); // Trending-limited for main page
-  const [allReelsFull, setAllReelsFull] = useState([]); // ALL reels for Clips viewer (unlimited scroll)
-  const [feed, setFeed] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [statuses, setStatuses] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('SEENLY_CACHE_STATUSES') || '[]'); } catch { return []; }
+  });
+  const [reelsFeed, setReelsFeed] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('SEENLY_CACHE_REELS') || '[]'); } catch { return []; }
+  }); // Trending-limited for main page
+  const [allReelsFull, setAllReelsFull] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('SEENLY_CACHE_ALL_REELS') || '[]'); } catch { return []; }
+  }); // ALL reels for Clips viewer (unlimited scroll)
+  const [feed, setFeed] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('SEENLY_CACHE_FEED') || '[]'); } catch { return []; }
+  });
+  const [isLoading, setIsLoading] = useState(() => {
+    return !(localStorage.getItem('SEENLY_CACHE_FEED') || localStorage.getItem('SEENLY_CACHE_REELS'));
+  });
   const [loadingProgress, setLoadingProgress] = useState(0);
   const [loadingStatus, setLoadingStatus] = useState("Initializing...");
   const [isFadingOutSplash, setIsFadingOutSplash] = useState(false);
@@ -631,6 +641,10 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             // Removed 24h filter so main page is never empty if there are older reels
             allReels.sort((a, b) => (b.likes || 0) - (a.likes || 0));
             setReelsFeed(allReels.slice(0, limit)); // Trending limited for main page
+            try {
+              localStorage.setItem('SEENLY_CACHE_REELS', JSON.stringify(allReels.slice(0, limit)));
+              localStorage.setItem('SEENLY_CACHE_ALL_REELS', JSON.stringify(allNormalized));
+            } catch (e) {}
             
             // Store ALL reels (no limit) for the full Clips viewer
             const allNormalized = data.data.map(normalizeReelData);
@@ -649,7 +663,9 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         .then(data => {
           if (data && Array.isArray(data.data)) {
             const limit = Number(localStorage.getItem('TRENDING_REELS_LIMIT')) || 12;
-            setStatuses(data.data.map(normalizeReelData).slice(0, limit));
+            const normStatuses = data.data.map(normalizeReelData).slice(0, limit);
+            setStatuses(normStatuses);
+            try { localStorage.setItem('SEENLY_CACHE_STATUSES', JSON.stringify(normStatuses)); } catch (e) {}
           }
         })
         .catch(err => console.error('Failed to load status', err));
@@ -744,7 +760,9 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               
               // Process feed
               if (newsData && Array.isArray(newsData.data)) {
-                setFeed(rankFeed(newsData.data, adminId));
+                const ranked = rankFeed(newsData.data, adminId);
+                setFeed(ranked);
+                try { localStorage.setItem('SEENLY_CACHE_FEED', JSON.stringify(ranked)); } catch (e) {}
               }
             }
           } else {
