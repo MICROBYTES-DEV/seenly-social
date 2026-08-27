@@ -60401,7 +60401,7 @@ const SOCIAL_MEDIA_PRESETS = {
   }
 };
 const SOCIAL_MEDIA_CATEGORY_INFO = [
-  { id: "tiktok", name: "TikTok", icon: "smartphone", platform: "TikTok" },
+  { id: "tiktok", name: "Seenly Clips (9:16)", icon: "smartphone", platform: "TikTok" },
   { id: "instagram-reels", name: "Reels", icon: "film", platform: "Instagram" },
   {
     id: "instagram-stories",
@@ -60417,7 +60417,7 @@ const SOCIAL_MEDIA_CATEGORY_INFO = [
     platform: "YouTube"
   },
   { id: "youtube-video", name: "Video", icon: "monitor", platform: "YouTube" },
-  { id: "facebook", name: "Facebook", icon: "users", platform: "Facebook" },
+  { id: "facebook", name: "Seenly Web", icon: "users", platform: "Facebook" },
   { id: "twitter", name: "Twitter/X", icon: "at-sign", platform: "Twitter" },
   { id: "linkedin", name: "LinkedIn", icon: "briefcase", platform: "LinkedIn" },
   {
@@ -213363,7 +213363,7 @@ class ExportEngine {
       {
         id: "youtube-4k",
         name: "YouTube 4K",
-        description: "4K UHD optimized for YouTube",
+        description: "4K UHD optimized for Seenly Video",
         category: "social",
         settings: {
           ...DEFAULT_VIDEO_SETTINGS,
@@ -213374,7 +213374,7 @@ class ExportEngine {
       {
         id: "youtube-4k-60",
         name: "YouTube 4K 60fps",
-        description: "4K 60fps for YouTube gaming/motion",
+        description: "4K 60fps for High Motion Video",
         category: "social",
         settings: {
           ...DEFAULT_VIDEO_SETTINGS,
@@ -213385,7 +213385,7 @@ class ExportEngine {
       {
         id: "youtube-1080p-high",
         name: "YouTube 1080p High",
-        description: "High bitrate 1080p for YouTube",
+        description: "High bitrate 1080p for Seenly Video",
         category: "social",
         settings: {
           ...DEFAULT_VIDEO_SETTINGS,
@@ -213396,7 +213396,7 @@ class ExportEngine {
       {
         id: "youtube-1080p",
         name: "YouTube 1080p",
-        description: "Standard 1080p for YouTube",
+        description: "Standard 1080p for Seenly Video",
         category: "social",
         settings: {
           ...DEFAULT_VIDEO_SETTINGS,
@@ -213407,7 +213407,7 @@ class ExportEngine {
       {
         id: "tiktok-1080p",
         name: "TikTok/Reels",
-        description: "Vertical 1080x1920 for TikTok/Reels",
+        description: "Vertical 1080x1920 for Seenly Clips",
         category: "social",
         settings: {
           ...DEFAULT_VIDEO_SETTINGS,
@@ -218896,7 +218896,7 @@ const DEFAULT_TEMPLATES = [
   {
     id: "youtube-landscape",
     name: "YouTube Landscape",
-    description: "1920x1080 at 30fps - Standard YouTube format",
+    description: "1920x1080 at 30fps - Standard 16:9 format",
     category: "Social Media",
     settings: { width: 1920, height: 1080, frameRate: 30 },
     tracks: [
@@ -218907,7 +218907,7 @@ const DEFAULT_TEMPLATES = [
   },
   {
     id: "youtube-short",
-    name: "YouTube Shorts",
+    name: "Seenly Shorts (9:16)",
     description: "1080x1920 at 60fps - Vertical short-form content",
     category: "Social Media",
     settings: { width: 1080, height: 1920, frameRate: 60 },
@@ -218919,8 +218919,8 @@ const DEFAULT_TEMPLATES = [
   },
   {
     id: "tiktok",
-    name: "TikTok",
-    description: "1080x1920 at 60fps - Optimized for TikTok",
+    name: "Seenly Clips (9:16)",
+    description: "1080x1920 at 60fps - Optimized for Vertical Video",
     category: "Social Media",
     settings: { width: 1080, height: 1920, frameRate: 60 },
     tracks: [
@@ -225621,7 +225621,7 @@ const FORMAT_OPTIONS = [
     id: "vertical",
     preset: "tiktok",
     label: "Vertical",
-    description: "TikTok, Reels, Shorts",
+    description: "Seenly Clips (1080x1920)",
     dimensions: "1080 × 1920",
     icon: Smartphone,
     gradient: "from-emerald-500/20 to-teal-500/20"
@@ -225630,7 +225630,7 @@ const FORMAT_OPTIONS = [
     id: "horizontal",
     preset: "youtube-video",
     label: "Horizontal",
-    description: "YouTube, Vimeo, Web",
+    description: "Seenly Video (1920x1080)",
     dimensions: "1920 × 1080",
     icon: Monitor,
     gradient: "from-blue-500/20 to-cyan-500/20"
@@ -225639,7 +225639,7 @@ const FORMAT_OPTIONS = [
     id: "square",
     preset: "instagram-post",
     label: "Square",
-    description: "Instagram, Facebook",
+    description: "Seenly Social (1080x1080)",
     dimensions: "1080 × 1080",
     icon: Square$1,
     gradient: "from-orange-500/20 to-rose-500/20"

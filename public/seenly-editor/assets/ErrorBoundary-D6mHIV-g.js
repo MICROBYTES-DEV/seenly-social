@@ -357,7 +357,7 @@ const SOCIAL_MEDIA_PRESETS = [
   },
   {
     id: "youtube-shorts",
-    name: "YouTube Shorts",
+    name: "Seenly Shorts (9:16)",
     description: "Vertical format for YouTube Shorts (60s max)",
     platform: "YouTube",
     category: "social",
@@ -384,7 +384,7 @@ const SOCIAL_MEDIA_PRESETS = [
   },
   {
     id: "tiktok",
-    name: "TikTok",
+    name: "Seenly Clips (9:16)",
     description: "Optimized for TikTok (3min max)",
     platform: "TikTok",
     category: "social",
@@ -413,7 +413,7 @@ const SOCIAL_MEDIA_PRESETS = [
   },
   {
     id: "instagram-reels",
-    name: "Instagram Reels",
+    name: "Seenly Reels (9:16)",
     description: "Vertical format for Reels (90s max)",
     platform: "Instagram",
     category: "social",

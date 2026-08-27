@@ -1,8 +1,8 @@
 const TEMPLATE_CATEGORIES = [
   { id: "social-media", name: "Social Media", icon: "share" },
-  { id: "youtube", name: "YouTube", icon: "youtube" },
-  { id: "tiktok", name: "TikTok", icon: "smartphone" },
-  { id: "instagram", name: "Instagram", icon: "instagram" },
+  { id: "youtube", name: "Seenly Video (16:9)", icon: "youtube" },
+  { id: "tiktok", name: "Seenly Clips (9:16)", icon: "smartphone" },
+  { id: "instagram", name: "Seenly Social", icon: "instagram" },
   { id: "business", name: "Business", icon: "briefcase" },
   { id: "personal", name: "Personal", icon: "user" },
   { id: "slideshow", name: "Slideshow", icon: "images" },
@@ -1629,49 +1629,49 @@ const ASPECT_RATIO_PRESETS = {
 };
 const PLATFORM_PRESETS = {
   youtube: {
-    name: "YouTube",
+    name: "Seenly Video (16:9)",
     ratio: 16 / 9,
     width: 1920,
     height: 1080,
     platform: "youtube"
   },
   tiktok: {
-    name: "TikTok",
+    name: "Seenly Clips (9:16)",
     ratio: 9 / 16,
     width: 1080,
     height: 1920,
     platform: "tiktok"
   },
   "instagram-reels": {
-    name: "Instagram Reels",
+    name: "Seenly Reels (9:16)",
     ratio: 9 / 16,
     width: 1080,
     height: 1920,
     platform: "instagram-reels"
   },
   "instagram-feed": {
-    name: "Instagram Feed",
+    name: "Seenly Feed (1:1)",
     ratio: 1,
     width: 1080,
     height: 1080,
     platform: "instagram-feed"
   },
   "instagram-stories": {
-    name: "Instagram Stories",
+    name: "Seenly Stories (9:16)",
     ratio: 9 / 16,
     width: 1080,
     height: 1920,
     platform: "instagram-stories"
   },
   "youtube-shorts": {
-    name: "YouTube Shorts",
+    name: "Seenly Shorts (9:16)",
     ratio: 9 / 16,
     width: 1080,
     height: 1920,
     platform: "youtube-shorts"
   },
   facebook: {
-    name: "Facebook",
+    name: "Seenly Web",
     ratio: 16 / 9,
     width: 1920,
     height: 1080,
