@@ -45,13 +45,10 @@
           window.history.replaceState({}, document.title, window.location.pathname + "?mode=social");
         }
 
-        // Auto trigger resize events periodically on load to force full container calculation
-        var count = 0;
-        var resizeInterval = setInterval(function() {
-          window.dispatchEvent(new Event('resize'));
-          count++;
-          if (count > 15) clearInterval(resizeInterval);
-        }, 200);
+        // Clean one-shot layout trigger on load
+        setTimeout(function() {
+          try { window.dispatchEvent(new Event('resize')); } catch(e) {}
+        }, 150);
       })();
     </script>
 

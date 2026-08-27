@@ -1,14 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
 import { Play, Film, Music, Image as ImageIcon } from 'lucide-react';
 
-// In-memory memory-efficient thumbnail cache for instant zero-cpu frame reuse
-const THUMB_CACHE = new Map();
-
 /**
- * SmartMediaThumbnail:
- * - Instant frame capture from video without heavy processing
- * - Caches extracted thumbnails in memory so video decoders are freed immediately
- * - 100% resilient fallback: never shows broken/black/blank cards
+ * Crash-Proof Ultra-Lightweight SmartMediaThumbnail:
+ * - 0 off-screen video elements (prevents Chromium GPU media decoder crash)
+ * - Instant rendering with resilient fallbacks
+ * - Never leaves empty black or broken boxes
  */
 export const SmartMediaThumbnail = ({
   src,
@@ -20,7 +17,8 @@ export const SmartMediaThumbnail = ({
   creatorName = '',
   shape = 'circle', // 'circle' | 'card' | 'banner'
 }) => {
-  const mediaUrl = src || videoUrl || '';
+  const [loadError, setLoadError] = useState(false);
+  const mediaUrl = src || '';
   const isVideo = Boolean(
     videoUrl ||
     (mediaUrl && (
@@ -32,171 +30,86 @@ export const SmartMediaThumbnail = ({
     ))
   );
 
-  const [cachedPoster, setCachedPoster] = useState(() => THUMB_CACHE.get(mediaUrl) || null);
-  const [loadError, setLoadError] = useState(false);
-  const [isLoaded, setIsLoaded] = useState(Boolean(THUMB_CACHE.get(mediaUrl)));
-  const videoRef = useRef(null);
-
-  useEffect(() => {
-    if (!mediaUrl) {
-      setLoadError(true);
-      return;
-    }
-
-    if (THUMB_CACHE.has(mediaUrl)) {
-      setCachedPoster(THUMB_CACHE.get(mediaUrl));
-      setIsLoaded(true);
-      return;
-    }
-
-    setLoadError(false);
-    setIsLoaded(false);
-
-    // If it's a video, capture the first frame cleanly using an off-screen lightweight video element
-    if (isVideo && !cachedPoster) {
-      let isMounted = true;
-      const v = document.createElement('video');
-      v.crossOrigin = 'anonymous';
-      v.src = mediaUrl + (mediaUrl.includes('#') ? '' : '#t=0.2');
-      v.muted = true;
-      v.playsInline = true;
-      v.preload = 'metadata';
-
-      const handleLoadedData = () => {
-        try {
-          // If video dimensions are available, extract frame
-          if (v.videoWidth > 0 && v.videoHeight > 0) {
-            const canvas = document.createElement('canvas');
-            // Scale down thumbnail to save memory (max 320px)
-            const scale = Math.min(1, 320 / Math.max(v.videoWidth, v.videoHeight));
-            canvas.width = Math.max(64, Math.floor(v.videoWidth * scale));
-            canvas.height = Math.max(64, Math.floor(v.videoHeight * scale));
-            const ctx = canvas.getContext('2d', { willReadFrequently: false });
-            ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
-            const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
-
-            THUMB_CACHE.set(mediaUrl, dataUrl);
-            if (isMounted) {
-              setCachedPoster(dataUrl);
-              setIsLoaded(true);
-            }
-          }
-        } catch (err) {
-          // CORS or decoding fallback: will render direct lightweight video element
-          if (isMounted) setIsLoaded(true);
-        } finally {
-          v.src = '';
-          v.remove();
-        }
-      };
-
-      const handleError = () => {
-        if (isMounted) {
-          // Allow native poster / video element to attempt direct playback or fallback
-          setIsLoaded(true);
-        }
-        v.remove();
-      };
-
-      v.addEventListener('loadeddata', handleLoadedData, { once: true });
-      v.addEventListener('error', handleError, { once: true });
-
-      // Fallback timer in case video metadata takes too long
-      const timeout = setTimeout(() => {
-        if (isMounted && !isLoaded) {
-          setIsLoaded(true);
-        }
-        v.remove();
-      }, 3000);
-
-      return () => {
-        isMounted = false;
-        clearTimeout(timeout);
-        v.removeEventListener('loadeddata', handleLoadedData);
-        v.removeEventListener('error', handleError);
-        v.src = '';
-        v.remove();
-      };
-    }
-  }, [mediaUrl, isVideo]);
-
-  // Fallback Vibrant Seenly Placeholder (Never blank!)
-  const renderFallback = () => (
-    <div className={`w-full h-full flex flex-col items-center justify-center relative overflow-hidden bg-gradient-to-br from-[#1a0826] via-[#2d0b42] to-[#0f0417] ${className}`}>
-      {/* Background ambient glow */}
-      <div className="absolute inset-0 bg-gradient-to-tr from-cyan-500/10 via-purple-500/20 to-pink-500/15" />
-      
-      {fallbackAvatar ? (
-        <img 
-          src={fallbackAvatar} 
-          alt={creatorName || 'Seenly'} 
-          className="w-10 h-10 rounded-full object-cover border border-white/20 shadow-md relative z-10 opacity-90"
-          onError={(e) => { e.target.style.display = 'none'; }}
-        />
-      ) : (
-        <div className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center relative z-10 backdrop-blur-xs border border-white/10 shadow-xs">
-          {isVideo ? <Film size={18} className="text-cyan-400" /> : <ImageIcon size={18} className="text-pink-400" />}
+  // If it's a video or missing image, render an instant, GPU-safe Seenly poster
+  if (isVideo || !mediaUrl || loadError) {
+    if (shape === 'circle') {
+      return (
+        <div className="w-full h-full relative overflow-hidden bg-gradient-to-br from-[#1b052d] via-[#3A125E] to-[#0f0417] flex items-center justify-center select-none">
+          {fallbackAvatar ? (
+            <img 
+              src={fallbackAvatar} 
+              alt={creatorName || 'Avatar'} 
+              className="w-full h-full object-cover"
+              loading="lazy"
+              onError={(e) => { e.target.style.display = 'none'; }}
+            />
+          ) : (
+            <div className="flex items-center justify-center w-full h-full bg-[#3A125E]/40">
+              <Film size={18} className="text-cyan-400 opacity-90" />
+            </div>
+          )}
+          <div className="absolute inset-0 bg-black/15 flex items-center justify-center">
+            <div className="w-5 h-5 rounded-full bg-black/40 backdrop-blur-xs flex items-center justify-center shadow-xs">
+              <Play size={9} fill="white" className="text-white ml-0.5" />
+            </div>
+          </div>
         </div>
-      )}
+      );
+    }
 
-      {title && shape === 'card' && (
-        <span className="text-[10px] font-semibold text-white/80 line-clamp-1 px-2 mt-1 relative z-10 text-center">
-          {title}
-        </span>
-      )}
-    </div>
-  );
-
-  if (loadError || !mediaUrl) {
-    return renderFallback();
-  }
-
-  // 1. Cached frame snapshot (Fastest, 0 CPU / 0 Video Decoders)
-  if (cachedPoster) {
+    // Card shape for Feed & Search
     return (
-      <img
-        src={cachedPoster}
-        alt={alt}
-        className={className}
-        loading="lazy"
-        onError={() => setLoadError(true)}
-      />
+      <div className="w-full h-full min-h-[180px] relative overflow-hidden bg-gradient-to-br from-[#120320] via-[#240a38] to-[#0a0212] flex flex-col items-center justify-center p-4 select-none">
+        <div className="absolute inset-0 bg-gradient-to-tr from-cyan-500/10 via-purple-600/15 to-pink-500/10 pointer-events-none" />
+        
+        {fallbackAvatar ? (
+          <div className="relative z-10 flex flex-col items-center gap-2">
+            <div className="w-14 h-14 rounded-full p-0.5 bg-gradient-to-tr from-cyan-400 via-purple-500 to-pink-500 shadow-lg">
+              <img 
+                src={fallbackAvatar} 
+                alt={creatorName || 'Creator'} 
+                className="w-full h-full rounded-full object-cover bg-black"
+                loading="lazy"
+                onError={(e) => { e.target.style.display = 'none'; }}
+              />
+            </div>
+            {creatorName && (
+              <span className="text-xs font-bold text-white/90 tracking-wide lowercase">
+                @{creatorName}
+              </span>
+            )}
+          </div>
+        ) : (
+          <div className="relative z-10 w-12 h-12 rounded-2xl bg-white/10 backdrop-blur-md flex items-center justify-center border border-white/10 shadow-lg">
+            {isVideo ? <Film size={22} className="text-cyan-400" /> : <ImageIcon size={22} className="text-pink-400" />}
+          </div>
+        )}
+
+        {title && (
+          <span className="text-[11px] font-medium text-purple-200/80 text-center line-clamp-1 mt-2 relative z-10 px-2 max-w-full">
+            {title}
+          </span>
+        )}
+
+        {isVideo && (
+          <div className="absolute bottom-3 right-3 z-10 bg-black/60 backdrop-blur-md px-2 py-1 rounded-full flex items-center gap-1 border border-white/10">
+            <Play size={10} fill="white" className="text-white" />
+            <span className="text-[9px] font-bold text-white uppercase tracking-wider">Clip</span>
+          </div>
+        )}
+      </div>
     );
   }
 
-  // 2. Direct Image
-  if (!isVideo) {
-    return (
-      <img
-        src={mediaUrl}
-        alt={alt}
-        className={className}
-        loading="lazy"
-        onLoad={() => setIsLoaded(true)}
-        onError={() => setLoadError(true)}
-      />
-    );
-  }
-
-  // 3. Lightweight Native Video Element for Video Preview (before frame is cached)
+  // Direct Image Rendering (0 GPU video decoder overhead)
   return (
-    <div className="w-full h-full relative overflow-hidden bg-[#0d0216]">
-      <video
-        ref={videoRef}
-        src={`${mediaUrl}#t=0.2`}
-        preload="metadata"
-        muted
-        playsInline
-        className={`${className} pointer-events-none`}
-        onLoadedData={() => setIsLoaded(true)}
-        onError={() => setLoadError(true)}
-      />
-      {!isLoaded && (
-        <div className="absolute inset-0 bg-[#120320] animate-pulse flex items-center justify-center">
-          <Film size={16} className="text-purple-400/40" />
-        </div>
-      )}
-    </div>
+    <img
+      src={mediaUrl}
+      alt={alt}
+      className={className}
+      loading="lazy"
+      onError={() => setLoadError(true)}
+    />
   );
 };
 

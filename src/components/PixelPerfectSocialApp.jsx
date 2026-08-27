@@ -1269,34 +1269,18 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                                 </div>
                               </div>
 
-                              {/* Center Dancer Circular Mask */}
-                              <div className="w-[74px] h-[74px] rounded-full overflow-hidden border-[2.5px] border-white circular-glow-pulse relative mt-5 shrink-0 group-hover:scale-105 transition-transform duration-300 ease-out z-10">
-                                {story.cover_image_url && !(story.cover_image_url.toLowerCase().endsWith('.mp4') || story.cover_image_url.toLowerCase().includes('/video')) ? (
-                                  <img 
-                                    src={resolveMediaUrl(story.cover_image_url)} 
-                                    alt={story.title} 
-                                    className="w-full h-full object-cover"
-                                    onError={(e) => { e.target.src = "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2564&auto=format&fit=crop"; }}
-                                  />
-                                ) : (story.video_url || story.media_url || (story.cover_image_url && (story.cover_image_url.toLowerCase().endsWith('.mp4') || story.cover_image_url.toLowerCase().includes('/video')))) ? (
-                                  <AdvancedVideoPlayer 
-                                    src={resolveMediaUrl(story.video_url || story.media_url || story.cover_image_url)} 
-                                    className="w-full h-full object-cover"
-                                    minimal={true}
-                                  />
-                                ) : story.thumbnail ? (
-                                  <img 
-                                    src={resolveMediaUrl(story.thumbnail)} 
-                                    alt={story.title} 
-                                    className="w-full h-full object-cover"
-                                    onError={(e) => { e.target.src = "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2564&auto=format&fit=crop"; }}
-                                  />
-                                ) : (
-                                  <div className="w-full h-full bg-[#3A125E]/20 flex items-center justify-center">
-                                    <Music size={20} className="text-[#3A125E]/40" />
-                                  </div>
-                                )}
-                                <div className="absolute inset-0 bg-black/5"></div>
+                              {/* Center Dancer Circular Mask (Zero GPU video decoders, 100% crash proof) */}
+                              <div className="w-[74px] h-[74px] rounded-full overflow-hidden border-[2.5px] border-white circular-glow-pulse relative mt-5 shrink-0 group-hover:scale-105 transition-transform duration-300 ease-out z-10 bg-[#150424]">
+                                <SmartMediaThumbnail
+                                  src={resolveMediaUrl(story.cover_image_url || story.thumbnail)}
+                                  videoUrl={resolveMediaUrl(story.video_url || story.media_url)}
+                                  alt={story.title || 'Clip'}
+                                  className="w-full h-full object-cover"
+                                  fallbackAvatar={getRefinedAvatar(story.creator_handle || story.creator_name, story.creator_avatar || story.author_avatar || story.avatar_url)}
+                                  title={story.title}
+                                  shape="circle"
+                                />
+                                <div className="absolute inset-0 bg-black/5 pointer-events-none"></div>
                               </div>
 
                               {/* Play Button Overlay */}
