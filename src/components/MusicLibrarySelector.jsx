@@ -43,30 +43,14 @@ function decodeHtml(html) {
   return txt.value;
 }
 
-// High-Speed Multi-Proxy Fallback & Direct Fetcher
-async function fetchFastWithProxy(targetUrl, timeoutMs = 6000) {
+// High-Speed Direct Fetcher (Fast 3.5s Timeout, Zero Proxy Lag)
+async function fetchSafeJson(targetUrl, timeoutMs = 3500) {
   try {
     const res = await fetch(targetUrl, { signal: AbortSignal.timeout(timeoutMs) });
     if (res.ok) {
-      const data = await res.json();
-      return data;
+      return await res.json();
     }
   } catch (e) {}
-
-  // Fallback to Edge Proxy Tunnels if direct fetch times out or blocked
-  const proxies = [
-    `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
-    `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`
-  ];
-
-  for (const proxyUrl of proxies) {
-    try {
-      const pRes = await fetch(proxyUrl, { signal: AbortSignal.timeout(4000) });
-      if (pRes.ok) {
-        return await pRes.json();
-      }
-    } catch (err) {}
-  }
   return null;
 }
 
@@ -385,38 +369,31 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
       // 1. ENGINE 1: JioSaavn Full-Length HD (Active in All categories EXCEPT 30s Songs)
       (async () => {
         if (categoryId === 'saved' || categoryId === '30s') return [];
-        const saavnUrls = [
-          `https://saavn-api-eight.vercel.app/api/search/songs?query=${encodeURIComponent(saavnSearchTerm)}&page=${saavnPage}&limit=40`,
-          `https://saavn.dev/api/search/songs?query=${encodeURIComponent(saavnSearchTerm)}&page=${saavnPage}&limit=40`
-        ];
+        try {
+          const sJson = await fetchSafeJson(`https://saavn-api-eight.vercel.app/api/search/songs?query=${encodeURIComponent(saavnSearchTerm)}&page=${saavnPage}&limit=40`, 4000);
+          const sResults = sJson?.data?.results || sJson?.results || [];
+          if (Array.isArray(sResults) && sResults.length > 0) {
+            return sResults.map(s => {
+              const dlArr = s.downloadUrl || [];
+              const audio = dlArr[dlArr.length - 1]?.url || dlArr[dlArr.length - 2]?.url || dlArr[0]?.url || s.url;
+              const imgArr = s.image || [];
+              const img = imgArr[imgArr.length - 1]?.url || imgArr[0]?.url || '';
+              const artistStr = s.artists?.primary?.map(a => a.name).join(', ') || (typeof s.artist === 'string' ? s.artist : 'Artist');
 
-        for (const ep of saavnUrls) {
-          try {
-            const sJson = await fetchFastWithProxy(ep, 5000);
-            const sResults = sJson?.data?.results || sJson?.results || [];
-            if (Array.isArray(sResults) && sResults.length > 0) {
-              return sResults.map(s => {
-                const dlArr = s.downloadUrl || [];
-                const audio = dlArr[dlArr.length - 1]?.url || dlArr[dlArr.length - 2]?.url || dlArr[0]?.url || s.url;
-                const imgArr = s.image || [];
-                const img = imgArr[imgArr.length - 1]?.url || imgArr[0]?.url || '';
-                const artistStr = s.artists?.primary?.map(a => a.name).join(', ') || (typeof s.artist === 'string' ? s.artist : 'Artist');
-
-                return {
-                  _id: `saavn_${s.id}`,
-                  title: decodeHtml(s.name || s.title || 'Song'),
-                  artist: decodeHtml(artistStr),
-                  audio_url: audio,
-                  cover_image_url: img,
-                  duration: Number(s.duration) || 180,
-                  source: 'saavn',
-                  source_label: 'Full Song HD',
-                  is_full_length: true
-                };
-              }).filter(t => !!t.audio_url);
-            }
-          } catch (err) {}
-        }
+              return {
+                _id: `saavn_${s.id}`,
+                title: decodeHtml(s.name || s.title || 'Song'),
+                artist: decodeHtml(artistStr),
+                audio_url: audio,
+                cover_image_url: img,
+                duration: Number(s.duration) || 180,
+                source: 'saavn',
+                source_label: 'Full Song HD',
+                is_full_length: true
+              };
+            }).filter(t => !!t.audio_url);
+          }
+        } catch (err) {}
         return [];
       })(),
 
@@ -424,9 +401,8 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
       (async () => {
         if (categoryId === 'saved' || categoryId === '30s') return [];
         const remixQuery = rawQuery ? `${rawQuery} Remix` : (categoryId === 'remix' ? 'DJ Remix' : `${baseSaavnQuery} Mashup`);
-        const remixUrl = `https://saavn-api-eight.vercel.app/api/search/songs?query=${encodeURIComponent(remixQuery)}&page=${saavnPage}&limit=30`;
         try {
-          const rJson = await fetchFastWithProxy(remixUrl, 5000);
+          const rJson = await fetchSafeJson(`https://saavn-api-eight.vercel.app/api/search/songs?query=${encodeURIComponent(remixQuery)}&page=${saavnPage}&limit=30`, 4000);
           const rResults = rJson?.data?.results || rJson?.results || [];
           if (Array.isArray(rResults) && rResults.length > 0) {
             return rResults.map(s => {
@@ -456,30 +432,22 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
       // 3. ENGINE 3: Audius Web3 Open Protocol (Active in All categories EXCEPT 30s Songs)
       (async () => {
         if (categoryId === 'saved' || categoryId === '30s') return [];
-        const audiusHosts = [
-          'https://discoveryprovider.audius.co',
-          'https://audius-discovery-1.cultur3stake.com',
-          'https://discoveryprovider2.audius.co'
-        ];
-        
-        for (const host of audiusHosts) {
-          try {
-            const aJson = await fetchFastWithProxy(`${host}/v1/tracks/search?query=${encodeURIComponent(audiusTerm)}&app_name=SEENLY_SOCIAL&limit=40&offset=${audiusOffset}`, 3000);
-            if (Array.isArray(aJson?.data) && aJson.data.length > 0) {
-              return aJson.data.map(t => ({
-                _id: `audius_${t.id}`,
-                title: t.title || 'Track',
-                artist: t.user?.name || 'Audius Artist',
-                audio_url: `${host}/v1/tracks/${t.id}/stream?app_name=SEENLY_SOCIAL`,
-                cover_image_url: t.artwork?.['480x480'] || t.artwork?.['150x150'] || '',
-                duration: Number(t.duration) || 180,
-                source: 'audius',
-                source_label: 'Audius Web3',
-                is_full_length: true
-              })).filter(t => !!t.audio_url);
-            }
-          } catch (aErr) {}
-        }
+        try {
+          const aJson = await fetchSafeJson(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(audiusTerm)}&app_name=SEENLY_SOCIAL&limit=35&offset=${audiusOffset}`, 3500);
+          if (Array.isArray(aJson?.data) && aJson.data.length > 0) {
+            return aJson.data.map(t => ({
+              _id: `audius_${t.id}`,
+              title: t.title || 'Track',
+              artist: t.user?.name || 'Audius Artist',
+              audio_url: `https://discoveryprovider.audius.co/v1/tracks/${t.id}/stream?app_name=SEENLY_SOCIAL`,
+              cover_image_url: t.artwork?.['480x480'] || t.artwork?.['150x150'] || '',
+              duration: Number(t.duration) || 180,
+              source: 'audius',
+              source_label: 'Audius Web3',
+              is_full_length: true
+            })).filter(t => !!t.audio_url);
+          }
+        } catch (aErr) {}
         return [];
       })(),
 
@@ -487,16 +455,8 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
       (async () => {
         if (categoryId !== '30s') return [];
         try {
-          const [itIn, itUs, itGb] = await Promise.allSettled([
-            fetchFastWithProxy(`https://itunes.apple.com/search?term=${encodeURIComponent(itunesSearchTerm)}&country=in&entity=song&limit=50&offset=${itunesOffset}`, 3000),
-            fetchFastWithProxy(`https://itunes.apple.com/search?term=${encodeURIComponent(itunesSearchTerm)}&country=us&entity=song&limit=40&offset=${Math.floor(itunesOffset / 2)}`, 3000),
-            fetchFastWithProxy(`https://itunes.apple.com/search?term=${encodeURIComponent(itunesSearchTerm)}&country=gb&entity=song&limit=30&offset=${Math.floor(itunesOffset / 3)}`, 3000)
-          ]);
-
-          let rawItunes = [];
-          if (itIn.status === 'fulfilled' && itIn.value?.results) rawItunes.push(...itIn.value.results);
-          if (itUs.status === 'fulfilled' && itUs.value?.results) rawItunes.push(...itUs.value.results);
-          if (itGb.status === 'fulfilled' && itGb.value?.results) rawItunes.push(...itGb.value.results);
+          const itJson = await fetchSafeJson(`https://itunes.apple.com/search?term=${encodeURIComponent(itunesSearchTerm)}&country=in&entity=song&limit=50&offset=${itunesOffset}`, 3000);
+          const rawItunes = itJson?.results || [];
 
           return rawItunes.map(t => ({
             _id: `itunes_${t.trackId}`,
@@ -897,12 +857,12 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
 
         {/* Track List */}
         <div className={`flex-1 overflow-y-auto p-4 flex flex-col gap-3 ${playingTrack ? 'pb-28' : ''}`}>
-          {isLoading ? (
+          {isLoading && tracks.length === 0 ? (
             <div className="flex flex-col justify-center items-center h-48 gap-3">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#3A125E]" />
-              <span className="text-xs text-gray-500 font-semibold">Loading songs in Round-Robin order...</span>
+              <span className="text-xs text-gray-500 font-semibold">Loading songs...</span>
             </div>
-          ) : filteredTracks.length === 0 ? (
+          ) : filteredTracks.length === 0 && !isLoading ? (
             <div className="text-center text-gray-500 mt-12 font-medium flex flex-col items-center gap-2">
               <Music size={48} className="text-gray-300" />
               <p className="text-sm font-bold text-gray-700">No tracks found</p>
@@ -910,6 +870,12 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
             </div>
           ) : (
             <>
+              {isLoading && (
+                <div className="flex items-center justify-center gap-2 py-1.5 bg-purple-50 rounded-xl text-purple-700 text-[11px] font-bold animate-pulse">
+                  <div className="animate-spin rounded-full h-3.5 w-3.5 border-b-2 border-purple-700" />
+                  <span>Refreshing songs...</span>
+                </div>
+              )}
               {visibleTracks.map(track => {
                 const trackId = track._id || track.id || track.audio_url;
                 const isCurrentPlaying = playingTrack && (playingTrack._id || playingTrack.id || playingTrack.audio_url) === trackId && isPlaying;
