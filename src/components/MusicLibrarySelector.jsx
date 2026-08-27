@@ -20,19 +20,19 @@ const API_URL = import.meta.env.VITE_API_URL || 'https://seenly-go-engine.onrend
 
 const CATEGORIES = [
   // Primary Core Genres (Instant 1-Tap Access)
-  { id: 'all', label: '🌟 All', query: 'Bhojpuri Bollywood Punjabi Hindi Trending 2025' },
-  { id: 'trending', label: '⚡ Trending', query: 'Bhojpuri Bollywood Viral Trending 2025' },
-  { id: '30s', label: '⏱️ 30s Songs', query: 'Top Trending Hits Bollywood English Pop' },
-  { id: 'bollywood', label: '🇮🇳 Bollywood', query: 'Bollywood Hindi Hits 2025' },
-  { id: 'bhojpuri', label: '🔥 Bhojpuri', query: 'Bhojpuri Trending Hits Pawan Khesari Shilpi' },
-  { id: 'punjabi', label: '💃 Punjabi', query: 'Punjabi Pop Hits Sidhu Diljit' },
+  { id: 'all', label: '🌟 All', query: 'Bollywood Bhojpuri Trending 2025' },
+  { id: 'trending', label: '⚡ Trending', query: 'Trending Hits 2025' },
+  { id: '30s', label: '⏱️ 30s Songs', query: 'Top Hits Worldwide Pop Bollywood' },
+  { id: 'bollywood', label: '🇮🇳 Bollywood', query: 'Bollywood 2025' },
+  { id: 'bhojpuri', label: '🔥 Bhojpuri', query: 'Bhojpuri Hits' },
+  { id: 'punjabi', label: '💃 Punjabi', query: 'Punjabi Hits' },
   { id: 'favorites', label: '❤️ Favorites', query: '' },
 
   // Secondary Styles & Moods (Clean "More" Menu)
-  { id: 'lofi', label: '🌙 Lo-Fi / Chill', query: 'Hindi Lo-Fi Chill', isMore: true },
-  { id: 'remix', label: '🚀 Viral Remixes', query: 'Trending Viral Remix', isMore: true },
-  { id: 'hiphop', label: '🎧 Hip Hop', query: 'Indian Hip Hop Rap', isMore: true },
-  { id: 'edm', label: '⚡ EDM / Dance', query: 'EDM Dance Party', isMore: true },
+  { id: 'lofi', label: '🌙 Lo-Fi / Chill', query: 'Hindi Lo-Fi', isMore: true },
+  { id: 'remix', label: '🚀 Viral Remixes', query: 'Remix Hits', isMore: true },
+  { id: 'hiphop', label: '🎧 Hip Hop', query: 'Indian Hip Hop', isMore: true },
+  { id: 'edm', label: '⚡ EDM / Dance', query: 'EDM Party', isMore: true },
   { id: 'saved', label: '💾 Platform DB', query: '', isMore: true }
 ];
 
@@ -43,22 +43,25 @@ function decodeHtml(html) {
   return txt.value;
 }
 
-// High-Speed Multi-Proxy Fallback & Race Fetcher (< 400ms Response)
-async function fetchFastWithProxy(targetUrl, timeoutMs = 3500) {
+// High-Speed Multi-Proxy Fallback & Direct Fetcher
+async function fetchFastWithProxy(targetUrl, timeoutMs = 6000) {
   try {
     const res = await fetch(targetUrl, { signal: AbortSignal.timeout(timeoutMs) });
-    if (res.ok) return await res.json();
+    if (res.ok) {
+      const data = await res.json();
+      return data;
+    }
   } catch (e) {}
 
-  // Edge Proxy Tunnels
+  // Fallback to Edge Proxy Tunnels if direct fetch times out or blocked
   const proxies = [
     `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
-    `https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}`
+    `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`
   ];
 
   for (const proxyUrl of proxies) {
     try {
-      const pRes = await fetch(proxyUrl, { signal: AbortSignal.timeout(3000) });
+      const pRes = await fetch(proxyUrl, { signal: AbortSignal.timeout(4000) });
       if (pRes.ok) {
         return await pRes.json();
       }
@@ -358,13 +361,13 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
 
     if (categoryId === 'all' && !rawQuery) {
       // Diverse mix for 'All' category (Saavn + Audius)
-      const mixOptions = ['Bhojpuri Hits', 'Hindi Bollywood 2025', 'Punjabi Pop Top', 'Haryanvi Trending'];
+      const mixOptions = ['Bhojpuri Hits', 'Bollywood 2025', 'Punjabi Hits', 'Trending Hindi 2025', 'Haryanvi Hits'];
       baseSaavnQuery = mixOptions[Math.floor(Math.random() * mixOptions.length)];
       baseAudiusQuery = 'trending';
     }
 
     if (categoryId === '30s' && !rawQuery) {
-      const itunesMix = ['Bollywood Hits', 'Trending Pop', 'Punjabi Hits', 'Viral English', 'Top 50 India'];
+      const itunesMix = ['Bollywood Hits', 'Top 50 Pop', 'Punjabi Pop', 'Viral English', 'Top Hits India'];
       baseItunesQuery = itunesMix[Math.floor(Math.random() * itunesMix.length)];
     }
 
@@ -383,14 +386,13 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
       (async () => {
         if (categoryId === 'saved' || categoryId === '30s') return [];
         const saavnUrls = [
-          `https://saavn-api-eight.vercel.app/api/search/songs?query=${encodeURIComponent(saavnSearchTerm)}&limit=50&page=${saavnPage}`,
-          `https://saavn.dev/api/search/songs?query=${encodeURIComponent(saavnSearchTerm)}&limit=50&page=${saavnPage}`,
-          `https://jiosaavn-api-privatecvc2.vercel.app/search/songs?query=${encodeURIComponent(saavnSearchTerm)}&limit=50&page=${saavnPage}`
+          `https://saavn-api-eight.vercel.app/api/search/songs?query=${encodeURIComponent(saavnSearchTerm)}&page=${saavnPage}&limit=40`,
+          `https://saavn.dev/api/search/songs?query=${encodeURIComponent(saavnSearchTerm)}&page=${saavnPage}&limit=40`
         ];
 
         for (const ep of saavnUrls) {
           try {
-            const sJson = await fetchFastWithProxy(ep, 2500);
+            const sJson = await fetchFastWithProxy(ep, 5000);
             const sResults = sJson?.data?.results || sJson?.results || [];
             if (Array.isArray(sResults) && sResults.length > 0) {
               return sResults.map(s => {
