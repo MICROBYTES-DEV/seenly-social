@@ -152,13 +152,21 @@ const SeenlyEditorView = ({ onClose, onExportComplete }) => {
         </div>
       </div>
 
-      {/* Main Video Editor iframe (Direct 100% Fullscreen) */}
-      <div className="flex-1 w-full h-full relative">
+      {/* Main Video Editor iframe (Direct 100% Fullscreen Absolute Layout) */}
+      <div className="absolute inset-0 w-full h-full overflow-hidden bg-[#0b0314]">
         <iframe 
           ref={iframeRef}
           src="/seenly-editor/index.html?mode=social" 
           title="Seenly Editor"
-          className="w-full h-full border-0 bg-[#0b0314]"
+          className="w-full h-full border-0 block"
+          style={{ width: '100vw', height: '100vh', position: 'absolute', top: 0, left: 0 }}
+          onLoad={() => {
+            try {
+              if (iframeRef.current && iframeRef.current.contentWindow) {
+                iframeRef.current.contentWindow.dispatchEvent(new Event('resize'));
+              }
+            } catch (e) {}
+          }}
           allow="cross-origin-isolated; autoplay; camera; microphone; display-capture"
         />
       </div>

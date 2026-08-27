@@ -3,25 +3,55 @@
   <head>
     <script>
       (function() {
-        if (window.location.search.includes('reset=true')) {
-          console.log('Resetting Seenly Editor layout and workspaces...');
-          for (var i = 0; i < localStorage.length; i++) {
-            var key = localStorage.key(i);
-            if (key && (
-              key.includes('layout') || 
-              key.includes('workspace') || 
-              key.includes('openreel') || 
-              key.includes('motion-') || 
-              key.includes('panel') ||
-              key.includes('gl-')
-            )) {
-              console.log('Removing corrupted layout key:', key);
-              localStorage.removeItem(key);
-              i--;
+        var shouldReset = window.location.search.includes('reset=true');
+        if (shouldReset) {
+          console.log('Resetting Seenly Editor layout, workspaces, and cached state...');
+          try {
+            var keysToRemove = [];
+            for (var i = 0; i < localStorage.length; i++) {
+              var k = localStorage.key(i);
+              if (k && (
+                k.includes('layout') || 
+                k.includes('workspace') || 
+                k.includes('openreel') || 
+                k.includes('motion') || 
+                k.includes('panel') ||
+                k.includes('gl-') ||
+                k.includes('dock') ||
+                k.includes('editor') ||
+                k.includes('astryx') ||
+                k.includes('golden')
+              )) {
+                keysToRemove.push(k);
+              }
             }
-          }
+            keysToRemove.forEach(function(k) { localStorage.removeItem(k); });
+          } catch(e) {}
+
+          try { sessionStorage.clear(); } catch(e) {}
+
+          try {
+            if (window.indexedDB && window.indexedDB.databases) {
+              window.indexedDB.databases().then(function(dbs) {
+                dbs.forEach(function(db) {
+                  if (db.name && (db.name.includes('openreel') || db.name.includes('layout') || db.name.includes('editor') || db.name.includes('astryx'))) {
+                    window.indexedDB.deleteDatabase(db.name);
+                  }
+                });
+              }).catch(function() {});
+            }
+          } catch(e) {}
+
           window.history.replaceState({}, document.title, window.location.pathname + "?mode=social");
         }
+
+        // Auto trigger resize events periodically on load to force full container calculation
+        var count = 0;
+        var resizeInterval = setInterval(function() {
+          window.dispatchEvent(new Event('resize'));
+          count++;
+          if (count > 15) clearInterval(resizeInterval);
+        }, 200);
       })();
     </script>
 
@@ -29,19 +59,47 @@
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="./icons/favicon-16.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#6366f1" />
-    <meta name="description" content="Professional browser-based video, audio, and photo editing application" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#0b0314" />
+    <meta name="description" content="Seenly Professional Video Studio" />
     <link rel="manifest" href="./manifest.json" />
     <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Alfa+Slab+One&family=Anton&family=Archivo+Black&family=Bangers&family=Bebas+Neue&family=Black+Ops+One&family=Bungee&family=Caveat:wght@400;700&family=Cinzel:wght@400;700;900&family=Comfortaa:wght@300;400;700&family=Concert+One&family=Creepster&family=Dancing+Script:wght@400;700&family=DM+Sans:wght@400;500;700&family=DM+Serif+Display&family=Fredoka+One&family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600&family=Great+Vibes&family=Inter:wght@300;400;500;600;700;800;900&family=Lato:wght@300;400;700;900&family=Lexend:wght@300;400;500;600;700&family=Lobster&family=Lora:wght@400;500;600;700&family=Merriweather:wght@300;400;700;900&family=Montserrat:wght@300;400;500;600;700;800;900&family=Nunito:wght@300;400;600;700;800&family=Open+Sans:wght@300;400;600;700;800&family=Oswald:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:wght@400;500;600;700;800;900&family=Poppins:wght@300;400;500;600;700;800;900&family=Press+Start+2P&family=Quicksand:wght@300;400;500;600;700&family=Raleway:wght@300;400;500;600;700;800&family=Righteous&family=Roboto:wght@300;400;500;700;900&family=Roboto+Condensed:wght@300;400;700&family=Roboto+Mono:wght@300;400;500;700&family=Roboto+Slab:wght@300;400;500;700&family=Rock+Salt&family=Rubik:wght@300;400;500;600;700;800&family=Sacramento&family=Satisfy&family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&family=Staatliches&family=Teko:wght@300;400;500;600;700&family=Titan+One&family=Ubuntu:wght@300;400;500;700&family=Work+Sans:wght@300;400;500;600;700;800&family=Yellowtail&family=Zilla+Slab:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-    <title>Seenly Editor Video - Professional Video Editor</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <title>Seenly Editor Video Studio</title>
     <script type="module" crossorigin src="./assets/index-DXMqAQce.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-GXGTFKWS.css">
+
+    <style>
+      /* Enforce 100% full viewport coverage without corner collapse */
+      html, body {
+        width: 100vw !important;
+        height: 100vh !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+        position: fixed !important;
+        inset: 0 !important;
+        background-color: #0b0314 !important;
+        display: flex !important;
+        flex-direction: column !important;
+      }
+      #root {
+        width: 100% !important;
+        height: 100% !important;
+        min-width: 100% !important;
+        min-height: 100% !important;
+        flex: 1 1 auto !important;
+        position: absolute !important;
+        inset: 0 !important;
+        overflow: hidden !important;
+        display: flex !important;
+        flex-direction: column !important;
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"></div>
   </body>
 </html>
