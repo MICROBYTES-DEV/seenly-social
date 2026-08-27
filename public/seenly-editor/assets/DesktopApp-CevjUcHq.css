@@ -1,12 +1,12 @@
 /* ============================================================
    Seenly Editor Desktop — DaVinci-Resolve-style charcoal/emerald tokens
-   Scoped under .seenly-editor-desktop. Overrides the same CSS variable
+   Scoped under .openreel-desktop. Overrides the same CSS variable
    names index.css defines so desktop components reuse the existing
    Tailwind utilities and inherit the Resolve look.
    Surfaces: charcoal-neutral (hue ~250, low chroma).
    Accent: emerald (hue ~162).
    ============================================================ */
-.seenly-editor-desktop {
+.openreel-desktop {
   color-scheme: dark;
 
   --bg: oklch(0.16 0.004 250);

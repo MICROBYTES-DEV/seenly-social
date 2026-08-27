@@ -1,5 +1,5 @@
 /**
- * Seenly Editor Service Worker
+ * OpenReel Service Worker
  *
  * Handles offline functionality by caching application assets.
  * Implements a cache-first strategy for static assets and network-first for API calls.
@@ -10,9 +10,9 @@
  * - 35.4: Inform user that AI requires internet connectivity
  */
 
-const CACHE_NAME = "seenly-editor-v2";
-const STATIC_CACHE_NAME = "seenly-editor-static-v2";
-const DYNAMIC_CACHE_NAME = "seenly-editor-dynamic-v2";
+const CACHE_NAME = "openreel-v2";
+const STATIC_CACHE_NAME = "openreel-static-v2";
+const DYNAMIC_CACHE_NAME = "openreel-dynamic-v2";
 
 /**
  * Static assets to cache on install
@@ -111,7 +111,7 @@ self.addEventListener("activate", (event) => {
             .filter((name) => {
               // Delete old versions of our caches
               return (
-                name.startsWith("seenly-editor-") &&
+                name.startsWith("openreel-") &&
                 name !== STATIC_CACHE_NAME &&
                 name !== DYNAMIC_CACHE_NAME
               );
@@ -287,7 +287,7 @@ async function getCacheStatus() {
   let totalEntries = 0;
 
   for (const name of cacheNames) {
-    if (name.startsWith("seenly-editor-")) {
+    if (name.startsWith("openreel-")) {
       const cache = await caches.open(name);
       const keys = await cache.keys();
       totalEntries += keys.length;
@@ -295,20 +295,20 @@ async function getCacheStatus() {
   }
 
   return {
-    cacheNames: cacheNames.filter((n) => n.startsWith("seenly-editor-")),
+    cacheNames: cacheNames.filter((n) => n.startsWith("openreel-")),
     totalEntries,
     version: CACHE_NAME,
   };
 }
 
 /**
- * Clear all Seenly Editor caches
+ * Clear all OpenReel caches
  */
 async function clearAllCaches() {
   const cacheNames = await caches.keys();
   await Promise.all(
     cacheNames
-      .filter((name) => name.startsWith("seenly-editor-"))
+      .filter((name) => name.startsWith("openreel-"))
       .map((name) => caches.delete(name))
   );
 }

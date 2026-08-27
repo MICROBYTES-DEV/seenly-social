@@ -8120,8 +8120,8 @@ const Preview = () => {
       }
       setPreviewInvalidateCounter((c) => c + 1);
     };
-    window.addEventListener("seenly-editor:preview-invalidate", handler);
-    return () => window.removeEventListener("seenly-editor:preview-invalidate", handler);
+    window.addEventListener("openreel:preview-invalidate", handler);
+    return () => window.removeEventListener("openreel:preview-invalidate", handler);
   }, []);
   reactExports.useEffect(() => {
     if (isPlaying || previewInvalidateCounter === 0) return;

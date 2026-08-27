@@ -1931,7 +1931,7 @@ Rules: Do not alter original text. Do not over-tag. Do not use conflicting tags.
 
 function useElevenLabsApi(options) {
   const { provider, hasElevenLabsKey, settingsOpen, elevenLabsModel, defaultLlmProvider } = options;
-  const isDesktop = typeof window !== "undefined" && window.seenly-editor?.platform === "desktop";
+  const isDesktop = typeof window !== "undefined" && window.openreel?.platform === "desktop";
   const {
     cachedElevenLabsVoices,
     cachedElevenLabsModels,
@@ -3827,7 +3827,7 @@ const SaveTemplateDialog = ({
                 type: "text",
                 value: tags,
                 onChange: setTags,
-                placeholder: "intro, animated, seenly-video",
+                placeholder: "intro, animated, youtube",
                 width: "100%"
               }
             ),
@@ -4222,9 +4222,9 @@ const TemplateVariablesPanel = ({
 
 const CATEGORY_ICONS = {
   "social-media": Share,
-  seenly-video: Video,
-  seenly-clips: Smartphone,
-  seenly: Smartphone,
+  youtube: Video,
+  tiktok: Smartphone,
+  instagram: Smartphone,
   business: Briefcase,
   personal: User,
   slideshow: Images,
@@ -6810,8 +6810,8 @@ const TRANSITIONS = [
     }
   }))
 ];
-const EFFECT_DRAG_MIME = "application/x-seenly-editor-effect";
-const TRANSITION_DRAG_MIME = "application/x-seenly-editor-transition";
+const EFFECT_DRAG_MIME = "application/x-openreel-effect";
+const TRANSITION_DRAG_MIME = "application/x-openreel-transition";
 const PREVIEW_CYCLE_MS = 1800;
 const EffectCard = ({ def, thumbUrl, onApply }) => {
   const [progress, setProgress] = reactExports.useState(0.72);
@@ -7291,7 +7291,7 @@ const UPLOAD_STREAM_PATH = "/api/file-stream-upload";
 async function uploadFileStream(file, options = {}) {
   const form = new FormData();
   form.append("file", file);
-  form.append("uploadPath", options.uploadPath ?? "seenly-editor");
+  form.append("uploadPath", options.uploadPath ?? "openreel");
   if (options.fileName) form.append("fileName", options.fileName);
   return kieaiPostForm(UPLOAD_STREAM_PATH, form);
 }
@@ -7369,7 +7369,7 @@ const ASPECT_RATIO_OPTIONS = [
   { value: "9:16", label: "9:16 Story" },
   { value: "2:3", label: "2:3  Portrait" },
   { value: "3:2", label: "3:2  Landscape" },
-  { value: "21:9", label: "Ultra-Wide Cinema (21:9)" }
+  { value: "21:9", label: "21:9 Cinematic" }
 ];
 const ASPECT_RATIO_OPTIONS_AUTO = [
   { value: "auto", label: "Auto" },
@@ -11022,14 +11022,14 @@ const EffectItem = ({
     {
       "data-effect-id": effect.id,
       onDragOver: (event) => {
-        if (event.dataTransfer.types.includes("application/x-seenly-editor-effect-order")) {
+        if (event.dataTransfer.types.includes("application/x-openreel-effect-order")) {
           event.preventDefault();
           event.dataTransfer.dropEffect = "move";
         }
       },
       onDrop: (event) => {
         const sourceEffectId = event.dataTransfer.getData(
-          "application/x-seenly-editor-effect-order"
+          "application/x-openreel-effect-order"
         );
         if (!sourceEffectId) return;
         event.preventDefault();
@@ -11053,7 +11053,7 @@ const EffectItem = ({
                   onDragStart: (event) => {
                     event.dataTransfer.effectAllowed = "move";
                     event.dataTransfer.setData(
-                      "application/x-seenly-editor-effect-order",
+                      "application/x-openreel-effect-order",
                       effect.id
                     );
                   },
@@ -13724,7 +13724,7 @@ const NoiseReductionSection = ({
         toggleAudioEffect(audioTargetClipId, existingEffectId, true);
         setAudioEffectPreviewBypass(audioTargetClipId, existingEffectId, false);
         setEnabled(true);
-        window.dispatchEvent(new CustomEvent("seenly-editor:preview-invalidate"));
+        window.dispatchEvent(new CustomEvent("openreel:preview-invalidate"));
         return existingEffectId;
       }
       const applyResult = bridge.applyNoiseReduction(audioTargetClipId, nextConfig);
@@ -13734,7 +13734,7 @@ const NoiseReductionSection = ({
       setEffectId(applyResult.effectId);
       setAudioEffectPreviewBypass(audioTargetClipId, applyResult.effectId, false);
       setEnabled(true);
-      window.dispatchEvent(new CustomEvent("seenly-editor:preview-invalidate"));
+      window.dispatchEvent(new CustomEvent("openreel:preview-invalidate"));
       return applyResult.effectId;
     },
     [audioTargetClipId, effectId, setAudioEffectPreviewBypass, toggleAudioEffect]
@@ -13752,7 +13752,7 @@ const NoiseReductionSection = ({
         }
       } else if (effectId) {
         toggleAudioEffect(audioTargetClipId, effectId, newEnabled);
-        window.dispatchEvent(new CustomEvent("seenly-editor:preview-invalidate"));
+        window.dispatchEvent(new CustomEvent("openreel:preview-invalidate"));
       }
       setEnabled(newEnabled);
     },
@@ -13771,7 +13771,7 @@ const NoiseReductionSection = ({
         const newConfig = { ...prev, [key]: value };
         if (effectId && enabled) {
           bridge.updateNoiseReduction(audioTargetClipId, effectId, newConfig);
-          window.dispatchEvent(new CustomEvent("seenly-editor:preview-invalidate"));
+          window.dispatchEvent(new CustomEvent("openreel:preview-invalidate"));
         }
         return newConfig;
       });
@@ -13938,7 +13938,7 @@ const NoiseReductionSection = ({
         return;
       }
       setAudioEffectPreviewBypass(audioTargetClipId, effectId, mode === "original");
-      window.dispatchEvent(new CustomEvent("seenly-editor:preview-invalidate"));
+      window.dispatchEvent(new CustomEvent("openreel:preview-invalidate"));
     },
     [audioTargetClipId, effectId, setAudioEffectPreviewBypass]
   );
@@ -14412,7 +14412,7 @@ const BackgroundRemovalSection = ({ clipId, onSettingsChange }) => {
         engine.setSettings(clipId, newSettings);
       }
       onSettingsChange?.(newSettings);
-      window.dispatchEvent(new CustomEvent("seenly-editor:preview-invalidate"));
+      window.dispatchEvent(new CustomEvent("openreel:preview-invalidate"));
     },
     [settings, clipId, onSettingsChange]
   );
@@ -20047,7 +20047,7 @@ const AudioDuckingSection = ({
       if (!applied) {
         throw new Error("Failed to persist ducking on this clip.");
       }
-      window.dispatchEvent(new CustomEvent("seenly-editor:preview-invalidate"));
+      window.dispatchEvent(new CustomEvent("openreel:preview-invalidate"));
     } catch (error) {
       setErrorMessage(
         error instanceof Error ? error.message : "Failed to apply ducking."
@@ -20064,7 +20064,7 @@ const AudioDuckingSection = ({
     }
     setSettings(DEFAULT_SETTINGS);
     setErrorMessage(null);
-    window.dispatchEvent(new CustomEvent("seenly-editor:preview-invalidate"));
+    window.dispatchEvent(new CustomEvent("openreel:preview-invalidate"));
   }, [audioTargetClip?.id, clearClipAudioDucking, clipId]);
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs(
@@ -23507,7 +23507,7 @@ const Transform3DSection = ({
   ] });
 };
 
-const DB_NAME = "seenly-editor-motion-presets";
+const DB_NAME = "openreel-motion-presets";
 const DB_VERSION = 1;
 const STORE_NAME = "userPresets";
 function openPresetDB() {
@@ -26892,12 +26892,12 @@ const AdjustmentLayerSection = ({
 };
 
 const PLATFORM_ICONS = {
-  seenly-video: Monitor,
-  seenly-clips: Smartphone,
-  "seenly-reels": Smartphone,
-  "seenly-feed": Square,
-  "seenly-stories": Smartphone,
-  "seenly-video-shorts": Smartphone,
+  youtube: Monitor,
+  tiktok: Smartphone,
+  "instagram-reels": Smartphone,
+  "instagram-feed": Square,
+  "instagram-stories": Smartphone,
+  "youtube-shorts": Smartphone,
   facebook: Monitor,
   twitter: Monitor,
   linkedin: Monitor
@@ -26918,7 +26918,7 @@ const AutoReframeSection = ({
   const [isApplied, setIsApplied] = reactExports.useState(false);
   const [progress, setProgress] = reactExports.useState(0);
   const [progressMessage, setProgressMessage] = reactExports.useState("");
-  const [selectedPlatform, setSelectedPlatform] = reactExports.useState("seenly-clips");
+  const [selectedPlatform, setSelectedPlatform] = reactExports.useState("tiktok");
   reactExports.useEffect(() => {
     const engine = getAutoReframeEngine();
     if (engine) {
@@ -29363,7 +29363,7 @@ function AIJobList() {
             size: "sm",
             className: "ml-2 shrink-0 text-[10px] text-text-muted hover:text-text-primary",
             onClick: () => {
-              const cancel = window.seenly-editor?.gpu ? window.seenly-editor.gpu.cancelJob(job.jobID) : getWebGpuClient().cancelJob(job.jobID);
+              const cancel = window.openreel?.gpu ? window.openreel.gpu.cancelJob(job.jobID) : getWebGpuClient().cancelJob(job.jobID);
               void cancel.catch(() => void 0);
               useGpuJobStore.getState().removeJob(job.jobID);
             }
@@ -31293,7 +31293,7 @@ const InspectorPanel = () => {
       try {
         await waitForEffectApplicationPaint();
         await apply();
-        window.dispatchEvent(new CustomEvent("seenly-editor:preview-invalidate"));
+        window.dispatchEvent(new CustomEvent("openreel:preview-invalidate"));
         await waitForEffectApplicationPaint();
       } finally {
         finishEffectApplication();

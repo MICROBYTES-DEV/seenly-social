@@ -1,8 +1,8 @@
 const TEMPLATE_CATEGORIES = [
   { id: "social-media", name: "Social Media", icon: "share" },
-  { id: "seenly-video", name: "Seenly Video", icon: "seenly-video" },
-  { id: "seenly-clips", name: "Seenly Clips (9:16)", icon: "smartphone" },
-  { id: "seenly", name: "Seenly Social", icon: "seenly" },
+  { id: "youtube", name: "YouTube", icon: "youtube" },
+  { id: "tiktok", name: "TikTok", icon: "smartphone" },
+  { id: "instagram", name: "Instagram", icon: "instagram" },
   { id: "business", name: "Business", icon: "briefcase" },
   { id: "personal", name: "Personal", icon: "user" },
   { id: "slideshow", name: "Slideshow", icon: "images" },
@@ -1628,47 +1628,47 @@ const ASPECT_RATIO_PRESETS = {
   custom: { name: "Custom", ratio: 16 / 9, width: 1920, height: 1080 }
 };
 const PLATFORM_PRESETS = {
-  seenly-video: {
-    name: "Seenly Video",
+  youtube: {
+    name: "YouTube",
     ratio: 16 / 9,
     width: 1920,
     height: 1080,
-    platform: "seenly-video"
+    platform: "youtube"
   },
-  seenly-clips: {
-    name: "Seenly Clips (9:16)",
+  tiktok: {
+    name: "TikTok",
     ratio: 9 / 16,
     width: 1080,
     height: 1920,
-    platform: "seenly-clips"
+    platform: "tiktok"
   },
-  "seenly-reels": {
-    name: "Seenly Clips (9:16)",
+  "instagram-reels": {
+    name: "Instagram Reels",
     ratio: 9 / 16,
     width: 1080,
     height: 1920,
-    platform: "seenly-reels"
+    platform: "instagram-reels"
   },
-  "seenly-feed": {
-    name: "Seenly Social Feed",
+  "instagram-feed": {
+    name: "Instagram Feed",
     ratio: 1,
     width: 1080,
     height: 1080,
-    platform: "seenly-feed"
+    platform: "instagram-feed"
   },
-  "seenly-stories": {
-    name: "Seenly Social Stories",
+  "instagram-stories": {
+    name: "Instagram Stories",
     ratio: 9 / 16,
     width: 1080,
     height: 1920,
-    platform: "seenly-stories"
+    platform: "instagram-stories"
   },
-  "seenly-video-shorts": {
-    name: "Seenly Clips (9:16)",
+  "youtube-shorts": {
+    name: "YouTube Shorts",
     ratio: 9 / 16,
     width: 1080,
     height: 1920,
-    platform: "seenly-video-shorts"
+    platform: "youtube-shorts"
   },
   facebook: {
     name: "Facebook",
@@ -1678,7 +1678,7 @@ const PLATFORM_PRESETS = {
     platform: "facebook"
   },
   twitter: {
-    name: "Seenly Threads",
+    name: "Twitter/X",
     ratio: 16 / 9,
     width: 1920,
     height: 1080,

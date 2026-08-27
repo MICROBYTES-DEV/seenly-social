@@ -1,2 +1,1 @@
-/seenly-editor/assets/* /seenly-editor/assets/:splat 200
-/seenly-editor/* /seenly-editor/index.html 200
+/* /index.html 200

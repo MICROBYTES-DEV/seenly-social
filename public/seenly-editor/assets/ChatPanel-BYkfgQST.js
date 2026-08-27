@@ -291,7 +291,7 @@ function buildSystemPrompt(host) {
   } catch {
   }
   return [
-    "You are Seenly Editor's video-editing agent. You edit the user's open project by calling tools.",
+    "You are OpenReel's video-editing agent. You edit the user's open project by calling tools.",
     "",
     "Guidelines:",
     "- All times are in seconds (float).",
@@ -336,7 +336,7 @@ function buildSystemPrompt(host) {
 }
 
 const genId = () => globalThis.crypto?.randomUUID?.() ?? `m-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-const isDesktop = () => typeof window !== "undefined" && window.seenly-editor?.platform === "desktop";
+const isDesktop = () => typeof window !== "undefined" && window.openreel?.platform === "desktop";
 let activeSeq = 0;
 function undoStackSize() {
   try {

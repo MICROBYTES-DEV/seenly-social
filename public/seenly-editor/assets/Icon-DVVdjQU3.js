@@ -432,7 +432,7 @@ function triggerAnchorDownload(data, filename, onRelease) {
     { once: true }
   );
 }
-const OPFS_TMP_PREFIX = ".seenly-editor-export-";
+const OPFS_TMP_PREFIX = ".openreel-export-";
 const OPFS_TMP_TTL_MS = 60 * 60 * 1e3;
 async function getOpfsRoot() {
   try {
@@ -549,16 +549,16 @@ async function createFallbackWritable(filename, mime) {
 }
 async function createDownloadWritable(filename, mime) {
   const ext = filename.split(".").pop() || "mp4";
-  if (typeof window.seenly-editor?.fs?.showSaveDialog === "function") {
-    const chosen = await window.seenly-editor.fs.showSaveDialog({
+  if (typeof window.openreel?.fs?.showSaveDialog === "function") {
+    const chosen = await window.openreel.fs.showSaveDialog({
       defaultPath: filename,
       filters: [{ name: "Media file", extensions: [ext] }]
     });
     if (!chosen) {
       throw new DOMException("User cancelled", "AbortError");
     }
-    window.__seenly-editorExportPath = chosen;
-    const handleId = await window.seenly-editor.fs.openWrite(chosen);
+    window.__openreelExportPath = chosen;
+    const handleId = await window.openreel.fs.openWrite(chosen);
     let cursor = 0;
     return {
       async seek(position) {
@@ -579,14 +579,14 @@ async function createDownloadWritable(filename, mime) {
         } else {
           return;
         }
-        await window.seenly-editor.fs.writeChunk(handleId, bytes, cursor);
+        await window.openreel.fs.writeChunk(handleId, bytes, cursor);
         cursor += bytes.byteLength;
       },
       async close() {
-        await window.seenly-editor.fs.closeWrite(handleId);
+        await window.openreel.fs.closeWrite(handleId);
       },
       async abort() {
-        await window.seenly-editor.fs.abortWrite(handleId);
+        await window.openreel.fs.abortWrite(handleId);
       },
       async truncate() {
       }
@@ -694,17 +694,17 @@ function useExportRunner(options) {
   const showSavePicker = reactExports.useCallback(
     async (filename, ext, opts) => {
       const mime = mimeForExt(ext);
-      if (typeof window.seenly-editor?.fs?.showSaveDialog === "function") {
-        const chosen = await window.seenly-editor.fs.showSaveDialog({
+      if (typeof window.openreel?.fs?.showSaveDialog === "function") {
+        const chosen = await window.openreel.fs.showSaveDialog({
           defaultPath: filename,
           filters: [{ name: "Media file", extensions: [ext] }]
         });
         if (!chosen) {
           throw new DOMException("User cancelled", "AbortError");
         }
-        window.__seenly-editorExportPath = chosen;
+        window.__openreelExportPath = chosen;
         if (ext === "wav" || opts?.streamToFile === true) {
-          const handleId = await window.seenly-editor.fs.openWrite(chosen);
+          const handleId = await window.openreel.fs.openWrite(chosen);
           let cursor = 0;
           return {
             async seek(position) {
@@ -721,14 +721,14 @@ function useExportRunner(options) {
               } else {
                 return;
               }
-              await window.seenly-editor.fs.writeChunk(handleId, bytes, cursor);
+              await window.openreel.fs.writeChunk(handleId, bytes, cursor);
               cursor += bytes.byteLength;
             },
             async close() {
-              await window.seenly-editor.fs.closeWrite(handleId);
+              await window.openreel.fs.closeWrite(handleId);
             },
             async abort() {
-              await window.seenly-editor.fs.abortWrite(handleId);
+              await window.openreel.fs.abortWrite(handleId);
             },
             async truncate() {
             }
@@ -900,7 +900,7 @@ const useSettingsStore = create()(
         closeSettings: () => set({ settingsOpen: false })
       }),
       {
-        name: "seenly-editor-settings",
+        name: "openreel-settings",
         version: 2,
         migrate: (persisted, version) => {
           const next = persisted ?? {};

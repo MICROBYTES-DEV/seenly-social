@@ -1,6 +1,6 @@
 {
-  "name": "Seenly Editor",
-  "short_name": "Seenly Editor",
+  "name": "OpenReel",
+  "short_name": "OpenReel",
   "description": "Professional browser-based video, audio, and photo editing application",
   "start_url": "/",
   "display": "standalone",

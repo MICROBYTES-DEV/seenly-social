@@ -277,10 +277,10 @@ const badgeVariantClassName = {
 
 const SOCIAL_MEDIA_PRESETS = [
   {
-    id: "seenly-video-4k",
-    name: "Seenly Video 4K",
-    description: "Best quality for Seenly Video 4K - 50Mbps",
-    platform: "Seenly Video",
+    id: "youtube-4k",
+    name: "YouTube 4K",
+    description: "Best quality for YouTube 4K - 50Mbps",
+    platform: "YouTube",
     category: "social",
     aspectRatio: "16:9",
     recommended: true,
@@ -304,10 +304,10 @@ const SOCIAL_MEDIA_PRESETS = [
     }
   },
   {
-    id: "seenly-video-4k-60",
-    name: "Seenly Video 4K 60fps",
+    id: "youtube-4k-60",
+    name: "YouTube 4K 60fps",
     description: "4K 60fps for gaming/motion - 65Mbps",
-    platform: "Seenly Video",
+    platform: "YouTube",
     category: "social",
     aspectRatio: "16:9",
     settings: {
@@ -330,10 +330,10 @@ const SOCIAL_MEDIA_PRESETS = [
     }
   },
   {
-    id: "seenly-video-1080p",
-    name: "Seenly Video 1080p HD",
-    description: "Standard HD quality for Seenly Video",
-    platform: "Seenly Video",
+    id: "youtube-1080p",
+    name: "YouTube 1080p HD",
+    description: "Standard HD quality for YouTube",
+    platform: "YouTube",
     category: "social",
     aspectRatio: "16:9",
     settings: {
@@ -356,10 +356,10 @@ const SOCIAL_MEDIA_PRESETS = [
     }
   },
   {
-    id: "seenly-video-shorts",
-    name: "Seenly Clips (9:16)",
-    description: "Vertical format for Seenly Clips (9:16) (60s max)",
-    platform: "Seenly Video",
+    id: "youtube-shorts",
+    name: "YouTube Shorts",
+    description: "Vertical format for YouTube Shorts (60s max)",
+    platform: "YouTube",
     category: "social",
     aspectRatio: "9:16",
     maxDuration: 60,
@@ -383,10 +383,10 @@ const SOCIAL_MEDIA_PRESETS = [
     }
   },
   {
-    id: "seenly-clips",
-    name: "Seenly Clips (9:16)",
-    description: "Optimized for Seenly Clips (9:16) (3min max)",
-    platform: "Seenly Clips (9:16)",
+    id: "tiktok",
+    name: "TikTok",
+    description: "Optimized for TikTok (3min max)",
+    platform: "TikTok",
     category: "social",
     aspectRatio: "9:16",
     maxDuration: 180,
@@ -412,10 +412,10 @@ const SOCIAL_MEDIA_PRESETS = [
     }
   },
   {
-    id: "seenly-reels",
-    name: "Seenly Clips (9:16)",
+    id: "instagram-reels",
+    name: "Instagram Reels",
     description: "Vertical format for Reels (90s max)",
-    platform: "Seenly Social",
+    platform: "Instagram",
     category: "social",
     aspectRatio: "9:16",
     maxDuration: 90,
@@ -439,10 +439,10 @@ const SOCIAL_MEDIA_PRESETS = [
     }
   },
   {
-    id: "seenly-feed",
-    name: "Seenly Social Feed Video",
+    id: "instagram-feed",
+    name: "Instagram Feed Video",
     description: "Square format for feed posts (60s max)",
-    platform: "Seenly Social",
+    platform: "Instagram",
     category: "social",
     aspectRatio: "1:1",
     maxDuration: 60,
@@ -466,10 +466,10 @@ const SOCIAL_MEDIA_PRESETS = [
     }
   },
   {
-    id: "seenly-story",
-    name: "Seenly Social Story",
+    id: "instagram-story",
+    name: "Instagram Story",
     description: "Vertical format for Stories (15s per clip)",
-    platform: "Seenly Social",
+    platform: "Instagram",
     category: "social",
     aspectRatio: "9:16",
     maxDuration: 15,
@@ -494,7 +494,7 @@ const SOCIAL_MEDIA_PRESETS = [
   },
   {
     id: "twitter",
-    name: "Seenly Threads",
+    name: "Twitter/X",
     description: "Optimized for Twitter (2min 20s max)",
     platform: "Twitter",
     category: "social",
@@ -1030,7 +1030,7 @@ const ALL_EXPORT_PRESETS = [
   ...ARCHIVE_PRESETS,
   ...AUDIO_PRESETS
 ];
-const CUSTOM_PRESETS_KEY = "seenly-editor-custom-export-presets";
+const CUSTOM_PRESETS_KEY = "openreel-custom-export-presets";
 class ExportPresetsManager {
   customPresets = [];
   listeners = /* @__PURE__ */ new Set();
@@ -1151,18 +1151,18 @@ function getRecommendedPresetsForAspectRatio(presets, aspectType) {
 function getAspectRatioLabel(aspectType) {
   switch (aspectType) {
     case "vertical":
-      return "Vertical (Seenly Clips (9:16), Reels, Shorts)";
+      return "Vertical (TikTok, Reels, Shorts)";
     case "square":
-      return "Square (Seenly Social Feed)";
+      return "Square (Instagram Feed)";
     case "horizontal":
-      return "Horizontal (Seenly Video, Twitter)";
+      return "Horizontal (YouTube, Twitter)";
   }
 }
 const PLATFORM_ICONS = {
-  Seenly Video: Video,
-  Seenly Social: Share2,
+  YouTube: Video,
+  Instagram: Share2,
   Twitter: Share2,
-  Seenly Clips (9:16): Music,
+  TikTok: Music,
   Facebook: Share2,
   LinkedIn: Share2,
   Broadcast: Monitor,
@@ -1324,7 +1324,7 @@ const ExportDialog = ({
     aspectType
   );
   const filteredPresets = selectedPlatform === "recommended" ? recommendedForVideo.length > 0 ? recommendedForVideo : exportPresetsManager.getRecommendedPresets() : selectedPlatform ? presets.filter((p) => p.platform === selectedPlatform) : exportPresetsManager.getRecommendedPresets();
-  const isDesktop = typeof window !== "undefined" && window.seenly-editor?.platform === "desktop";
+  const isDesktop = typeof window !== "undefined" && window.openreel?.platform === "desktop";
   const isNativeExportAvailable = isDesktop;
   const guardrailActive = activeTab !== "reduce" && !isNativeExportAvailable && exportSettingsRequireNativeEncoder(effectiveSettings);
   const guardrailBlocking = guardrailActive && !h264FallbackAcknowledged;
@@ -2134,12 +2134,12 @@ function deriveSourceExportMatch(project) {
 }
 
 const ASPECT_PRESETS = [
-  { label: "Landscape Cinema (16:9)", width: 1920, height: 1080 },
-  { label: "Seenly Clips (9:16 Portrait)", width: 1080, height: 1920 },
-  { label: "Square Feed Post (1:1)", width: 1080, height: 1080 },
-  { label: "Portrait Feed (4:5)", width: 1080, height: 1350 },
+  { label: "16:9 Landscape (1080p)", width: 1920, height: 1080 },
+  { label: "9:16 Vertical (TikTok/Reels)", width: 1080, height: 1920 },
+  { label: "1:1 Square", width: 1080, height: 1080 },
+  { label: "4:5 Portrait", width: 1080, height: 1350 },
   { label: "4:3 Standard", width: 1440, height: 1080 },
-  { label: "Ultra-Wide Cinema (21:9)", width: 2560, height: 1080 },
+  { label: "21:9 Cinematic", width: 2560, height: 1080 },
   { label: "4K Landscape", width: 3840, height: 2160 }
 ];
 const BACKGROUND_SWATCHES = [
@@ -2215,7 +2215,7 @@ const GeneralPanel = () => {
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(ToolcraftText, { type: "body", color: "primary", className: "text-sm font-medium", children: "Project Composition" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(ToolcraftText, { type: "supporting", color: "secondary", className: "mt-0.5 text-xs", children: "Set the canvas dimensions for your project. Pick a preset for Seenly Clips (9:16), Reels, Seenly Video, or enter custom values." })
+        /* @__PURE__ */ jsxRuntimeExports.jsx(ToolcraftText, { type: "supporting", color: "secondary", className: "mt-0.5 text-xs", children: "Set the canvas dimensions for your project. Pick a preset for TikTok, Reels, YouTube, or enter custom values." })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-2 gap-2", children: ASPECT_PRESETS.map((preset) => {
         const isActive = preset.width === projectWidth && preset.height === projectHeight;
@@ -2983,14 +2983,14 @@ const ApiKeysPanel = () => {
   ] });
 };
 
-const isDesktop$1 = () => typeof window !== "undefined" && window.seenly-editor?.platform === "desktop";
+const isDesktop$1 = () => typeof window !== "undefined" && window.openreel?.platform === "desktop";
 function clientConfigSnippet(shimPath) {
   return JSON.stringify(
     {
       mcpServers: {
-        seenly-editor: {
+        openreel: {
           command: "node",
-          args: [shimPath || "<path to seenly-editor-mcp shim>"]
+          args: [shimPath || "<path to openreel-mcp shim>"]
         }
       }
     },
@@ -3014,7 +3014,7 @@ const McpPanel = () => {
   const [revealToken, setRevealToken] = reactExports.useState(false);
   const [testing, setTesting] = reactExports.useState(false);
   const refresh = reactExports.useCallback(async () => {
-    const bridge = window.seenly-editor?.mcp;
+    const bridge = window.openreel?.mcp;
     if (!bridge) return;
     try {
       const nextStatus = await bridge.getStatus();
@@ -3034,7 +3034,7 @@ const McpPanel = () => {
     void refresh();
   }, [refresh]);
   const handleRotate = reactExports.useCallback(async () => {
-    const bridge = window.seenly-editor?.mcp;
+    const bridge = window.openreel?.mcp;
     if (!bridge) return;
     try {
       setStatus(await bridge.rotateToken());
@@ -3044,7 +3044,7 @@ const McpPanel = () => {
     }
   }, []);
   const handleTest = reactExports.useCallback(async () => {
-    const bridge = window.seenly-editor?.mcp;
+    const bridge = window.openreel?.mcp;
     if (!bridge) return;
     setTesting(true);
     try {
@@ -3226,7 +3226,7 @@ const McpPanel = () => {
   ] });
 };
 
-const isDesktop = typeof window !== "undefined" && window.seenly-editor?.platform === "desktop";
+const isDesktop = typeof window !== "undefined" && window.openreel?.platform === "desktop";
 const TABS = [
   { id: "general", label: "General", icon: Settings },
   { id: "api-keys", label: "API Keys", icon: Key },
@@ -3315,7 +3315,7 @@ const SettingsDialog = () => {
   );
 };
 
-const TIMELINE_WORKSPACE_STORAGE_KEY = "seenly-editor-timeline-workspace";
+const TIMELINE_WORKSPACE_STORAGE_KEY = "openreel-timeline-workspace";
 const ZOOM_PRESETS = {
   MIN: 10,
   DEFAULT: 50,
