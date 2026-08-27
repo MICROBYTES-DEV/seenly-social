@@ -661,6 +661,14 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
 
     let isMounted = true;
     const loadCoreData = async () => {
+      // SAFE FIX: Don't block UI forever. Force dismiss splash screen after 2.5 seconds so user can see UI while background loads
+      setTimeout(() => {
+        if (isMounted) {
+          setIsFadingOutSplash(true);
+          setTimeout(() => setIsLoading(false), 600);
+        }
+      }, 2500);
+
       let attempts = 0;
       let success = false;
       const MAX_ATTEMPTS = 5;
