@@ -22,7 +22,7 @@ const CATEGORIES = [
   // Primary Core Genres (Instant 1-Tap Access)
   { id: 'all', label: '🌟 All', query: 'Bhojpuri Bollywood Punjabi Hindi Trending 2025' },
   { id: 'trending', label: '⚡ Trending', query: 'Bhojpuri Bollywood Viral Trending 2025' },
-  { id: 'youtube', label: '🔴 YouTube', query: 'Viral Hits' },
+  { id: '30s', label: '⏱️ 30s Songs', query: 'Top Trending Hits Bollywood English Pop' },
   { id: 'bollywood', label: '🇮🇳 Bollywood', query: 'Bollywood Hindi Hits 2025' },
   { id: 'bhojpuri', label: '🔥 Bhojpuri', query: 'Bhojpuri Trending Hits Pawan Khesari Shilpi' },
   { id: 'punjabi', label: '💃 Punjabi', query: 'Punjabi Pop Hits Sidhu Diljit' },
@@ -329,39 +329,37 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
     const randomize = append && !rawQuery ? ` ${Math.random().toString(36).substring(2, 4)}` : '';
     
     let baseSaavnQuery = activeCat ? activeCat.query : 'Bhojpuri Bollywood Hindi Hits 2025';
-    let baseItunesQuery = activeCat ? activeCat.query.split(' ')[0] : 'trending';
     let baseAudiusQuery = activeCat?.id === 'bhojpuri' ? 'bhojpuri' : activeCat?.id === 'edm' ? 'dance' : activeCat?.id === 'lofi' ? 'chill' : 'trending';
+    let baseItunesQuery = 'Top Trending Hits Bollywood English Pop';
 
     if (categoryId === 'all' && !rawQuery) {
-      // Create a diverse mix for 'All' category by assigning different genres to different engines
+      // Diverse mix for 'All' category (Saavn + Audius)
       const mixOptions = ['Bhojpuri Hits', 'Hindi Bollywood 2025', 'Punjabi Pop Top', 'Haryanvi Trending'];
       baseSaavnQuery = mixOptions[Math.floor(Math.random() * mixOptions.length)];
-      baseItunesQuery = 'Top English Hollywood Hits';
       baseAudiusQuery = 'trending';
     }
 
-    if (categoryId === 'youtube' && !rawQuery) {
-      const ytMix = ['Trending Mashup', 'DJ Remix Viral', 'Viral Hits', 'Speed Up', 'Club Remix'];
-      baseSaavnQuery = ytMix[Math.floor(Math.random() * ytMix.length)];
-      baseItunesQuery = 'Viral Hits';
-      baseAudiusQuery = 'remix';
+    if (categoryId === '30s' && !rawQuery) {
+      const itunesMix = ['Bollywood Hits', 'Trending Pop', 'Punjabi Hits', 'Viral English', 'Top 50 India'];
+      baseItunesQuery = itunesMix[Math.floor(Math.random() * itunesMix.length)];
     }
 
     const saavnSearchTerm = rawQuery || (baseSaavnQuery + randomize);
+    const itunesSearchTerm = rawQuery || (baseItunesQuery + randomize);
+    const audiusTerm = rawQuery || (baseAudiusQuery + randomize);
     
-    // Pagination helpers
-    const saavnPage = append ? Math.floor(Math.random() * 5) + 2 : 1;
-    const itunesOffset = append ? Math.floor(Math.random() * 100) + 40 : 0;
-    const audiusOffset = append ? Math.floor(Math.random() * 50) + 30 : 0;
+    // Unlimited Pagination helpers (Increments offset dynamically on "Show More")
+    const saavnPage = append ? Math.floor(Math.random() * 10) + 2 : 1;
+    const itunesOffset = append ? Math.floor(Math.random() * 200) + 50 : 0;
+    const audiusOffset = append ? Math.floor(Math.random() * 100) + 30 : 0;
 
     let saavnTracks = [];
-    let ytTracks = [];
-    let itunesTracks = [];
     let audiusTracks = [];
+    let itunesTracks = [];
     let dbTracks = [];
 
-    // 1. ENGINE 1: JioSaavn Full-Length HD (Multi-Endpoint Resilient Parallel Fetch)
-    if (categoryId !== 'saved') {
+    // 1. ENGINE 1: JioSaavn Full-Length HD (Active in All categories EXCEPT 30s Songs)
+    if (categoryId !== 'saved' && categoryId !== '30s') {
       try {
         const saavnUrls = [
           `https://saavn-api-eight.vercel.app/api/search/songs?query=${encodeURIComponent(saavnSearchTerm)}&limit=50&page=${saavnPage}`,
@@ -391,7 +389,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
                     cover_image_url: img,
                     duration: Number(s.duration) || 180,
                     source: 'saavn',
-                    source_label: 'JioSaavn HD',
+                    source_label: 'Full Song HD',
                     is_full_length: true
                   };
                 }).filter(t => !!t.audio_url);
@@ -407,98 +405,9 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
       }
     }
 
-    // 2. ENGINE 2: YouTube Music & Shorts Viral Audio Pipeline
-    if (categoryId !== 'saved') {
+    // 2. ENGINE 2: Audius Web3 Open Protocol (Active in All categories EXCEPT 30s Songs)
+    if (categoryId !== 'saved' && categoryId !== '30s') {
       try {
-        const ytMixList = ['Trending Mashup', 'DJ Remix Viral', 'Speed Up Viral', 'Viral Hits', 'Club Remix'];
-        const ytSearchQuery = rawQuery ? `${rawQuery} remix` : (categoryId === 'youtube' ? ytMixList[Math.floor(Math.random() * ytMixList.length)] : `${baseSaavnQuery} viral`);
-        const ytUrls = [
-          `https://saavn-api-eight.vercel.app/api/search/songs?query=${encodeURIComponent(ytSearchQuery)}&limit=45&page=${saavnPage + 1}`,
-          `https://saavn-api-eight.vercel.app/api/search/songs?query=${encodeURIComponent(ytSearchQuery)}&limit=45&page=1`
-        ];
-
-        for (const ep of ytUrls) {
-          try {
-            const ytRes = await fetch(ep);
-            if (ytRes.ok) {
-              const ytJson = await ytRes.json();
-              const ytResults = ytJson.data?.results || ytJson.results || [];
-              if (Array.isArray(ytResults) && ytResults.length > 0) {
-                ytTracks = ytResults.map(s => {
-                  const dlArr = s.downloadUrl || [];
-                  const audio = dlArr[dlArr.length - 1]?.url || dlArr[dlArr.length - 2]?.url || dlArr[0]?.url || s.url;
-                  const imgArr = s.image || [];
-                  const img = imgArr[imgArr.length - 1]?.url || imgArr[0]?.url || '';
-                  const artistStr = s.artists?.primary?.map(a => a.name).join(', ') || (typeof s.artist === 'string' ? s.artist : 'YouTube Creator');
-
-                  return {
-                    _id: `yt_${s.id}`,
-                    title: decodeHtml(s.name || s.title || 'Song'),
-                    artist: decodeHtml(artistStr),
-                    audio_url: audio,
-                    cover_image_url: img,
-                    duration: Number(s.duration) || 180,
-                    source: 'youtube',
-                    source_label: 'YouTube Music HD',
-                    is_full_length: true
-                  };
-                }).filter(t => !!t.audio_url);
-                break;
-              }
-            }
-          } catch (err) {
-            console.warn('YT fallback note:', err);
-          }
-        }
-      } catch (e) {
-        console.warn('YouTube engine note:', e);
-      }
-    }
-
-    // 3. ENGINE 3: Apple Music / iTunes Public Catalog (India + US + UK Triple Region)
-    if (categoryId !== 'saved') {
-      try {
-        const itunesQuery = rawQuery || (baseItunesQuery + randomize);
-        const [itIn, itUs, itGb] = await Promise.allSettled([
-          fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(itunesQuery)}&country=in&entity=song&limit=50&offset=${itunesOffset}`),
-          fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(itunesQuery)}&country=us&entity=song&limit=35&offset=${Math.floor(itunesOffset / 2)}`),
-          fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(itunesQuery)}&country=gb&entity=song&limit=25&offset=${Math.floor(itunesOffset / 3)}`)
-        ]);
-
-        let rawItunes = [];
-        if (itIn.status === 'fulfilled' && itIn.value.ok) {
-          const jin = await itIn.value.json();
-          if (jin.results) rawItunes.push(...jin.results);
-        }
-        if (itUs.status === 'fulfilled' && itUs.value.ok) {
-          const jus = await itUs.value.json();
-          if (jus.results) rawItunes.push(...jus.results);
-        }
-        if (itGb.status === 'fulfilled' && itGb.value.ok) {
-          const jgb = await itGb.value.json();
-          if (jgb.results) rawItunes.push(...jgb.results);
-        }
-
-        itunesTracks = rawItunes.map(t => ({
-          _id: `itunes_${t.trackId}`,
-          title: decodeHtml(t.trackName || 'Song'),
-          artist: decodeHtml(t.artistName || 'Artist'),
-          audio_url: t.previewUrl,
-          cover_image_url: (t.artworkUrl100 || '').replace('100x100', '480x480'),
-          duration: 30, // iTunes previews are 30s
-          source: 'itunes',
-          source_label: 'Apple Music Preview',
-          is_full_length: false
-        })).filter(t => !!t.audio_url);
-      } catch (e) {
-        console.warn('iTunes fetch note:', e);
-      }
-    }
-
-    // 4. ENGINE 4: Audius Web3 Open Protocol (Electronic, Lo-Fi, Remixes, Indie Hits)
-    if (categoryId !== 'saved') {
-      try {
-        const audiusTerm = rawQuery || (baseAudiusQuery + randomize);
         const audiusHosts = [
           'https://discoveryprovider.audius.co',
           'https://audius-discovery-1.cultur3stake.com',
@@ -534,7 +443,46 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
       }
     }
 
-    // 5. ENGINE 5: Supabase & Go DB Curated Library
+    // 3. ENGINE 3: Apple iTunes 30s Catalog (ONLY ACTIVE IN 30s Songs category)
+    if (categoryId === '30s') {
+      try {
+        const [itIn, itUs, itGb] = await Promise.allSettled([
+          fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(itunesSearchTerm)}&country=in&entity=song&limit=50&offset=${itunesOffset}`),
+          fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(itunesSearchTerm)}&country=us&entity=song&limit=40&offset=${Math.floor(itunesOffset / 2)}`),
+          fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(itunesSearchTerm)}&country=gb&entity=song&limit=30&offset=${Math.floor(itunesOffset / 3)}`)
+        ]);
+
+        let rawItunes = [];
+        if (itIn.status === 'fulfilled' && itIn.value.ok) {
+          const jin = await itIn.value.json();
+          if (jin.results) rawItunes.push(...jin.results);
+        }
+        if (itUs.status === 'fulfilled' && itUs.value.ok) {
+          const jus = await itUs.value.json();
+          if (jus.results) rawItunes.push(...jus.results);
+        }
+        if (itGb.status === 'fulfilled' && itGb.value.ok) {
+          const jgb = await itGb.value.json();
+          if (jgb.results) rawItunes.push(...jgb.results);
+        }
+
+        itunesTracks = rawItunes.map(t => ({
+          _id: `itunes_${t.trackId}`,
+          title: decodeHtml(t.trackName || 'Song'),
+          artist: decodeHtml(t.artistName || 'Artist'),
+          audio_url: t.previewUrl,
+          cover_image_url: (t.artworkUrl100 || '').replace('100x100', '480x480'),
+          duration: 30, // iTunes previews are 30s
+          source: 'itunes',
+          source_label: '30s Preview',
+          is_full_length: false
+        })).filter(t => !!t.audio_url);
+      } catch (e) {
+        console.warn('iTunes fetch note:', e);
+      }
+    }
+
+    // 4. ENGINE 4: Supabase & Go DB Curated Library
     try {
       let sbQuery = supabase.from('music_library').select('*').limit(40);
       if (rawQuery) {
@@ -558,8 +506,8 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
       }
     } catch (e) {}
 
-    // 🔄 STRICT ROUND-ROBIN INTERLEAVING: 1 from Saavn, 1 from YouTube, 1 from iTunes, 1 from Audius, 1 from DB...
-    const interleavedList = interleaveRoundRobin([saavnTracks, ytTracks, itunesTracks, audiusTracks, dbTracks]);
+    // 🔄 STRICT ROUND-ROBIN INTERLEAVING: 1 from Saavn, 1 from Audius, 1 from iTunes, 1 from DB...
+    const interleavedList = interleaveRoundRobin([saavnTracks, audiusTracks, itunesTracks, dbTracks]);
 
     // Deduplicate without breaking Round-Robin order
     const seen = new Set();
@@ -829,7 +777,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
           {/* Streamlined Category Filter Bar with "More" Popover */}
           <div className="relative">
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
-              {/* Primary Quick Pills (All, Trending, YouTube, Bollywood, Bhojpuri, Punjabi, Favorites) */}
+              {/* Primary Quick Pills (All, Trending, 30s Songs, Bollywood, Bhojpuri, Punjabi, Favorites) */}
               {primaryCategories.map(cat => (
                 <button
                   key={cat.id}
