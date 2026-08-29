@@ -10,7 +10,8 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { 
   Send, Paperclip, Smile, Search, MoreVertical, Phone, Video, 
   Check, CheckCheck, ArrowLeft, Mic, Menu, Lock, Unlock, Plus, Camera,
-  Play, Pause, Square, Trash2, Image as ImageIcon, Film, X, ExternalLink
+  Play, Pause, Square, Trash2, Image as ImageIcon, Film, X, ExternalLink,
+  Copy, Edit3, ShieldCheck, RefreshCw, AlertTriangle
 } from 'lucide-react';
 import GlobalEmojiPicker from './GlobalEmojiPicker';
 import { generateKeyPair, exportPublicKey, importPublicKey, deriveSharedSecret, encryptMessage, decryptMessage } from './cryptoHelper';
@@ -245,7 +246,7 @@ const MessageList = React.memo(({
 
         return (
           <div key={msg.id || idx} className={`flex ${isMe ? 'justify-end' : 'justify-start'} animate-in fade-in slide-in-from-bottom-1 duration-150`}>
-            <div className={`max-w-[75%] rounded-[24px] px-4 py-3 relative group ${
+            <div onClick={() => setActiveContextMenu(activeContextMenu === msg.id ? null : msg.id)} className={`max-w-[75%] rounded-[24px] px-4 py-3 relative group cursor-pointer select-text ${
               isMe 
                 ? 'bg-indigo-500 text-white rounded-tr-sm shadow-[0_8px_15px_rgba(99,102,241,0.25)]' 
                 : 'bg-white text-gray-700 rounded-tl-sm shadow-[5px_5px_15px_rgba(0,0,0,0.05),-5px_-5px_15px_rgba(255,255,255,0.8)]'
@@ -259,34 +260,37 @@ const MessageList = React.memo(({
                 </button>
               )}
               
-              {activeContextMenu === msg.id && isMe && (
-                <div className="absolute -left-28 top-6 bg-white shadow-xl rounded-xl border border-gray-100 py-1 z-50 text-gray-700 w-24 animate-in fade-in zoom-in-95 duration-100">
-                  {parsed.type === 'text' && (
+              {activeContextMenu === msg.id && (
+                <div className={`absolute ${isMe ? '-left-32' : '-right-32'} top-6 bg-white shadow-2xl rounded-2xl border border-gray-100 py-1.5 z-50 text-gray-700 w-32 animate-in fade-in zoom-in-95 duration-100`}>
+                  {parsed.type === 'text' && isMe && (
                     <button 
-                      className="w-full text-left px-3 py-1.5 text-xs font-semibold hover:bg-gray-50 hover:text-indigo-600 transition-colors"
+                      className="w-full text-left px-3.5 py-2 text-xs font-semibold hover:bg-gray-50 hover:text-indigo-600 flex items-center gap-2 transition-colors cursor-pointer"
                       onClick={() => {
                         setEditingMessageId(msg.id);
                         setMessageText(parsed.text);
                         setActiveContextMenu(null);
                       }}
                     >
-                      Edit
+                      <Edit3 size={13} />
+                      <span>Edit</span>
                     </button>
                   )}
                   <button 
-                    className="w-full text-left px-3 py-1.5 text-xs font-semibold hover:bg-gray-50 hover:text-indigo-600 transition-colors"
+                    className="w-full text-left px-3.5 py-2 text-xs font-semibold hover:bg-gray-50 hover:text-indigo-600 flex items-center gap-2 transition-colors cursor-pointer"
                     onClick={() => {
                       navigator.clipboard?.writeText(parsed.text || '');
                       setActiveContextMenu(null);
                     }}
                   >
-                    Copy
+                    <Copy size={13} />
+                    <span>Copy</span>
                   </button>
                   <button 
-                    className="w-full text-left px-3 py-1.5 text-xs font-semibold text-red-500 hover:bg-red-50 transition-colors"
-                    onClick={() => handleDeleteMessage(msg.id)}
+                    className="w-full text-left px-3.5 py-2 text-xs font-bold text-red-500 hover:bg-red-50 flex items-center gap-2 transition-colors cursor-pointer"
+                    onClick={() => handleDeleteMessage(msg.id, isMe)}
                   >
-                    Delete
+                    <Trash2 size={13} />
+                    <span>{isMe ? 'Delete for all' : 'Delete for me'}</span>
                   </button>
                 </div>
               )}
@@ -370,6 +374,7 @@ export default function ChatMessenger({
   const [typingUsers, setTypingUsers] = useState({});
   const [editingMessageId, setEditingMessageId] = useState(null);
   const [activeContextMenu, setActiveContextMenu] = useState(null);
+  const [showChatMenu, setShowChatMenu] = useState(false);
   const [previewImageModal, setPreviewImageModal] = useState(null);
 
   // Audio Voice Recording States
@@ -560,25 +565,26 @@ export default function ChatMessenger({
     };
   }, []);
 
-  // Sync user profile with Supabase on mount & fetch chats
+  // Sync user profile with Supabase on mount & fetch chats (STRICT: Real accounts only)
   useEffect(() => {
     const syncProfileAndFetch = async () => {
       const adminId = localStorage.getItem('adminId') || myUserId.current;
-      const userName = localStorage.getItem('userName') || 'Guest User';
-      let userHandle = adminData?.username || adminData?.email?.split('@')[0] || `user_${adminId.substring(0, 8)}`;
-      userHandle = userHandle.replace('@', '').toLowerCase();
-      const userAvatar = adminData?.avatar_url || '';
+      const userName = adminData?.name || adminData?.display_name || localStorage.getItem('userName');
+      const userHandle = adminData?.username || adminData?.handle;
 
-      try {
-        await supabase.from('profiles').upsert({
-          id: adminId,
-          username: userHandle,
-          display_name: userName,
-          avatar_url: userAvatar,
-          last_seen: new Date().toISOString()
-        });
-      } catch (e) {
-        console.warn('Supabase profile sync notice:', e);
+      // DO NOT sync guest or unauthenticated user_... accounts to Supabase profiles
+      if (userHandle && !userHandle.startsWith('user_') && userName && userName !== 'Guest User') {
+        try {
+          await supabase.from('profiles').upsert({
+            id: adminId,
+            username: userHandle.replace('@', '').toLowerCase(),
+            display_name: userName,
+            avatar_url: adminData?.avatar_url || '',
+            last_seen: new Date().toISOString()
+          });
+        } catch (e) {
+          console.warn('Supabase profile sync notice:', e);
+        }
       }
 
       fetchChats();
@@ -827,6 +833,8 @@ export default function ChatMessenger({
           .from('profiles')
           .select('id, username, display_name, avatar_url')
           .or(`username.ilike.%${cleanVal}%,display_name.ilike.%${cleanVal}%`)
+          .not('username', 'ilike', 'user_%')
+          .not('display_name', 'eq', 'Guest User')
           .neq('id', adminId)
           .limit(10);
 
@@ -966,21 +974,64 @@ export default function ChatMessenger({
   };
 
   // Delete message
-  const handleDeleteMessage = async (msgId) => {
+  // Delete individual message (Delete for Everyone or Delete for Me)
+  const handleDeleteMessage = async (msgId, deleteForEveryone = true) => {
     try {
-      await supabase.from('messages').delete().eq('id', msgId);
+      if (deleteForEveryone) {
+        await supabase.from('messages').delete().eq('id', msgId);
+        if (chatWsRef.current?.readyState === WebSocket.OPEN) {
+          chatWsRef.current.send(JSON.stringify({
+            type: 'delete_message',
+            payload: { id: msgId, chat_id: activeChat }
+          }));
+        }
+      }
+      
       setMessages(prev => ({
         ...prev,
         [activeChat]: (prev[activeChat] || []).filter(m => m.id !== msgId)
       }));
-      if (chatWsRef.current?.readyState === WebSocket.OPEN) {
-        chatWsRef.current.send(JSON.stringify({
-          type: 'delete_message',
-          payload: { id: msgId, chat_id: activeChat }
-        }));
-      }
-    } catch (e) {}
+    } catch (e) {
+      console.warn("Delete message error:", e);
+    }
     setActiveContextMenu(null);
+  };
+
+  // Clear Entire Chat History Ecosystem (Clean Chat)
+  const handleClearChat = async () => {
+    if (!activeChat) return;
+    const confirmClear = window.confirm("Are you sure you want to clear all messages in this conversation?");
+    if (!confirmClear) return;
+
+    try {
+      // 1. Delete all messages from Supabase Database
+      const { error } = await supabase
+        .from('messages')
+        .delete()
+        .eq('chat_id', activeChat);
+
+      if (!error) {
+        // 2. Clear locally
+        setMessages(prev => ({
+          ...prev,
+          [activeChat]: []
+        }));
+
+        // 3. Update chats list last message preview
+        setChats(prev => prev.map(c => c.id === activeChat ? { ...c, lastMessage: "Chat cleared", time: "" } : c));
+
+        // 4. Broadcast clear event via WebSocket
+        if (chatWsRef.current?.readyState === WebSocket.OPEN) {
+          chatWsRef.current.send(JSON.stringify({
+            type: 'clear_chat',
+            payload: { chat_id: activeChat }
+          }));
+        }
+      }
+    } catch (e) {
+      console.warn("Clear chat error:", e);
+    }
+    setShowChatMenu(false);
   };
 
   // ── Voice Recording Engine (MediaRecorder API) ────────────────────────────
@@ -1351,6 +1402,36 @@ export default function ChatMessenger({
                 >
                   <Video size={18} />
                 </button>
+                <div className="relative">
+                  <button 
+                    onClick={() => setShowChatMenu(!showChatMenu)}
+                    className="text-gray-400 hover:text-gray-700 transition-colors p-1.5 active:scale-95 cursor-pointer"
+                    title="Chat Options"
+                  >
+                    <MoreVertical size={18} />
+                  </button>
+
+                  {showChatMenu && (
+                    <div className="absolute right-0 top-8 bg-white shadow-2xl rounded-2xl border border-gray-100 py-1.5 z-50 text-gray-700 w-48 animate-in fade-in zoom-in-95 duration-150">
+                      <button 
+                        className="w-full text-left px-4 py-2.5 text-xs font-bold text-red-500 hover:bg-red-50 flex items-center gap-2 transition-colors cursor-pointer"
+                        onClick={handleClearChat}
+                      >
+                        <Trash2 size={14} />
+                        <span>Clear All Messages</span>
+                      </button>
+                      <div className="h-px bg-gray-100 my-1"></div>
+                      <div className="px-4 py-2 text-[10px] text-gray-400 font-medium">
+                        <div className="flex items-center gap-1.5 text-emerald-600 font-bold mb-0.5">
+                          <ShieldCheck size={12} />
+                          <span>Supabase Live DB</span>
+                        </div>
+                        Encrypted Realtime Storage
+                      </div>
+                    </div>
+                  )}
+                </div>
+
                 <button 
                   onClick={onClose}
                   className="text-gray-400 hover:text-gray-600 transition-colors p-1.5 active:scale-95 cursor-pointer"
