@@ -16,6 +16,7 @@ import { useSocialStore } from '../store/useSocialStore';
 import CommentsSection from './CommentsSection';
 import LikeButton from './LikeButton';
 import VerifiedBadge from './VerifiedBadge';
+import { CLIPS_ICON_WHITE } from './SeenlyClipsIcon';
 import { trackEvent, sendContentReport, sendDeveloperReport } from '../utils/analyticsTracker';
 
 const REEL_KEEP_BEHIND = 1; 
@@ -1602,11 +1603,15 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
         </button>
 
         <button className="clips-nav-btn active">
-          <div style={{ width: '26px', height: '26px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ width: '24px', height: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <img 
-              src="/clips-icon-active.png" 
+              src={CLIPS_ICON_WHITE} 
               alt="Clips" 
-              style={{ width: '100%', height: '100%', objectFit: 'contain', filter: 'drop-shadow(0 2px 8px rgba(255,0,0,0.6))' }} 
+              style={{ width: '100%', height: '100%', objectFit: 'contain' }} 
+              loading="eager"
+              fetchpriority="high"
+              decoding="sync"
+              draggable={false}
             />
           </div>
         </button>

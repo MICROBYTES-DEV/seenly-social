@@ -48,6 +48,7 @@ import { buildCreatorIdentity, getPreferredCreatorMode } from '../utils/creatorI
 import versionData from '../version.json';
 import ThreadsView from './ThreadsView';
 import VerifiedBadge from './VerifiedBadge';
+import { CLIPS_ICON_DARK, CLIPS_ICON_WHITE } from './SeenlyClipsIcon';
 import CentralManager from '../utils/CentralManager';
 import CentralManagerDashboard from './CentralManagerDashboard';
 import PostCaption from './PostCaption';
@@ -1054,11 +1055,15 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                   <Home size={24} strokeWidth={activeTab === 'home' ? 3 : 2.2} /> <span className="text-[17px] ml-1">Home</span>
                 </button>
                 <button onClick={() => { setViewingMedia('reel'); setActiveStoryIndex(0); setActiveTab('stories'); }} className={`flex items-center gap-3.5 px-4 py-3 rounded-2xl transition-all duration-300 ${activeTab === 'stories' ? 'bg-gradient-to-br from-white/90 to-white/60 border border-white shadow-[0_4px_20px_rgba(30,10,60,0.08),_inset_0_2px_5px_rgba(255,255,255,0.9)] text-[#15052A] font-extrabold tracking-wide transform scale-[1.02]' : 'font-semibold text-[#15052A]/70 tracking-wide hover:bg-white/50 hover:shadow-[0_4px_12px_rgba(30,10,60,0.03)] hover:text-[#15052A] hover:scale-[1.01]'}`}>
-                  <div className={`shrink-0 w-8 h-8 rounded-xl bg-white border border-[#15052A]/10 p-1 flex items-center justify-center transition-all shadow-sm ${activeTab === 'stories' ? 'drop-shadow-md scale-110 border-red-500 bg-black/5' : ''}`}>
+                  <div className={`shrink-0 w-8 h-8 rounded-xl bg-white border border-[#15052A]/10 p-1 flex items-center justify-center transition-all shadow-sm ${activeTab === 'stories' ? 'scale-105 border-purple-400' : ''}`}>
                     <img 
-                      src={activeTab === 'stories' ? "/clips-icon-active.png" : "/clips-icon.png"} 
+                      src={CLIPS_ICON_DARK} 
                       alt="Clips" 
                       className="w-full h-full object-contain" 
+                      loading="eager"
+                      fetchpriority="high"
+                      decoding="sync"
+                      draggable={false}
                     />
                   </div>
                   <span className="text-[17px] font-extrabold text-[#15052A] tracking-tight">Clips</span>
@@ -1940,11 +1945,15 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               }}
               className="flex flex-col items-center justify-center flex-1 h-full relative cursor-pointer gap-[2px]"
             >
-              <div className={`w-[26px] h-[26px] flex items-center justify-center transition-all ${activeTab === 'stories' ? 'scale-110 drop-shadow-[0_2px_8px_rgba(255,0,0,0.5)]' : 'opacity-85'}`}>
+              <div className={`w-[24px] h-[24px] flex items-center justify-center transition-transform ${activeTab === 'stories' ? 'scale-105' : 'opacity-85'}`}>
                 <img 
-                  src={activeTab === 'stories' ? "/clips-icon-active.png" : "/clips-icon.png"} 
+                  src={CLIPS_ICON_DARK} 
                   alt="Clips" 
-                  className="w-full h-full object-contain" 
+                  className="w-full h-full object-contain"
+                  loading="eager"
+                  fetchpriority="high"
+                  decoding="sync"
+                  draggable={false}
                 />
               </div>
               <span className={`text-[9px] font-extrabold ${activeTab === 'stories' ? 'text-[#3A125E]' : 'text-[#3A125E]/70'}`}>Clips</span>
