@@ -1256,39 +1256,44 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                               )}
                               
                               {/* Refined Circular Avatar with Story-style border */}
-                              <div className="absolute top-2 left-2 w-[26px] h-[26px] rounded-full p-[1.2px] bg-gradient-to-tr from-[#f9ce34] via-[#ee2a7b] to-[#6228d7] shadow-[0_2px_6px_rgba(0,0,0,0.25)] flex items-center justify-center z-20">
-                                <div className="w-full h-full rounded-full border border-white overflow-hidden bg-white">
+                              <div className="absolute top-2 left-2 w-7 h-7 rounded-full p-0.5 bg-gradient-to-tr from-[#f9ce34] via-[#ee2a7b] to-[#6228d7] shadow-[0_2px_8px_rgba(0,0,0,0.3)] flex items-center justify-center z-20 aspect-square shrink-0">
+                                <div className="w-full h-full rounded-full border border-white overflow-hidden bg-white aspect-square">
                                   <img 
                                     src={getRefinedAvatar(story.creator_handle || story.creator_name, story.creator_avatar || story.user_avatar || story.author_avatar || story.avatar_url)} 
                                     alt="Creator"
-                                    className="w-full h-full object-cover"
+                                    className="w-full h-full object-cover rounded-full aspect-square"
                                   />
                                 </div>
                               </div>
 
-                              {/* Center Dancer Circular Mask (Zero GPU video decoders, 100% crash proof) */}
-                              <div className="w-[74px] h-[74px] rounded-full overflow-hidden ring-2 ring-white/95 shadow-[0_4px_16px_rgba(0,0,0,0.25)] relative mt-5 shrink-0 aspect-square isolate transform-gpu group-hover:scale-105 transition-transform duration-300 ease-out z-10 bg-[#150424]">
+                              {/* Center Dancer Circular Mask (100% Anti-Aliased Mathematical Circle) */}
+                              <div 
+                                className="w-[72px] h-[72px] rounded-full overflow-hidden border-2 border-white shadow-[0_4px_16px_rgba(0,0,0,0.22)] relative mt-5 shrink-0 aspect-square isolate transform-gpu group-hover:scale-105 transition-transform duration-300 ease-out z-10 bg-[#150424] flex items-center justify-center"
+                                style={{
+                                  WebkitMaskImage: '-webkit-radial-gradient(white, black)',
+                                  maskImage: 'radial-gradient(white, black)',
+                                }}
+                              >
                                 <SmartMediaThumbnail
                                   src={resolveMediaUrl(story.cover_image_url || story.thumbnail)}
                                   videoUrl={resolveMediaUrl(story.video_url || story.media_url)}
                                   alt={story.title || 'Clip'}
-                                  className="w-full h-full object-cover"
+                                  className="w-full h-full object-cover rounded-full aspect-square"
                                   fallbackAvatar={getRefinedAvatar(story.creator_handle || story.creator_name, story.creator_avatar || story.author_avatar || story.avatar_url)}
                                   title={story.title}
                                   shape="circle"
                                 />
-                                <div className="absolute inset-0 bg-black/5 pointer-events-none"></div>
                               </div>
 
-                              {/* Play Button Overlay */}
-                              <div className="absolute bottom-[44px] left-1/2 -translate-x-1/2 z-10">
-                                <div className={`w-8 h-8 rounded-full flex items-center justify-center shadow-xs hover:scale-105 transition-transform ${theme.playBtn}`}>
-                                  <Play size={11} fill="currentColor" className="ml-0.5" />
+                              {/* Clean Play Badge - Positioned below the circle with no overlapping tear */}
+                              <div className="mt-2 z-10 flex items-center justify-center">
+                                <div className={`w-7 h-7 rounded-full flex items-center justify-center shadow-xs hover:scale-110 transition-transform ${theme.playBtn}`}>
+                                  <Play size={10} fill="currentColor" className="ml-0.5" />
                                 </div>
                               </div>
 
                               {/* Title / User text at the bottom */}
-                              <div className="absolute bottom-2.5 left-1 right-1 flex flex-col items-center justify-center leading-[1.1] text-center z-10">
+                              <div className="absolute bottom-2 left-1 right-1 flex flex-col items-center justify-center leading-[1.1] text-center z-10">
                                 <span className={`text-[9px] font-extrabold ${theme.textColor} tracking-wide text-center lowercase break-words max-w-full px-0.5 line-clamp-1`}>
                                   @{story.creator_handle || story.creator_name || 'admin'}
                                 </span>

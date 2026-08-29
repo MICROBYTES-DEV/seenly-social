@@ -30,32 +30,51 @@ export const SmartMediaThumbnail = ({
     ))
   );
 
-  // If it's a video or missing image, render an instant, GPU-safe Seenly poster
-  if (isVideo || !mediaUrl || loadError) {
-    if (shape === 'circle') {
-      return (
-        <div className="w-full h-full relative overflow-hidden rounded-full aspect-square bg-gradient-to-br from-[#1b052d] via-[#3A125E] to-[#0f0417] flex items-center justify-center select-none isolate">
-          {fallbackAvatar ? (
-            <img 
-              src={fallbackAvatar} 
-              alt={creatorName || 'Avatar'} 
-              className="w-full h-full object-cover rounded-full aspect-square"
-              loading="lazy"
-              onError={(e) => { e.target.style.display = 'none'; }}
-            />
-          ) : (
-            <div className="flex items-center justify-center w-full h-full bg-[#3A125E]/40">
-              <Film size={18} className="text-cyan-400 opacity-90" />
-            </div>
-          )}
-          <div className="absolute inset-0 bg-black/15 flex items-center justify-center">
-            <div className="w-5 h-5 rounded-full bg-black/40 backdrop-blur-xs flex items-center justify-center shadow-xs">
-              <Play size={9} fill="white" className="text-white ml-0.5" />
-            </div>
+  // Circle Shape Rendering (Clips / Stories)
+  if (shape === 'circle') {
+    const hasValidImage = mediaUrl && !loadError;
+
+    return (
+      <div 
+        className="w-full h-full relative rounded-full aspect-square overflow-hidden bg-gradient-to-br from-[#1b052d] via-[#3A125E] to-[#0f0417] flex items-center justify-center select-none isolate"
+        style={{
+          WebkitMaskImage: '-webkit-radial-gradient(white, black)',
+          maskImage: 'radial-gradient(white, black)',
+          transform: 'translateZ(0)',
+          backfaceVisibility: 'hidden',
+          WebkitBackfaceVisibility: 'hidden',
+        }}
+      >
+        {hasValidImage ? (
+          <img
+            src={mediaUrl}
+            alt={alt}
+            className="w-full h-full object-cover rounded-full aspect-square"
+            loading="lazy"
+            onError={() => setLoadError(true)}
+          />
+        ) : fallbackAvatar ? (
+          <img 
+            src={fallbackAvatar} 
+            alt={creatorName || 'Avatar'} 
+            className="w-full h-full object-cover rounded-full aspect-square"
+            loading="lazy"
+            onError={(e) => { e.target.style.display = 'none'; }}
+          />
+        ) : (
+          <div className="flex items-center justify-center w-full h-full bg-[#3A125E]/40">
+            <Film size={20} className="text-cyan-400 opacity-90" />
           </div>
-        </div>
-      );
-    }
+        )}
+
+        {/* Soft Ambient Overlay */}
+        <div className="absolute inset-0 bg-black/10 pointer-events-none rounded-full" />
+      </div>
+    );
+  }
+
+  // If it's a video or missing image for card/banner, render an instant, GPU-safe Seenly poster
+  if (isVideo || !mediaUrl || loadError) {
 
     // Card shape for Feed & Search
     return (
