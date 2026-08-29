@@ -1243,7 +1243,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                           setActiveStoryIndex(i);
                           setActiveTab('stories');
                         }}
-                        className="flex flex-col items-center shrink-0 cursor-pointer select-none group snap-center transform-gpu"
+                        className="flex flex-col items-center shrink-0 cursor-pointer select-none group snap-center transform-gpu ultra-clip-glow rounded-[24px]"
                       >
                         <div className={`w-[114px] h-[182px] ${theme.wrapperClass}`}>
                           <div className={theme.innerBg}>
@@ -1267,7 +1267,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                               </div>
 
                               {/* Center Dancer Circular Mask (Zero GPU video decoders, 100% crash proof) */}
-                              <div className="w-[74px] h-[74px] rounded-full overflow-hidden border-[2.5px] border-white circular-glow-pulse relative mt-5 shrink-0 group-hover:scale-105 transition-transform duration-300 ease-out z-10 bg-[#150424]">
+                              <div className="w-[74px] h-[74px] rounded-full overflow-hidden ring-2 ring-white/95 shadow-[0_4px_16px_rgba(0,0,0,0.25)] relative mt-5 shrink-0 aspect-square isolate transform-gpu group-hover:scale-105 transition-transform duration-300 ease-out z-10 bg-[#150424]">
                                 <SmartMediaThumbnail
                                   src={resolveMediaUrl(story.cover_image_url || story.thumbnail)}
                                   videoUrl={resolveMediaUrl(story.video_url || story.media_url)}
@@ -1326,7 +1326,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                   return (
                     <div 
                       key={post.id || post._id || i}
-                      className="bg-white rounded-[24px] p-5 shadow-[0_8px_30px_rgba(58,18,94,0.04)] border border-gray-100 flex flex-col relative overflow-hidden group"
+                      className="bg-white rounded-[24px] p-5 ultra-glow-ambient border border-gray-100/90 flex flex-col relative overflow-hidden group transition-all duration-300 hover:border-purple-200/60"
                     >
                       {/* Dancing silhouettes background pattern watermark at the bottom */}
                       <div 

@@ -234,3 +234,41 @@ body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none
 .glassy-scrollbar::-webkit-scrollbar-thumb:hover {
   background: rgba(58, 18, 94, 0.3);
 }
+
+/* ==========================================================================
+   ULTRA 4K HD VISUAL POLISH & HARDWARE ANTI-ALIASING
+   ========================================================================== */
+* {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Perfect Geometric Circle (Eliminates Broken / Oval / Subpixel Jagged Edges) */
+.perfect-circle {
+  aspect-ratio: 1 / 1;
+  border-radius: 9999px;
+  -webkit-mask-image: -webkit-radial-gradient(white, black);
+  mask-image: radial-gradient(white, black);
+  transform: translateZ(0);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  isolation: isolate;
+}
+
+/* Ultra 4K HD Ambient Glow & Soft Contrast */
+.ultra-glow-ambient {
+  box-shadow: 0 10px 30px -4px rgba(58, 18, 94, 0.06), 0 2px 10px -2px rgba(0, 0, 0, 0.04);
+}
+
+.ultra-clip-glow {
+  box-shadow: 0 6px 20px -2px rgba(58, 18, 94, 0.18), 0 2px 8px 0 rgba(0, 0, 0, 0.06);
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease-out;
+}
+.ultra-clip-glow:hover {
+  box-shadow: 0 12px 30px -2px rgba(58, 18, 94, 0.3), 0 4px 12px 0 rgba(0, 0, 0, 0.1);
+}
+
+.avatar-ring-hd {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.95), 0 2px 8px rgba(0, 0, 0, 0.18);
+}

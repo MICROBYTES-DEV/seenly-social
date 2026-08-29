@@ -34,12 +34,12 @@ export const SmartMediaThumbnail = ({
   if (isVideo || !mediaUrl || loadError) {
     if (shape === 'circle') {
       return (
-        <div className="w-full h-full relative overflow-hidden bg-gradient-to-br from-[#1b052d] via-[#3A125E] to-[#0f0417] flex items-center justify-center select-none">
+        <div className="w-full h-full relative overflow-hidden rounded-full aspect-square bg-gradient-to-br from-[#1b052d] via-[#3A125E] to-[#0f0417] flex items-center justify-center select-none isolate">
           {fallbackAvatar ? (
             <img 
               src={fallbackAvatar} 
               alt={creatorName || 'Avatar'} 
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover rounded-full aspect-square"
               loading="lazy"
               onError={(e) => { e.target.style.display = 'none'; }}
             />
