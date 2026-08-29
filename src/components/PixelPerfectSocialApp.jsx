@@ -32,7 +32,7 @@ import {
   GitBranch,
   Atom,
   Shield
-, PlaySquare, PlusCircle, Compass, MessageCircle , Clapperboard, Disc3 } from 'lucide-react';
+, PlaySquare, PlusCircle, Compass, MessageCircle , Clapperboard, Disc3, RotateCw, RefreshCw } from 'lucide-react';
 
 import { useAlgorithmMemory } from '../hooks/useAlgorithmMemory';
 import ReelsViewer from './ReelsViewer';
@@ -205,6 +205,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
   });
   const [loadingProgress, setLoadingProgress] = useState(0);
   const [loadingStatus, setLoadingStatus] = useState("Initializing...");
+  const [isFeedRefreshing, setIsFeedRefreshing] = useState(false);
   const [isFadingOutSplash, setIsFadingOutSplash] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState({ users: [], posts: [], reels: [] });
@@ -691,61 +692,44 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     window.addEventListener('trendingSettingsUpdated', fetchAndFilterReels);
 
     let isMounted = true;
-    const loadCoreData = async () => {
-      // SAFE FIX: Don't block UI forever. Force dismiss splash screen after 2.5 seconds so user can see UI while background loads
-      setTimeout(() => {
-        if (isMounted) {
-          setIsFadingOutSplash(true);
-          setTimeout(() => setIsLoading(false), 600);
-        }
-      }, 2500);
+    const loadCoreData = async (isManualRefresh = false) => {
+      if (isManualRefresh) {
+        setIsFeedRefreshing(true);
+      }
 
       let attempts = 0;
       let success = false;
-      const MAX_ATTEMPTS = 5;
+      const MAX_ATTEMPTS = 3;
       
       while (!success && attempts < MAX_ATTEMPTS && isMounted) {
         try {
           attempts++;
-          if (isMounted) {
-            setLoadingStatus(`Connecting to Server... ${attempts > 1 ? `(Retry ${attempts})` : ''}`);
-            setLoadingProgress(20 + (attempts * 5)); // visual progress
-          }
-          
-          if (attempts > 1) {
-            await new Promise(r => setTimeout(r, 1500 * attempts));
-          } else {
-            // Artificial delay to ensure splash screen is visible for terminal animation
-            await new Promise(r => setTimeout(r, 1000));
+          if (isMounted && !isManualRefresh) {
+            setLoadingStatus(attempts > 1 ? `Connecting to Server (Retry ${attempts})...` : "Connecting to Seenly Network...");
+            setLoadingProgress(20 + (attempts * 10));
           }
 
-          if (isMounted) {
-            setLoadingStatus("Fetching your feed...");
-            setLoadingProgress(60);
-          }
-          
-          const fetchStart = Date.now();
-          // Timeout controller
           const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 60000); // 60 seconds timeout
+          const timeoutId = setTimeout(() => controller.abort(), 25000);
 
+          // 1. Fetch Trending Reels & Statuses
+          const reelsPromise = fetchAndFilterReels().then(() => {
+            if (isMounted && !isManualRefresh) {
+              setLoadingStatus("Loaded Trending Clips");
+              setLoadingProgress(55);
+            }
+          }).catch(e => console.warn('Reels fetch notice:', e));
 
-          // Execute fetch
-          const [reelsPromiseResult, newsRes, profilesRes] = await Promise.all([
-            fetchAndFilterReels(),
+          // 2. Fetch Feed and Profiles simultaneously
+          const [_, newsRes, profilesRes] = await Promise.all([
+            reelsPromise,
             fetch(`${API_URL}/api/news`, { signal: controller.signal }),
             fetch(`${API_URL}/api/profiles`, { signal: controller.signal })
           ]);
           clearTimeout(timeoutId);
-          
-          const fetchTime = Date.now() - fetchStart;
-          if (fetchTime < 1000) {
-            // Ensure fetching phase visually takes at least 1 second
-            await new Promise(r => setTimeout(r, 1000 - fetchTime));
-          }
 
-          if (isMounted) {
-            setLoadingStatus("Processing media...");
+          if (isMounted && !isManualRefresh) {
+            setLoadingStatus("Synchronizing Feed & Profiles...");
             setLoadingProgress(85);
           }
 
@@ -756,61 +740,59 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               // Process profiles first so identity is ready
               const list = Array.isArray(profilesData.data) ? profilesData.data : Array.isArray(profilesData) ? profilesData : [];
               setAllUsers(list);
+              try { localStorage.setItem('SEENLY_CACHE_USERS', JSON.stringify(list)); } catch (e) {}
+
               if (adminId) {
-                const me = list.find(a => a._id === adminId || a.id === adminId);
+                const me = list.find(a => String(a._id || a.id) === String(adminId) || String(a.uid) === String(adminId) || (a.email && a.email === localStorage.getItem('userEmail')));
                 if (me) {
                   setAdminData(me);
-                  localStorage.setItem('userName', me.name || '');
-                  localStorage.setItem('userHandle', me.username || me.email?.split('@')[0] || '');
-                  localStorage.setItem('userAvatar', me.avatar_url || '');
-                } else {
-                  // User no longer exists in DB (e.g. wiped). Clear stale tokens.
-                  localStorage.removeItem('adminToken');
-                  localStorage.removeItem('adminId');
-                  localStorage.removeItem('userRole');
-                  setToken(null);
-                  setAdminId(null);
+                  try {
+                    localStorage.setItem('SEENLY_CURRENT_USER', JSON.stringify(me));
+                    localStorage.setItem('userName', me.name || '');
+                    localStorage.setItem('userHandle', me.username || me.email?.split('@')[0] || '');
+                    localStorage.setItem('userAvatar', me.avatar_url || '');
+                  } catch (e) {}
                 }
               }
               
-              // Process feed
+              // Process and rank feed
               if (newsData && Array.isArray(newsData.data)) {
                 const ranked = rankFeed(newsData.data, adminId);
                 setFeed(ranked);
                 try { localStorage.setItem('SEENLY_CACHE_FEED', JSON.stringify(ranked)); } catch (e) {}
               }
             }
-          } else {
-             throw new Error("Core API failed to return 200 OK");
           }
-          
-          // Final tiny delay before ready
-          await new Promise(r => setTimeout(r, 600));
-          
+
           if (isMounted) {
             setLoadingProgress(100);
             setLoadingStatus("Ready!");
             success = true;
             
-            // Allow splash to stay at 100% briefly before fading out
+            setIsFadingOutSplash(true);
             setTimeout(() => {
-              if (isMounted) setIsFadingOutSplash(true);
-              setTimeout(() => {
-                if (isMounted) setIsLoading(false);
-              }, 600);
-            }, 500);
+              if (isMounted) setIsLoading(false);
+            }, 300);
           }
         } catch (err) {
-          console.error("Data load failed, retrying...", err);
-          if (attempts === MAX_ATTEMPTS && isMounted) {
-            // Force open if all retries fail
+          console.error("Data load notice:", err);
+          if (attempts >= MAX_ATTEMPTS && isMounted) {
             setIsFadingOutSplash(true);
-            setTimeout(() => setIsLoading(false), 600);
+            setTimeout(() => setIsLoading(false), 300);
+          }
+        } finally {
+          if (isMounted && isManualRefresh) {
+            setIsFeedRefreshing(false);
           }
         }
       }
     };
-      loadCoreData();
+
+    const refetchCoreData = async () => {
+      await loadCoreData(true);
+    };
+
+    loadCoreData();
 
     // CONNECT TO GOLANG WEBSOCKET FOR REAL-TIME REELS
     const wsUrl = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' 

@@ -21,7 +21,6 @@ const terminalMessages = [
 
 const SplashScreen = ({ progress = 0, status = "Loading...", isFadingOut = false }) => {
   const [flavorText, setFlavorText] = useState(terminalMessages[0]);
-  const [visualProgress, setVisualProgress] = useState(0);
 
   useEffect(() => {
     let currentIndex = 0;
@@ -32,21 +31,8 @@ const SplashScreen = ({ progress = 0, status = "Loading...", isFadingOut = false
     return () => clearInterval(interval);
   }, []);
 
-  // Smooth fake progress that catches up to real progress, but never stops entirely until 100
-  useEffect(() => {
-    const animationInterval = setInterval(() => {
-      setVisualProgress(prev => {
-        if (prev < progress) {
-          return prev + (progress - prev) * 0.1; // Ease towards actual progress
-        } else if (prev < 90 && progress < 100) {
-          return prev + 0.2; // Slowly creep up while waiting for server
-        }
-        if (progress >= 100) return 100;
-        return prev;
-      });
-    }, 50);
-    return () => clearInterval(animationInterval);
-  }, [progress]);
+  // Direct real-time progress binding to actual network loading state
+  const visualProgress = Math.max(0, Math.min(100, progress));
 
   return (
     <div 
