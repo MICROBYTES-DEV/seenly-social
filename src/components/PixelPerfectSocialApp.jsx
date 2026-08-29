@@ -200,11 +200,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
   const [feed, setFeed] = useState(() => {
     try { return JSON.parse(localStorage.getItem('SEENLY_CACHE_FEED') || '[]'); } catch { return []; }
   });
-  const [isLoading, setIsLoading] = useState(() => {
-    // Only show full splash on fresh browser load/session.
-    // If already loaded in this session, never show splash again!
-    return !sessionStorage.getItem('SEENLY_SESSION_LOADED');
-  });
+  // Zero-Flash Guarantee: Always start with isLoading=true on page refresh so main menu never flashes first!
+  const [isLoading, setIsLoading] = useState(true);
   const [loadingProgress, setLoadingProgress] = useState(0);
   const [loadingStatus, setLoadingStatus] = useState("Initializing...");
   const [isFeedRefreshing, setIsFeedRefreshing] = useState(false);
@@ -1036,7 +1033,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       )}
       
       {(!isLoading || isFadingOutSplash) && (
-        <div className={`relative w-full mx-auto h-[100dvh] flex ${viewMode === 'desktop' ? 'flex-row w-[100dvw] bg-[#FAF7EE]' : 'flex-col md:max-w-[420px] bg-gray-100'} overflow-hidden font-sans md:shadow-2xl md:border-x md:border-gray-200 overscroll-none overscroll-y-none`}>
+        <div className={`relative w-full mx-auto h-[100dvh] flex ${viewMode === 'desktop' ? 'flex-row w-[100dvw] bg-[#FAF7EE]' : 'flex-col md:max-w-[420px] bg-gray-100'} overflow-hidden font-sans md:shadow-2xl md:border-x md:border-gray-200 overscroll-none overscroll-y-none transition-opacity duration-500 ease-out ${isLoading ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
           
           {/* DESKTOP SIDEBAR - AUTHENTIC SEENLY DESIGN */}
           {viewMode === 'desktop' && activeTab !== 'stories' && activeTab !== 'messages' && (
@@ -2285,7 +2282,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               setAdminData(profile);
               localStorage.setItem('just_logged_in_admin', 'true');
               setShowLoginModal(false);
-              window.location.reload();
+              setActiveTab('home');
             }}
           />
         </div>

@@ -7,90 +7,151 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { Shield } from 'lucide-react';
+import seenlyLogoHd from '../assets/seenly-logo-hd.png';
 
 const terminalMessages = [
-  "Waking up the server...",
-  "Fetching your personalized feed...",
-  "Loading high-quality clips...",
-  "Create your own clips and share...",
-  "Connect with your friends...",
-  "Preparing smooth video playback...",
-  "Setting up your profile...",
-  "Almost ready..."
+  "Connecting to Seenly High-Speed CDN...",
+  "Synchronizing Personalized Feed & Reels...",
+  "Loading Verified Dancer Profiles...",
+  "Calibrating Smooth 60FPS Video Engine...",
+  "Preparing Studio & Audio Hub...",
+  "Everything is Ready..."
 ];
 
-const SplashScreen = ({ progress = 0, status = "Loading...", isFadingOut = false }) => {
-  const [flavorText, setFlavorText] = useState(terminalMessages[0]);
+const SplashScreen = ({ progress = 0, status = "Connecting to Seenly Network...", isFadingOut = false }) => {
+  const [flavorIndex, setFlavorIndex] = useState(0);
 
   useEffect(() => {
-    let currentIndex = 0;
     const interval = setInterval(() => {
-      currentIndex = (currentIndex + 1) % terminalMessages.length;
-      setFlavorText(terminalMessages[currentIndex]);
-    }, 2500);
+      setFlavorIndex(prev => (prev + 1) % terminalMessages.length);
+    }, 2000);
     return () => clearInterval(interval);
   }, []);
 
-  // Direct real-time progress binding to actual network loading state
-  const visualProgress = Math.max(0, Math.min(100, progress));
+  const visualProgress = Math.max(10, Math.min(100, Math.round(progress)));
 
   return (
     <div 
-      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[#FAF7EE] touch-none transition-opacity duration-700 ease-in-out ${isFadingOut ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
+      className={`fixed inset-0 z-[99999] flex flex-col items-center justify-between bg-[#080210] p-6 text-white select-none touch-none transition-all duration-500 ease-out ${
+        isFadingOut ? 'opacity-0 scale-[1.02] pointer-events-none' : 'opacity-100 scale-100'
+      }`}
     >
-      <div className="relative flex flex-col items-center justify-center">
-        {/* Glowing Background Rings */}
-        <div className="absolute w-[200px] h-[200px] rounded-full bg-gradient-to-tr from-[#9B51E0]/20 via-[#D4AF37]/20 to-[#00FFFF]/20 blur-2xl animate-pulse" style={{ animationDuration: '2s' }}></div>
+      <style>{`
+        @keyframes ambientGlowPulse {
+          0%, 100% { transform: scale(1); opacity: 0.35; filter: blur(40px); }
+          50% { transform: scale(1.15); opacity: 0.55; filter: blur(55px); }
+        }
+        @keyframes shimmerLaser {
+          0% { transform: translateX(-100%); }
+          100% { transform: translateX(200%); }
+        }
+        @keyframes logoFloat {
+          0%, 100% { transform: translateY(0px) scale(1); }
+          50% { transform: translateY(-4px) scale(1.02); }
+        }
+      `}</style>
+
+      {/* Ambient Radial Background Glows */}
+      <div 
+        className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[340px] h-[340px] rounded-full pointer-events-none"
+        style={{
+          background: 'radial-gradient(circle, rgba(155,81,224,0.35) 0%, rgba(212,175,55,0.2) 40%, rgba(6,182,212,0.15) 70%, transparent 85%)',
+          animation: 'ambientGlowPulse 5s infinite ease-in-out'
+        }}
+      />
+
+      {/* Top Status Badge */}
+      <div className="w-full flex items-center justify-center pt-4 z-10">
+        <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 backdrop-blur-md shadow-inner">
+          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+          <span className="text-[10px] font-bold text-white/80 tracking-wider uppercase">
+            Seenly Live Cloud
+          </span>
+        </div>
+      </div>
+
+      {/* Center Hero: Logo, Title & Progress */}
+      <div className="relative z-10 flex flex-col items-center justify-center max-w-sm w-full -mt-4">
         
-        {/* Main Logo Text */}
+        {/* Floating HD Logo with Aura Ring */}
+        <div 
+          className="relative w-24 h-24 rounded-3xl p-1 bg-gradient-to-tr from-[#9B51E0] via-[#D4AF37] to-[#00FFFF] shadow-[0_0_35px_rgba(155,81,224,0.45)] flex items-center justify-center mb-5"
+          style={{ animation: 'logoFloat 3s infinite ease-in-out' }}
+        >
+          <div className="w-full h-full rounded-[22px] bg-[#0c0418] flex items-center justify-center overflow-hidden p-3 border border-white/10">
+            <img 
+              src={seenlyLogoHd} 
+              alt="Seen.Ly" 
+              className="w-full h-full object-contain drop-shadow-[0_2px_12px_rgba(0,255,255,0.4)]"
+            />
+          </div>
+        </div>
+
+        {/* Brand Typography */}
         <h1 
-          className="relative z-10 font-serif font-black italic text-5xl tracking-wider text-[#2B2315]"
-          style={{ 
-            textShadow: '0 4px 20px rgba(43, 35, 21, 0.15)'
-          }}
+          className="font-serif font-black italic text-4xl tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-white via-[#F4ECD8] to-white/90 drop-shadow-[0_4px_16px_rgba(255,255,255,0.2)]"
         >
           Seen.Ly
         </h1>
         
-        {/* Subtitle / Tagline */}
-        <p className="relative z-10 mt-3 font-sans font-medium text-sm tracking-widest text-[#2B2315]/60 uppercase">
+        <p className="mt-1.5 font-sans font-extrabold text-xs tracking-[0.25em] text-[#D4AF37] uppercase drop-shadow-sm">
           Elevate Your Rhythm
         </p>
 
-        {/* Loading Bar */}
-        <div className="relative z-10 mt-8 w-64 h-2 bg-[#2B2315]/10 rounded-full overflow-hidden shadow-inner">
-          <div 
-            className="h-full rounded-full transition-all duration-300 ease-out"
-            style={{ 
-              width: `${Math.min(visualProgress, 100)}%`,
-              background: 'linear-gradient(to right, #9B51E0, #D4AF37, #00FFFF)',
-              boxShadow: '0 0 12px rgba(155, 81, 224, 0.4), 0 0 12px rgba(0, 255, 255, 0.4)'
-            }}
-          ></div>
-        </div>
-        
-        {/* Dynamic Status Text */}
-        <p className="relative z-10 mt-4 font-sans font-bold text-xs tracking-wide text-[#2B2315]/90 transition-all duration-300">
-          {status === "Initializing..." ? "Waking up server..." : status}
-        </p>
+        {/* Modern Glassmorphic Progress Container */}
+        <div className="w-full mt-8 bg-white/5 border border-white/10 backdrop-blur-xl p-4 rounded-2xl shadow-[0_12px_32px_rgba(0,0,0,0.4)] flex flex-col gap-2.5">
+          
+          {/* Progress Header Row: Status text + Percentage */}
+          <div className="flex justify-between items-center text-xs">
+            <span className="font-semibold text-white/90 truncate max-w-[200px]">
+              {status}
+            </span>
+            <span className="font-mono font-black text-[#00FFFF] tracking-wider shrink-0 ml-2">
+              {visualProgress}%
+            </span>
+          </div>
 
-        {/* Terminal Flavor Text (Now Professional Messages) */}
-        <div className="relative z-10 mt-6 min-h-[20px] font-mono text-[10px] text-[#2B2315]/60 flex items-center justify-center gap-1.5 opacity-80 uppercase tracking-widest">
-           <span className="text-[#9B51E0] font-bold">&gt;_</span>
-           <span className="w-[200px] text-center truncate">{flavorText}</span>
-           <span className="w-1.5 h-3 bg-[#2B2315]/40 animate-pulse"></span>
+          {/* Glowing Track Bar with Laser Shimmer */}
+          <div className="relative w-full h-2.5 bg-black/50 rounded-full overflow-hidden border border-white/10 p-0.5 shadow-inner">
+            <div 
+              className="h-full rounded-full transition-all duration-300 ease-out relative overflow-hidden"
+              style={{ 
+                width: `${visualProgress}%`,
+                background: 'linear-gradient(90deg, #9B51E0 0%, #D4AF37 50%, #00FFFF 100%)',
+                boxShadow: '0 0 14px rgba(6,182,212,0.6)'
+              }}
+            >
+              {/* Laser Shimmer Animation Overlay */}
+              <div 
+                className="absolute inset-0 w-1/2 bg-gradient-to-r from-transparent via-white/70 to-transparent skew-x-[-20deg]"
+                style={{ animation: 'shimmerLaser 1.5s infinite linear' }}
+              />
+            </div>
+          </div>
+
+          {/* Sub-status terminal ticker */}
+          <div className="flex items-center gap-1.5 text-[10px] text-white/50 font-mono mt-0.5 truncate">
+            <span className="text-cyan-400 font-bold">&gt;</span>
+            <span className="truncate">{terminalMessages[flavorIndex]}</span>
+          </div>
         </div>
       </div>
-      
-      {/* Footer Branding and Privacy Note */}
-      <div className="absolute bottom-8 flex flex-col items-center px-6 text-center">
-        <span className="text-[11px] text-[#2B2315]/50 tracking-widest font-medium uppercase mb-0.5">from</span>
-        <span className="text-lg font-bold tracking-widest text-[#2B2315] opacity-80 mb-3" style={{ letterSpacing: "0.2em" }}>
-          Microbyte
+
+      {/* Clean Modern Footer with Team Microbyte */}
+      <div className="relative z-10 flex flex-col items-center text-center pb-4">
+        <span className="text-[10px] text-white/40 tracking-[0.25em] font-semibold uppercase mb-0.5">
+          crafted by
         </span>
-        <p className="text-[10px] leading-relaxed text-[#2B2315]/60 max-w-xs uppercase tracking-wider font-semibold">
-          Your data is 100% secure & encrypted. We never track or share your private information.
-        </p>
+        <span 
+          className="text-base font-black tracking-[0.18em] text-transparent bg-clip-text bg-gradient-to-r from-[#D4AF37] via-white to-[#00FFFF] uppercase drop-shadow-sm"
+        >
+          Team Microbyte
+        </span>
+        <div className="flex items-center gap-1.5 mt-2 text-[10px] text-white/60 font-semibold bg-white/5 px-3 py-1 rounded-full border border-white/5">
+          <Shield size={11} className="text-cyan-400" />
+          <span>100% Encrypted &amp; Secure Cloud</span>
+        </div>
       </div>
     </div>
   );
