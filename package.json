@@ -1,6 +1,6 @@
 {
   "name": "seenly-social",
-  "version": "1.0.780",
+  "version": "1.0.781",
   "author": "Microbytes PREETAM VIDROHI",
   "engines": {
     "node": ">=22.0.0"

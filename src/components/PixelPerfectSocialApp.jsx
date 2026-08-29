@@ -1203,37 +1203,22 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                 Explore Trending Clips
               </h2>
 
-              <div className="flex overflow-x-auto gap-4 py-2 px-1 glassy-scrollbar snap-x snap-mandatory transform-gpu pb-4" 
-              style={{ WebkitOverflowScrolling: 'touch', scrollBehavior: 'smooth' }}>
+              <div 
+                className="flex overflow-x-auto gap-3.5 py-2 px-2 glassy-scrollbar overscroll-x-contain pb-4" 
+                style={{ WebkitOverflowScrolling: 'touch' }}
+              >
 
                 {/* Status List */}
                 {statuses.length > 0 ? (
                   statuses.map((story, i) => {
-                    // Alternate themes: Silver, Gold, Gradient
-                    const cardThemes = [
-                      {
-                        wrapperClass: "p-[2.5px] rounded-[24px] bg-[#D0D0D0] shadow-sm border border-[#EBEBEB]/80",
-                        innerBg: "bg-white p-[4px] h-full relative rounded-[21.5px]",
-                        innerBorder: "border border-[#EAEAEA] rounded-[18px] h-full w-full relative overflow-hidden flex flex-col items-center justify-start bg-[#F9F9F9]",
-                        textColor: "text-gray-800",
-                        playBtn: "bg-white/45 border border-white/60 text-gray-800"
-                      },
-                      {
-                        wrapperClass: "p-[2.5px] rounded-[24px] bg-[#B38F24] shadow-sm border border-[#C59715]/40",
-                        innerBg: "bg-[#FDF9F0] p-[4px] h-full relative rounded-[21.5px]",
-                        innerBorder: "border border-[#E5C060]/40 rounded-[18px] h-full w-full relative overflow-hidden flex flex-col items-center justify-start bg-[#FAF5E6]",
-                        textColor: "text-yellow-950",
-                        playBtn: "bg-white/45 border border-white/60 text-yellow-800"
-                      },
-                      {
-                        wrapperClass: "p-[2.5px] rounded-[24px] bg-gradient-to-tr from-[#9B51E0] via-[#D4AF37] to-[#00FFFF] shadow-sm",
-                        innerBg: "bg-[#FAFAFA] p-[4px] h-full relative rounded-[21.5px]",
-                        innerBorder: "border border-[#C5A5FA]/40 rounded-[18px] h-full w-full relative overflow-hidden flex flex-col items-center justify-start bg-[#F5F2FC]",
-                        textColor: "text-purple-950",
-                        playBtn: "bg-white/45 border border-white/60 text-purple-800"
-                      }
-                    ];
-                    const theme = cardThemes[i % cardThemes.length];
+                    // Uniform Simple Minimal Grey Theme for all clips cards
+                    const theme = {
+                      wrapperClass: "p-[2px] rounded-[24px] bg-[#D4D4D4] shadow-sm border border-[#E8E8E8]",
+                      innerBg: "bg-white p-[3.5px] h-full relative rounded-[22px]",
+                      innerBorder: "border border-[#EDEDED] rounded-[18.5px] h-full w-full relative overflow-hidden flex flex-col items-center justify-start bg-[#F8F8F8]",
+                      textColor: "text-gray-800",
+                      playBtn: "bg-white/85 border border-gray-200 text-gray-700 shadow-xs"
+                    };
 
                     return (
                       <div 
@@ -1243,7 +1228,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                           setActiveStoryIndex(i);
                           setActiveTab('stories');
                         }}
-                        className="flex flex-col items-center shrink-0 cursor-pointer select-none group snap-center transform-gpu ultra-clip-glow rounded-[24px]"
+                        className="flex flex-col items-center shrink-0 cursor-pointer select-none group ultra-clip-glow rounded-[24px]"
                       >
                         <div className={`w-[114px] h-[182px] ${theme.wrapperClass}`}>
                           <div className={theme.innerBg}>
@@ -1255,8 +1240,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                                 ></div>
                               )}
                               
-                              {/* Refined Circular Avatar with Story-style border */}
-                              <div className="absolute top-2 left-2 w-7 h-7 rounded-full p-0.5 bg-gradient-to-tr from-[#f9ce34] via-[#ee2a7b] to-[#6228d7] shadow-[0_2px_8px_rgba(0,0,0,0.3)] flex items-center justify-center z-20 aspect-square shrink-0">
+                              {/* Simple Clean Grey Circular Avatar */}
+                              <div className="absolute top-2 left-2 w-7 h-7 rounded-full p-0.5 bg-[#D4D4D4] shadow-xs flex items-center justify-center z-20 aspect-square shrink-0">
                                 <div className="w-full h-full rounded-full border border-white overflow-hidden bg-white aspect-square">
                                   <img 
                                     src={getRefinedAvatar(story.creator_handle || story.creator_name, story.creator_avatar || story.user_avatar || story.author_avatar || story.avatar_url)} 
@@ -1268,7 +1253,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
 
                               {/* Center Dancer Circular Mask (100% Anti-Aliased Mathematical Circle) */}
                               <div 
-                                className="w-[72px] h-[72px] rounded-full overflow-hidden border-2 border-white shadow-[0_4px_16px_rgba(0,0,0,0.22)] relative mt-5 shrink-0 aspect-square isolate transform-gpu group-hover:scale-105 transition-transform duration-300 ease-out z-10 bg-[#150424] flex items-center justify-center"
+                                className="w-[72px] h-[72px] rounded-full overflow-hidden border-2 border-white shadow-[0_4px_16px_rgba(0,0,0,0.22)] relative mt-5 shrink-0 aspect-square isolate group-hover:scale-105 transition-transform duration-300 ease-out z-10 bg-[#150424] flex items-center justify-center"
                                 style={{
                                   WebkitMaskImage: '-webkit-radial-gradient(white, black)',
                                   maskImage: 'radial-gradient(white, black)',
@@ -1307,7 +1292,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                   })
                 ) : (
                   Array(3).fill(0).map((_, idx) => (
-                    <div key={idx} className="flex flex-col items-center shrink-0 animate-pulse snap-center transform-gpu">
+                    <div key={idx} className="flex flex-col items-center shrink-0 animate-pulse">
                       <div className="w-[114px] h-[182px] rounded-[24px] bg-black/5"></div>
                     </div>
                   ))
