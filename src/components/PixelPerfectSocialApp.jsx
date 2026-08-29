@@ -308,6 +308,14 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
   const [openMenuFor, setOpenMenuFor] = useState(null);
   const [isBioExpanded, setIsBioExpanded] = useState(false);
 
+  // Chat Messenger Deep Wiring States
+  const [initialChatUser, setInitialChatUser] = useState(null);
+  const [sharedPostPayload, setSharedPostPayload] = useState(null);
+  const [showSharePostModal, setShowSharePostModal] = useState(false);
+  const [postToShare, setPostToShare] = useState(null);
+  const [shareSearchQuery, setShareSearchQuery] = useState('');
+  const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
+
   // Dynamic verification lookup
   const getUserProfile = (userId, fallbackObj = {}) => {
     if (!userId) return fallbackObj;
@@ -1461,7 +1469,17 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                           <button onClick={(e) => { e.stopPropagation(); requireValidProfile(() => {}); }} className="text-gray-500 hover:text-blue-500 transition-colors cursor-pointer">
                             <MessageSquare size={21} strokeWidth={2} />
                           </button>
-                          <button onClick={(e) => { e.stopPropagation(); requireValidProfile(() => {}); }} className="text-gray-500 hover:text-[#9B51E0] transition-colors cursor-pointer -rotate-12 mt-[-2px]">
+                          <button 
+                    onClick={(e) => { 
+                      e.stopPropagation(); 
+                      requireValidProfile(() => {
+                        setPostToShare(post);
+                        setShowSharePostModal(true);
+                      }); 
+                    }} 
+                    className="text-gray-500 hover:text-[#9B51E0] transition-colors cursor-pointer -rotate-12 mt-[-2px]"
+                    title="Share via Seenly Message"
+                  >
                             <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                               <line x1="22" y1="2" x2="11" y2="13"></line>
                               <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
@@ -1829,7 +1847,16 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             visibility: activeTab === 'messages' ? 'visible' : 'hidden'
           }}
         >
-          <ChatMessenger onClose={() => setActiveTab('home')} adminData={adminData} />
+          <ChatMessenger 
+            onClose={() => setActiveTab('home')} 
+            adminData={adminData} 
+            initialUser={initialChatUser}
+            sharedPost={sharedPostPayload}
+            onClearInitialUser={() => {
+              setInitialChatUser(null);
+              setSharedPostPayload(null);
+            }}
+          />
         </div>
 
         {/* Profile Tab */}
@@ -1872,6 +1899,12 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               setActiveStoryIndex={setActiveStoryIndex}
               openEditProfileModal={openEditProfileModal}
               setShowSettingsModal={(val) => { if(val) { withAsyncTransition(() => setShowSettingsModal(true)); } else { setShowSettingsModal(false); } }}
+              onMessageUser={(user) => {
+                requireValidProfile(() => {
+                  setInitialChatUser(user);
+                  setActiveTab('messages');
+                });
+              }}
             />
           )
         )}
@@ -2231,6 +2264,103 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           initialLikesCount={postLikes[activeThreadPost.id || activeThreadPost._id]?.count || activeThreadPost.likes || 0}
         />
       )}
+      
+      {/* Share Post via Seenly Message Bottom Sheet */}
+      {showSharePostModal && postToShare && (
+        <div 
+          className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4 animate-in fade-in duration-200"
+          onClick={() => { setShowSharePostModal(false); setPostToShare(null); }}
+        >
+          <div 
+            className="bg-[#FAF7EE] w-full max-w-md rounded-t-[28px] sm:rounded-[28px] border border-gray-200 p-5 flex flex-col gap-4 shadow-2xl relative text-[#2B2315] max-h-[80vh] overflow-hidden"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="flex justify-between items-center pb-2 border-b border-gray-200/80">
+              <div className="flex items-center gap-2">
+                <Share2 size={18} className="text-[#3A125E]" />
+                <h3 className="text-base font-extrabold text-[#3A125E]">Share via Message</h3>
+              </div>
+              <button 
+                onClick={() => { setShowSharePostModal(false); setPostToShare(null); }}
+                className="w-7 h-7 rounded-full bg-black/5 hover:bg-black/10 flex items-center justify-center text-gray-500 hover:text-black font-bold"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Post Preview Snippet */}
+            <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-white border border-gray-200/80 shadow-xs">
+              {(postToShare.cover_image_url || postToShare.video_url) && (
+                <img 
+                  src={resolveMediaUrl(postToShare.cover_image_url || postToShare.video_url)} 
+                  alt="Preview" 
+                  className="w-12 h-12 rounded-xl object-cover shrink-0" 
+                />
+              )}
+              <div className="flex-1 min-w-0">
+                <span className="text-xs font-extrabold text-gray-800 truncate block">
+                  @{postToShare.creator_handle || postToShare.creator_name || 'creator'}
+                </span>
+                <p className="text-[11px] text-gray-500 line-clamp-1">
+                  {postToShare.caption || postToShare.title || 'Seenly content'}
+                </p>
+              </div>
+            </div>
+
+            {/* Search recipient */}
+            <div className="relative flex items-center w-full h-10 rounded-xl bg-white border border-gray-200 px-3 shadow-xs">
+              <Search size={15} className="text-gray-400 shrink-0" />
+              <input 
+                value={shareSearchQuery}
+                onChange={e => setShareSearchQuery(e.target.value)}
+                placeholder="Search dancers to send..."
+                className="w-full bg-transparent border-none focus:outline-none text-xs font-semibold text-gray-800 placeholder-gray-400 ml-2"
+              />
+            </div>
+
+            {/* User Selection List */}
+            <div className="flex-1 overflow-y-auto space-y-2 max-h-[300px] custom-scrollbar pr-1">
+              {allUsers
+                .filter(u => {
+                  if (String(u._id || u.id) === String(adminId)) return false;
+                  if (!shareSearchQuery) return true;
+                  const query = shareSearchQuery.toLowerCase();
+                  return (u.name || '').toLowerCase().includes(query) || (u.username || '').toLowerCase().includes(query);
+                })
+                .slice(0, 8)
+                .map(user => (
+                  <div 
+                    key={user._id || user.id}
+                    className="flex items-center justify-between p-2.5 rounded-2xl bg-white hover:bg-[#3A125E]/5 border border-gray-200/60 shadow-xs cursor-pointer transition-all"
+                    onClick={() => {
+                      setSharedPostPayload(postToShare);
+                      setInitialChatUser(user);
+                      setShowSharePostModal(false);
+                      setPostToShare(null);
+                      setActiveTab('messages');
+                    }}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <img 
+                        src={user.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name || 'U')}`} 
+                        alt={user.name} 
+                        className="w-9 h-9 rounded-full object-cover border border-white shrink-0 shadow-xs" 
+                      />
+                      <div className="min-w-0">
+                        <h4 className="text-xs font-extrabold text-gray-800 truncate">{user.name || 'User'}</h4>
+                        <p className="text-[10px] text-gray-400 font-semibold truncate">@{user.username || 'user'}</p>
+                      </div>
+                    </div>
+                    <button className="px-3 py-1 bg-[#3A125E] text-[#FAF7EE] text-[10px] font-bold rounded-xl shadow-xs shrink-0 active:scale-95">
+                      Send
+                    </button>
+                  </div>
+                ))}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* SEENLY STUDIO / EDITOR VIEW */}
       {isEditorOpen && (
         <SeenlyEditorView 

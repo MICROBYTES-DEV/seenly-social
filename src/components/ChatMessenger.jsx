@@ -6,70 +6,347 @@
  * This client is designed to interface exclusively with the official Seenly infrastructure.
  */
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { 
   Send, Paperclip, Smile, Search, MoreVertical, Phone, Video, 
-  Check, CheckCheck, ArrowLeft, Mic, Menu, Lock, Unlock, Plus, Camera
+  Check, CheckCheck, ArrowLeft, Mic, Menu, Lock, Unlock, Plus, Camera,
+  Play, Pause, Square, Trash2, Image as ImageIcon, Film, X, ExternalLink,
+  Volume2, Share2, Copy
 } from 'lucide-react';
 import GlobalEmojiPicker from './GlobalEmojiPicker';
 import { generateKeyPair, exportPublicKey, importPublicKey, deriveSharedSecret, encryptMessage, decryptMessage } from './cryptoHelper';
 import './WebRTCVideoCall.js';
 import { supabase } from '../supabase';
+import { uploadMediaToAppwrite } from '../utils/appwriteClient';
 
-const MessageList = React.memo(({ messages, activeContextMenu, setActiveContextMenu, setEditingMessageId, setMessageText, handleDeleteMessage, chatEndRef }) => {
+// Helper to resolve media URLs
+const resolveMediaUrl = (url) => {
+  if (!url || typeof url !== 'string') return '';
+  if (url.startsWith('http') || url.startsWith('blob:') || url.startsWith('data:')) return url;
+  const API_URL = import.meta.env.VITE_GO_API_URL || import.meta.env.VITE_API_URL || 'https://seenly-go-engine.onrender.com';
+  return `${API_URL}${url.startsWith('/') ? '' : '/'}${url}`;
+};
+
+// ── In-Chat Audio Voice Player Widget ─────────────────────────────────────────
+const AudioVoiceNote = ({ audioUrl, duration = 0, isMe = false }) => {
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [totalDuration, setTotalDuration] = useState(duration || 0);
+  const audioRef = useRef(null);
+
+  useEffect(() => {
+    const audio = new Audio(resolveMediaUrl(audioUrl));
+    audioRef.current = audio;
+
+    const onLoadedMetadata = () => {
+      if (audio.duration && !isNaN(audio.duration)) {
+        setTotalDuration(Math.round(audio.duration));
+      }
+    };
+
+    const onTimeUpdate = () => {
+      setCurrentTime(Math.round(audio.currentTime));
+    };
+
+    const onEnded = () => {
+      setIsPlaying(false);
+      setCurrentTime(0);
+    };
+
+    audio.addEventListener('loadedmetadata', onLoadedMetadata);
+    audio.addEventListener('timeupdate', onTimeUpdate);
+    audio.addEventListener('ended', onEnded);
+
+    return () => {
+      audio.pause();
+      audio.removeEventListener('loadedmetadata', onLoadedMetadata);
+      audio.removeEventListener('timeupdate', onTimeUpdate);
+      audio.removeEventListener('ended', onEnded);
+    };
+  }, [audioUrl]);
+
+  const togglePlay = () => {
+    if (!audioRef.current) return;
+    if (isPlaying) {
+      audioRef.current.pause();
+      setIsPlaying(false);
+    } else {
+      audioRef.current.play().catch(e => console.error("Audio playback error:", e));
+      setIsPlaying(true);
+    }
+  };
+
+  const formatTime = (secs) => {
+    const m = Math.floor(secs / 60);
+    const s = Math.floor(secs % 60);
+    return `${m}:${s < 10 ? '0' : ''}${s}`;
+  };
+
+  const progressPct = totalDuration > 0 ? (currentTime / totalDuration) * 100 : 0;
+
   return (
-    <div className="flex-1 overflow-y-auto px-4 py-6 space-y-5 custom-scrollbar bg-transparent relative z-10">
-      {messages.map((msg, idx) => (
-        <div key={msg.id || idx} className={`flex ${msg.sender === 'me' ? 'justify-end' : 'justify-start'}`}>
-          <div className={`max-w-[75%] rounded-[24px] px-4 py-3 relative group ${
-            msg.sender === 'me' 
-              ? 'bg-indigo-500 text-white rounded-tr-sm shadow-[0_8px_15px_rgba(99,102,241,0.25)]' 
-              : 'bg-white text-gray-700 rounded-tl-sm shadow-[5px_5px_15px_rgba(0,0,0,0.05),-5px_-5px_15px_rgba(255,255,255,0.8)]'
-          }`}>
-            {msg.sender === 'me' && (
-              <button 
-                onClick={() => setActiveContextMenu(activeContextMenu === msg.id ? null : msg.id)}
-                className="absolute -left-6 top-2 opacity-0 group-hover:opacity-100 text-gray-400 hover:text-gray-600 transition-all"
-              >
-                <MoreVertical size={16} />
-              </button>
-            )}
-            
-            {activeContextMenu === msg.id && msg.sender === 'me' && (
-              <div className="absolute -left-28 top-6 bg-white shadow-xl rounded-xl border border-gray-100 py-1 z-50 text-gray-700 w-24">
-                <button 
-                  className="w-full text-left px-3 py-1.5 text-xs font-semibold hover:bg-gray-50 hover:text-indigo-600 transition-colors"
-                  onClick={() => {
-                    setEditingMessageId(msg.id);
-                    setMessageText(msg.text);
-                    setActiveContextMenu(null);
-                  }}
-                >
-                  Edit
-                </button>
-                <button 
-                  className="w-full text-left px-3 py-1.5 text-xs font-semibold text-red-500 hover:bg-red-50 transition-colors"
-                  onClick={() => handleDeleteMessage(msg.id)}
-                >
-                  Delete
-                </button>
-              </div>
-            )}
-            
-            <p className="text-[14.5px] leading-relaxed font-medium">{msg.text}</p>
-            <div className={`text-[10px] mt-1 flex items-center gap-1 justify-end ${msg.sender === 'me' ? 'text-indigo-100' : 'text-gray-400'}`}>
-              {msg.time}
-              {msg.sender === 'me' && (
-                <span>
-                  {msg.status === 'sent' && <Check size={12} className="text-indigo-200" />}
-                  {msg.status === 'delivered' && <CheckCheck size={12} className="text-indigo-200" />}
-                  {msg.status === 'read' && <CheckCheck size={12} className="text-blue-400" />}
-                </span>
-              )}
-            </div>
+    <div className={`flex items-center gap-3 py-1 px-1 rounded-2xl min-w-[200px] max-w-[260px] ${
+      isMe ? 'text-white' : 'text-gray-800'
+    }`}>
+      <button 
+        type="button"
+        onClick={togglePlay}
+        className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 shadow-md transition-transform active:scale-95 ${
+          isMe 
+            ? 'bg-white text-[#3A125E] hover:bg-white/90' 
+            : 'bg-[#3A125E] text-[#FAF7EE] hover:bg-[#2c0d48]'
+        }`}
+      >
+        {isPlaying ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" className="ml-0.5" />}
+      </button>
+
+      <div className="flex-1 flex flex-col gap-1">
+        {/* Animated Waveform Visualizer Bar */}
+        <div className="relative w-full h-3 flex items-center gap-0.5 cursor-pointer" onClick={(e) => {
+          if (!audioRef.current || !totalDuration) return;
+          const rect = e.currentTarget.getBoundingClientRect();
+          const clickPos = (e.clientX - rect.left) / rect.width;
+          audioRef.current.currentTime = clickPos * totalDuration;
+          setCurrentTime(Math.round(clickPos * totalDuration));
+        }}>
+          {Array.from({ length: 22 }).map((_, i) => {
+            const barHeight = Math.sin(i * 0.8) * 6 + 9;
+            const barPct = (i / 22) * 100;
+            const isFilled = barPct <= progressPct;
+            return (
+              <div 
+                key={i} 
+                className={`flex-1 rounded-full transition-all duration-150 ${
+                  isMe 
+                    ? (isFilled ? 'bg-white' : 'bg-white/40') 
+                    : (isFilled ? 'bg-[#3A125E]' : 'bg-gray-300')
+                }`}
+                style={{ 
+                  height: `${barHeight}px`,
+                  transform: isPlaying && isFilled ? 'scaleY(1.2)' : 'scaleY(1)'
+                }}
+              />
+            );
+          })}
+        </div>
+
+        <div className="flex justify-between items-center text-[10px] font-mono font-semibold opacity-85">
+          <span>{formatTime(currentTime)}</span>
+          <span>{formatTime(totalDuration)}</span>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ── Shared Post / Clip Card Preview Widget ───────────────────────────────────
+const SharedPostCard = ({ postData, isMe = false }) => {
+  if (!postData) return null;
+  const { id, title, caption, cover_image_url, video_url, creator_name, creator_handle, is_reel } = postData;
+  const mediaUrl = cover_image_url || video_url;
+
+  return (
+    <div className={`flex flex-col gap-2 rounded-2xl overflow-hidden border shadow-sm max-w-[240px] my-1 ${
+      isMe 
+        ? 'bg-white/10 border-white/20 text-white' 
+        : 'bg-[#FAF7EE] border-gray-200 text-[#2B2315]'
+    }`}>
+      {mediaUrl && (
+        <div className="w-full aspect-[4/3] bg-black/20 overflow-hidden relative">
+          <img 
+            src={resolveMediaUrl(mediaUrl)} 
+            alt="Shared Content" 
+            className="w-full h-full object-cover" 
+          />
+          <div className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-xs text-white text-[9px] font-bold uppercase tracking-wider flex items-center gap-1">
+            {is_reel ? <Film size={10} /> : <ImageIcon size={10} />}
+            {is_reel ? 'Clip' : 'Post'}
           </div>
         </div>
-      ))}
+      )}
+      <div className="px-3 pb-2 pt-1 flex flex-col gap-1">
+        <span className="text-[11px] font-extrabold truncate">
+          @{creator_handle || creator_name || 'creator'}
+        </span>
+        {(title || caption) && (
+          <p className="text-[10px] leading-snug line-clamp-2 opacity-85">
+            {title || caption}
+          </p>
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            if (is_reel) {
+              window.dispatchEvent(new CustomEvent('open-reel-viewer', { detail: { id } }));
+            } else {
+              window.dispatchEvent(new CustomEvent('open-thread-post', { detail: postData }));
+            }
+          }}
+          className={`mt-1 py-1.5 px-3 rounded-xl text-[10px] font-bold uppercase tracking-wider flex items-center justify-center gap-1 transition-all active:scale-95 ${
+            isMe 
+              ? 'bg-white text-[#3A125E] hover:bg-white/90 shadow-xs' 
+              : 'bg-[#3A125E] text-[#FAF7EE] hover:bg-[#2c0d48] shadow-xs'
+          }`}
+        >
+          <span>View {is_reel ? 'Clip' : 'Post'}</span>
+          <ExternalLink size={10} />
+        </button>
+      </div>
+    </div>
+  );
+};
+
+// ── Message Parser ───────────────────────────────────────────────────────────
+const parseMessageContent = (content) => {
+  if (!content || typeof content !== 'string') return { type: 'text', text: '' };
+
+  // Voice note format: [VOICE_NOTE:url|duration]
+  if (content.startsWith('[VOICE_NOTE:') && content.endsWith(']')) {
+    const inner = content.slice(12, -1);
+    const [audioUrl, duration] = inner.split('|');
+    return { type: 'audio', audioUrl, duration: parseInt(duration, 10) || 0 };
+  }
+
+  // Image format: [IMAGE:url]
+  if (content.startsWith('[IMAGE:') && content.endsWith(']')) {
+    const imageUrl = content.slice(7, -1);
+    return { type: 'image', imageUrl };
+  }
+
+  // Shared Post format: [SHARED_POST:json]
+  if (content.startsWith('[SHARED_POST:') && content.endsWith(']')) {
+    try {
+      const postData = JSON.parse(content.slice(13, -1));
+      return { type: 'post', postData };
+    } catch (e) {
+      return { type: 'text', text: content };
+    }
+  }
+
+  return { type: 'text', text: content };
+};
+
+// ── Message List Component ───────────────────────────────────────────────────
+const MessageList = React.memo(({ 
+  messages, 
+  activeContextMenu, 
+  setActiveContextMenu, 
+  setEditingMessageId, 
+  setMessageText, 
+  handleDeleteMessage, 
+  chatEndRef,
+  onImageClick 
+}) => {
+  return (
+    <div className="flex-1 overflow-y-auto px-4 py-5 space-y-4 custom-scrollbar relative z-10 overscroll-contain">
+      {messages.map((msg, idx) => {
+        const isMe = msg.sender === 'me';
+        const parsed = parseMessageContent(msg.text);
+
+        return (
+          <div key={msg.id || idx} className={`flex ${isMe ? 'justify-end' : 'justify-start'} animate-in fade-in slide-in-from-bottom-1 duration-150`}>
+            <div className={`max-w-[80%] md:max-w-[70%] rounded-[24px] px-4 py-2.5 relative group shadow-sm ${
+              isMe 
+                ? 'bg-gradient-to-tr from-[#3A125E] via-[#521C85] to-[#6B21A8] text-white rounded-br-xs shadow-[0_4px_14px_rgba(58,18,94,0.3)]' 
+                : 'bg-white/95 backdrop-blur-md text-gray-800 rounded-bl-xs border border-gray-200/80 shadow-[0_2px_10px_rgba(0,0,0,0.04)]'
+            }`}>
+              {/* Context menu toggle button */}
+              {isMe && (
+                <button 
+                  onClick={() => setActiveContextMenu(activeContextMenu === msg.id ? null : msg.id)}
+                  className="absolute -left-7 top-2 opacity-0 group-hover:opacity-100 p-1 text-gray-400 hover:text-gray-600 transition-all rounded-full hover:bg-black/5"
+                  title="Options"
+                >
+                  <MoreVertical size={15} />
+                </button>
+              )}
+              
+              {/* Message Context Menu */}
+              {activeContextMenu === msg.id && isMe && (
+                <div className="absolute -left-28 top-6 bg-white shadow-2xl rounded-2xl border border-gray-100 py-1.5 z-50 text-gray-700 w-28 animate-in fade-in zoom-in-95 duration-100">
+                  {parsed.type === 'text' && (
+                    <button 
+                      className="w-full text-left px-3 py-1.5 text-xs font-bold hover:bg-gray-50 hover:text-[#3A125E] transition-colors"
+                      onClick={() => {
+                        setEditingMessageId(msg.id);
+                        setMessageText(parsed.text);
+                        setActiveContextMenu(null);
+                      }}
+                    >
+                      Edit
+                    </button>
+                  )}
+                  <button 
+                    className="w-full text-left px-3 py-1.5 text-xs font-bold hover:bg-gray-50 hover:text-[#3A125E] transition-colors"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(parsed.text || '');
+                      setActiveContextMenu(null);
+                    }}
+                  >
+                    Copy
+                  </button>
+                  <button 
+                    className="w-full text-left px-3 py-1.5 text-xs font-bold text-red-500 hover:bg-red-50 transition-colors"
+                    onClick={() => handleDeleteMessage(msg.id)}
+                  >
+                    Delete
+                  </button>
+                </div>
+              )}
+              
+              {/* 1. Plain Text Message */}
+              {parsed.type === 'text' && (
+                <p className="text-[14px] leading-relaxed font-medium whitespace-pre-wrap break-words">
+                  {parsed.text}
+                </p>
+              )}
+
+              {/* 2. Audio Voice Note Message */}
+              {parsed.type === 'audio' && (
+                <AudioVoiceNote 
+                  audioUrl={parsed.audioUrl} 
+                  duration={parsed.duration} 
+                  isMe={isMe} 
+                />
+              )}
+
+              {/* 3. Image Message */}
+              {parsed.type === 'image' && (
+                <div className="rounded-xl overflow-hidden my-1 cursor-pointer max-w-[240px]" onClick={() => onImageClick && onImageClick(parsed.imageUrl)}>
+                  <img 
+                    src={resolveMediaUrl(parsed.imageUrl)} 
+                    alt="Chat Attachment" 
+                    className="w-full h-auto max-h-[260px] object-cover hover:scale-102 transition-transform duration-200" 
+                  />
+                </div>
+              )}
+
+              {/* 4. Shared Post/Clip Card */}
+              {parsed.type === 'post' && (
+                <SharedPostCard 
+                  postData={parsed.postData} 
+                  isMe={isMe} 
+                />
+              )}
+              
+              {/* Message Footer: Time + Status Ticks */}
+              <div className={`text-[9.5px] mt-1 flex items-center gap-1 justify-end font-semibold ${
+                isMe ? 'text-white/80' : 'text-gray-400'
+              }`}>
+                <span>{msg.time}</span>
+                {isMe && (
+                  <span>
+                    {msg.status === 'sending' && <div className="w-2.5 h-2.5 rounded-full border border-white/60 border-t-transparent animate-spin" />}
+                    {msg.status === 'sent' && <Check size={12} className="text-white/80" />}
+                    {msg.status === 'delivered' && <CheckCheck size={12} className="text-white/80" />}
+                    {msg.status === 'read' && <CheckCheck size={12} className="text-[#FFD700]" />}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })}
       <div ref={chatEndRef}></div>
     </div>
   );
@@ -77,7 +354,14 @@ const MessageList = React.memo(({ messages, activeContextMenu, setActiveContextM
   return prevProps.messages === nextProps.messages && prevProps.activeContextMenu === nextProps.activeContextMenu;
 });
 
-export default function ChatMessenger({ onClose, adminData }) {
+// ── Main Chat Messenger Component ────────────────────────────────────────────
+export default function ChatMessenger({ 
+  onClose, 
+  adminData, 
+  initialUser = null, 
+  sharedPost = null, 
+  onClearInitialUser 
+}) {
   const [activeChat, setActiveChat] = useState(null); 
   const [messageText, setMessageText] = useState('');
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
@@ -86,8 +370,6 @@ export default function ChatMessenger({ onClose, adminData }) {
   const [chats, setChats] = useState([]);
   const [messages, setMessages] = useState({});
   const [onlineUsers, setOnlineUsers] = useState([]);
-  const [e2eActive, setE2eActive] = useState(false);
-  const [groupE2eEnabled, setGroupE2eEnabled] = useState(true);
   const [showVideoCall, setShowVideoCall] = useState(false);
   const [isIncomingCall, setIsIncomingCall] = useState(false);
   const [incomingCallerId, setIncomingCallerId] = useState(null);
@@ -95,10 +377,20 @@ export default function ChatMessenger({ onClose, adminData }) {
   const [typingUsers, setTypingUsers] = useState({});
   const [editingMessageId, setEditingMessageId] = useState(null);
   const [activeContextMenu, setActiveContextMenu] = useState(null);
+  const [previewImageModal, setPreviewImageModal] = useState(null);
+
+  // Audio Voice Recording States
+  const [isRecordingAudio, setIsRecordingAudio] = useState(false);
+  const [recordingSeconds, setRecordingSeconds] = useState(0);
+  const mediaRecorderRef = useRef(null);
+  const audioChunksRef = useRef([]);
+  const recordingTimerRef = useRef(null);
+
+  // Media Attachment Upload
+  const mediaFileInputRef = useRef(null);
+  const [isUploadingMedia, setIsUploadingMedia] = useState(false);
 
   const chatEndRef = useRef(null);
-  const myKeyRef = useRef(null);
-  const sharedKeyRef = useRef(null);
   const chatWsRef = useRef(null);
   const typingTimeoutRef = useRef(null);
   const myUserId = useRef(
@@ -109,235 +401,319 @@ export default function ChatMessenger({ onClose, adminData }) {
     })()
   );
 
-  // Initialize Golang Chat WebSocket
+  // Initialize Golang Chat WebSocket & Presence
   useEffect(() => {
     const wsUrl = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' 
       ? 'ws://localhost:8081/ws/chat' 
       : 'wss://seenly-go-engine.onrender.com/ws/chat';
 
-    const socket = new WebSocket(wsUrl);
-    chatWsRef.current = socket;
+    let socket;
+    try {
+      socket = new WebSocket(wsUrl);
+      chatWsRef.current = socket;
 
-    socket.onopen = () => {
-      console.log('Golang Chat WebSocket connected for real-time messaging');
-      const adminId = localStorage.getItem('adminId') || myUserId.current;
-      socket.send(JSON.stringify({ type: 'identify', sender_id: adminId }));
-    };
-
-    socket.onmessage = (event) => {
-      try {
-        const data = JSON.parse(event.data);
+      socket.onopen = () => {
         const adminId = localStorage.getItem('adminId') || myUserId.current;
+        socket.send(JSON.stringify({ type: 'identify', sender_id: adminId }));
+      };
 
-        if (data.type === 'new_message') {
-          const m = data.payload;
-          if (m.sender_id === adminId) return;
+      socket.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          const adminId = localStorage.getItem('adminId') || myUserId.current;
 
-          const formatted = {
-            id: m.id,
-            text: m.content,
-            sender: "them",
-            time: new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-            status: m.status,
-            e2ee: m.is_e2ee
-          };
+          if (data.type === 'new_message') {
+            const m = data.payload;
+            if (m.sender_id === adminId) return;
 
-          setMessages(prev => {
-            const currentMsgs = prev[m.chat_id] || [];
-            if (currentMsgs.some(msg => msg.id === m.id)) return prev;
-            return {
-              ...prev,
-              [m.chat_id]: [...currentMsgs, formatted]
+            const formatted = {
+              id: m.id,
+              text: m.content,
+              sender: "them",
+              time: new Date(m.created_at || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+              status: m.status || 'delivered',
+              e2ee: m.is_e2ee
             };
-          });
 
-          setChats(prev => prev.map(c => c.id === m.chat_id ? { ...c, lastMessage: m.content, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) } : c));
-        } else if (data.type === 'edit_message') {
-          const m = data.payload;
-          setMessages(prev => {
-            const chatMsgs = prev[m.chat_id] || [];
-            return {
-              ...prev,
-              [m.chat_id]: chatMsgs.map(msg => msg.id === m.id ? { ...msg, text: m.content } : msg)
-            };
-          });
-        } else if (data.type === 'delete_message') {
-          const m = data.payload;
-          setMessages(prev => {
-            const chatMsgs = prev[m.chat_id] || [];
-            return {
-              ...prev,
-              [m.chat_id]: chatMsgs.filter(msg => msg.id !== m.id)
-            };
-          });
-        } else if (data.type === 'read_receipt') {
-          const { chatId, readerId } = data.payload;
-          if (readerId !== adminId) {
             setMessages(prev => {
-              const chatMsgs = prev[chatId] || [];
+              const currentMsgs = prev[m.chat_id] || [];
+              if (currentMsgs.some(msg => msg.id === m.id)) return prev;
               return {
                 ...prev,
-                [chatId]: chatMsgs.map(msg => msg.sender === 'me' ? { ...msg, status: 'read' } : msg)
+                [m.chat_id]: [...currentMsgs, formatted]
               };
             });
-          }
-        } else if (data.type === 'typing') {
-          if (data.payload.userId === adminId) return;
-          setTypingUsers(prev => ({
-            ...prev,
-            [data.payload.userId]: data.payload.typing
-          }));
-        } else if (data.type === 'presence') {
-          if (data.userId === adminId) return;
-          if (data.status === 'online') {
-            setOnlineUsers(prev => [...new Set([...prev, data.userId])]);
-          } else {
-            setOnlineUsers(prev => prev.filter(id => id !== data.userId));
-          }
-        } else if (data.type === 'presence_sync') {
-          setOnlineUsers((data.users || []).filter(id => id !== adminId));
-        } else if (['call_offer', 'call_answer', 'ice_candidate', 'call_end'].includes(data.type)) {
-          // It's a WebRTC signal!
-          if (data.type === 'call_offer' && data.target_id === adminId) {
-            setCallType(data.call_type || 'video');
-            setIsIncomingCall(true);
-            setIncomingCallerId(data.sender_id);
-            setShowVideoCall(true);
-            window.dispatchEvent(new CustomEvent('incoming-call')); // Force parent app to switch tab
-            // Wait for component to mount then dispatch
-            setTimeout(() => {
+
+            setChats(prev => prev.map(c => c.id === m.chat_id ? { 
+              ...c, 
+              lastMessage: m.content.startsWith('[VOICE_NOTE:') ? '🎙️ Voice Note' : m.content.startsWith('[IMAGE:') ? '📸 Image' : m.content.startsWith('[SHARED_POST:') ? '🎬 Shared Clip' : m.content, 
+              time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) 
+            } : c));
+          } else if (data.type === 'edit_message') {
+            const m = data.payload;
+            setMessages(prev => {
+              const chatMsgs = prev[m.chat_id] || [];
+              return {
+                ...prev,
+                [m.chat_id]: chatMsgs.map(msg => msg.id === m.id ? { ...msg, text: m.content } : msg)
+              };
+            });
+          } else if (data.type === 'delete_message') {
+            const m = data.payload;
+            setMessages(prev => {
+              const chatMsgs = prev[m.chat_id] || [];
+              return {
+                ...prev,
+                [m.chat_id]: chatMsgs.filter(msg => msg.id !== m.id)
+              };
+            });
+          } else if (data.type === 'read_receipt') {
+            const { chatId, readerId } = data.payload || {};
+            if (readerId !== adminId) {
+              setMessages(prev => {
+                const chatMsgs = prev[chatId] || [];
+                return {
+                  ...prev,
+                  [chatId]: chatMsgs.map(msg => msg.sender === 'me' ? { ...msg, status: 'read' } : msg)
+                };
+              });
+            }
+          } else if (data.type === 'typing') {
+            if (data.payload?.userId === adminId) return;
+            setTypingUsers(prev => ({
+              ...prev,
+              [data.payload.userId]: data.payload.typing
+            }));
+          } else if (data.type === 'presence') {
+            if (data.userId === adminId) return;
+            if (data.status === 'online') {
+              setOnlineUsers(prev => [...new Set([...prev, data.userId])]);
+            } else {
+              setOnlineUsers(prev => prev.filter(id => id !== data.userId));
+            }
+          } else if (data.type === 'presence_sync') {
+            setOnlineUsers((data.users || []).filter(id => id !== adminId));
+          } else if (['call_offer', 'call_answer', 'ice_candidate', 'call_end'].includes(data.type)) {
+            if (data.type === 'call_offer' && data.target_id === adminId) {
+              setCallType(data.call_type || 'video');
+              setIsIncomingCall(true);
+              setIncomingCallerId(data.sender_id);
+              setShowVideoCall(true);
+              setTimeout(() => {
+                window.dispatchEvent(new CustomEvent('webrtc-signal', { detail: data }));
+              }, 500);
+            } else {
               window.dispatchEvent(new CustomEvent('webrtc-signal', { detail: data }));
-            }, 600);
-          } else {
-            window.dispatchEvent(new CustomEvent('webrtc-signal', { detail: data }));
+            }
           }
+        } catch (err) {
+          console.error('Error parsing chat ws message', err);
         }
-      } catch (err) {
-        console.error('Error parsing chat ws message', err);
-      }
-    };
+      };
+
+      socket.onclose = () => {
+        setTimeout(() => {
+          if (chatWsRef.current?.readyState === WebSocket.CLOSED) {
+            try {
+              const newSocket = new WebSocket(wsUrl);
+              newSocket.onopen = socket.onopen;
+              newSocket.onmessage = socket.onmessage;
+              newSocket.onclose = socket.onclose;
+              chatWsRef.current = newSocket;
+            } catch (e) {}
+          }
+        }, 3000);
+      };
+    } catch (e) {
+      console.warn("Chat WebSocket initialization skipped:", e);
+    }
 
     const handleWebrtcSend = (e) => {
-      if (socket.readyState === WebSocket.OPEN) {
-        socket.send(JSON.stringify(e.detail));
+      if (chatWsRef.current?.readyState === WebSocket.OPEN) {
+        chatWsRef.current.send(JSON.stringify(e.detail));
       }
     };
     window.addEventListener('webrtc-send', handleWebrtcSend);
 
-    socket.onclose = () => {
-      console.log('WebSocket disconnected, attempting reconnect...');
-      setTimeout(() => {
-        if (chatWsRef.current?.readyState === WebSocket.CLOSED) {
-          const newSocket = new WebSocket(wsUrl);
-          newSocket.onopen = socket.onopen;
-          newSocket.onmessage = socket.onmessage;
-          newSocket.onclose = socket.onclose;
-          chatWsRef.current = newSocket;
-        }
-      }, 3000);
-    };
-
     return () => {
       window.removeEventListener('webrtc-send', handleWebrtcSend);
-      if (socket.readyState === WebSocket.OPEN) socket.close();
+      if (socket && socket.readyState === WebSocket.OPEN) socket.close();
     };
   }, []);
 
-  // Sync user profile with Supabase on mount
+  // Sync user profile with Supabase on mount & fetch chats
   useEffect(() => {
-    const syncProfile = async () => {
+    const syncProfileAndFetch = async () => {
       const adminId = localStorage.getItem('adminId') || myUserId.current;
       const userName = localStorage.getItem('userName') || 'Guest User';
       let userHandle = adminData?.username || adminData?.email?.split('@')[0] || `user_${adminId.substring(0, 8)}`;
       userHandle = userHandle.replace('@', '').toLowerCase();
       const userAvatar = adminData?.avatar_url || '';
 
-      const { error } = await supabase.from('profiles').upsert({
-        id: adminId,
-        username: userHandle,
-        display_name: userName,
-        avatar_url: userAvatar,
-        last_seen: new Date().toISOString()
-      });
-      if (error) console.error('Error syncing profile with Supabase:', error);
+      try {
+        await supabase.from('profiles').upsert({
+          id: adminId,
+          username: userHandle,
+          display_name: userName,
+          avatar_url: userAvatar,
+          last_seen: new Date().toISOString()
+        });
+      } catch (e) {
+        console.warn('Supabase profile sync notice:', e);
+      }
+
+      fetchChats();
     };
 
-    syncProfile().then(() => {
-      fetchChats();
-    });
-  }, []);
+    syncProfileAndFetch();
+  }, [adminData]);
 
   // Fetch all chats for the user
   const fetchChats = async () => {
     const adminId = localStorage.getItem('adminId') || myUserId.current;
     
-    // Get chat IDs
-    const { data: partData, error: partError } = await supabase
-      .from('chat_participants')
-      .select('chat_id')
-      .eq('user_id', adminId);
+    try {
+      const { data: partData, error: partError } = await supabase
+        .from('chat_participants')
+        .select('chat_id')
+        .eq('user_id', adminId);
 
-    if (partError || !partData) return;
-    const chatIds = partData.map(c => c.chat_id);
+      if (partError || !partData || partData.length === 0) {
+        setChats([]);
+        return;
+      }
+      const chatIds = partData.map(c => c.chat_id);
 
-    if (chatIds.length === 0) {
-      setChats([]);
-      return;
-    }
+      const { data: chatsMeta } = await supabase
+        .from('chats')
+        .select('id, is_group, created_at')
+        .in('id', chatIds);
 
-    // Fetch chat metadata
-    const { data: chatsMeta, error: chatsError } = await supabase
-      .from('chats')
-      .select('id, is_group, created_at')
-      .in('id', chatIds);
+      if (!chatsMeta) return;
 
-    if (chatsError || !chatsMeta) return;
+      const { data: participants } = await supabase
+        .from('chat_participants')
+        .select('chat_id, user_id, profiles(display_name, username, avatar_url)')
+        .in('chat_id', chatIds);
 
-    // Fetch participants info
-    const { data: participants, error: peError } = await supabase
-      .from('chat_participants')
-      .select('chat_id, user_id, profiles(display_name, username, avatar_url)')
-      .in('chat_id', chatIds);
-
-    if (peError) return;
-
-    const list = [];
-    const processedChatIds = new Set();
-    
-    for (const chat of chatsMeta) {
-      if (processedChatIds.has(chat.id)) continue;
-      processedChatIds.add(chat.id);
+      const list = [];
+      const processedChatIds = new Set();
       
-      const others = participants.filter(p => p.chat_id === chat.id && p.user_id !== adminId);
-      const firstOther = others[0] || {};
-      const profile = firstOther.profiles || {};
+      for (const chat of chatsMeta) {
+        if (processedChatIds.has(chat.id)) continue;
+        processedChatIds.add(chat.id);
+        
+        const others = (participants || []).filter(p => p.chat_id === chat.id && p.user_id !== adminId);
+        const firstOther = others[0] || {};
+        const profile = firstOther.profiles || {};
 
-      // Get last message
-      const { data: lastMsgs } = await supabase
-        .from('messages')
-        .select('content, created_at, status, sender_id')
-        .eq('chat_id', chat.id)
-        .order('created_at', { ascending: false })
-        .limit(1);
+        const { data: lastMsgs } = await supabase
+          .from('messages')
+          .select('content, created_at, status, sender_id')
+          .eq('chat_id', chat.id)
+          .order('created_at', { ascending: false })
+          .limit(1);
 
-      const lastMsg = lastMsgs && lastMsgs[0] ? lastMsgs[0] : null;
+        const lastMsg = lastMsgs && lastMsgs[0] ? lastMsgs[0] : null;
+        let lastMsgDisplay = "No messages yet";
+        if (lastMsg) {
+          if (lastMsg.content.startsWith('[VOICE_NOTE:')) lastMsgDisplay = "🎙️ Voice Note";
+          else if (lastMsg.content.startsWith('[IMAGE:')) lastMsgDisplay = "📸 Image";
+          else if (lastMsg.content.startsWith('[SHARED_POST:')) lastMsgDisplay = "🎬 Shared Clip";
+          else lastMsgDisplay = lastMsg.content;
+        }
 
-      list.push({
-        id: chat.id,
-        name: chat.is_group ? "Group Chat" : (profile.display_name || "Guest User"),
-        username: profile.username || "unknown",
-        avatar: profile.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.display_name || 'U')}`,
-        status: "offline", // default, updated via presence events
-        lastMessage: lastMsg ? lastMsg.content : "No messages yet",
-        time: lastMsg ? new Date(lastMsg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "",
-        unread: 0,
-        isTyping: false,
-        otherUserId: firstOther.user_id
-      });
+        list.push({
+          id: chat.id,
+          name: chat.is_group ? "Group Chat" : (profile.display_name || "Guest User"),
+          username: profile.username || "unknown",
+          avatar: profile.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.display_name || 'U')}`,
+          status: "offline",
+          lastMessage: lastMsgDisplay,
+          time: lastMsg ? new Date(lastMsg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "",
+          unread: 0,
+          isTyping: false,
+          otherUserId: firstOther.user_id
+        });
+      }
+
+      setChats(list);
+    } catch (e) {
+      console.warn("fetchChats notice:", e);
     }
-
-    setChats(list);
   };
+
+  // Open or Create DM with user
+  const startChatWithUser = async (otherUser, autoSendPost = null) => {
+    const adminId = localStorage.getItem('adminId') || myUserId.current;
+    const otherUserId = otherUser.id || otherUser._id;
+
+    if (!otherUserId || otherUserId === adminId) return;
+    
+    try {
+      const { data: myCP } = await supabase.from('chat_participants').select('chat_id').eq('user_id', adminId);
+      const { data: otherCP } = await supabase.from('chat_participants').select('chat_id').eq('user_id', otherUserId);
+
+      const myIds = (myCP || []).map(c => c.chat_id);
+      const otherIds = (otherCP || []).map(c => c.chat_id);
+      const common = myIds.filter(id => otherIds.includes(id));
+
+      let targetChatId = null;
+
+      if (common.length > 0) {
+        targetChatId = common[0];
+      } else {
+        const { data: newChat, error } = await supabase
+          .from('chats')
+          .insert({ is_group: false })
+          .select()
+          .single();
+
+        if (!error && newChat) {
+          await supabase.from('chat_participants').insert([
+            { chat_id: newChat.id, user_id: adminId },
+            { chat_id: newChat.id, user_id: otherUserId }
+          ]);
+
+          const newChatObj = {
+            id: newChat.id,
+            name: otherUser.display_name || otherUser.name || "Guest User",
+            username: otherUser.username || otherUser.handle || "user",
+            avatar: otherUser.avatar_url || otherUser.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(otherUser.name || 'U')}`,
+            status: "online",
+            lastMessage: "No messages yet",
+            time: "",
+            unread: 0,
+            isTyping: false,
+            otherUserId: otherUserId
+          };
+
+          setChats(prev => [newChatObj, ...prev]);
+          targetChatId = newChat.id;
+        }
+      }
+
+      if (targetChatId) {
+        setActiveChat(targetChatId);
+        setSearchQuery('');
+        
+        // If there's a shared post payload, send it automatically
+        if (autoSendPost) {
+          sendDirectMessage(targetChatId, `[SHARED_POST:${JSON.stringify(autoSendPost)}]`);
+        }
+      }
+    } catch (e) {
+      console.warn("startChatWithUser notice:", e);
+    }
+  };
+
+  // Handle initialUser prop on mount or update
+  useEffect(() => {
+    if (initialUser) {
+      startChatWithUser(initialUser, sharedPost);
+      if (onClearInitialUser) onClearInitialUser();
+    }
+  }, [initialUser]);
 
   // Fetch messages for selected chat and subscribe to updates
   useEffect(() => {
@@ -345,44 +721,77 @@ export default function ChatMessenger({ onClose, adminData }) {
 
     const adminId = localStorage.getItem('adminId') || myUserId.current;
 
-    // Fetch messages history
     const loadMessages = async () => {
-      const { data, error } = await supabase
-        .from('messages')
-        .select('*')
-        .eq('chat_id', activeChat)
-        .order('created_at', { ascending: true });
+      try {
+        const { data, error } = await supabase
+          .from('messages')
+          .select('*')
+          .eq('chat_id', activeChat)
+          .order('created_at', { ascending: true });
 
-      if (error || !data) return;
+        if (error || !data) return;
 
-      const formatted = data.map(m => ({
-        id: m.id,
-        text: m.content,
-        sender: m.sender_id === adminId ? "me" : "them",
-        time: new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        status: m.status,
-        e2ee: m.is_e2ee
-      }));
+        const formatted = data.map(m => ({
+          id: m.id,
+          text: m.content,
+          sender: m.sender_id === adminId ? "me" : "them",
+          time: new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          status: m.status || 'delivered',
+          e2ee: m.is_e2ee
+        }));
 
-      setMessages(prev => ({
-        ...prev,
-        [activeChat]: formatted
-      }));
+        setMessages(prev => ({
+          ...prev,
+          [activeChat]: formatted
+        }));
 
-      // Mark unseen as read
-      const unreadIds = data.filter(m => m.sender_id !== adminId && m.status !== 'read').map(m => m.id);
-      if (unreadIds.length > 0) {
-        await supabase.from('messages').update({ status: 'read' }).in('id', unreadIds);
-        if (chatWsRef.current && chatWsRef.current.readyState === WebSocket.OPEN) {
-          chatWsRef.current.send(JSON.stringify({
-            type: 'read_receipt',
-            payload: { chatId: activeChat, readerId: adminId }
-          }));
+        const unreadIds = data.filter(m => m.sender_id !== adminId && m.status !== 'read').map(m => m.id);
+        if (unreadIds.length > 0) {
+          await supabase.from('messages').update({ status: 'read' }).in('id', unreadIds);
+          if (chatWsRef.current?.readyState === WebSocket.OPEN) {
+            chatWsRef.current.send(JSON.stringify({
+              type: 'read_receipt',
+              payload: { chatId: activeChat, readerId: adminId }
+            }));
+          }
         }
+      } catch (e) {
+        console.warn("loadMessages error:", e);
       }
     };
 
     loadMessages();
+
+    // Supabase Realtime Fallback Subscription for active chat
+    const channel = supabase
+      .channel(`chat_${activeChat}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `chat_id=eq.${activeChat}` }, (payload) => {
+        const m = payload.new;
+        if (m.sender_id === adminId) return;
+
+        const formatted = {
+          id: m.id,
+          text: m.content,
+          sender: "them",
+          time: new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          status: m.status || 'delivered',
+          e2ee: m.is_e2ee
+        };
+
+        setMessages(prev => {
+          const currentMsgs = prev[activeChat] || [];
+          if (currentMsgs.some(msg => msg.id === m.id)) return prev;
+          return {
+            ...prev,
+            [activeChat]: [...currentMsgs, formatted]
+          };
+        });
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [activeChat]);
 
   // Search users dynamically on Supabase
@@ -395,86 +804,27 @@ export default function ChatMessenger({ onClose, adminData }) {
       }
 
       const adminId = localStorage.getItem('adminId') || myUserId.current;
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('id, username, display_name, avatar_url')
-        .or(`username.ilike.%${cleanVal}%,display_name.ilike.%${cleanVal}%`)
-        .neq('id', adminId)
-        .limit(10);
+      try {
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('id, username, display_name, avatar_url')
+          .or(`username.ilike.%${cleanVal}%,display_name.ilike.%${cleanVal}%`)
+          .neq('id', adminId)
+          .limit(10);
 
-      if (!error && data) {
-        setSearchResults(data);
-      }
+        if (!error && data) {
+          setSearchResults(data);
+        }
+      } catch (e) {}
     };
 
     const timer = setTimeout(search, 300);
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  // Open or Create DM with user
-  const startChatWithUser = async (otherUser) => {
-    const adminId = localStorage.getItem('adminId') || myUserId.current;
-    
-    // Check if DM exists
-    const { data: myCP } = await supabase.from('chat_participants').select('chat_id').eq('user_id', adminId);
-    const { data: otherCP } = await supabase.from('chat_participants').select('chat_id').eq('user_id', otherUser.id);
-
-    const myIds = (myCP || []).map(c => c.chat_id);
-    const otherIds = (otherCP || []).map(c => c.chat_id);
-    const common = myIds.filter(id => otherIds.includes(id));
-
-    if (common.length > 0) {
-      setActiveChat(common[0]);
-      setSearchQuery('');
-      return;
-    }
-
-    // Create new chat
-    const { data: newChat, error } = await supabase
-      .from('chats')
-      .insert({ is_group: false })
-      .select()
-      .single();
-
-    if (error || !newChat) return;
-
-    // Add participants
-    await supabase.from('chat_participants').insert([
-      { chat_id: newChat.id, user_id: adminId },
-      { chat_id: newChat.id, user_id: otherUser.id }
-    ]);
-
-    const newChatObj = {
-      id: newChat.id,
-      name: otherUser.display_name || "Guest User",
-      username: otherUser.username,
-      avatar: otherUser.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(otherUser.display_name || 'U')}`,
-      status: "online",
-      lastMessage: "No messages yet",
-      time: "",
-      unread: 0,
-      isTyping: false,
-      otherUserId: otherUser.id
-    };
-
-    setChats(prev => [newChatObj, ...prev]);
-    setActiveChat(newChat.id);
-    setSearchQuery('');
-  };
-
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, activeChat]);
-
-  useEffect(() => {
-    const handleEndCall = () => {
-      setShowVideoCall(false);
-      setIsIncomingCall(false);
-      setIncomingCallerId(null);
-    };
-    window.addEventListener('end-call', handleEndCall);
-    return () => window.removeEventListener('end-call', handleEndCall);
-  }, []);
 
   // Hardware Back Button Integration
   useEffect(() => {
@@ -489,19 +839,9 @@ export default function ChatMessenger({ onClose, adminData }) {
     return () => window.removeEventListener('popstate', handlePopState);
   }, [activeChat, onClose]);
 
-  useEffect(() => {
-    window.history.pushState({ modal: 'messenger' }, '');
-  }, []);
-
-  useEffect(() => {
-    if (activeChat) {
-      window.history.pushState({ modal: 'active_chat' }, '');
-    }
-  }, [activeChat]);
-
+  // Typing state broadcasting
   const handleTyping = (text) => {
     setMessageText(text);
-    
     const adminId = localStorage.getItem('adminId') || myUserId.current;
 
     if (activeChat && chatWsRef.current?.readyState === WebSocket.OPEN) {
@@ -522,94 +862,199 @@ export default function ChatMessenger({ onClose, adminData }) {
     }
   };
 
-  const handleDeleteMessage = async (msgId) => {
-    const { error } = await supabase.from('messages').delete().eq('id', msgId);
-    if (!error) {
-      setMessages(prev => ({
-        ...prev,
-        [activeChat]: (prev[activeChat] || []).filter(m => m.id !== msgId)
-      }));
-      if (chatWsRef.current && chatWsRef.current.readyState === WebSocket.OPEN) {
-        chatWsRef.current.send(JSON.stringify({
-          type: 'delete_message',
-          payload: { id: msgId, chat_id: activeChat }
+  // Helper to send a direct message payload
+  const sendDirectMessage = async (chatId, payloadText) => {
+    if (!payloadText || !chatId) return;
+    const adminId = localStorage.getItem('adminId') || myUserId.current;
+
+    const tempId = `temp_${Date.now()}`;
+    const optimisticMsg = {
+      id: tempId,
+      text: payloadText,
+      sender: "me",
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      status: 'sending',
+      e2ee: false
+    };
+
+    setMessages(prev => ({
+      ...prev,
+      [chatId]: [...(prev[chatId] || []), optimisticMsg]
+    }));
+
+    try {
+      const { data: newMsg, error } = await supabase
+        .from('messages')
+        .insert({
+          chat_id: chatId,
+          sender_id: adminId,
+          content: payloadText,
+          is_e2ee: false,
+          status: 'sent'
+        })
+        .select()
+        .single();
+
+      if (!error && newMsg) {
+        setMessages(prev => ({
+          ...prev,
+          [chatId]: (prev[chatId] || []).map(m => m.id === tempId ? { ...m, id: newMsg.id, status: 'sent' } : m)
         }));
+
+        if (chatWsRef.current?.readyState === WebSocket.OPEN) {
+          chatWsRef.current.send(JSON.stringify({
+            type: 'new_message',
+            payload: newMsg
+          }));
+        }
       }
+    } catch (e) {
+      console.warn("sendDirectMessage notice:", e);
     }
-    setActiveContextMenu(null);
   };
 
+  // Standard text send handler
   const handleSendMessage = async (e) => {
-    e.preventDefault();
+    if (e) e.preventDefault();
     if (!messageText.trim() || !activeChat) return;
 
-    const adminId = localStorage.getItem('adminId') || myUserId.current;
+    const textToSend = messageText.trim();
+    setMessageText('');
+    setShowEmojiPicker(false);
 
     if (editingMessageId) {
       const { error } = await supabase
         .from('messages')
-        .update({ content: messageText })
+        .update({ content: textToSend })
         .eq('id', editingMessageId);
       
       if (!error) {
         setMessages(prev => ({
           ...prev,
-          [activeChat]: (prev[activeChat] || []).map(m => m.id === editingMessageId ? { ...m, text: messageText } : m)
+          [activeChat]: (prev[activeChat] || []).map(m => m.id === editingMessageId ? { ...m, text: textToSend } : m)
         }));
         
-        if (chatWsRef.current && chatWsRef.current.readyState === WebSocket.OPEN) {
+        if (chatWsRef.current?.readyState === WebSocket.OPEN) {
           chatWsRef.current.send(JSON.stringify({
             type: 'edit_message',
-            payload: { id: editingMessageId, chat_id: activeChat, content: messageText }
+            payload: { id: editingMessageId, chat_id: activeChat, content: textToSend }
           }));
         }
       }
       setEditingMessageId(null);
-      setMessageText('');
       return;
     }
 
-    const { data: newMsg, error } = await supabase
-      .from('messages')
-      .insert({
-        chat_id: activeChat,
-        sender_id: adminId,
-        content: messageText,
-        is_e2ee: false,
-        status: 'sent'
-      })
-      .select()
-      .single();
+    await sendDirectMessage(activeChat, textToSend);
+  };
 
-    if (error || !newMsg) return;
-
-    const formatted = {
-      id: newMsg.id,
-      text: newMsg.content,
-      sender: "me",
-      time: new Date(newMsg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      status: newMsg.status,
-      e2ee: newMsg.is_e2ee
-    };
-
-    setMessages(prev => ({
-      ...prev,
-      [activeChat]: [...(prev[activeChat] || []), formatted]
-    }));
-
-    // Update last message in active chat list
-    setChats(prev => prev.map(c => c.id === activeChat ? { ...c, lastMessage: messageText, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) } : c));
-
-    // Broadcast new message over Golang WebSocket
-    if (chatWsRef.current && chatWsRef.current.readyState === WebSocket.OPEN) {
-      chatWsRef.current.send(JSON.stringify({
-        type: 'new_message',
-        payload: newMsg
+  // Delete message
+  const handleDeleteMessage = async (msgId) => {
+    try {
+      await supabase.from('messages').delete().eq('id', msgId);
+      setMessages(prev => ({
+        ...prev,
+        [activeChat]: (prev[activeChat] || []).filter(m => m.id !== msgId)
       }));
+      if (chatWsRef.current?.readyState === WebSocket.OPEN) {
+        chatWsRef.current.send(JSON.stringify({
+          type: 'delete_message',
+          payload: { id: msgId, chat_id: activeChat }
+        }));
+      }
+    } catch (e) {}
+    setActiveContextMenu(null);
+  };
+
+  // ── Voice Recording Engine (MediaRecorder API) ────────────────────────────
+  const startVoiceRecording = async () => {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      alert("Voice recording is not supported on this device/browser.");
+      return;
     }
 
-    setMessageText('');
-    setShowEmojiPicker(false);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mediaRecorder = new MediaRecorder(stream);
+      mediaRecorderRef.current = mediaRecorder;
+      audioChunksRef.current = [];
+
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data.size > 0) audioChunksRef.current.push(e.data);
+      };
+
+      mediaRecorder.onstop = async () => {
+        stream.getTracks().forEach(track => track.stop());
+        if (audioChunksRef.current.length === 0) return;
+
+        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+        const audioFile = new File([audioBlob], `voice_note_${Date.now()}.webm`, { type: 'audio/webm' });
+
+        try {
+          setIsUploadingMedia(true);
+          const audioUrl = await uploadMediaToAppwrite(audioFile, 'chat-media');
+          if (audioUrl) {
+            await sendDirectMessage(activeChat, `[VOICE_NOTE:${audioUrl}|${recordingSeconds}]`);
+          }
+        } catch (e) {
+          // If upload fails, fallback to direct base64 data URL for local offline reliability
+          const reader = new FileReader();
+          reader.onloadend = async () => {
+            await sendDirectMessage(activeChat, `[VOICE_NOTE:${reader.result}|${recordingSeconds}]`);
+          };
+          reader.readAsDataURL(audioBlob);
+        } finally {
+          setIsUploadingMedia(false);
+          setRecordingSeconds(0);
+        }
+      };
+
+      mediaRecorder.start();
+      setIsRecordingAudio(true);
+      setRecordingSeconds(0);
+
+      recordingTimerRef.current = setInterval(() => {
+        setRecordingSeconds(prev => prev + 1);
+      }, 1000);
+    } catch (err) {
+      console.error("Microphone access denied:", err);
+      alert("Please allow microphone permissions to send voice notes.");
+    }
+  };
+
+  const stopVoiceRecording = (cancel = false) => {
+    if (recordingTimerRef.current) clearInterval(recordingTimerRef.current);
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      if (cancel) {
+        audioChunksRef.current = [];
+      }
+      mediaRecorderRef.current.stop();
+    }
+    setIsRecordingAudio(false);
+  };
+
+  // ── Media Attachment Picker ────────────────────────────────────────────────
+  const handleMediaSelect = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !activeChat) return;
+
+    try {
+      setIsUploadingMedia(true);
+      const mediaUrl = await uploadMediaToAppwrite(file, 'chat-media');
+      if (mediaUrl) {
+        await sendDirectMessage(activeChat, `[IMAGE:${mediaUrl}]`);
+      }
+    } catch (err) {
+      // Fallback to data URL
+      const reader = new FileReader();
+      reader.onloadend = async () => {
+        await sendDirectMessage(activeChat, `[IMAGE:${reader.result}]`);
+      };
+      reader.readAsDataURL(file);
+    } finally {
+      setIsUploadingMedia(false);
+      if (mediaFileInputRef.current) mediaFileInputRef.current.value = '';
+    }
   };
 
   const activeChatData = chats.find(c => c.id === activeChat);
@@ -619,65 +1064,44 @@ export default function ChatMessenger({ onClose, adminData }) {
     c.username.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  // Floating background elements generation
-  const floatingObjects = Array.from({ length: 15 }).map((_, i) => ({
-    id: i,
-    type: ['circle', 'square', 'capsule'][Math.floor(Math.random() * 3)],
-    size: Math.random() * 60 + 30,
-    top: Math.random() * 100,
-    left: Math.random() * 100,
-    delay: Math.random() * 5,
-    duration: Math.random() * 10 + 10,
-    color: ['bg-purple-500', 'bg-blue-500', 'bg-indigo-500', 'bg-cyan-400'][Math.floor(Math.random() * 4)]
-  }));
+  const isOtherUserTyping = activeChatData && typingUsers[activeChatData.otherUserId];
+  const isOtherUserOnline = activeChatData && onlineUsers.includes(activeChatData.otherUserId);
 
-  const isOtherUserTyping = activeChatData && typingUsers[Object.keys(typingUsers).find(id => id !== myUserId.current)];
-
-  const isAuthenticated = adminData && (adminData.id || adminData._id || adminData.username);
+  const isAuthenticated = adminData && (adminData.id || adminData._id || adminData.username || localStorage.getItem('adminToken'));
 
   if (!isAuthenticated) {
     return (
-      <div className="w-full h-full bg-[#121212] flex flex-col items-center justify-center text-white">
-        <Lock size={64} className="text-[#3A125E] mb-6 animate-pulse" />
-        <h2 className="text-3xl font-black text-[#E1FF01] mb-2 uppercase tracking-wide">Access Denied</h2>
-        <p className="text-gray-400 mb-8 max-w-[300px] text-center font-medium leading-relaxed">
-          Ghost users are not allowed. Please <span className="text-white">login or setup your profile</span> to access the messenger.
+      <div className="w-full h-full bg-[#FAF7EE] flex flex-col items-center justify-center p-6 text-[#2B2315]">
+        <div className="w-16 h-16 rounded-full bg-[#3A125E]/10 flex items-center justify-center mb-4">
+          <Lock size={32} className="text-[#3A125E]" />
+        </div>
+        <h2 className="text-xl font-extrabold text-[#3A125E] mb-2 tracking-tight">Login to Seenly Chat</h2>
+        <p className="text-sm text-[#2B2315]/70 mb-6 max-w-[280px] text-center font-medium leading-relaxed">
+          Please login with your Seenly account to access direct messages, voice notes and calling.
         </p>
         <button 
           onClick={onClose}
-          className="px-8 py-3 bg-[#E1FF01] text-black font-black uppercase text-sm rounded-full shadow-[0_0_15px_rgba(225,255,1,0.5)] active:scale-95 transition-all"
+          className="px-6 py-2.5 bg-[#3A125E] text-[#FAF7EE] font-bold text-xs rounded-xl shadow-lg hover:bg-[#2b0d47] active:scale-95 transition-all"
         >
-          Go Back
+          Return to Feed
         </button>
       </div>
     );
   }
 
   return (
-    <div className="relative w-full h-full bg-[#F0F2F5] overflow-hidden font-sans text-gray-800 flex flex-col justify-center items-center">
+    <div className="relative w-full h-full bg-[#FAF7EE] overflow-hidden font-sans text-[#2B2315] flex flex-col justify-center items-center select-none">
       
-      {/* 3D Floating Objects Background (Claymorphism/Neumorphism) */}
-      <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
-        {floatingObjects.map(obj => (
-          <div 
-            key={obj.id}
-            className={`absolute ${obj.color} opacity-20 shadow-[10px_10px_30px_rgba(0,0,0,0.1),-10px_-10px_30px_rgba(255,255,255,0.8)] backdrop-blur-3xl`}
-            style={{
-              width: `${obj.size}px`, 
-              height: `${obj.type === 'capsule' ? obj.size * 2 : obj.size}px`,
-              top: `${obj.top}%`, 
-              left: `${obj.left}%`,
-              borderRadius: obj.type === 'square' ? '24px' : '9999px',
-              animation: `float ${obj.duration}s ease-in-out infinite alternate`,
-              animationDelay: `${obj.delay}s`
-            }}
-          ></div>
-        ))}
+      {/* Light Luxury Radial Glow Ambient Background */}
+      <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none opacity-40">
+        <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-[#3A125E]/10 blur-3xl"></div>
+        <div className="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-[#d4af37]/15 blur-3xl"></div>
       </div>
 
       {/* Main Container */}
       <div className="relative z-10 w-full h-full flex flex-col overflow-hidden">
         
+        {/* WebRTC Video Call Suite */}
         {showVideoCall && (
           <div className="absolute inset-0 z-[99999]">
             <webrtc-video-call 
@@ -689,52 +1113,108 @@ export default function ChatMessenger({ onClose, adminData }) {
           </div>
         )}
 
-        {!activeChat ? (
-          /* --- CHAT LIST VIEW --- */
-          <div className="flex flex-col h-full w-full bg-white/40 backdrop-blur-xl animate-in slide-in-from-left-4 duration-300">
-            {/* Header */}
-            <div className="px-5 py-4 flex items-center justify-between z-20 sticky top-0 bg-transparent">
-              <h1 className="text-2xl font-black tracking-tight text-gray-800">Messages</h1>
-              <div className="w-10 h-10 rounded-full p-0.5 bg-gradient-to-tr from-indigo-500 to-purple-500 shadow-lg cursor-pointer">
-                <img src={adminData?.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(adminData?.name || adminData?.username || 'U')}&background=random`} alt="My Profile" className="w-full h-full rounded-full border-2 border-white object-cover" />
-              </div>
-            </div>
+        {/* Fullscreen Lightbox Image Modal */}
+        {previewImageModal && (
+          <div 
+            className="fixed inset-0 z-[99999] bg-black/90 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200"
+            onClick={() => setPreviewImageModal(null)}
+          >
+            <button 
+              onClick={() => setPreviewImageModal(null)}
+              className="absolute top-4 right-4 text-white p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
+            >
+              <X size={20} />
+            </button>
+            <img 
+              src={resolveMediaUrl(previewImageModal)} 
+              alt="Preview" 
+              className="max-w-full max-h-[90vh] object-contain rounded-xl shadow-2xl" 
+            />
+          </div>
+        )}
 
-            {/* Search */}
-            <div className="px-5 mb-4 relative z-20">
-              <div className="relative flex items-center w-full h-12 rounded-2xl bg-blue-500/10 backdrop-blur-xl border border-blue-200/50 px-4 shadow-sm">
-                <Search size={18} className="text-blue-400 shrink-0" />
-                <input 
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  type="text" 
-                  placeholder="Search by name or @username..."
-                  className="w-full bg-transparent border-none focus:outline-none focus:ring-0 text-sm font-semibold text-gray-800 placeholder-blue-300 ml-3"
+        {!activeChat ? (
+          /* ── CHAT LIST VIEW ── */
+          <div className="flex flex-col h-full w-full bg-[#FAF7EE] animate-in slide-in-from-left-4 duration-300">
+            {/* Header */}
+            <div className="px-4 py-3.5 flex items-center justify-between z-20 sticky top-0 bg-white border-b border-gray-200/80 shadow-xs">
+              <div className="flex items-center gap-3">
+                <button 
+                  onClick={onClose}
+                  className="w-9 h-9 rounded-full bg-[#FAF7EE] border border-[#2B2315]/20 flex items-center justify-center text-[#2B2315] hover:bg-black/5 active:scale-95 transition-all shrink-0"
+                >
+                  <ArrowLeft size={18} />
+                </button>
+                <div>
+                  <h1 className="text-lg font-black tracking-tight text-[#3A125E]">Messages</h1>
+                  <span className="text-[10px] font-bold text-gray-500">
+                    {chats.length} conversations
+                  </span>
+                </div>
+              </div>
+
+              <div 
+                className="w-9 h-9 rounded-full p-0.5 bg-gradient-to-tr from-[#3A125E] to-[#d4af37] shadow-sm cursor-pointer"
+                onClick={() => {
+                  window.dispatchEvent(new CustomEvent('open-profile', { detail: adminData?.username }));
+                  onClose();
+                }}
+              >
+                <img 
+                  src={adminData?.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(adminData?.name || adminData?.username || 'U')}`} 
+                  alt="My Profile" 
+                  className="w-full h-full rounded-full border border-white object-cover" 
                 />
               </div>
             </div>
 
+            {/* Search */}
+            <div className="px-4 pt-3 pb-2 relative z-20">
+              <div className="relative flex items-center w-full h-11 rounded-2xl bg-white border border-gray-200/80 px-3.5 shadow-xs focus-within:border-[#3A125E] transition-colors">
+                <Search size={16} className="text-gray-400 shrink-0" />
+                <input 
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  type="text" 
+                  placeholder="Search dancers by name or @handle..."
+                  className="w-full bg-transparent border-none focus:outline-none text-xs font-semibold text-gray-800 placeholder-gray-400 ml-2.5"
+                />
+                {searchQuery && (
+                  <button onClick={() => setSearchQuery('')} className="text-gray-400 hover:text-gray-600">
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
+            </div>
+
             {/* Chats & Search Results List */}
-            <div className="flex-1 overflow-y-auto px-5 pb-24 space-y-4 custom-scrollbar relative z-10">
+            <div className="flex-1 overflow-y-auto px-4 pb-20 space-y-2.5 custom-scrollbar relative z-10 pt-2">
               
               {/* Dynamic Search Results */}
               {searchQuery && searchResults.length > 0 && (
-                <div className="space-y-3">
-                  <h4 className="text-[12px] font-bold text-gray-500 tracking-wider uppercase mb-1">People</h4>
+                <div className="space-y-2 mb-4">
+                  <h4 className="text-[11px] font-extrabold text-[#3A125E] tracking-wider uppercase ml-1">People</h4>
                   {searchResults.map((user) => (
                     <div 
                       key={user.id}
-                      className="flex items-center gap-4 p-4 rounded-[28px] bg-indigo-50/50 border border-indigo-100/50 cursor-pointer hover:bg-indigo-50 transition-all duration-300"
+                      className="flex items-center gap-3 p-3 rounded-2xl bg-white border border-[#3A125E]/20 cursor-pointer hover:bg-[#3A125E]/5 transition-all duration-200 shadow-xs"
                       onClick={() => startChatWithUser(user)}
                     >
-                      <img src={user.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.display_name || 'U')}`} alt={user.display_name} className="w-12 h-12 rounded-full object-cover shadow-sm" />
-                      <div>
-                        <h3 className="text-[14px] font-bold text-gray-800">{user.display_name || 'Guest User'}</h3>
-                        <p className="text-[11px] text-gray-400">@{user.username}</p>
+                      <img 
+                        src={user.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.display_name || 'U')}`} 
+                        alt={user.display_name} 
+                        className="w-11 h-11 rounded-full object-cover shadow-xs border border-white shrink-0" 
+                      />
+                      <div className="flex-1 min-w-0">
+                        <h3 className="text-xs font-extrabold text-gray-800 truncate">{user.display_name || 'Guest User'}</h3>
+                        <p className="text-[10px] text-gray-500 font-semibold truncate">@{user.username}</p>
                       </div>
+                      <button className="px-3 py-1 bg-[#3A125E] text-[#FAF7EE] text-[10px] font-bold rounded-lg shadow-xs shrink-0">
+                        Chat
+                      </button>
                     </div>
                   ))}
-                  <div className="h-px bg-gray-200/50 my-4"></div>
+                  <div className="h-px bg-gray-200/80 my-3"></div>
                 </div>
               )}
 
@@ -742,27 +1222,31 @@ export default function ChatMessenger({ onClose, adminData }) {
               {filteredChats.map((chat) => (
                 <div 
                   key={chat.id}
-                  className="flex items-center gap-4 p-4 rounded-[28px] bg-[#E8EBF2] shadow-[inset_5px_5px_10px_#d1d4d9,_inset_-5px_-5px_10px_#ffffff] cursor-pointer hover:shadow-[8px_8px_16px_#d1d4d9,_-8px_-8px_16px_#ffffff] transition-all duration-300 group"
+                  className="flex items-center gap-3 p-3 rounded-2xl bg-white border border-gray-200/70 shadow-xs hover:border-[#3A125E]/40 hover:shadow-md cursor-pointer transition-all duration-200 group"
                   onClick={() => setActiveChat(chat.id)}
                 >
                   <div className="relative shrink-0">
-                    <img src={chat.avatar} alt={chat.name} className="w-14 h-14 rounded-full object-cover shadow-sm" />
+                    <img 
+                      src={chat.avatar} 
+                      alt={chat.name} 
+                      className="w-12 h-12 rounded-full object-cover shadow-xs border border-white" 
+                    />
                     {onlineUsers.includes(chat.otherUserId) && (
-                      <div className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-green-400 border-2 border-[#E8EBF2] rounded-full"></div>
+                      <div className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-emerald-500 border-2 border-white rounded-full"></div>
                     )}
                   </div>
                   
                   <div className="flex-1 min-w-0">
-                    <div className="flex justify-between items-center mb-1">
-                      <h3 className="text-[15px] font-bold text-gray-800 truncate pr-2 group-hover:text-indigo-600 transition-colors">{chat.name}</h3>
-                      <span className="text-[11px] font-semibold text-gray-400 whitespace-nowrap">{chat.time}</span>
+                    <div className="flex justify-between items-center mb-0.5">
+                      <h3 className="text-xs font-extrabold text-gray-800 truncate pr-2 group-hover:text-[#3A125E] transition-colors">{chat.name}</h3>
+                      <span className="text-[10px] font-semibold text-gray-400 whitespace-nowrap">{chat.time}</span>
                     </div>
                     <div className="flex justify-between items-center">
-                      <p className={`text-[13px] font-medium truncate pr-2 ${chat.unread ? 'text-gray-700' : 'text-gray-400'}`}>
-                        {isOtherUserTyping && chat.id === activeChat ? <span className="text-indigo-500 italic">typing...</span> : chat.lastMessage}
+                      <p className={`text-[11.5px] font-medium truncate pr-2 ${chat.unread ? 'text-gray-900 font-bold' : 'text-gray-500'}`}>
+                        {typingUsers[chat.otherUserId] ? <span className="text-[#3A125E] font-bold italic animate-pulse">typing...</span> : chat.lastMessage}
                       </p>
                       {chat.unread > 0 && (
-                        <div className="w-5 h-5 rounded-full bg-indigo-500 flex items-center justify-center text-[10px] font-bold text-white shadow-[0_4px_10px_rgba(99,102,241,0.4)]">
+                        <div className="w-4.5 h-4.5 rounded-full bg-[#3A125E] flex items-center justify-center text-[9px] font-bold text-white shadow-xs">
                           {chat.unread}
                         </div>
                       )}
@@ -772,32 +1256,34 @@ export default function ChatMessenger({ onClose, adminData }) {
               ))}
 
               {filteredChats.length === 0 && !searchQuery && (
-                <div className="text-center py-10">
-                  <p className="text-sm text-gray-400 font-medium">No chats found. Search someone to start chatting!</p>
+                <div className="text-center py-16 flex flex-col items-center justify-center gap-3">
+                  <div className="w-14 h-14 rounded-full bg-[#3A125E]/10 flex items-center justify-center text-[#3A125E]">
+                    <Search size={24} />
+                  </div>
+                  <h3 className="text-sm font-bold text-[#3A125E]">No conversations yet</h3>
+                  <p className="text-xs text-gray-500 max-w-[240px] leading-relaxed">
+                    Search dancers or open any creator profile to start a new direct chat!
+                  </p>
                 </div>
               )}
             </div>
           </div>
         ) : (
-          /* --- ACTIVE CHAT VIEW --- */
-          <div className="flex flex-col h-full w-full bg-[#E8EBF2] relative animate-in slide-in-from-right-4 duration-300">
+          /* ── ACTIVE CHAT VIEW ── */
+          <div className="flex flex-col h-full w-full bg-[#FAF7EE] relative animate-in slide-in-from-right-4 duration-300">
             
-            {/* Custom AI Generated Doodle Background */}
-            <div 
-              className="absolute inset-0 z-0 opacity-20 pointer-events-none"
-              style={{
-                backgroundImage: `url('/custom-doodle.jpg')`,
-                backgroundRepeat: 'repeat',
-                backgroundSize: '450px',
-                mixBlendMode: 'multiply'
-              }}
-            ></div>
-
-            {/* Chat Header */}
-            <div className="px-4 py-3 bg-white/80 backdrop-blur-md border-b border-gray-200/50 shadow-sm flex items-center justify-between z-20 sticky top-0">
-              <div className="flex items-center gap-3">
+            {/* Active Chat Header */}
+            <div className="px-3.5 py-2.5 bg-white border-b border-gray-200/80 shadow-xs flex items-center justify-between z-20 sticky top-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <button 
+                  onClick={() => setActiveChat(null)}
+                  className="p-1.5 rounded-full hover:bg-black/5 text-gray-600 active:scale-95 transition-all shrink-0"
+                >
+                  <ArrowLeft size={18} />
+                </button>
+                
                 <div 
-                  className="flex items-center gap-3 cursor-pointer group"
+                  className="flex items-center gap-2.5 cursor-pointer group min-w-0"
                   onClick={() => {
                     if (activeChatData?.username) {
                       window.dispatchEvent(new CustomEvent('open-profile', { detail: activeChatData.username.replace('@', '') }));
@@ -805,21 +1291,31 @@ export default function ChatMessenger({ onClose, adminData }) {
                     }
                   }}
                 >
-                  <img src={activeChatData?.avatar} alt={activeChatData?.name} className="w-10 h-10 rounded-full object-cover shadow-sm group-hover:ring-2 ring-indigo-400 transition-all" />
-                  <div className="flex flex-col group-hover:opacity-80 transition-opacity">
-                    <span className="text-[15px] font-bold text-gray-800 leading-tight truncate max-w-[140px]">{activeChatData?.name}</span>
-                    <span className="text-[11px] font-medium text-gray-500 leading-tight flex items-center gap-1">
-                      <span className="text-gray-400">@{activeChatData?.username?.replace('@', '')}</span>
+                  <div className="relative shrink-0">
+                    <img 
+                      src={activeChatData?.avatar} 
+                      alt={activeChatData?.name} 
+                      className="w-9 h-9 rounded-full object-cover shadow-xs border border-white group-hover:ring-2 ring-[#3A125E] transition-all" 
+                    />
+                    {isOtherUserOnline && (
+                      <div className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-white rounded-full"></div>
+                    )}
+                  </div>
+                  
+                  <div className="flex flex-col min-w-0">
+                    <span className="text-xs font-extrabold text-gray-800 leading-tight truncate">{activeChatData?.name}</span>
+                    <span className="text-[10px] font-semibold text-gray-400 leading-tight flex items-center gap-1">
+                      <span className="truncate">@{activeChatData?.username?.replace('@', '')}</span>
                       {isOtherUserTyping ? (
                         <>
                           <span>•</span>
-                          <span className="text-indigo-500 font-semibold">Typing...</span>
+                          <span className="text-[#3A125E] font-bold">Typing...</span>
                         </>
                       ) : (
                         <>
                           <span>•</span>
-                          <span className={onlineUsers.includes(activeChatData?.otherUserId) ? 'text-green-500 font-semibold' : 'text-gray-400 font-medium'}>
-                            {onlineUsers.includes(activeChatData?.otherUserId) ? 'Active Now' : 'Offline'}
+                          <span className={isOtherUserOnline ? 'text-emerald-600 font-bold' : 'text-gray-400'}>
+                            {isOtherUserOnline ? 'Online' : 'Offline'}
                           </span>
                         </>
                       )}
@@ -827,20 +1323,30 @@ export default function ChatMessenger({ onClose, adminData }) {
                   </div>
                 </div>
               </div>
-              <div className="flex items-center gap-4">
+
+              {/* Call Actions & Close */}
+              <div className="flex items-center gap-1 shrink-0">
                 <button 
-                  className="text-gray-400 hover:text-indigo-500 transition-colors" 
+                  title="Voice Call"
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-gray-600 hover:text-[#3A125E] hover:bg-[#3A125E]/10 transition-colors" 
                   onClick={() => { setIsIncomingCall(false); setCallType('voice'); setShowVideoCall(true); }}
                 >
-                  <Phone size={20} />
+                  <Phone size={16} />
                 </button>
                 <button 
-                  className="text-gray-400 hover:text-indigo-500 transition-colors" 
+                  title="Video Call"
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-gray-600 hover:text-[#3A125E] hover:bg-[#3A125E]/10 transition-colors" 
                   onClick={() => { setIsIncomingCall(false); setCallType('video'); setShowVideoCall(true); }}
                 >
-                  <Video size={20} />
+                  <Video size={16} />
                 </button>
-                <button className="text-gray-400 hover:text-indigo-500 transition-colors"><MoreVertical size={20} /></button>
+                <button 
+                  title="Close"
+                  onClick={onClose}
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-black/5 transition-colors"
+                >
+                  <X size={16} />
+                </button>
               </div>
             </div>
 
@@ -853,74 +1359,134 @@ export default function ChatMessenger({ onClose, adminData }) {
               setMessageText={setMessageText}
               handleDeleteMessage={handleDeleteMessage}
               chatEndRef={chatEndRef}
+              onImageClick={(url) => setPreviewImageModal(url)}
             />
 
-            {/* Input Area */}
-            <div className="w-full shrink-0 p-4 bg-[#F8F9FB] border-t border-gray-200 z-20 relative">
+            {/* Input / Composer Area */}
+            <div className="w-full shrink-0 p-3 bg-white border-t border-gray-200/80 z-20 relative shadow-sm">
               
               {editingMessageId && (
-                <div className="flex justify-between items-center mb-2 px-2">
-                  <span className="text-xs font-bold text-indigo-500">Editing message...</span>
-                  <button type="button" onClick={() => { setEditingMessageId(null); setMessageText(''); }} className="text-xs font-bold text-gray-500 hover:text-red-500 transition-colors">Cancel</button>
+                <div className="flex justify-between items-center mb-2 px-2 py-1 bg-[#3A125E]/5 rounded-lg">
+                  <span className="text-[11px] font-bold text-[#3A125E]">Editing message...</span>
+                  <button 
+                    type="button" 
+                    onClick={() => { setEditingMessageId(null); setMessageText(''); }} 
+                    className="text-[11px] font-bold text-gray-500 hover:text-red-500 transition-colors"
+                  >
+                    Cancel
+                  </button>
                 </div>
               )}
 
               {showEmojiPicker && (
-                <div className="absolute bottom-[80px] left-4 mb-2 z-50">
+                <div className="absolute bottom-[75px] left-3 mb-2 z-50 shadow-2xl rounded-2xl overflow-hidden">
                   <GlobalEmojiPicker 
                     onEmojiClick={(emoji) => setMessageText(prev => prev + emoji)} 
                   />
                 </div>
               )}
 
-              <form onSubmit={handleSendMessage} className="flex items-center gap-3">
-                <button type="button" className="p-2.5 rounded-full bg-[#E8EBF2] shadow-[4px_4px_10px_#d1d4d9,_-4px_-4px_10px_#ffffff] text-gray-500 hover:text-indigo-500 transition-all shrink-0">
-                  <Paperclip size={18} />
-                </button>
-                <div className="flex-1 relative flex items-center h-12 rounded-full bg-[#E8EBF2] shadow-[inset_4px_4px_8px_#d1d4d9,_inset_-4px_-4px_8px_#ffffff] px-4">
-                  <input
-                    value={messageText}
-                    onChange={(e) => handleTyping(e.target.value)}
-                    type="text"
-                    placeholder="Type a message..."
-                    className="w-full bg-transparent border-none focus:outline-none text-sm font-semibold text-gray-700 placeholder-gray-400"
-                  />
-                  <button 
-                    type="button" 
-                    onClick={() => setShowEmojiPicker(!showEmojiPicker)} 
-                    className={`transition-colors ml-2 ${showEmojiPicker ? 'text-yellow-500' : 'text-gray-400 hover:text-yellow-500'}`}
+              {/* Hidden file input for media attachments */}
+              <input 
+                type="file" 
+                ref={mediaFileInputRef} 
+                className="hidden" 
+                accept="image/*,video/*" 
+                onChange={handleMediaSelect} 
+              />
+
+              {/* Live Voice Recording UI Bar */}
+              {isRecordingAudio ? (
+                <div className="flex items-center gap-3 w-full h-11 bg-red-50 border border-red-200 rounded-full px-4 animate-in fade-in duration-150">
+                  <div className="w-3 h-3 rounded-full bg-red-500 animate-ping shrink-0" />
+                  <span className="text-xs font-mono font-bold text-red-600">
+                    Recording: {Math.floor(recordingSeconds / 60)}:{(recordingSeconds % 60) < 10 ? '0' : ''}{recordingSeconds % 60}
+                  </span>
+                  
+                  <div className="flex-1 flex justify-center">
+                    <span className="text-[11px] text-gray-500 font-semibold">Speaking...</span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => stopVoiceRecording(true)}
+                    className="p-1.5 rounded-full text-gray-500 hover:text-red-600 hover:bg-red-100 transition-all"
+                    title="Cancel"
                   >
-                    <Smile size={18} />
+                    <Trash2 size={16} />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => stopVoiceRecording(false)}
+                    className="w-8 h-8 rounded-full bg-red-600 flex items-center justify-center text-white shadow-sm hover:bg-red-700 active:scale-95 transition-all"
+                    title="Send Voice Note"
+                  >
+                    <Send size={14} className="ml-0.5" />
                   </button>
                 </div>
-                {messageText.trim() ? (
-                  <button 
-                    type="submit" 
-                    className="w-12 h-12 rounded-full bg-indigo-500 flex items-center justify-center text-white shadow-[0_8px_15px_rgba(99,102,241,0.3)] hover:bg-indigo-600 hover:shadow-[0_4px_8px_rgba(99,102,241,0.2)] transition-all shrink-0 transform active:scale-95"
-                  >
-                    <Send size={18} className="ml-1" />
-                  </button>
-                ) : (
+              ) : (
+                /* Standard Message Composer Form */
+                <form onSubmit={handleSendMessage} className="flex items-center gap-2">
+                  {/* Attachment Button */}
                   <button 
                     type="button" 
-                    className="w-12 h-12 rounded-full bg-[#E8EBF2] shadow-[4px_4px_10px_#d1d4d9,_-4px_-4px_10px_#ffffff] flex items-center justify-center text-gray-500 hover:text-indigo-500 transition-all shrink-0 transform active:scale-95"
+                    disabled={isUploadingMedia}
+                    onClick={() => mediaFileInputRef.current?.click()}
+                    className="w-10 h-10 rounded-full bg-[#FAF7EE] border border-gray-200 flex items-center justify-center text-gray-600 hover:text-[#3A125E] hover:bg-gray-100 active:scale-95 transition-all shrink-0"
+                    title="Attach Photo or Video"
                   >
-                    <Mic size={18} />
+                    {isUploadingMedia ? (
+                      <div className="w-4 h-4 rounded-full border-2 border-[#3A125E] border-t-transparent animate-spin" />
+                    ) : (
+                      <Paperclip size={17} />
+                    )}
                   </button>
-                )}
-              </form>
+
+                  {/* Input Box */}
+                  <div className="flex-1 relative flex items-center h-11 rounded-full bg-[#FAF7EE] border border-gray-200 px-3.5 focus-within:border-[#3A125E] transition-colors">
+                    <input
+                      value={messageText}
+                      onChange={(e) => handleTyping(e.target.value)}
+                      type="text"
+                      placeholder="Type a message..."
+                      className="w-full bg-transparent border-none focus:outline-none text-xs font-semibold text-gray-800 placeholder-gray-400"
+                    />
+                    <button 
+                      type="button" 
+                      onClick={() => setShowEmojiPicker(!showEmojiPicker)} 
+                      className={`transition-colors ml-2 ${showEmojiPicker ? 'text-amber-500' : 'text-gray-400 hover:text-amber-500'}`}
+                      title="Emojis"
+                    >
+                      <Smile size={18} />
+                    </button>
+                  </div>
+
+                  {/* Send or Mic Button */}
+                  {messageText.trim() ? (
+                    <button 
+                      type="submit" 
+                      className="w-11 h-11 rounded-full bg-[#3A125E] flex items-center justify-center text-white shadow-md hover:bg-[#2c0d48] active:scale-95 transition-all shrink-0"
+                      title="Send Message"
+                    >
+                      <Send size={16} className="ml-0.5" />
+                    </button>
+                  ) : (
+                    <button 
+                      type="button" 
+                      onClick={startVoiceRecording}
+                      className="w-11 h-11 rounded-full bg-[#FAF7EE] border border-gray-200 flex items-center justify-center text-gray-600 hover:text-[#3A125E] hover:bg-gray-100 active:scale-95 transition-all shrink-0"
+                      title="Record Voice Note"
+                    >
+                      <Mic size={18} />
+                    </button>
+                  )}
+                </form>
+              )}
             </div>
           </div>
         )}
       </div>
-
-      <style dangerouslySetInnerHTML={{__html: `
-        @keyframes float {
-          0% { transform: translateY(0) rotate(0deg) scale(1); }
-          50% { transform: translateY(-30px) rotate(10deg) scale(1.05); }
-          100% { transform: translateY(20px) rotate(-10deg) scale(0.95); }
-        }
-      `}} />
     </div>
   );
 }

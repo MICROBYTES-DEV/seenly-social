@@ -31,7 +31,8 @@ export default function ProfileDashboard({
   setActiveStoryIndex,
   openEditProfileModal,
   setShowSettingsModal,
-  onRefreshProfile
+  onRefreshProfile,
+  onMessageUser
 }) {
   const [profileActiveTab, setProfileActiveTab] = useState('posts'); // 'posts', 'grid', 'list'
   const [isBioExpanded, setIsBioExpanded] = useState(false);
@@ -214,7 +215,7 @@ export default function ProfileDashboard({
           </div>
 
           {/* Quick Actions (Leather Embossed Buttons) */}
-          {isOwnProfile && (
+          {isOwnProfile ? (
             <div className="grid grid-cols-4 gap-2 shrink-0">
               <button 
                 onClick={handleRefresh}
@@ -249,6 +250,56 @@ export default function ProfileDashboard({
               >
                 <Settings size={13} className="text-[#c8b48c]" />
                 Settings
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-3 gap-2 shrink-0">
+              <button 
+                onClick={() => {
+                  if (onMessageUser) {
+                    onMessageUser(displayProfile);
+                  } else {
+                    window.dispatchEvent(new CustomEvent('open-chat-with-user', { detail: displayProfile }));
+                    setActiveTab('messages');
+                  }
+                }}
+                style={{
+                  ...embossedButtonStyle,
+                  background: 'linear-gradient(135deg, #2b0f42 0%, #1a082c 100%)',
+                  borderColor: '#4c1d75',
+                  boxShadow: '0 4px 12px rgba(58,18,94,0.4), inset 0 1px 0 rgba(255,255,255,0.15)'
+                }}
+                className="flex items-center justify-center gap-1.5 py-3.5 rounded-xl text-[#f5ebd8] text-[11px] font-extrabold uppercase tracking-wider active:scale-95 transition-transform shadow-lg cursor-pointer"
+              >
+                <MessageCircle size={14} className="text-[#d4af37]" />
+                Message
+              </button>
+              <button 
+                onClick={handleRefresh}
+                disabled={isRefreshing}
+                style={embossedButtonStyle}
+                className="flex items-center justify-center gap-1.5 py-3.5 rounded-xl text-[#f5ebd8] text-[10px] font-bold uppercase tracking-wider active:scale-95 transition-transform"
+              >
+                <RotateCw size={13} className={`text-[#c8b48c] ${isRefreshing ? 'animate-spin' : ''}`} />
+                Sync
+              </button>
+              <button 
+                onClick={() => {
+                  if (navigator.share) {
+                    navigator.share({
+                      title: `${displayProfile.display_name || displayProfile.username} on Seenly`,
+                      url: window.location.href
+                    }).catch(() => {});
+                  } else {
+                    navigator.clipboard?.writeText(window.location.href);
+                    alert("Profile link copied to clipboard!");
+                  }
+                }}
+                style={embossedButtonStyle}
+                className="flex items-center justify-center gap-1.5 py-3.5 rounded-xl text-[#f5ebd8] text-[10px] font-bold uppercase tracking-wider active:scale-95 transition-transform"
+              >
+                <Share2 size={13} className="text-[#c8b48c]" />
+                Share
               </button>
             </div>
           )}
