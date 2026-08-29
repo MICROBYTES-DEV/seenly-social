@@ -162,7 +162,7 @@ const SharedPostCard = React.memo(({ postData, isMe = false }) => {
             className="w-full h-full object-cover" 
           />
           <div className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-xs text-white text-[9px] font-bold uppercase tracking-wider flex items-center gap-1">
-            {is_reel ? <Film size={10} /> : <ImageIcon size={10} />}
+            {is_reel ? <img src="/clips-icon.png" alt="Clip" className="w-2.5 h-2.5 object-contain" /> : <ImageIcon size={10} />}
             {is_reel ? 'Clip' : 'Post'}
           </div>
         </div>

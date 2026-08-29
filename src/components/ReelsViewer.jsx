@@ -1343,6 +1343,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                     padding: '4px 10px 4px 6px',
                     borderRadius: '20px'
                   }}>
+                    <img src="/clips-icon.png" alt="Clips" style={{ width: '28px', height: '28px', objectFit: 'contain', marginRight: '6px', filter: 'drop-shadow(0 2px 6px rgba(255,0,0,0.4))' }} />
                     <span style={{ 
                       fontFamily: "'Dancing Script', cursive", 
                       fontWeight: '700', 
@@ -1598,7 +1599,13 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
         </button>
 
         <button className="clips-nav-btn active">
-          <Film size={22} strokeWidth={3} />
+          <div style={{ width: '26px', height: '26px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <img 
+              src="/clips-icon.png" 
+              alt="Clips" 
+              style={{ width: '100%', height: '100%', objectFit: 'contain', filter: 'drop-shadow(0 2px 8px rgba(255,0,0,0.5))' }} 
+            />
+          </div>
         </button>
 
         <button onClick={() => { if (typeof setActiveTab === 'function') setActiveTab('add'); }} className="flex flex-col items-center justify-center flex-1 h-full relative cursor-pointer">
