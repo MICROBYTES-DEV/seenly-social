@@ -1604,9 +1604,9 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
         <button className="clips-nav-btn active">
           <div style={{ width: '26px', height: '26px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <img 
-              src="/clips-icon.png" 
+              src="/clips-icon-active.png" 
               alt="Clips" 
-              style={{ width: '100%', height: '100%', objectFit: 'contain', filter: 'drop-shadow(0 2px 8px rgba(255,0,0,0.5))' }} 
+              style={{ width: '100%', height: '100%', objectFit: 'contain', filter: 'drop-shadow(0 2px 8px rgba(255,0,0,0.6))' }} 
             />
           </div>
         </button>

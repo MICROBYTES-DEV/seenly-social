@@ -8,6 +8,7 @@
 
 import React from 'react';
 import clipsIconImg from '../assets/clips-icon.png';
+import clipsIconActiveImg from '../assets/clips-icon-active.png';
 
 export const SeenlyClipsIcon = ({ 
   size = 24, 
@@ -18,12 +19,12 @@ export const SeenlyClipsIcon = ({
   return (
     <div 
       className={`relative inline-flex items-center justify-center shrink-0 transition-transform duration-200 ${
-        isActive ? 'scale-110 drop-shadow-[0_3px_10px_rgba(255,0,0,0.4)]' : 'opacity-90 hover:opacity-100 hover:scale-105'
+        isActive ? 'scale-110 drop-shadow-[0_3px_10px_rgba(255,0,0,0.5)]' : 'opacity-85 hover:opacity-100 hover:scale-105'
       } ${className}`}
       style={{ width: `${size}px`, height: `${size}px`, ...style }}
     >
       <img 
-        src={clipsIconImg} 
+        src={isActive ? clipsIconActiveImg : clipsIconImg} 
         alt="Seenly Clips" 
         className="w-full h-full object-contain select-none pointer-events-none"
         draggable={false}
