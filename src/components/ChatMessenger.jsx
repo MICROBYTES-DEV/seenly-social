@@ -6,12 +6,11 @@
  * This client is designed to interface exclusively with the official Seenly infrastructure.
  */
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   Send, Paperclip, Smile, Search, MoreVertical, Phone, Video, 
   Check, CheckCheck, ArrowLeft, Mic, Menu, Lock, Unlock, Plus, Camera,
-  Play, Pause, Square, Trash2, Image as ImageIcon, Film, X, ExternalLink,
-  Volume2, Share2, Copy
+  Play, Pause, Square, Trash2, Image as ImageIcon, Film, X, ExternalLink
 } from 'lucide-react';
 import GlobalEmojiPicker from './GlobalEmojiPicker';
 import { generateKeyPair, exportPublicKey, importPublicKey, deriveSharedSecret, encryptMessage, decryptMessage } from './cryptoHelper';
@@ -27,7 +26,7 @@ const resolveMediaUrl = (url) => {
   return `${API_URL}${url.startsWith('/') ? '' : '/'}${url}`;
 };
 
-// ── In-Chat Audio Voice Player Widget ─────────────────────────────────────────
+// ── In-Chat Audio Voice Note Player ──────────────────────────────────────────
 const AudioVoiceNote = ({ audioUrl, duration = 0, isMe = false }) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -91,27 +90,30 @@ const AudioVoiceNote = ({ audioUrl, duration = 0, isMe = false }) => {
       <button 
         type="button"
         onClick={togglePlay}
-        className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 shadow-md transition-transform active:scale-95 ${
+        className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 shadow-md transition-transform active:scale-95 ${
           isMe 
-            ? 'bg-white text-[#3A125E] hover:bg-white/90' 
-            : 'bg-[#3A125E] text-[#FAF7EE] hover:bg-[#2c0d48]'
+            ? 'bg-white text-indigo-600 hover:bg-white/90' 
+            : 'bg-indigo-500 text-white hover:bg-indigo-600'
         }`}
       >
-        {isPlaying ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" className="ml-0.5" />}
+        {isPlaying ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" className="ml-0.5" />}
       </button>
 
       <div className="flex-1 flex flex-col gap-1">
         {/* Animated Waveform Visualizer Bar */}
-        <div className="relative w-full h-3 flex items-center gap-0.5 cursor-pointer" onClick={(e) => {
-          if (!audioRef.current || !totalDuration) return;
-          const rect = e.currentTarget.getBoundingClientRect();
-          const clickPos = (e.clientX - rect.left) / rect.width;
-          audioRef.current.currentTime = clickPos * totalDuration;
-          setCurrentTime(Math.round(clickPos * totalDuration));
-        }}>
-          {Array.from({ length: 22 }).map((_, i) => {
-            const barHeight = Math.sin(i * 0.8) * 6 + 9;
-            const barPct = (i / 22) * 100;
+        <div 
+          className="relative w-full h-3 flex items-center gap-0.5 cursor-pointer" 
+          onClick={(e) => {
+            if (!audioRef.current || !totalDuration) return;
+            const rect = e.currentTarget.getBoundingClientRect();
+            const clickPos = (e.clientX - rect.left) / rect.width;
+            audioRef.current.currentTime = clickPos * totalDuration;
+            setCurrentTime(Math.round(clickPos * totalDuration));
+          }}
+        >
+          {Array.from({ length: 20 }).map((_, i) => {
+            const barHeight = Math.sin(i * 0.8) * 5 + 8;
+            const barPct = (i / 20) * 100;
             const isFilled = barPct <= progressPct;
             return (
               <div 
@@ -119,7 +121,7 @@ const AudioVoiceNote = ({ audioUrl, duration = 0, isMe = false }) => {
                 className={`flex-1 rounded-full transition-all duration-150 ${
                   isMe 
                     ? (isFilled ? 'bg-white' : 'bg-white/40') 
-                    : (isFilled ? 'bg-[#3A125E]' : 'bg-gray-300')
+                    : (isFilled ? 'bg-indigo-500' : 'bg-gray-300')
                 }`}
                 style={{ 
                   height: `${barHeight}px`,
@@ -139,7 +141,7 @@ const AudioVoiceNote = ({ audioUrl, duration = 0, isMe = false }) => {
   );
 };
 
-// ── Shared Post / Clip Card Preview Widget ───────────────────────────────────
+// ── Shared Post / Clip Card Preview ───────────────────────────────────────────
 const SharedPostCard = ({ postData, isMe = false }) => {
   if (!postData) return null;
   const { id, title, caption, cover_image_url, video_url, creator_name, creator_handle, is_reel } = postData;
@@ -148,8 +150,8 @@ const SharedPostCard = ({ postData, isMe = false }) => {
   return (
     <div className={`flex flex-col gap-2 rounded-2xl overflow-hidden border shadow-sm max-w-[240px] my-1 ${
       isMe 
-        ? 'bg-white/10 border-white/20 text-white' 
-        : 'bg-[#FAF7EE] border-gray-200 text-[#2B2315]'
+        ? 'bg-white/15 border-white/25 text-white' 
+        : 'bg-gray-50 border-gray-200 text-gray-800'
     }`}>
       {mediaUrl && (
         <div className="w-full aspect-[4/3] bg-black/20 overflow-hidden relative">
@@ -184,8 +186,8 @@ const SharedPostCard = ({ postData, isMe = false }) => {
           }}
           className={`mt-1 py-1.5 px-3 rounded-xl text-[10px] font-bold uppercase tracking-wider flex items-center justify-center gap-1 transition-all active:scale-95 ${
             isMe 
-              ? 'bg-white text-[#3A125E] hover:bg-white/90 shadow-xs' 
-              : 'bg-[#3A125E] text-[#FAF7EE] hover:bg-[#2c0d48] shadow-xs'
+              ? 'bg-white text-indigo-600 hover:bg-white/90 shadow-xs' 
+              : 'bg-indigo-500 text-white hover:bg-indigo-600 shadow-xs'
           }`}
         >
           <span>View {is_reel ? 'Clip' : 'Post'}</span>
@@ -196,24 +198,21 @@ const SharedPostCard = ({ postData, isMe = false }) => {
   );
 };
 
-// ── Message Parser ───────────────────────────────────────────────────────────
+// ── Message Content Parser ────────────────────────────────────────────────────
 const parseMessageContent = (content) => {
   if (!content || typeof content !== 'string') return { type: 'text', text: '' };
 
-  // Voice note format: [VOICE_NOTE:url|duration]
   if (content.startsWith('[VOICE_NOTE:') && content.endsWith(']')) {
     const inner = content.slice(12, -1);
     const [audioUrl, duration] = inner.split('|');
     return { type: 'audio', audioUrl, duration: parseInt(duration, 10) || 0 };
   }
 
-  // Image format: [IMAGE:url]
   if (content.startsWith('[IMAGE:') && content.endsWith(']')) {
     const imageUrl = content.slice(7, -1);
     return { type: 'image', imageUrl };
   }
 
-  // Shared Post format: [SHARED_POST:json]
   if (content.startsWith('[SHARED_POST:') && content.endsWith(']')) {
     try {
       const postData = JSON.parse(content.slice(13, -1));
@@ -238,35 +237,32 @@ const MessageList = React.memo(({
   onImageClick 
 }) => {
   return (
-    <div className="flex-1 overflow-y-auto px-4 py-5 space-y-4 custom-scrollbar relative z-10 overscroll-contain">
+    <div className="flex-1 overflow-y-auto px-4 py-6 space-y-5 custom-scrollbar bg-transparent relative z-10 overscroll-contain">
       {messages.map((msg, idx) => {
         const isMe = msg.sender === 'me';
         const parsed = parseMessageContent(msg.text);
 
         return (
           <div key={msg.id || idx} className={`flex ${isMe ? 'justify-end' : 'justify-start'} animate-in fade-in slide-in-from-bottom-1 duration-150`}>
-            <div className={`max-w-[80%] md:max-w-[70%] rounded-[24px] px-4 py-2.5 relative group shadow-sm ${
+            <div className={`max-w-[75%] rounded-[24px] px-4 py-3 relative group ${
               isMe 
-                ? 'bg-gradient-to-tr from-[#3A125E] via-[#521C85] to-[#6B21A8] text-white rounded-br-xs shadow-[0_4px_14px_rgba(58,18,94,0.3)]' 
-                : 'bg-white/95 backdrop-blur-md text-gray-800 rounded-bl-xs border border-gray-200/80 shadow-[0_2px_10px_rgba(0,0,0,0.04)]'
+                ? 'bg-indigo-500 text-white rounded-tr-sm shadow-[0_8px_15px_rgba(99,102,241,0.25)]' 
+                : 'bg-white text-gray-700 rounded-tl-sm shadow-[5px_5px_15px_rgba(0,0,0,0.05),-5px_-5px_15px_rgba(255,255,255,0.8)]'
             }`}>
-              {/* Context menu toggle button */}
               {isMe && (
                 <button 
                   onClick={() => setActiveContextMenu(activeContextMenu === msg.id ? null : msg.id)}
-                  className="absolute -left-7 top-2 opacity-0 group-hover:opacity-100 p-1 text-gray-400 hover:text-gray-600 transition-all rounded-full hover:bg-black/5"
-                  title="Options"
+                  className="absolute -left-6 top-2 opacity-0 group-hover:opacity-100 text-gray-400 hover:text-gray-600 transition-all p-1"
                 >
-                  <MoreVertical size={15} />
+                  <MoreVertical size={16} />
                 </button>
               )}
               
-              {/* Message Context Menu */}
               {activeContextMenu === msg.id && isMe && (
-                <div className="absolute -left-28 top-6 bg-white shadow-2xl rounded-2xl border border-gray-100 py-1.5 z-50 text-gray-700 w-28 animate-in fade-in zoom-in-95 duration-100">
+                <div className="absolute -left-28 top-6 bg-white shadow-xl rounded-xl border border-gray-100 py-1 z-50 text-gray-700 w-24 animate-in fade-in zoom-in-95 duration-100">
                   {parsed.type === 'text' && (
                     <button 
-                      className="w-full text-left px-3 py-1.5 text-xs font-bold hover:bg-gray-50 hover:text-[#3A125E] transition-colors"
+                      className="w-full text-left px-3 py-1.5 text-xs font-semibold hover:bg-gray-50 hover:text-indigo-600 transition-colors"
                       onClick={() => {
                         setEditingMessageId(msg.id);
                         setMessageText(parsed.text);
@@ -277,7 +273,7 @@ const MessageList = React.memo(({
                     </button>
                   )}
                   <button 
-                    className="w-full text-left px-3 py-1.5 text-xs font-bold hover:bg-gray-50 hover:text-[#3A125E] transition-colors"
+                    className="w-full text-left px-3 py-1.5 text-xs font-semibold hover:bg-gray-50 hover:text-indigo-600 transition-colors"
                     onClick={() => {
                       navigator.clipboard?.writeText(parsed.text || '');
                       setActiveContextMenu(null);
@@ -286,7 +282,7 @@ const MessageList = React.memo(({
                     Copy
                   </button>
                   <button 
-                    className="w-full text-left px-3 py-1.5 text-xs font-bold text-red-500 hover:bg-red-50 transition-colors"
+                    className="w-full text-left px-3 py-1.5 text-xs font-semibold text-red-500 hover:bg-red-50 transition-colors"
                     onClick={() => handleDeleteMessage(msg.id)}
                   >
                     Delete
@@ -294,14 +290,12 @@ const MessageList = React.memo(({
                 </div>
               )}
               
-              {/* 1. Plain Text Message */}
+              {/* Plain Text Message */}
               {parsed.type === 'text' && (
-                <p className="text-[14px] leading-relaxed font-medium whitespace-pre-wrap break-words">
-                  {parsed.text}
-                </p>
+                <p className="text-[14.5px] leading-relaxed font-medium whitespace-pre-wrap break-words">{parsed.text}</p>
               )}
 
-              {/* 2. Audio Voice Note Message */}
+              {/* Audio Voice Note Message */}
               {parsed.type === 'audio' && (
                 <AudioVoiceNote 
                   audioUrl={parsed.audioUrl} 
@@ -310,7 +304,7 @@ const MessageList = React.memo(({
                 />
               )}
 
-              {/* 3. Image Message */}
+              {/* Image Message */}
               {parsed.type === 'image' && (
                 <div className="rounded-xl overflow-hidden my-1 cursor-pointer max-w-[240px]" onClick={() => onImageClick && onImageClick(parsed.imageUrl)}>
                   <img 
@@ -321,7 +315,7 @@ const MessageList = React.memo(({
                 </div>
               )}
 
-              {/* 4. Shared Post/Clip Card */}
+              {/* Shared Post/Clip Card */}
               {parsed.type === 'post' && (
                 <SharedPostCard 
                   postData={parsed.postData} 
@@ -329,17 +323,14 @@ const MessageList = React.memo(({
                 />
               )}
               
-              {/* Message Footer: Time + Status Ticks */}
-              <div className={`text-[9.5px] mt-1 flex items-center gap-1 justify-end font-semibold ${
-                isMe ? 'text-white/80' : 'text-gray-400'
-              }`}>
+              <div className={`text-[10px] mt-1 flex items-center gap-1 justify-end ${isMe ? 'text-indigo-100' : 'text-gray-400'}`}>
                 <span>{msg.time}</span>
                 {isMe && (
                   <span>
-                    {msg.status === 'sending' && <div className="w-2.5 h-2.5 rounded-full border border-white/60 border-t-transparent animate-spin" />}
-                    {msg.status === 'sent' && <Check size={12} className="text-white/80" />}
-                    {msg.status === 'delivered' && <CheckCheck size={12} className="text-white/80" />}
-                    {msg.status === 'read' && <CheckCheck size={12} className="text-[#FFD700]" />}
+                    {msg.status === 'sending' && <div className="w-2.5 h-2.5 rounded-full border border-indigo-200 border-t-transparent animate-spin" />}
+                    {msg.status === 'sent' && <Check size={12} className="text-indigo-200" />}
+                    {msg.status === 'delivered' && <CheckCheck size={12} className="text-indigo-200" />}
+                    {msg.status === 'read' && <CheckCheck size={12} className="text-blue-300 font-bold" />}
                   </span>
                 )}
               </div>
@@ -400,6 +391,15 @@ export default function ChatMessenger({
       return id;
     })()
   );
+
+  // 3D Floating Objects (Claymorphism Background)
+  const floatingObjects = [
+    { id: 1, size: 120, top: 10, left: 10, color: 'bg-indigo-300', type: 'circle', duration: 6, delay: 0 },
+    { id: 2, size: 80, top: 20, left: 80, color: 'bg-purple-300', type: 'square', duration: 8, delay: 1 },
+    { id: 3, size: 140, top: 60, left: 15, color: 'bg-pink-300', type: 'capsule', duration: 7, delay: 2 },
+    { id: 4, size: 90, top: 75, left: 75, color: 'bg-blue-300', type: 'circle', duration: 9, delay: 0.5 },
+    { id: 5, size: 60, top: 40, left: 50, color: 'bg-teal-300', type: 'square', duration: 5, delay: 1.5 }
+  ];
 
   // Initialize Golang Chat WebSocket & Presence
   useEffect(() => {
@@ -525,7 +525,7 @@ export default function ChatMessenger({
         }, 3000);
       };
     } catch (e) {
-      console.warn("Chat WebSocket initialization skipped:", e);
+      console.warn("Chat WebSocket initialization notice:", e);
     }
 
     const handleWebrtcSend = (e) => {
@@ -697,7 +697,6 @@ export default function ChatMessenger({
         setActiveChat(targetChatId);
         setSearchQuery('');
         
-        // If there's a shared post payload, send it automatically
         if (autoSendPost) {
           sendDirectMessage(targetChatId, `[SHARED_POST:${JSON.stringify(autoSendPost)}]`);
         }
@@ -762,7 +761,7 @@ export default function ChatMessenger({
 
     loadMessages();
 
-    // Supabase Realtime Fallback Subscription for active chat
+    // Supabase Realtime Fallback Subscription
     const channel = supabase
       .channel(`chat_${activeChat}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `chat_id=eq.${activeChat}` }, (payload) => {
@@ -997,7 +996,6 @@ export default function ChatMessenger({
             await sendDirectMessage(activeChat, `[VOICE_NOTE:${audioUrl}|${recordingSeconds}]`);
           }
         } catch (e) {
-          // If upload fails, fallback to direct base64 data URL for local offline reliability
           const reader = new FileReader();
           reader.onloadend = async () => {
             await sendDirectMessage(activeChat, `[VOICE_NOTE:${reader.result}|${recordingSeconds}]`);
@@ -1017,7 +1015,7 @@ export default function ChatMessenger({
         setRecordingSeconds(prev => prev + 1);
       }, 1000);
     } catch (err) {
-      console.error("Microphone access denied:", err);
+      console.error("Microphone access notice:", err);
       alert("Please allow microphone permissions to send voice notes.");
     }
   };
@@ -1045,7 +1043,6 @@ export default function ChatMessenger({
         await sendDirectMessage(activeChat, `[IMAGE:${mediaUrl}]`);
       }
     } catch (err) {
-      // Fallback to data URL
       const reader = new FileReader();
       reader.onloadend = async () => {
         await sendDirectMessage(activeChat, `[IMAGE:${reader.result}]`);
@@ -1071,31 +1068,44 @@ export default function ChatMessenger({
 
   if (!isAuthenticated) {
     return (
-      <div className="w-full h-full bg-[#FAF7EE] flex flex-col items-center justify-center p-6 text-[#2B2315]">
-        <div className="w-16 h-16 rounded-full bg-[#3A125E]/10 flex items-center justify-center mb-4">
-          <Lock size={32} className="text-[#3A125E]" />
+      <div className="w-full h-full bg-[#F0F2F5] flex flex-col items-center justify-center p-6 text-gray-800">
+        <div className="w-16 h-16 rounded-full bg-indigo-50 flex items-center justify-center mb-4">
+          <Lock size={32} className="text-indigo-500" />
         </div>
-        <h2 className="text-xl font-extrabold text-[#3A125E] mb-2 tracking-tight">Login to Seenly Chat</h2>
-        <p className="text-sm text-[#2B2315]/70 mb-6 max-w-[280px] text-center font-medium leading-relaxed">
-          Please login with your Seenly account to access direct messages, voice notes and calling.
+        <h2 className="text-xl font-bold mb-2">Access Denied</h2>
+        <p className="text-sm text-gray-500 mb-6 max-w-[280px] text-center">
+          You need to be logged in to access Seenly Messenger.
         </p>
         <button 
           onClick={onClose}
-          className="px-6 py-2.5 bg-[#3A125E] text-[#FAF7EE] font-bold text-xs rounded-xl shadow-lg hover:bg-[#2b0d47] active:scale-95 transition-all"
+          className="px-6 py-2.5 bg-indigo-500 text-white font-semibold text-sm rounded-xl shadow-lg hover:bg-indigo-600 transition-all"
         >
-          Return to Feed
+          Go Back
         </button>
       </div>
     );
   }
 
   return (
-    <div className="relative w-full h-full bg-[#FAF7EE] overflow-hidden font-sans text-[#2B2315] flex flex-col justify-center items-center select-none">
+    <div className="relative w-full h-full bg-[#F0F2F5] overflow-hidden font-sans text-gray-800 flex flex-col justify-center items-center">
       
-      {/* Light Luxury Radial Glow Ambient Background */}
-      <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none opacity-40">
-        <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-[#3A125E]/10 blur-3xl"></div>
-        <div className="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-[#d4af37]/15 blur-3xl"></div>
+      {/* 3D Floating Objects Background (Claymorphism/Neumorphism) */}
+      <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
+        {floatingObjects.map(obj => (
+          <div 
+            key={obj.id}
+            className={`absolute ${obj.color} opacity-20 shadow-[10px_10px_30px_rgba(0,0,0,0.1),-10px_-10px_30px_rgba(255,255,255,0.8)] backdrop-blur-3xl`}
+            style={{
+              width: `${obj.size}px`, 
+              height: `${obj.type === 'capsule' ? obj.size * 2 : obj.size}px`,
+              top: `${obj.top}%`, 
+              left: `${obj.left}%`,
+              borderRadius: obj.type === 'square' ? '24px' : '9999px',
+              animation: `float ${obj.duration}s ease-in-out infinite alternate`,
+              animationDelay: `${obj.delay}s`
+            }}
+          ></div>
+        ))}
       </div>
 
       {/* Main Container */}
@@ -1135,86 +1145,69 @@ export default function ChatMessenger({
 
         {!activeChat ? (
           /* ── CHAT LIST VIEW ── */
-          <div className="flex flex-col h-full w-full bg-[#FAF7EE] animate-in slide-in-from-left-4 duration-300">
+          <div className="flex flex-col h-full w-full bg-white/40 backdrop-blur-xl animate-in slide-in-from-left-4 duration-300">
             {/* Header */}
-            <div className="px-4 py-3.5 flex items-center justify-between z-20 sticky top-0 bg-white border-b border-gray-200/80 shadow-xs">
+            <div className="px-5 py-4 flex items-center justify-between z-20 sticky top-0 bg-transparent">
               <div className="flex items-center gap-3">
                 <button 
                   onClick={onClose}
-                  className="w-9 h-9 rounded-full bg-[#FAF7EE] border border-[#2B2315]/20 flex items-center justify-center text-[#2B2315] hover:bg-black/5 active:scale-95 transition-all shrink-0"
+                  className="p-2.5 rounded-full bg-[#E8EBF2] shadow-[4px_4px_10px_#d1d4d9,_-4px_-4px_10px_#ffffff] text-gray-600 hover:text-indigo-600 active:scale-95 transition-all shrink-0"
                 >
                   <ArrowLeft size={18} />
                 </button>
-                <div>
-                  <h1 className="text-lg font-black tracking-tight text-[#3A125E]">Messages</h1>
-                  <span className="text-[10px] font-bold text-gray-500">
-                    {chats.length} conversations
-                  </span>
-                </div>
+                <h1 className="text-2xl font-black tracking-tight text-gray-800">Messages</h1>
               </div>
-
               <div 
-                className="w-9 h-9 rounded-full p-0.5 bg-gradient-to-tr from-[#3A125E] to-[#d4af37] shadow-sm cursor-pointer"
+                className="w-10 h-10 rounded-full p-0.5 bg-gradient-to-tr from-indigo-500 to-purple-500 shadow-lg cursor-pointer"
                 onClick={() => {
                   window.dispatchEvent(new CustomEvent('open-profile', { detail: adminData?.username }));
                   onClose();
                 }}
               >
-                <img 
-                  src={adminData?.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(adminData?.name || adminData?.username || 'U')}`} 
-                  alt="My Profile" 
-                  className="w-full h-full rounded-full border border-white object-cover" 
-                />
+                <img src={adminData?.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(adminData?.name || adminData?.username || 'U')}&background=random`} alt="My Profile" className="w-full h-full rounded-full border-2 border-white object-cover" />
               </div>
             </div>
 
             {/* Search */}
-            <div className="px-4 pt-3 pb-2 relative z-20">
-              <div className="relative flex items-center w-full h-11 rounded-2xl bg-white border border-gray-200/80 px-3.5 shadow-xs focus-within:border-[#3A125E] transition-colors">
-                <Search size={16} className="text-gray-400 shrink-0" />
+            <div className="px-5 mb-4 relative z-20">
+              <div className="relative flex items-center w-full h-12 rounded-2xl bg-blue-500/10 backdrop-blur-xl border border-blue-200/50 px-4 shadow-sm">
+                <Search size={18} className="text-blue-400 shrink-0" />
                 <input 
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   type="text" 
-                  placeholder="Search dancers by name or @handle..."
-                  className="w-full bg-transparent border-none focus:outline-none text-xs font-semibold text-gray-800 placeholder-gray-400 ml-2.5"
+                  placeholder="Search by name or @username..."
+                  className="w-full bg-transparent border-none focus:outline-none focus:ring-0 text-sm font-semibold text-gray-800 placeholder-blue-300 ml-3"
                 />
                 {searchQuery && (
                   <button onClick={() => setSearchQuery('')} className="text-gray-400 hover:text-gray-600">
-                    <X size={14} />
+                    <X size={16} />
                   </button>
                 )}
               </div>
             </div>
 
             {/* Chats & Search Results List */}
-            <div className="flex-1 overflow-y-auto px-4 pb-20 space-y-2.5 custom-scrollbar relative z-10 pt-2">
+            <div className="flex-1 overflow-y-auto px-5 pb-24 space-y-4 custom-scrollbar relative z-10">
               
               {/* Dynamic Search Results */}
               {searchQuery && searchResults.length > 0 && (
-                <div className="space-y-2 mb-4">
-                  <h4 className="text-[11px] font-extrabold text-[#3A125E] tracking-wider uppercase ml-1">People</h4>
+                <div className="space-y-3">
+                  <h4 className="text-[12px] font-bold text-gray-500 tracking-wider uppercase mb-1">People</h4>
                   {searchResults.map((user) => (
                     <div 
                       key={user.id}
-                      className="flex items-center gap-3 p-3 rounded-2xl bg-white border border-[#3A125E]/20 cursor-pointer hover:bg-[#3A125E]/5 transition-all duration-200 shadow-xs"
+                      className="flex items-center gap-4 p-4 rounded-[28px] bg-indigo-50/50 border border-indigo-100/50 cursor-pointer hover:bg-indigo-50 transition-all duration-300"
                       onClick={() => startChatWithUser(user)}
                     >
-                      <img 
-                        src={user.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.display_name || 'U')}`} 
-                        alt={user.display_name} 
-                        className="w-11 h-11 rounded-full object-cover shadow-xs border border-white shrink-0" 
-                      />
-                      <div className="flex-1 min-w-0">
-                        <h3 className="text-xs font-extrabold text-gray-800 truncate">{user.display_name || 'Guest User'}</h3>
-                        <p className="text-[10px] text-gray-500 font-semibold truncate">@{user.username}</p>
+                      <img src={user.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.display_name || 'U')}`} alt={user.display_name} className="w-12 h-12 rounded-full object-cover shadow-sm" />
+                      <div>
+                        <h3 className="text-[14px] font-bold text-gray-800">{user.display_name || 'Guest User'}</h3>
+                        <p className="text-[11px] text-gray-400">@{user.username}</p>
                       </div>
-                      <button className="px-3 py-1 bg-[#3A125E] text-[#FAF7EE] text-[10px] font-bold rounded-lg shadow-xs shrink-0">
-                        Chat
-                      </button>
                     </div>
                   ))}
-                  <div className="h-px bg-gray-200/80 my-3"></div>
+                  <div className="h-px bg-gray-200/50 my-4"></div>
                 </div>
               )}
 
@@ -1222,31 +1215,27 @@ export default function ChatMessenger({
               {filteredChats.map((chat) => (
                 <div 
                   key={chat.id}
-                  className="flex items-center gap-3 p-3 rounded-2xl bg-white border border-gray-200/70 shadow-xs hover:border-[#3A125E]/40 hover:shadow-md cursor-pointer transition-all duration-200 group"
+                  className="flex items-center gap-4 p-4 rounded-[28px] bg-[#E8EBF2] shadow-[inset_5px_5px_10px_#d1d4d9,_inset_-5px_-5px_10px_#ffffff] cursor-pointer hover:shadow-[8px_8px_16px_#d1d4d9,_-8px_-8px_16px_#ffffff] transition-all duration-300 group"
                   onClick={() => setActiveChat(chat.id)}
                 >
                   <div className="relative shrink-0">
-                    <img 
-                      src={chat.avatar} 
-                      alt={chat.name} 
-                      className="w-12 h-12 rounded-full object-cover shadow-xs border border-white" 
-                    />
+                    <img src={chat.avatar} alt={chat.name} className="w-14 h-14 rounded-full object-cover shadow-sm" />
                     {onlineUsers.includes(chat.otherUserId) && (
-                      <div className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-emerald-500 border-2 border-white rounded-full"></div>
+                      <div className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-green-400 border-2 border-[#E8EBF2] rounded-full"></div>
                     )}
                   </div>
                   
                   <div className="flex-1 min-w-0">
-                    <div className="flex justify-between items-center mb-0.5">
-                      <h3 className="text-xs font-extrabold text-gray-800 truncate pr-2 group-hover:text-[#3A125E] transition-colors">{chat.name}</h3>
-                      <span className="text-[10px] font-semibold text-gray-400 whitespace-nowrap">{chat.time}</span>
+                    <div className="flex justify-between items-center mb-1">
+                      <h3 className="text-[15px] font-bold text-gray-800 truncate pr-2 group-hover:text-indigo-600 transition-colors">{chat.name}</h3>
+                      <span className="text-[11px] font-semibold text-gray-400 whitespace-nowrap">{chat.time}</span>
                     </div>
                     <div className="flex justify-between items-center">
-                      <p className={`text-[11.5px] font-medium truncate pr-2 ${chat.unread ? 'text-gray-900 font-bold' : 'text-gray-500'}`}>
-                        {typingUsers[chat.otherUserId] ? <span className="text-[#3A125E] font-bold italic animate-pulse">typing...</span> : chat.lastMessage}
+                      <p className={`text-[13px] font-medium truncate pr-2 ${chat.unread ? 'text-gray-700 font-bold' : 'text-gray-400'}`}>
+                        {typingUsers[chat.otherUserId] ? <span className="text-indigo-500 italic">typing...</span> : chat.lastMessage}
                       </p>
                       {chat.unread > 0 && (
-                        <div className="w-4.5 h-4.5 rounded-full bg-[#3A125E] flex items-center justify-center text-[9px] font-bold text-white shadow-xs">
+                        <div className="w-5 h-5 rounded-full bg-indigo-500 flex items-center justify-center text-[10px] font-bold text-white shadow-[0_4px_10px_rgba(99,102,241,0.4)]">
                           {chat.unread}
                         </div>
                       )}
@@ -1256,34 +1245,38 @@ export default function ChatMessenger({
               ))}
 
               {filteredChats.length === 0 && !searchQuery && (
-                <div className="text-center py-16 flex flex-col items-center justify-center gap-3">
-                  <div className="w-14 h-14 rounded-full bg-[#3A125E]/10 flex items-center justify-center text-[#3A125E]">
-                    <Search size={24} />
-                  </div>
-                  <h3 className="text-sm font-bold text-[#3A125E]">No conversations yet</h3>
-                  <p className="text-xs text-gray-500 max-w-[240px] leading-relaxed">
-                    Search dancers or open any creator profile to start a new direct chat!
-                  </p>
+                <div className="text-center py-10">
+                  <p className="text-sm text-gray-400 font-medium">No chats found. Search someone to start chatting!</p>
                 </div>
               )}
             </div>
           </div>
         ) : (
           /* ── ACTIVE CHAT VIEW ── */
-          <div className="flex flex-col h-full w-full bg-[#FAF7EE] relative animate-in slide-in-from-right-4 duration-300">
+          <div className="flex flex-col h-full w-full bg-[#E8EBF2] relative animate-in slide-in-from-right-4 duration-300">
             
-            {/* Active Chat Header */}
-            <div className="px-3.5 py-2.5 bg-white border-b border-gray-200/80 shadow-xs flex items-center justify-between z-20 sticky top-0">
-              <div className="flex items-center gap-2 min-w-0">
+            {/* Custom AI Generated Doodle Background */}
+            <div 
+              className="absolute inset-0 z-0 opacity-20 pointer-events-none"
+              style={{
+                backgroundImage: `url('/custom-doodle.jpg')`,
+                backgroundRepeat: 'repeat',
+                backgroundSize: '450px',
+                mixBlendMode: 'multiply'
+              }}
+            ></div>
+
+            {/* Chat Header */}
+            <div className="px-4 py-3 bg-white/80 backdrop-blur-md border-b border-gray-200/50 shadow-sm flex items-center justify-between z-20 sticky top-0">
+              <div className="flex items-center gap-3">
                 <button 
                   onClick={() => setActiveChat(null)}
-                  className="p-1.5 rounded-full hover:bg-black/5 text-gray-600 active:scale-95 transition-all shrink-0"
+                  className="p-2 rounded-full hover:bg-black/5 text-gray-600 active:scale-95 transition-all shrink-0"
                 >
                   <ArrowLeft size={18} />
                 </button>
-                
                 <div 
-                  className="flex items-center gap-2.5 cursor-pointer group min-w-0"
+                  className="flex items-center gap-3 cursor-pointer group"
                   onClick={() => {
                     if (activeChatData?.username) {
                       window.dispatchEvent(new CustomEvent('open-profile', { detail: activeChatData.username.replace('@', '') }));
@@ -1291,31 +1284,21 @@ export default function ChatMessenger({
                     }
                   }}
                 >
-                  <div className="relative shrink-0">
-                    <img 
-                      src={activeChatData?.avatar} 
-                      alt={activeChatData?.name} 
-                      className="w-9 h-9 rounded-full object-cover shadow-xs border border-white group-hover:ring-2 ring-[#3A125E] transition-all" 
-                    />
-                    {isOtherUserOnline && (
-                      <div className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-white rounded-full"></div>
-                    )}
-                  </div>
-                  
-                  <div className="flex flex-col min-w-0">
-                    <span className="text-xs font-extrabold text-gray-800 leading-tight truncate">{activeChatData?.name}</span>
-                    <span className="text-[10px] font-semibold text-gray-400 leading-tight flex items-center gap-1">
-                      <span className="truncate">@{activeChatData?.username?.replace('@', '')}</span>
+                  <img src={activeChatData?.avatar} alt={activeChatData?.name} className="w-10 h-10 rounded-full object-cover shadow-sm group-hover:ring-2 ring-indigo-400 transition-all" />
+                  <div className="flex flex-col group-hover:opacity-80 transition-opacity">
+                    <span className="text-[15px] font-bold text-gray-800 leading-tight truncate max-w-[140px]">{activeChatData?.name}</span>
+                    <span className="text-[11px] font-medium text-gray-500 leading-tight flex items-center gap-1">
+                      <span className="text-gray-400">@{activeChatData?.username?.replace('@', '')}</span>
                       {isOtherUserTyping ? (
                         <>
                           <span>•</span>
-                          <span className="text-[#3A125E] font-bold">Typing...</span>
+                          <span className="text-indigo-500 font-semibold">Typing...</span>
                         </>
                       ) : (
                         <>
                           <span>•</span>
-                          <span className={isOtherUserOnline ? 'text-emerald-600 font-bold' : 'text-gray-400'}>
-                            {isOtherUserOnline ? 'Online' : 'Offline'}
+                          <span className={isOtherUserOnline ? 'text-green-500 font-semibold' : 'text-gray-400 font-medium'}>
+                            {isOtherUserOnline ? 'Active Now' : 'Offline'}
                           </span>
                         </>
                       )}
@@ -1323,29 +1306,27 @@ export default function ChatMessenger({
                   </div>
                 </div>
               </div>
-
-              {/* Call Actions & Close */}
-              <div className="flex items-center gap-1 shrink-0">
+              <div className="flex items-center gap-3">
                 <button 
-                  title="Voice Call"
-                  className="w-8 h-8 rounded-full flex items-center justify-center text-gray-600 hover:text-[#3A125E] hover:bg-[#3A125E]/10 transition-colors" 
+                  className="text-gray-400 hover:text-indigo-500 transition-colors p-1" 
                   onClick={() => { setIsIncomingCall(false); setCallType('voice'); setShowVideoCall(true); }}
+                  title="Voice Call"
                 >
-                  <Phone size={16} />
+                  <Phone size={20} />
                 </button>
                 <button 
-                  title="Video Call"
-                  className="w-8 h-8 rounded-full flex items-center justify-center text-gray-600 hover:text-[#3A125E] hover:bg-[#3A125E]/10 transition-colors" 
+                  className="text-gray-400 hover:text-indigo-500 transition-colors p-1" 
                   onClick={() => { setIsIncomingCall(false); setCallType('video'); setShowVideoCall(true); }}
+                  title="Video Call"
                 >
-                  <Video size={16} />
+                  <Video size={20} />
                 </button>
                 <button 
-                  title="Close"
                   onClick={onClose}
-                  className="w-8 h-8 rounded-full flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-black/5 transition-colors"
+                  className="text-gray-400 hover:text-gray-600 transition-colors p-1"
+                  title="Close"
                 >
-                  <X size={16} />
+                  <X size={20} />
                 </button>
               </div>
             </div>
@@ -1362,24 +1343,18 @@ export default function ChatMessenger({
               onImageClick={(url) => setPreviewImageModal(url)}
             />
 
-            {/* Input / Composer Area */}
-            <div className="w-full shrink-0 p-3 bg-white border-t border-gray-200/80 z-20 relative shadow-sm">
+            {/* Input Area */}
+            <div className="w-full shrink-0 p-4 bg-[#F8F9FB] border-t border-gray-200 z-20 relative">
               
               {editingMessageId && (
-                <div className="flex justify-between items-center mb-2 px-2 py-1 bg-[#3A125E]/5 rounded-lg">
-                  <span className="text-[11px] font-bold text-[#3A125E]">Editing message...</span>
-                  <button 
-                    type="button" 
-                    onClick={() => { setEditingMessageId(null); setMessageText(''); }} 
-                    className="text-[11px] font-bold text-gray-500 hover:text-red-500 transition-colors"
-                  >
-                    Cancel
-                  </button>
+                <div className="flex justify-between items-center mb-2 px-2">
+                  <span className="text-xs font-bold text-indigo-500">Editing message...</span>
+                  <button type="button" onClick={() => { setEditingMessageId(null); setMessageText(''); }} className="text-xs font-bold text-gray-500 hover:text-red-500 transition-colors">Cancel</button>
                 </div>
               )}
 
               {showEmojiPicker && (
-                <div className="absolute bottom-[75px] left-3 mb-2 z-50 shadow-2xl rounded-2xl overflow-hidden">
+                <div className="absolute bottom-[80px] left-4 mb-2 z-50 shadow-2xl rounded-2xl overflow-hidden">
                   <GlobalEmojiPicker 
                     onEmojiClick={(emoji) => setMessageText(prev => prev + emoji)} 
                   />
@@ -1397,7 +1372,7 @@ export default function ChatMessenger({
 
               {/* Live Voice Recording UI Bar */}
               {isRecordingAudio ? (
-                <div className="flex items-center gap-3 w-full h-11 bg-red-50 border border-red-200 rounded-full px-4 animate-in fade-in duration-150">
+                <div className="flex items-center gap-3 w-full h-12 bg-[#E8EBF2] shadow-[inset_4px_4px_8px_#d1d4d9,_inset_-4px_-4px_8px_#ffffff] rounded-full px-4 animate-in fade-in duration-150">
                   <div className="w-3 h-3 rounded-full bg-red-500 animate-ping shrink-0" />
                   <span className="text-xs font-mono font-bold text-red-600">
                     Recording: {Math.floor(recordingSeconds / 60)}:{(recordingSeconds % 60) < 10 ? '0' : ''}{recordingSeconds % 60}
@@ -1419,63 +1394,59 @@ export default function ChatMessenger({
                   <button
                     type="button"
                     onClick={() => stopVoiceRecording(false)}
-                    className="w-8 h-8 rounded-full bg-red-600 flex items-center justify-center text-white shadow-sm hover:bg-red-700 active:scale-95 transition-all"
+                    className="w-9 h-9 rounded-full bg-red-500 flex items-center justify-center text-white shadow-[0_4px_10px_rgba(239,68,68,0.3)] hover:bg-red-600 active:scale-95 transition-all"
                     title="Send Voice Note"
                   >
-                    <Send size={14} className="ml-0.5" />
+                    <Send size={15} className="ml-0.5" />
                   </button>
                 </div>
               ) : (
                 /* Standard Message Composer Form */
-                <form onSubmit={handleSendMessage} className="flex items-center gap-2">
-                  {/* Attachment Button */}
+                <form onSubmit={handleSendMessage} className="flex items-center gap-3">
                   <button 
                     type="button" 
                     disabled={isUploadingMedia}
                     onClick={() => mediaFileInputRef.current?.click()}
-                    className="w-10 h-10 rounded-full bg-[#FAF7EE] border border-gray-200 flex items-center justify-center text-gray-600 hover:text-[#3A125E] hover:bg-gray-100 active:scale-95 transition-all shrink-0"
-                    title="Attach Photo or Video"
+                    className="p-2.5 rounded-full bg-[#E8EBF2] shadow-[4px_4px_10px_#d1d4d9,_-4px_-4px_10px_#ffffff] text-gray-500 hover:text-indigo-500 transition-all shrink-0 active:scale-95"
+                    title="Attach Media"
                   >
                     {isUploadingMedia ? (
-                      <div className="w-4 h-4 rounded-full border-2 border-[#3A125E] border-t-transparent animate-spin" />
+                      <div className="w-4 h-4 rounded-full border-2 border-indigo-500 border-t-transparent animate-spin" />
                     ) : (
-                      <Paperclip size={17} />
+                      <Paperclip size={18} />
                     )}
                   </button>
 
-                  {/* Input Box */}
-                  <div className="flex-1 relative flex items-center h-11 rounded-full bg-[#FAF7EE] border border-gray-200 px-3.5 focus-within:border-[#3A125E] transition-colors">
+                  <div className="flex-1 relative flex items-center h-12 rounded-full bg-[#E8EBF2] shadow-[inset_4px_4px_8px_#d1d4d9,_inset_-4px_-4px_8px_#ffffff] px-4">
                     <input
                       value={messageText}
                       onChange={(e) => handleTyping(e.target.value)}
                       type="text"
                       placeholder="Type a message..."
-                      className="w-full bg-transparent border-none focus:outline-none text-xs font-semibold text-gray-800 placeholder-gray-400"
+                      className="w-full bg-transparent border-none focus:outline-none text-sm font-semibold text-gray-700 placeholder-gray-400"
                     />
                     <button 
                       type="button" 
                       onClick={() => setShowEmojiPicker(!showEmojiPicker)} 
-                      className={`transition-colors ml-2 ${showEmojiPicker ? 'text-amber-500' : 'text-gray-400 hover:text-amber-500'}`}
-                      title="Emojis"
+                      className={`transition-colors ml-2 ${showEmojiPicker ? 'text-yellow-500' : 'text-gray-400 hover:text-yellow-500'}`}
                     >
                       <Smile size={18} />
                     </button>
                   </div>
 
-                  {/* Send or Mic Button */}
                   {messageText.trim() ? (
                     <button 
                       type="submit" 
-                      className="w-11 h-11 rounded-full bg-[#3A125E] flex items-center justify-center text-white shadow-md hover:bg-[#2c0d48] active:scale-95 transition-all shrink-0"
+                      className="w-12 h-12 rounded-full bg-indigo-500 flex items-center justify-center text-white shadow-[0_8px_15px_rgba(99,102,241,0.3)] hover:bg-indigo-600 hover:shadow-[0_4px_8px_rgba(99,102,241,0.2)] transition-all shrink-0 transform active:scale-95"
                       title="Send Message"
                     >
-                      <Send size={16} className="ml-0.5" />
+                      <Send size={18} className="ml-1" />
                     </button>
                   ) : (
                     <button 
                       type="button" 
                       onClick={startVoiceRecording}
-                      className="w-11 h-11 rounded-full bg-[#FAF7EE] border border-gray-200 flex items-center justify-center text-gray-600 hover:text-[#3A125E] hover:bg-gray-100 active:scale-95 transition-all shrink-0"
+                      className="w-12 h-12 rounded-full bg-[#E8EBF2] shadow-[4px_4px_10px_#d1d4d9,_-4px_-4px_10px_#ffffff] flex items-center justify-center text-gray-500 hover:text-indigo-500 transition-all shrink-0 transform active:scale-95"
                       title="Record Voice Note"
                     >
                       <Mic size={18} />
@@ -1487,6 +1458,14 @@ export default function ChatMessenger({
           </div>
         )}
       </div>
+
+      <style dangerouslySetInnerHTML={{__html: `
+        @keyframes float {
+          0% { transform: translateY(0) rotate(0deg) scale(1); }
+          50% { transform: translateY(-30px) rotate(10deg) scale(1.05); }
+          100% { transform: translateY(20px) rotate(-10deg) scale(0.95); }
+        }
+      `}} />
     </div>
   );
 }
