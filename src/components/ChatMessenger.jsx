@@ -383,6 +383,30 @@ export default function ChatMessenger({
   const mediaFileInputRef = useRef(null);
   const searchInputRef = useRef(null);
   const messageInputRef = useRef(null);
+  const [keyboardOffset, setKeyboardOffset] = useState(0);
+
+  // Dynamic VisualViewport keyboard lock for instant zero-lag mobile keyboard response
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.visualViewport) return;
+
+    const handleViewportChange = () => {
+      const vv = window.visualViewport;
+      const windowHeight = window.innerHeight;
+      const offset = Math.max(0, windowHeight - vv.height - vv.offsetTop);
+      setKeyboardOffset(offset);
+      if (offset > 50 && chatEndRef.current) {
+        chatEndRef.current.scrollIntoView({ behavior: 'auto' });
+      }
+    };
+
+    window.visualViewport.addEventListener('resize', handleViewportChange);
+    window.visualViewport.addEventListener('scroll', handleViewportChange);
+
+    return () => {
+      window.visualViewport.removeEventListener('resize', handleViewportChange);
+      window.visualViewport.removeEventListener('scroll', handleViewportChange);
+    };
+  }, []);
   const [isUploadingMedia, setIsUploadingMedia] = useState(false);
 
   const chatEndRef = useRef(null);
@@ -1162,7 +1186,16 @@ export default function ChatMessenger({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   type="text" 
-                  autoComplete="off"
+                  name="seenly_chat_search"
+                  id="seenly_chat_search"
+                  autoComplete="one-time-code"
+                  autoCorrect="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
+                  data-lpignore="true"
+                  data-form-type="other"
+                  data-1p-ignore="true"
+                  data-bwignore="true"
                   enterKeyHint="search"
                   placeholder="Search dancers by name or @username..."
                   className="w-full bg-transparent border-none focus:outline-none focus:ring-0 text-xs font-semibold text-gray-800 placeholder-gray-400 ml-2.5 cursor-text"
@@ -1341,7 +1374,7 @@ export default function ChatMessenger({
             />
 
             {/* Input Area (Instant Keyboard Focus on Touch) */}
-            <div className="w-full shrink-0 p-3.5 bg-[#F8F9FB] border-t border-gray-200 z-20 relative">
+            <div className="w-full shrink-0 p-3.5 bg-[#F8F9FB] border-t border-gray-200 z-20 relative" style={{ transform: keyboardOffset > 0 ? `translateY(-${keyboardOffset}px)` : 'none', transition: 'none' }}>
               
               {editingMessageId && (
                 <div className="flex justify-between items-center mb-2 px-2">
@@ -1399,7 +1432,7 @@ export default function ChatMessenger({
                 </div>
               ) : (
                 /* Standard Message Composer Form */
-                <form onSubmit={handleSendMessage} className="flex items-center gap-2.5">
+                <form onSubmit={handleSendMessage} autoComplete="off" noValidate data-form-type="other" data-lpignore="true" className="flex items-center gap-2.5">
                   <button 
                     type="button" 
                     disabled={isUploadingMedia}
@@ -1416,6 +1449,7 @@ export default function ChatMessenger({
 
                   <div 
                     className="flex-1 relative flex items-center h-11 rounded-full bg-[#E8EBF2] shadow-[inset_3px_3px_6px_#d1d4d9,_inset_-3px_-3px_6px_#ffffff] px-3.5 cursor-text"
+                    onTouchStart={() => messageInputRef.current?.focus()}
                     onClick={() => messageInputRef.current?.focus()}
                   >
                     <input
@@ -1423,8 +1457,18 @@ export default function ChatMessenger({
                       value={messageText}
                       onChange={(e) => handleTyping(e.target.value)}
                       type="text"
-                      autoComplete="off"
+                      name="seenly_chat_msg"
+                      id="seenly_chat_msg"
+                      autoComplete="one-time-code"
+                      autoCorrect="off"
+                      autoCapitalize="sentences"
+                      spellCheck={false}
+                      data-lpignore="true"
+                      data-form-type="other"
+                      data-1p-ignore="true"
+                      data-bwignore="true"
                       enterKeyHint="send"
+                      inputMode="text"
                       placeholder="Type a message..."
                       className="w-full bg-transparent border-none focus:outline-none text-xs font-semibold text-gray-700 placeholder-gray-400 cursor-text"
                     />

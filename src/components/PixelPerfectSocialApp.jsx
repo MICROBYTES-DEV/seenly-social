@@ -1844,11 +1844,10 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
 
         {/* Messages - ALWAYS MOUNTED to keep WebSockets alive */}
         <div 
-          className="absolute inset-0 z-[100] h-full w-full bg-[#0a0510] transition-all duration-300"
+          className="absolute inset-0 z-[100] h-full w-full bg-[#0a0510]"
           style={{ 
             opacity: activeTab === 'messages' ? 1 : 0, 
             pointerEvents: activeTab === 'messages' ? 'auto' : 'none',
-            transform: activeTab === 'messages' ? 'scale(1)' : 'scale(0.95)',
             visibility: activeTab === 'messages' ? 'visible' : 'hidden'
           }}
         >
