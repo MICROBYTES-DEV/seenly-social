@@ -42,9 +42,9 @@ const SplashScreen = ({ progress = 0, status = "Loading...", isFadingOut = false
           Seen.Ly
         </h1>
         
-        {/* Subtitle / Tagline */}
-        <p className="relative z-10 mt-2 font-sans font-bold text-xs tracking-[0.25em] text-[#2B2315]/50 uppercase">
-          Elevate Your Rhythm
+        {/* Subtitle / Universal Relatable Tagline */}
+        <p className="relative z-10 mt-2 font-sans font-bold text-xs tracking-[0.22em] text-[#2B2315]/55 uppercase">
+          From Every Street, To Every Beat
         </p>
 
         {/* Minimal Clean Loading Bar */}
@@ -65,15 +65,15 @@ const SplashScreen = ({ progress = 0, status = "Loading...", isFadingOut = false
         </p>
       </div>
       
-      {/* Clean, Elegant Footer with Team Microbyte */}
+      {/* Clean, Elegant Footer with team Microbyte */}
       <div className="relative z-10 flex flex-col items-center text-center pb-4">
         <span className="text-[10px] text-[#2B2315]/40 tracking-[0.25em] font-medium uppercase mb-0.5">
-          from
+          team
         </span>
         <span 
           className="text-base font-extrabold tracking-[0.2em] text-[#2B2315] opacity-85 uppercase"
         >
-          Team Microbyte
+          Microbyte
         </span>
         <p className="text-[9px] text-[#2B2315]/40 tracking-wider font-semibold uppercase mt-1">
           100% Encrypted &amp; Secure Cloud
