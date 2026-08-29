@@ -83,6 +83,17 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshingSongs, setIsRefreshingSongs] = useState(false);
+
+  const handleManualRefreshSongs = async () => {
+    if (isRefreshingSongs) return;
+    setIsRefreshingSongs(true);
+    try {
+      await fetchAllMusic(searchQuery, selectedCategory, false);
+    } finally {
+      setTimeout(() => setIsRefreshingSongs(false), 600);
+    }
+  };
   const [showMoreMenu, setShowMoreMenu] = useState(false);
 
   // Grouped Categories for clean & simple UI
@@ -763,6 +774,14 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
                   <ShieldCheck size={16} />
                 </div>
               )}
+              <button 
+                onClick={handleManualRefreshSongs}
+                disabled={isRefreshingSongs}
+                title="Refresh Music Library"
+                className="w-8 h-8 bg-purple-50 hover:bg-purple-100 rounded-full text-[#3A125E] flex items-center justify-center transition-all active:scale-95 shadow-sm border border-purple-200"
+              >
+                <RefreshCw size={15} className={isRefreshingSongs ? "animate-spin text-pink-600" : "text-[#3A125E]"} />
+              </button>
               <button 
                 onClick={onClose} 
                 className="w-8 h-8 bg-gray-100 hover:bg-gray-200 rounded-full text-gray-600 flex items-center justify-center transition-all active:scale-95 shadow-sm"

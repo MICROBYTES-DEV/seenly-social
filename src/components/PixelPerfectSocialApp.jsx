@@ -201,7 +201,9 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     try { return JSON.parse(localStorage.getItem('SEENLY_CACHE_FEED') || '[]'); } catch { return []; }
   });
   const [isLoading, setIsLoading] = useState(() => {
-    return !(localStorage.getItem('SEENLY_CACHE_FEED') || localStorage.getItem('SEENLY_CACHE_REELS'));
+    // Only show full splash on fresh browser load/session.
+    // If already loaded in this session, never show splash again!
+    return !sessionStorage.getItem('SEENLY_SESSION_LOADED');
   });
   const [loadingProgress, setLoadingProgress] = useState(0);
   const [loadingStatus, setLoadingStatus] = useState("Initializing...");
@@ -767,6 +769,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           if (isMounted) {
             setLoadingProgress(100);
             setLoadingStatus("Ready!");
+            sessionStorage.setItem('SEENLY_SESSION_LOADED', 'true');
             success = true;
             
             setIsFadingOutSplash(true);

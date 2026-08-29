@@ -7,7 +7,7 @@
  */
 
 import React, { useState } from 'react';
-import { Play, UserCog, Settings, Music, Image as ImageIcon, Video, MoreHorizontal, MessageCircle, Heart, Share2 } from 'lucide-react';
+import { Play, UserCog, Settings, Music, Image as ImageIcon, Video, MoreHorizontal, MessageCircle, Heart, Share2, RotateCw } from 'lucide-react';
 import VerifiedBadge from './VerifiedBadge';
 import PostCaption from './PostCaption';
 import FullScreenAvatarModal from './FullScreenAvatarModal';
@@ -30,11 +30,25 @@ export default function ProfileDashboard({
   setViewingMedia,
   setActiveStoryIndex,
   openEditProfileModal,
-  setShowSettingsModal
+  setShowSettingsModal,
+  onRefreshProfile
 }) {
   const [profileActiveTab, setProfileActiveTab] = useState('posts'); // 'posts', 'grid', 'list'
   const [isBioExpanded, setIsBioExpanded] = useState(false);
   const [fullScreenAvatar, setFullScreenAvatar] = useState(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const handleRefresh = async () => {
+    if (isRefreshing) return;
+    setIsRefreshing(true);
+    try {
+      if (onRefreshProfile) {
+        await onRefreshProfile();
+      }
+    } finally {
+      setTimeout(() => setIsRefreshing(false), 600);
+    }
+  };
 
   // Helper for rendering Avatar
   const getRefinedAvatar = (nameOrHandle, avatarUrl) => {
@@ -201,29 +215,39 @@ export default function ProfileDashboard({
 
           {/* Quick Actions (Leather Embossed Buttons) */}
           {isOwnProfile && (
-            <div className="grid grid-cols-3 gap-3 shrink-0">
+            <div className="grid grid-cols-4 gap-2 shrink-0">
+              <button 
+                onClick={handleRefresh}
+                disabled={isRefreshing}
+                title="Refresh Profile & Posts"
+                style={embossedButtonStyle}
+                className="flex items-center justify-center gap-1.5 py-3.5 rounded-xl text-[#f5ebd8] text-[10px] font-bold uppercase tracking-wider active:scale-95 transition-transform"
+              >
+                <RotateCw size={13} className={`text-[#c8b48c] ${isRefreshing ? 'animate-spin' : ''}`} />
+                Sync
+              </button>
               <button 
                 onClick={() => setActiveTab('add')}
                 style={embossedButtonStyle}
-                className="flex items-center justify-center gap-2 py-3.5 rounded-xl text-[#f5ebd8] text-[10px] font-bold uppercase tracking-wider active:scale-95 transition-transform"
+                className="flex items-center justify-center gap-1.5 py-3.5 rounded-xl text-[#f5ebd8] text-[10px] font-bold uppercase tracking-wider active:scale-95 transition-transform"
               >
-                <Play size={14} fill="#c8b48c" className="text-[#c8b48c]" />
+                <Play size={13} fill="#c8b48c" className="text-[#c8b48c]" />
                 New
               </button>
               <button 
                 onClick={openEditProfileModal}
                 style={embossedButtonStyle}
-                className="flex items-center justify-center gap-2 py-3.5 rounded-xl text-[#f5ebd8] text-[10px] font-bold uppercase tracking-wider active:scale-95 transition-transform"
+                className="flex items-center justify-center gap-1.5 py-3.5 rounded-xl text-[#f5ebd8] text-[10px] font-bold uppercase tracking-wider active:scale-95 transition-transform"
               >
-                <UserCog size={14} className="text-[#c8b48c]" />
+                <UserCog size={13} className="text-[#c8b48c]" />
                 Edit
               </button>
               <button 
                 onClick={() => setShowSettingsModal(true)}
                 style={embossedButtonStyle}
-                className="flex items-center justify-center gap-2 py-3.5 rounded-xl text-[#f5ebd8] text-[10px] font-bold uppercase tracking-wider active:scale-95 transition-transform"
+                className="flex items-center justify-center gap-1.5 py-3.5 rounded-xl text-[#f5ebd8] text-[10px] font-bold uppercase tracking-wider active:scale-95 transition-transform"
               >
-                <Settings size={14} className="text-[#c8b48c]" />
+                <Settings size={13} className="text-[#c8b48c]" />
                 Settings
               </button>
             </div>
