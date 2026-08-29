@@ -419,6 +419,8 @@ export default function ChatMessenger({
 
   const chatEndRef = useRef(null);
   const chatWsRef = useRef(null);
+  const activeChannelRef = useRef(null);
+  const globalInboxChannelRef = useRef(null);
   const typingTimeoutRef = useRef(null);
   const myUserId = useRef(
     localStorage.getItem('adminId') || (function() {
@@ -562,7 +564,17 @@ export default function ChatMessenger({
     };
     window.addEventListener('webrtc-send', handleWebrtcSend);
 
+    // Global Realtime Inbox Listener for Instant Real-Time Chat List Sync
+    const globalChannel = supabase
+      .channel('global_messages_feed', { config: { broadcast: { self: false } } })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, () => {
+        fetchChats();
+      })
+      .subscribe();
+    globalInboxChannelRef.current = globalChannel;
+
     return () => {
+      if (globalChannel) supabase.removeChannel(globalChannel);
       window.removeEventListener('webrtc-send', handleWebrtcSend);
       if (socket && socket.readyState === WebSocket.OPEN) socket.close();
     };
@@ -789,35 +801,116 @@ export default function ChatMessenger({
 
     loadMessages();
 
-    // Supabase Realtime Fallback Subscription
-    const channel = supabase
-      .channel(`chat_${activeChat}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `chat_id=eq.${activeChat}` }, (payload) => {
-        const m = payload.new;
-        if (m.sender_id === adminId) return;
+    // ── Ultra Fast Realtime Message Subscription (Supabase Broadcast + Postgres Changes + 3s Sync) ──
+    const handleIncomingMessage = (m) => {
+      if (!m || !m.content) return;
+      const adminId = localStorage.getItem('adminId') || myUserId.current;
+      if (m.sender_id === adminId) return;
 
-        const formatted = {
-          id: m.id,
-          text: m.content,
-          sender: "them",
-          time: new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          status: m.status || 'delivered',
-          e2ee: m.is_e2ee
+      const formatted = {
+        id: m.id || `msg_${Date.now()}_${Math.random().toString(36).substring(7)}`,
+        text: m.content,
+        sender: "them",
+        time: m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        status: m.status || 'delivered',
+        e2ee: m.is_e2ee
+      };
+
+      setMessages(prev => {
+        const currentMsgs = prev[activeChat] || [];
+        if (currentMsgs.some(existing => existing.id === formatted.id || (existing.text === formatted.text && existing.sender === 'them' && Math.abs(new Date(existing.time) - new Date(formatted.time)) < 5000))) {
+          return prev;
+        }
+        return {
+          ...prev,
+          [activeChat]: [...currentMsgs, formatted]
         };
+      });
 
-        setMessages(prev => {
-          const currentMsgs = prev[activeChat] || [];
-          if (currentMsgs.some(msg => msg.id === m.id)) return prev;
-          return {
+      // Send read receipt back
+      if (m.id) {
+        supabase.from('messages').update({ status: 'read' }).eq('id', m.id).then(() => {});
+      }
+    };
+
+    // 1. Supabase Realtime High-Speed Channel (Broadcast + Postgres Changes)
+    const channel = supabase
+      .channel(`realtime_room_${activeChat}`, {
+        config: { broadcast: { self: false } }
+      })
+      .on('broadcast', { event: 'new_message' }, ({ payload }) => {
+        handleIncomingMessage(payload);
+      })
+      .on('broadcast', { event: 'clear_chat' }, () => {
+        setMessages(prev => ({ ...prev, [activeChat]: [] }));
+      })
+      .on('broadcast', { event: 'delete_message' }, ({ payload }) => {
+        if (payload?.id) {
+          setMessages(prev => ({
             ...prev,
-            [activeChat]: [...currentMsgs, formatted]
-          };
-        });
+            [activeChat]: (prev[activeChat] || []).filter(m => m.id !== payload.id)
+          }));
+        }
+      })
+      .on('postgres_changes', { 
+        event: 'INSERT', 
+        schema: 'public', 
+        table: 'messages', 
+        filter: `chat_id=eq.${activeChat}` 
+      }, (payload) => {
+        handleIncomingMessage(payload.new);
+      })
+      .on('postgres_changes', {
+        event: 'DELETE',
+        schema: 'public',
+        table: 'messages',
+        filter: `chat_id=eq.${activeChat}`
+      }, (payload) => {
+        if (payload.old?.id) {
+          setMessages(prev => ({
+            ...prev,
+            [activeChat]: (prev[activeChat] || []).filter(m => m.id !== payload.old.id)
+          }));
+        }
       })
       .subscribe();
 
+    activeChannelRef.current = channel;
+
+    // 2. Fast 2.5s Sync Polling (Guarantees zero missed messages even on unstable mobile connections)
+    const syncInterval = setInterval(async () => {
+      try {
+        const { data: latestData } = await supabase
+          .from('messages')
+          .select('*')
+          .eq('chat_id', activeChat)
+          .order('created_at', { ascending: true });
+
+        if (latestData && latestData.length > 0) {
+          const formattedAll = latestData.map(m => ({
+            id: m.id,
+            text: m.content,
+            sender: m.sender_id === adminId ? "me" : "them",
+            time: new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            status: m.status || 'delivered',
+            e2ee: m.is_e2ee
+          }));
+
+          setMessages(prev => {
+            const oldLen = (prev[activeChat] || []).length;
+            if (oldLen !== formattedAll.length) {
+              return { ...prev, [activeChat]: formattedAll };
+            }
+            return prev;
+          });
+        }
+      } catch (e) {}
+    }, 2500);
+
     return () => {
-      supabase.removeChannel(channel);
+      clearInterval(syncInterval);
+      if (channel) supabase.removeChannel(channel);
+      activeChannelRef.current = null;
     };
   }, [activeChat]);
 
@@ -890,7 +983,7 @@ export default function ChatMessenger({
     }
   }, [activeChat]);
 
-  // Helper to send a direct message payload
+  // Helper to send a direct message payload (Instant 0ms Broadcast + Supabase DB + WS)
   const sendDirectMessage = async (chatId, payloadText) => {
     if (!payloadText || !chatId) return;
     const adminId = localStorage.getItem('adminId') || myUserId.current;
@@ -909,6 +1002,23 @@ export default function ChatMessenger({
       ...prev,
       [chatId]: [...(prev[chatId] || []), optimisticMsg]
     }));
+
+    // Broadcast instantly (0ms latency to receiver)
+    if (activeChannelRef.current) {
+      activeChannelRef.current.send({
+        type: 'broadcast',
+        event: 'new_message',
+        payload: {
+          id: tempId,
+          chat_id: chatId,
+          sender_id: adminId,
+          content: payloadText,
+          created_at: new Date().toISOString(),
+          status: 'delivered',
+          is_e2ee: false
+        }
+      }).catch(() => {});
+    }
 
     try {
       const { data: newMsg, error } = await supabase
@@ -941,14 +1051,22 @@ export default function ChatMessenger({
     }
   };
 
-  // Standard text send handler
+  // Standard text send handler (Optimized for Multi-Message fast typing)
   const handleSendMessage = async (e) => {
-    if (e) e.preventDefault();
+    if (e && e.preventDefault) e.preventDefault();
     if (!messageText.trim() || !activeChat) return;
 
     const textToSend = messageText.trim();
     setMessageText('');
     setShowEmojiPicker(false);
+
+    // CRITICAL: Refocus input immediately so mobile keyboard stays open continuously
+    if (messageInputRef.current) {
+      messageInputRef.current.focus();
+    }
+    requestAnimationFrame(() => {
+      messageInputRef.current?.focus();
+    });
 
     if (editingMessageId) {
       const { error } = await supabase
@@ -962,11 +1080,12 @@ export default function ChatMessenger({
           [activeChat]: (prev[activeChat] || []).map(m => m.id === editingMessageId ? { ...m, text: textToSend } : m)
         }));
         
-        if (chatWsRef.current?.readyState === WebSocket.OPEN) {
-          chatWsRef.current.send(JSON.stringify({
-            type: 'edit_message',
+        if (activeChannelRef.current) {
+          activeChannelRef.current.send({
+            type: 'broadcast',
+            event: 'edit_message',
             payload: { id: editingMessageId, chat_id: activeChat, content: textToSend }
-          }));
+          }).catch(() => {});
         }
       }
       setEditingMessageId(null);
@@ -1697,6 +1816,12 @@ export default function ChatMessenger({
                   {messageText.trim() ? (
                     <button 
                       type="submit" 
+                      onMouseDown={(e) => e.preventDefault()}
+                      onTouchEnd={(e) => {
+                        e.preventDefault();
+                        handleSendMessage();
+                        messageInputRef.current?.focus();
+                      }}
                       className="w-11 h-11 rounded-full bg-indigo-500 flex items-center justify-center text-white shadow-[0_6px_12px_rgba(99,102,241,0.3)] hover:bg-indigo-600 transition-all shrink-0 active:scale-95 cursor-pointer"
                       title="Send Message"
                     >
