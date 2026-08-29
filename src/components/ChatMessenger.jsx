@@ -375,6 +375,9 @@ export default function ChatMessenger({
   const [editingMessageId, setEditingMessageId] = useState(null);
   const [activeContextMenu, setActiveContextMenu] = useState(null);
   const [showChatMenu, setShowChatMenu] = useState(false);
+  const [selectedChatForAction, setSelectedChatForAction] = useState(null);
+  const longPressTimerRef = useRef(null);
+  const isLongPressRef = useRef(false);
   const [previewImageModal, setPreviewImageModal] = useState(null);
 
   // Audio Voice Recording States
@@ -997,6 +1000,56 @@ export default function ChatMessenger({
     setActiveContextMenu(null);
   };
 
+  // Delete entire conversation from database & chat list
+  
+  const startLongPress = (chat) => {
+    isLongPressRef.current = false;
+    longPressTimerRef.current = setTimeout(() => {
+      isLongPressRef.current = true;
+      if (navigator.vibrate) navigator.vibrate(50);
+      setSelectedChatForAction(chat);
+    }, 550);
+  };
+
+  const cancelLongPress = () => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  };
+
+  const handleDeleteEntireConversation = async (chatId, chatName) => {
+    if (!chatId) return;
+    const confirmDelete = window.confirm(`Delete conversation with ${chatName || 'this user'}? All messages and history will be permanently deleted.`);
+    if (!confirmDelete) return;
+
+    try {
+      // 1. Delete messages
+      await supabase.from('messages').delete().eq('chat_id', chatId);
+      // 2. Delete participants
+      await supabase.from('chat_participants').delete().eq('chat_id', chatId);
+      // 3. Delete chat room
+      await supabase.from('chats').delete().eq('id', chatId);
+
+      // 4. Update local state
+      setChats(prev => prev.filter(c => c.id !== chatId));
+      if (activeChat === chatId) {
+        setActiveChat(null);
+      }
+
+      // 5. Broadcast delete event
+      if (chatWsRef.current?.readyState === WebSocket.OPEN) {
+        chatWsRef.current.send(JSON.stringify({
+          type: 'delete_conversation',
+          payload: { chat_id: chatId }
+        }));
+      }
+    } catch (e) {
+      console.warn("Delete conversation notice:", e);
+    }
+    setSelectedChatForAction(null);
+  };
+
   // Clear Entire Chat History Ecosystem (Clean Chat)
   const handleClearChat = async () => {
     if (!activeChat) return;
@@ -1011,16 +1064,13 @@ export default function ChatMessenger({
         .eq('chat_id', activeChat);
 
       if (!error) {
-        // 2. Clear locally
         setMessages(prev => ({
           ...prev,
           [activeChat]: []
         }));
 
-        // 3. Update chats list last message preview
         setChats(prev => prev.map(c => c.id === activeChat ? { ...c, lastMessage: "Chat cleared", time: "" } : c));
 
-        // 4. Broadcast clear event via WebSocket
         if (chatWsRef.current?.readyState === WebSocket.OPEN) {
           chatWsRef.current.send(JSON.stringify({
             type: 'clear_chat',
@@ -1168,6 +1218,72 @@ export default function ChatMessenger({
       {/* Main Container */}
       <div className="relative z-10 w-full h-full flex flex-col overflow-hidden">
         
+        
+      {/* ── Chat Long-Press Action Modal / Bottom Sheet ── */}
+      {selectedChatForAction && (
+        <div 
+          className="fixed inset-0 z-[99999] bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-150"
+          onClick={() => setSelectedChatForAction(null)}
+        >
+          <div 
+            className="w-full sm:max-w-sm bg-[#E8EBF2] rounded-t-[32px] sm:rounded-[32px] p-6 shadow-2xl border border-white/60 flex flex-col gap-4 animate-in slide-in-from-bottom duration-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header info */}
+            <div className="flex items-center gap-3.5 pb-3 border-b border-gray-300/60">
+              <img 
+                src={selectedChatForAction.avatar} 
+                alt={selectedChatForAction.name} 
+                className="w-13 h-13 rounded-full object-cover shadow-sm border-2 border-white shrink-0" 
+              />
+              <div className="flex-1 min-w-0">
+                <h3 className="text-base font-black text-gray-800 truncate">{selectedChatForAction.name}</h3>
+                <p className="text-xs font-semibold text-gray-500 truncate">@{selectedChatForAction.username}</p>
+                <p className="text-[10px] text-gray-400 mt-0.5">Tap below to manage this chat</p>
+              </div>
+              <button 
+                onClick={() => setSelectedChatForAction(null)}
+                className="p-2 rounded-full text-gray-400 hover:text-gray-600 active:scale-95"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Actions */}
+            <div className="flex flex-col gap-2.5">
+              <button 
+                onClick={() => handleDeleteEntireConversation(selectedChatForAction.id, selectedChatForAction.name)}
+                className="w-full py-3 px-4 rounded-2xl bg-red-500 hover:bg-red-600 text-white font-bold text-sm shadow-[0_4px_12px_rgba(239,68,68,0.3)] flex items-center justify-center gap-2.5 transition-all active:scale-98 cursor-pointer"
+              >
+                <Trash2 size={16} />
+                <span>Delete Entire Conversation</span>
+              </button>
+
+              <button 
+                onClick={() => {
+                  if (selectedChatForAction.username) {
+                    window.dispatchEvent(new CustomEvent('open-profile', { detail: selectedChatForAction.username.replace('@', '') }));
+                    onClose();
+                  }
+                  setSelectedChatForAction(null);
+                }}
+                className="w-full py-3 px-4 rounded-2xl bg-[#E8EBF2] shadow-[4px_4px_8px_#d1d4d9,_-4px_-4px_8px_#ffffff] text-gray-700 hover:text-indigo-600 font-bold text-sm flex items-center justify-center gap-2.5 transition-all active:scale-98 cursor-pointer"
+              >
+                <Search size={16} />
+                <span>View User Profile</span>
+              </button>
+
+              <button 
+                onClick={() => setSelectedChatForAction(null)}
+                className="w-full py-2.5 px-4 rounded-2xl text-gray-500 font-semibold text-xs text-center hover:text-gray-700 active:scale-98 cursor-pointer mt-1"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
         {/* WebRTC Video Call Suite */}
         {showVideoCall && (
           <div className="absolute inset-0 z-[99999]">
@@ -1293,8 +1409,24 @@ export default function ChatMessenger({
               {filteredChats.map((chat) => (
                 <div 
                   key={chat.id}
-                  className="flex items-center gap-3.5 p-3.5 rounded-[24px] bg-[#E8EBF2] shadow-[inset_4px_4px_8px_#d1d4d9,_inset_-4px_-4px_8px_#ffffff] cursor-pointer hover:shadow-[6px_6px_12px_#d1d4d9,_-6px_-6px_12px_#ffffff] transition-shadow duration-150 active:scale-[0.99] group"
-                  onClick={() => setActiveChat(chat.id)}
+                  className="flex items-center gap-3.5 p-3.5 rounded-[24px] bg-[#E8EBF2] shadow-[inset_4px_4px_8px_#d1d4d9,_inset_-4px_-4px_8px_#ffffff] cursor-pointer hover:shadow-[6px_6px_12px_#d1d4d9,_-6px_-6px_12px_#ffffff] transition-all duration-150 active:scale-[0.99] group select-none relative"
+                  onTouchStart={() => startLongPress(chat)}
+                  onTouchEnd={() => cancelLongPress()}
+                  onTouchMove={() => cancelLongPress()}
+                  onMouseDown={() => startLongPress(chat)}
+                  onMouseUp={() => cancelLongPress()}
+                  onMouseLeave={() => cancelLongPress()}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    cancelLongPress();
+                    setSelectedChatForAction(chat);
+                  }}
+                  onClick={() => {
+                    if (!isLongPressRef.current) {
+                      setActiveChat(chat.id);
+                    }
+                    isLongPressRef.current = false;
+                  }}
                 >
                   <div className="relative shrink-0">
                     <img src={chat.avatar} alt={chat.name} className="w-12 h-12 rounded-full object-cover shadow-xs border border-white" />
