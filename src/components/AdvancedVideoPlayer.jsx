@@ -285,7 +285,11 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
           ref={videoRef}
           src={hasLoadedSrc ? src : undefined}
           poster={poster}
-          className={`w-full h-full block object-${objectFit}`}
+          className={`w-full h-full block object-${objectFit} select-none`}
+          controlsList="nodownload nofullscreen noremoteplayback"
+          disablePictureInPicture
+          disableRemotePlayback
+          onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); return false; }}
           preload="auto"
           loop={minimal ? true : loop}
           muted={isMuted}

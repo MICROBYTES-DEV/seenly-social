@@ -166,7 +166,11 @@ function HardwareManagedVideo({ src, poster, isActive, isMuted, volume = 1, onLo
     <video
       ref={videoRef}
       src={src}
-      className="reel-video-el"
+      className="reel-video-el select-none pointer-events-none"
+      controlsList="nodownload nofullscreen noremoteplayback"
+      disablePictureInPicture
+      disableRemotePlayback
+      onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); return false; }}
       preload={isActive ? "auto" : "metadata"}
       fetchpriority={isActive ? "high" : "low"}
       loop
@@ -1343,7 +1347,6 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                     padding: '4px 10px 4px 6px',
                     borderRadius: '20px'
                   }}>
-                    <img src="/clips-icon.png" alt="Clips" style={{ width: '28px', height: '28px', objectFit: 'contain', marginRight: '6px', filter: 'drop-shadow(0 2px 6px rgba(255,0,0,0.4))' }} />
                     <span style={{ 
                       fontFamily: "'Dancing Script', cursive", 
                       fontWeight: '700', 

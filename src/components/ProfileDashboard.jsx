@@ -572,14 +572,18 @@ export default function ProfileDashboard({
                       <img src={resolveMediaUrl(item.cover_image_url)} alt="Thumbnail" className="w-full h-full object-cover" />
                     ) : item.video_url ? (
                       <video 
-                        src={resolveMediaUrl(item.video_url)} 
-                        className="w-full h-full object-cover" 
-                        preload="metadata"
-                        playsInline
-                        webkit-playsinline="true"
-                        x5-video-player-type="h5"
-                        muted
-                      />
+    src={resolveMediaUrl(item.video_url)} 
+    className="w-full h-full object-cover pointer-events-none select-none" 
+    preload="metadata"
+    playsInline
+    webkit-playsinline="true"
+    x5-video-player-type="h5"
+    controlsList="nodownload nofullscreen noremoteplayback"
+    disablePictureInPicture
+    disableRemotePlayback
+    onContextMenu={(e) => { e.preventDefault(); return false; }}
+    muted
+  />
                     ) : (
                       <div className="w-full h-full bg-[#3A125E]/20 flex items-center justify-center">
                         <Music size={14} className="text-white/20" />

@@ -67,12 +67,13 @@ body {
   user-select: none; /* Non-prefixed version */
 }
 
-img, video {
-  -webkit-touch-callout: none;
-  -webkit-user-drag: none;
-  user-drag: none;
-  -webkit-user-select: none;
-  user-select: none;
+img, video, .reel-video-el, .campaign-media-video {
+  -webkit-touch-callout: none !important;
+  -webkit-user-drag: none !important;
+  user-drag: none !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  touch-action: manipulation;
 }
 
 /* Allow text selection on specific text elements */

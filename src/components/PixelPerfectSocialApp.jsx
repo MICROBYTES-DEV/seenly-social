@@ -1654,14 +1654,18 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                               />
                             ) : r.video_url ? (
                               <video 
-                                src={resolveMediaUrl(r.video_url)} 
-                                className="w-full h-full object-cover opacity-85 group-hover:scale-102 transition-transform duration-300" 
-                                preload="metadata"
-                                playsInline
-                                webkit-playsinline="true"
-                                x5-video-player-type="h5"
-                                muted
-                              />
+    src={resolveMediaUrl(r.video_url)} 
+    className="w-full h-full object-cover opacity-85 group-hover:scale-102 transition-transform duration-300 pointer-events-none select-none" 
+    preload="metadata"
+    playsInline
+    webkit-playsinline="true"
+    x5-video-player-type="h5"
+    controlsList="nodownload nofullscreen noremoteplayback"
+    disablePictureInPicture
+    disableRemotePlayback
+    onContextMenu={(e) => { e.preventDefault(); return false; }}
+    muted
+  />
                             ) : (
                               <div className="w-full h-full bg-[#3A125E]/20 flex items-center justify-center">
                                 <Music size={14} className="text-white/20" />
@@ -1734,14 +1738,18 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                               />
                             ) : r.video_url ? (
                               <video 
-                                src={resolveMediaUrl(r.video_url)} 
-                                className="w-full h-full object-cover opacity-85 group-hover:scale-102 transition-transform duration-300" 
-                                preload="metadata"
-                                playsInline
-                                webkit-playsinline="true"
-                                x5-video-player-type="h5"
-                                muted
-                              />
+    src={resolveMediaUrl(r.video_url)} 
+    className="w-full h-full object-cover opacity-85 group-hover:scale-102 transition-transform duration-300 pointer-events-none select-none" 
+    preload="metadata"
+    playsInline
+    webkit-playsinline="true"
+    x5-video-player-type="h5"
+    controlsList="nodownload nofullscreen noremoteplayback"
+    disablePictureInPicture
+    disableRemotePlayback
+    onContextMenu={(e) => { e.preventDefault(); return false; }}
+    muted
+  />
                             ) : (
                               <div className="w-full h-full bg-[#3A125E]/20 flex items-center justify-center">
                                 <Music size={14} className="text-white/20" />
