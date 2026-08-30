@@ -776,15 +776,20 @@ export default function ChatMessenger({
     };
   }, []);
 
-  // Periodic 2s Chat List Sync for 100% live consistency
+  // Lightweight visibility & initial sync (Realtime WebSocket/Supabase handles live messages)
   useEffect(() => {
-    const listTimer = setInterval(() => {
-      if (!activeChat) {
+    const handleFocus = () => {
+      if (document.visibilityState === 'visible') {
         fetchChats();
       }
-    }, 2000);
-    return () => clearInterval(listTimer);
-  }, [activeChat, fetchChats]);
+    };
+    window.addEventListener('visibilitychange', handleFocus);
+    window.addEventListener('focus', handleFocus);
+    return () => {
+      window.removeEventListener('visibilitychange', handleFocus);
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [fetchChats]);
 
   // Sync user profile with Supabase on mount & fetch chats (STRICT: Real accounts only)
   useEffect(() => {

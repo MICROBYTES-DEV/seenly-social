@@ -802,6 +802,10 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
     const targetUserId = targetUser.id || targetUser._id;
     if (!targetUserId || targetUserId === currentAdminId) return;
 
+    // ⚡ 0ms INSTANT OPTIMISTIC UI: Mark as sent immediately so button responds with 0 latency
+    setSentUserIds(prev => new Set([...prev, targetUserId]));
+    if (navigator.vibrate) navigator.vibrate(30);
+
     const clipPayload = {
       id: clipToShare._id || clipToShare.id,
       title: clipToShare.title || '',
@@ -816,60 +820,59 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
 
     const messageString = `[SHARED_POST:${JSON.stringify(clipPayload)}]`;
 
-    try {
-      // 1. Get or create direct chat in Supabase
-      const { data: myCP } = await supabase.from('chat_participants').select('chat_id').eq('user_id', currentAdminId);
-      const { data: otherCP } = await supabase.from('chat_participants').select('chat_id').eq('user_id', targetUserId);
+    // Execute network delivery asynchronously without blocking UI
+    (async () => {
+      try {
+        // 1. Get or create direct chat in Supabase
+        const { data: myCP } = await supabase.from('chat_participants').select('chat_id').eq('user_id', currentAdminId);
+        const { data: otherCP } = await supabase.from('chat_participants').select('chat_id').eq('user_id', targetUserId);
 
-      const myIds = (myCP || []).map(c => c.chat_id);
-      const otherIds = (otherCP || []).map(c => c.chat_id);
-      const common = myIds.filter(id => otherIds.includes(id));
+        const myIds = (myCP || []).map(c => c.chat_id);
+        const otherIds = (otherCP || []).map(c => c.chat_id);
+        const common = myIds.filter(id => otherIds.includes(id));
 
-      let targetChatId = null;
-      if (common.length > 0) {
-        targetChatId = common[0];
-      } else {
-        const { data: newChat } = await supabase.from('chats').insert({ is_group: false }).select().single();
-        if (newChat) {
-          targetChatId = newChat.id;
-          await supabase.from('chat_participants').insert([
-            { chat_id: newChat.id, user_id: currentAdminId },
-            { chat_id: newChat.id, user_id: targetUserId }
-          ]);
+        let targetChatId = null;
+        if (common.length > 0) {
+          targetChatId = common[0];
+        } else {
+          const { data: newChat } = await supabase.from('chats').insert({ is_group: false }).select().single();
+          if (newChat) {
+            targetChatId = newChat.id;
+            await supabase.from('chat_participants').insert([
+              { chat_id: newChat.id, user_id: currentAdminId },
+              { chat_id: newChat.id, user_id: targetUserId }
+            ]);
+          }
         }
-      }
 
-      if (targetChatId) {
-        // 2. Insert message into Supabase
-        await supabase.from('messages').insert({
-          chat_id: targetChatId,
-          sender_id: currentAdminId,
-          content: messageString,
-          is_e2ee: false,
-          status: 'sent'
-        });
-
-        // 3. Broadcast to global channel
-        const globalChan = supabase.channel('global_messages_feed');
-        globalChan.send({
-          type: 'broadcast',
-          event: 'incoming_chat_msg',
-          payload: {
+        if (targetChatId) {
+          // 2. Insert message into Supabase
+          await supabase.from('messages').insert({
             chat_id: targetChatId,
             sender_id: currentAdminId,
             content: messageString,
-            snippet: "🎬 Shared Clip",
-            created_at: new Date().toISOString()
-          }
-        }).catch(() => {});
-      }
+            is_e2ee: false,
+            status: 'sent'
+          });
 
-      // Mark as sent in UI
-      setSentUserIds(prev => new Set([...prev, targetUserId]));
-      if (navigator.vibrate) navigator.vibrate(40);
-    } catch (err) {
-      console.warn("Share clip error:", err);
-    }
+          // 3. Broadcast to global channel
+          const globalChan = supabase.channel('global_messages_feed');
+          globalChan.send({
+            type: 'broadcast',
+            event: 'incoming_chat_msg',
+            payload: {
+              chat_id: targetChatId,
+              sender_id: currentAdminId,
+              content: messageString,
+              snippet: "🎬 Shared Clip",
+              created_at: new Date().toISOString()
+            }
+          }).catch(() => {});
+        }
+      } catch (err) {
+        console.warn("Async share clip error:", err);
+      }
+    })();
   };
 
   const toggleReelsMute = (e) => {
