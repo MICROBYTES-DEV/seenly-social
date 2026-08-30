@@ -177,6 +177,27 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
 
   const [activeTab, setActiveTab] = useState(() => {
     localStorage.removeItem('just_logged_in_admin');
+    try {
+      const urlParams = new URLSearchParams(window.location.search);
+      const tabParam = (urlParams.get('tab') || urlParams.get('page') || '').toLowerCase();
+      const isAdmin = urlParams.get('admin') === 'true' || urlParams.get('dev') === 'true' || urlParams.get('dev') === '1' || urlParams.get('admin') === '1';
+      const path = (window.location.pathname || '').toLowerCase();
+
+      if (isAdmin || tabParam === 'developer' || tabParam === 'dev' || tabParam === 'admin' || tabParam === 'panel' || path === '/admin' || path === '/dev' || path === '/developer') {
+        return 'developer';
+      }
+      if (tabParam === 'analytics' || urlParams.get('analytics') === 'true') {
+        return 'developer';
+      }
+      if (['stories', 'clips', 'reels'].includes(tabParam)) return 'stories';
+      if (['messages', 'chat', 'chats'].includes(tabParam)) return 'messages';
+      if (['explore', 'discovery'].includes(tabParam)) return 'explore';
+      if (['threads'].includes(tabParam)) return 'threads';
+      if (['add', 'create', 'studio'].includes(tabParam)) return 'add';
+      if (['profile', 'account'].includes(tabParam)) return 'profile';
+      if (['pyq'].includes(tabParam)) return 'pyq';
+    } catch(e) {}
+
     return 'home';
   });
   const [activeStoryIndex, setActiveStoryIndex] = useState(0);
