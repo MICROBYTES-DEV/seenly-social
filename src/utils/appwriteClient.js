@@ -7,7 +7,7 @@
  */
 
 import { Client, Storage, ID } from 'appwrite';
-import { supabase } from '../supabaseClient.js';
+import { supabase } from '../supabase';
 
 const client = new Client()
     .setEndpoint('https://nyc.cloud.appwrite.io/v1')
