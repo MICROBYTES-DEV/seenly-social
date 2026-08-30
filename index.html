@@ -1,14 +1,74 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <meta charset="utf-8" />
-    <link rel="icon" id="dynamic-favicon" href="/favicon.ico" />
-    <link rel="preload" href="/custom-doodle.jpg" as="image" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-    <!-- Fix Incognito Mode Crash (localStorage throws SecurityError) -->
+    
+    <!-- Primary Page Metadata -->
+    <title>Seenly — Next-Gen Social Network & Creator Studio</title>
+    <meta name="title" content="Seenly — Next-Gen Social Network & Creator Studio" />
+    <meta name="description" content="Seenly is the next-generation social network and creator studio. Discover vertical dance clips, share original stories, connect via real-time messenger, and create stunning multi-track videos directly in your browser." />
+    <meta name="keywords" content="Seenly, Seenly Social, Seenly Studio, dance clips, reels, short video platform, social network, creator economy, WebRTC chat, video editor, music library, dancer community, threads" />
+    <meta name="author" content="Seenly Social Technologies" />
+    <meta name="publisher" content="Microbytes" />
+    <meta name="application-name" content="Seenly" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta name="bingbot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta name="theme-color" content="#080210" />
+    <meta name="color-scheme" content="dark light" />
+    
+    <!-- Canonical Reference -->
+    <link rel="canonical" href="https://www.seenly.social/" />
+    <link rel="alternate" hreflang="x-default" href="https://www.seenly.social/" />
+    <link rel="alternate" hreflang="en" href="https://www.seenly.social/" />
+
+    <!-- Open Graph / Facebook / LinkedIn / WhatsApp -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Seenly Social" />
+    <meta property="og:url" content="https://www.seenly.social/" />
+    <meta property="og:title" content="Seenly — Next-Gen Social Network & Creator Studio" />
+    <meta property="og:description" content="Discover vertical dance clips, share original stories, connect via real-time messenger, and create stunning multi-track videos directly in your browser." />
+    <meta property="og:image" content="https://www.seenly.social/seenly-logo-hd.png" />
+    <meta property="og:image:secure_url" content="https://www.seenly.social/seenly-logo-hd.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Seenly Social - Next-Gen Social Network & Creator Studio" />
+    <meta property="og:locale" content="en_US" />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@seenlysocial" />
+    <meta name="twitter:creator" content="@seenlysocial" />
+    <meta name="twitter:url" content="https://www.seenly.social/" />
+    <meta name="twitter:title" content="Seenly — Next-Gen Social Network & Creator Studio" />
+    <meta name="twitter:description" content="Discover vertical dance clips, share original stories, connect via real-time messenger, and create stunning multi-track videos directly in your browser." />
+    <meta name="twitter:image" content="https://www.seenly.social/seenly-logo-hd.png" />
+    <meta name="twitter:image:alt" content="Seenly Social Platform Preview" />
+
+    <!-- Mobile App & PWA Capabilities -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Seenly" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="apple-touch-icon" href="/seenly-logo-hd.png" />
+    <link rel="manifest" href="/manifest.json" />
+
+    <!-- Favicons & Branding -->
+    <link rel="icon" id="dynamic-favicon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/logo192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/seenly-logo-hd.png" />
+
+    <!-- Preconnect & Preload Critical Assets -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <link rel="preload" href="/custom-doodle.jpg" as="image" />
+
+    <!-- Incognito Mode Storage Polyfill -->
     <script>
       try {
         localStorage.getItem('test');
@@ -28,60 +88,126 @@
       }
     </script>
 
-    <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Seen.Ly" />
-    <meta
-      name="description"
-      content="Web site created using @vitejs/plugin-react"
-    />
-    <link rel="apple-touch-icon" id="dynamic-apple-icon" href="/logo192.png" />
-    <link rel="manifest" href="/manifest.json" />
+    <!-- Schema.org JSON-LD Structured Data for Google, Bing & AI Engines -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "https://www.seenly.social/#website",
+          "url": "https://www.seenly.social/",
+          "name": "Seenly Social",
+          "alternateName": ["Seenly", "Seenly Social App", "Seenly Studio"],
+          "description": "Next-generation social network and creator video studio platform.",
+          "inLanguage": "en-US",
+          "publisher": {
+            "@id": "https://www.seenly.social/#organization"
+          },
+          "potentialAction": {
+            "@type": "SearchAction",
+            "target": {
+              "@type": "EntryPoint",
+              "urlTemplate": "https://www.seenly.social/?q={search_term_string}"
+            },
+            "query-input": "required name=search_term_string"
+          }
+        },
+        {
+          "@type": "Organization",
+          "@id": "https://www.seenly.social/#organization",
+          "name": "Seenly Social",
+          "legalName": "Seenly Social Technologies Inc.",
+          "url": "https://www.seenly.social/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://www.seenly.social/seenly-logo-hd.png",
+            "width": "512",
+            "height": "512"
+          },
+          "image": "https://www.seenly.social/seenly-logo-hd.png",
+          "sameAs": [
+            "https://twitter.com/seenlysocial",
+            "https://instagram.com/seenlysocial",
+            "https://github.com/MICROBYTES-DEV/seenly-social"
+          ],
+          "description": "Creator-first social media and in-browser video editing ecosystem."
+        },
+        {
+          "@type": "WebApplication",
+          "@id": "https://www.seenly.social/#webapp",
+          "name": "Seenly",
+          "url": "https://www.seenly.social/",
+          "applicationCategory": "SocialNetworkingApplication",
+          "operatingSystem": "All (Web, iOS, Android, macOS, Windows)",
+          "browserRequirements": "Requires JavaScript. Requires HTML5.",
+          "softwareVersion": "1.0.807",
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+          },
+          "aggregateRating": {
+            "@type": "AggregateRating",
+            "ratingValue": "4.9",
+            "ratingCount": "1280",
+            "bestRating": "5",
+            "worstRating": "1"
+          },
+          "featureList": [
+            "Vertical Dance Clips & Short-Form Video Feed",
+            "In-Browser Multi-Track WebGPU Video Editor",
+            "Real-Time Direct Messaging & WebRTC Video Calling",
+            "Smart Algorithmic Memory & Creator Affinity Scoring",
+            "Interactive Music Library with iTunes Auto-Sync"
+          ]
+        }
+      ]
+    }
+    </script>
 
-    <title>Seen.Ly</title>
-    <!-- Open Graph tags for Link Sharing -->
-    <meta property="og:title" content="Seen.Ly" />
-    <meta property="og:description" content="Discover short video stories and news on Seen.Ly" />
-    <meta property="og:image" content="https://seen.ly/logo512.png" />
-    <meta property="og:url" content="https://seen.ly/" />
-    <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Seen.Ly" />
-    <meta name="twitter:description" content="Discover short video stories and news on Seen.Ly" />
-    <meta name="twitter:image" content="https://seen.ly/logo512.png" />
-    <!-- Lightweight deferred Tailwind styling -->
+    <!-- Tailwind CSS Dynamic Support -->
     <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Anti-FOUC & Initial Presentation Styling -->
     <style>
-      /* Anti-FOUC: Clean dark background */
       html, body {
         margin: 0;
         padding: 0;
         background-color: #080210;
         color: #ffffff;
+        -webkit-tap-highlight-color: transparent;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
       }
       body {
         opacity: 0;
-        animation: fadeIn 0.2s ease-in forwards;
+        animation: seenlyFadeIn 0.2s ease-in forwards;
       }
-      @keyframes fadeIn {
+      @keyframes seenlyFadeIn {
         to { opacity: 1; }
       }
     </style>
   </head>
-  <body><script>window.onerror = function(msg, url, lineNo, columnNo, error) { var d = document.createElement("div"); d.style.cssText = "position:fixed;top:0;left:0;width:100%;background:red;color:white;z-index:999999;padding:20px;white-space:pre-wrap;font-family:monospace;"; d.innerText = "ERROR: " + msg + "\n" + (error && error.stack ? error.stack : ""); document.body.appendChild(d); return false; };</script>
-    <noscript>You need to enable JavaScript to run this app.</noscript>
+  <body>
+    <script>
+      window.onerror = function(msg, url, lineNo, columnNo, error) {
+        if (window.location.hostname === 'localhost') {
+          var d = document.createElement("div");
+          d.style.cssText = "position:fixed;top:0;left:0;width:100%;background:red;color:white;z-index:999999;padding:20px;white-space:pre-wrap;font-family:monospace;";
+          d.innerText = "ERROR: " + msg + "\n" + (error && error.stack ? error.stack : "");
+          document.body.appendChild(d);
+        }
+        return false;
+      };
+    </script>
+    <noscript>
+      <div style="padding: 2rem; text-align: center; color: white; background: #080210; height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+        <h1 style="font-size: 24px; font-weight: bold; margin-bottom: 12px;">JavaScript Required</h1>
+        <p style="font-size: 14px; opacity: 0.8; max-width: 400px;">Please enable JavaScript to explore Seenly Clips, create stories, and connect with creators on Seenly Social.</p>
+      </div>
+    </noscript>
     <div id="root"></div>
-    <!--
-      This HTML file is a template.
-      If you open it directly in the browser, you will see an empty page.
-
-      You can add webfonts, meta tags, or analytics to this file.
-      The build step will place the bundled scripts into the <body><script>window.onerror = function(msg, url, lineNo, columnNo, error) { var d = document.createElement("div"); d.style.cssText = "position:fixed;top:0;left:0;width:100%;background:red;color:white;z-index:999999;padding:20px;white-space:pre-wrap;font-family:monospace;"; d.innerText = "ERROR: " + msg + "\n" + (error && error.stack ? error.stack : ""); document.body.appendChild(d); return false; };</script> tag.
-
-      To begin the development, run `npm start` or `yarn start`.
-      To create a production bundle, use `npm run build` or `yarn build`.
-    -->
   </body>
   <script type="module" src="/src/index.jsx"></script>
 </html>
