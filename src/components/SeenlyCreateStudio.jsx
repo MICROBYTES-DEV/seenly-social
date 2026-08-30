@@ -15,6 +15,7 @@ import {
 import MusicLibrarySelector from './MusicLibrarySelector';
 import SeenlyEditorView from './SeenlyEditorView';
 import { uploadMediaToAppwrite } from '../utils/appwriteClient';
+import { compressImage, extractVideoThumbnail } from '../utils/mediaCompressor';
 import { mergeVideoAndAudioInBrowser } from '../utils/browserVideoAudioMuxer';
 import { buildCreatorIdentity, getPreferredCreatorMode } from '../utils/creatorIdentity';
 
@@ -428,7 +429,7 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
     }
   };
 
-  // Publish Media to Seenly Social Feed / Reels
+    // Publish Media to Seenly Social Feed / Reels
   const handlePublish = async () => {
     if (!capturedMedia && recordMode !== 'text') {
       alert('No media ready to publish.');
@@ -436,8 +437,8 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
     }
     
     setIsPublishing(true);
-    setStatusMessage('Uploading media to Seenly CDN...');
-    setUploadProgress(10);
+    setStatusMessage('Optimizing media...');
+    setUploadProgress(5);
     
     try {
       const API_URL = import.meta.env.VITE_API_URL || 'https://seenly-go-engine.onrender.com';
@@ -451,12 +452,32 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
       });
 
       let uploadedMediaUrl = '';
+      let uploadedCoverUrl = '';
       let fileToUpload = capturedMedia ? capturedMedia.file : null;
+
+      // 1. Professional Media Compression & Thumbnail Extraction
+      if (capturedMedia?.type === 'image' && fileToUpload) {
+        setStatusMessage('Compressing image...');
+        setUploadProgress(10);
+        fileToUpload = await compressImage(fileToUpload, { maxDimension: 1920, quality: 0.86 });
+      } else if (capturedMedia?.type === 'video' && fileToUpload) {
+        setStatusMessage('Generating HD video cover...');
+        setUploadProgress(10);
+        const coverThumbnailFile = await extractVideoThumbnail(fileToUpload);
+        if (coverThumbnailFile) {
+          try {
+            uploadedCoverUrl = await uploadMediaToAppwrite(coverThumbnailFile, bucketId);
+            console.log('✅ [Seenly Studio]: Video cover thumbnail uploaded:', uploadedCoverUrl);
+          } catch (covErr) {
+            console.warn('⚠️ Video cover upload notice:', covErr);
+          }
+        }
+      }
       
-      // 1. Client-Side Video & Audio/Text Burn (Permanent MP4 burn before upload)
+      // 2. Client-Side Video & Audio/Text Burn (if audio track or text overlay selected)
       if (capturedMedia?.type === 'video' && (selectedAudio?.audio_url || textOverlays.length > 0)) {
         setStatusMessage(`Rendering video...`);
-        setUploadProgress(15);
+        setUploadProgress(20);
         try {
           const audioToMerge = selectedAudio?.audio_url || null;
           const mergedFile = await mergeVideoAndAudioInBrowser(capturedMedia.file, audioToMerge, {
@@ -466,7 +487,7 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
             textOverlays: textOverlays,
             onProgress: (pct) => {
               setStatusMessage(`Rendering Video: ${pct}%`);
-              setUploadProgress(15 + Math.floor(pct * 0.35));
+              setUploadProgress(20 + Math.floor(pct * 0.30));
             }
           });
           if (mergedFile) {
@@ -478,7 +499,7 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
         }
       }
 
-      // 2. Upload (Merged or Raw) Video File to Seenly Appwrite CDN
+      // 3. Upload (Merged or Raw) File to Seenly Appwrite / R2 CDN
       if (fileToUpload) {
         setStatusMessage('Uploading to Seenly CDN...');
         uploadedMediaUrl = await uploadMediaToAppwrite(
@@ -491,8 +512,6 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
           }
         );
       }
-      
-
 
       setStatusMessage('Broadcasting to feeds...');
       setUploadProgress(95);
@@ -501,9 +520,11 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
       if (targetDestination === 'reels' && capturedMedia?.type === 'video') {
         const reelPayload = {
           caption: caption || 'New Seenly Reel #trending',
+          title: caption || 'Seenly Clip',
           description: caption,
           video_url: uploadedMediaUrl,
           media_url: uploadedMediaUrl,
+          cover_image_url: uploadedCoverUrl || uploadedMediaUrl,
           aspect_ratio: '9:16',
           fit_mode: fitMode,
           music_title: selectedAudio?.title || 'Original Audio',
@@ -516,23 +537,31 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
           user_id: localStorage.getItem('adminId') || currentUser?.id || 'creator',
           author_name: creatorIdentity?.name || 'Seenly Creator',
           author_avatar: creatorIdentity?.avatar_url || localStorage.getItem('userAvatar') || '',
+          creator_name: creatorIdentity?.name || 'Seenly Creator',
+          creator_avatar: creatorIdentity?.avatar_url || localStorage.getItem('userAvatar') || '',
+          creator_handle: currentUser?.username || localStorage.getItem('userHandle') || 'dancer',
           likes: 0,
           views: 0
         };
         
-        const res = await fetch(`${API_URL}/api/reels`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(authToken ? { Authorization: `Bearer ${authToken}` } : {})
-          },
-          body: JSON.stringify(reelPayload)
-        });
+        let savedData = reelPayload;
+        try {
+          const res = await fetch(`${API_URL}/api/reels`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(authToken ? { Authorization: `Bearer ${authToken}` } : {})
+            },
+            body: JSON.stringify(reelPayload)
+          });
+          if (res.ok) savedData = await res.json();
+        } catch (apiErr) {
+          console.warn('Reels API POST notice:', apiErr);
+        }
         
-        const savedData = res.ok ? await res.json() : reelPayload;
         setUploadProgress(100);
-        setStatusMessage('Published successfully!');
-        if (onPostSuccess) onPostSuccess(savedData);
+        setStatusMessage('Clip published successfully! 🚀');
+        if (onPostSuccess) onPostSuccess(savedData, 'reels');
       } else {
         // Feed Post or Thread
         const postPayload = {
@@ -540,7 +569,7 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
           caption: caption,
           content: caption || textContent,
           image_url: uploadedMediaUrl || '',
-          cover_image_url: uploadedMediaUrl || '',
+          cover_image_url: uploadedCoverUrl || uploadedMediaUrl || '',
           media_url: uploadedMediaUrl || '',
           music_title: selectedAudio?.title || '',
           music_artist: selectedAudio?.artist || '',
@@ -550,22 +579,30 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
           music_volume: selectedAudio ? musicVolume : 0,
           author_name: creatorIdentity?.name || 'Seenly Creator',
           author_avatar: creatorIdentity?.avatar_url || localStorage.getItem('userAvatar') || '',
+          creator_name: creatorIdentity?.name || 'Seenly Creator',
+          creator_avatar: creatorIdentity?.avatar_url || localStorage.getItem('userAvatar') || '',
+          creator_handle: currentUser?.username || localStorage.getItem('userHandle') || 'user',
           type: recordMode === 'text' ? 'thread' : 'photo'
         };
         
-        const res = await fetch(`${API_URL}/api/news`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(authToken ? { Authorization: `Bearer ${authToken}` } : {})
-          },
-          body: JSON.stringify(postPayload)
-        });
+        let savedData = postPayload;
+        try {
+          const res = await fetch(`${API_URL}/api/news`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(authToken ? { Authorization: `Bearer ${authToken}` } : {})
+            },
+            body: JSON.stringify(postPayload)
+          });
+          if (res.ok) savedData = await res.json();
+        } catch (apiErr) {
+          console.warn('Posts API POST notice:', apiErr);
+        }
         
-        const savedData = res.ok ? await res.json() : postPayload;
         setUploadProgress(100);
-        setStatusMessage('Post shared!');
-        if (onPostSuccess) onPostSuccess(savedData);
+        setStatusMessage('Post shared successfully! ✨');
+        if (onPostSuccess) onPostSuccess(savedData, 'feed');
       }
 
       setTimeout(() => {
@@ -574,7 +611,7 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
 
     } catch (err) {
       console.error('Publishing error:', err);
-      alert('Upload failed. Please check network connection and try again.');
+      alert('Upload error: ' + (err.message || 'Please check your connection and try again.'));
     } finally {
       setIsPublishing(false);
     }

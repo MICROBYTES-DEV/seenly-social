@@ -1013,33 +1013,26 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     }
   };
 
-  const handleUploadPanelComplete = (savedData) => {
-    if (savedData && (savedData.video_url || savedData.data?.video_url)) {
-      const savedReel = savedData.data || savedData;
-      const reelId = savedReel.id || savedReel._id || savedReel.$id;
-      if (reelId) {
-        const norm = normalizeReelData(savedReel);
-        setReelsFeed(prev => [norm, ...prev]);
-        setAllReelsFull(prev => [norm, ...prev]);
-        
-        // Directly open the reel without stale closure issues
-        setViewingMedia('reel');
-        setActiveStoryIndex(0);
-        setActiveTab('stories');
-        
-        // Auto-fetch in background to sync all feeds globally
-        window.dispatchEvent(new Event('trendingSettingsUpdated'));
-      }
+  const handleUploadPanelComplete = (savedData, destination = 'auto') => {
+    if (!savedData) return;
+    const mediaObj = savedData.data || savedData;
+    const isClip = destination === 'reels' || mediaObj.video_url || mediaObj.media_type === 'video' || mediaObj.aspect_ratio === '9:16';
+
+    if (isClip) {
+      const norm = normalizeReelData(mediaObj);
+      setReelsFeed(prev => [norm, ...(prev || []).filter(r => (r.id || r._id) !== (norm.id || norm._id))]);
+      setAllReelsFull(prev => [norm, ...(prev || []).filter(r => (r.id || r._id) !== (norm.id || norm._id))]);
+      setViewingMedia('all');
+      setActiveStoryIndex(0);
+      setActiveTab('stories');
+      window.dispatchEvent(new Event('trendingSettingsUpdated'));
+      console.log('🎬 [Seenly Routing]: Redirected to newly uploaded Clip at index 0');
     } else {
-      // Reload posts
-      fetch(`${API_URL}/api/news`)
-        .then(res => res.ok ? res.json() : { data: [] })
-        .then(data => {
-          if (data && Array.isArray(data.data)) {
-            setFeed(rankFeed(data.data, adminId));
-          }
-          setActiveTab('home');
-        });
+      const normPost = mediaObj;
+      setFeed(prev => [normPost, ...(prev || []).filter(p => (p.id || p._id) !== (normPost.id || normPost._id))]);
+      setActiveTab('home');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      console.log('📸 [Seenly Routing]: Redirected to newly uploaded Post on Main Feed');
     }
   };
 
@@ -1845,9 +1838,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         {activeTab === 'add' && (
           <SeenlyCreateStudio 
             onClose={() => setActiveTab('home')} 
-            onPostSuccess={(newMedia) => {
-              handleUploadPanelComplete(newMedia);
-              setActiveTab(newMedia?.video_url ? 'reels' : 'home');
+            onPostSuccess={(newMedia, dest) => {
+              handleUploadPanelComplete(newMedia, dest);
             }}
             currentUser={adminData}
             token={token}

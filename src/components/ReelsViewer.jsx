@@ -1406,6 +1406,22 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                         }}
                         onPlaying={(e) => {
                           e.currentTarget.parentElement.classList.remove('video-is-buffering');
+                          setReelPaused(prev => {
+                            if (!prev.has(idx)) return prev;
+                            const next = new Set(prev);
+                            next.delete(idx);
+                            return next;
+                          });
+                        }}
+                        onPause={(e) => {
+                          if (isActive && !e.currentTarget.ended) {
+                            setReelPaused(prev => {
+                              if (prev.has(idx)) return prev;
+                              const next = new Set(prev);
+                              next.add(idx);
+                              return next;
+                            });
+                          }
                         }}
                       />
                       <div className="video-buffer-spinner"></div>
@@ -1423,10 +1439,12 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                   />
                 )}
                 {isPaused && (
-                  <div className="reel-pause-indicator">
-                    <svg viewBox="0 0 24 24" fill="white" width="64" height="64">
-                      <path d="M8 5v14l11-7z" />
-                    </svg>
+                  <div className="reel-pause-indicator pointer-events-none transition-opacity duration-300">
+                    <div className="w-16 h-16 rounded-full bg-black/45 backdrop-blur-md flex items-center justify-center border border-white/30 shadow-[0_0_25px_rgba(0,0,0,0.6)] animate-in fade-in zoom-in duration-200">
+                      <svg viewBox="0 0 24 24" fill="white" width="32" height="32" className="ml-1 drop-shadow-md">
+                        <path d="M8 5v14l11-7z" />
+                      </svg>
+                    </div>
                   </div>
                 )}
               </div>
