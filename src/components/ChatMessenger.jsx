@@ -564,10 +564,40 @@ export default function ChatMessenger({
     };
     window.addEventListener('webrtc-send', handleWebrtcSend);
 
-    // Global Realtime Inbox Listener for Instant Real-Time Chat List Sync
+    // Global Realtime Inbox Listener for Instant Real-Time Chat List Sync (WhatsApp-Web-style live mesh)
     const globalChannel = supabase
       .channel('global_messages_feed', { config: { broadcast: { self: false } } })
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, () => {
+      .on('broadcast', { event: 'incoming_chat_msg' }, ({ payload }) => {
+        if (payload?.chat_id) {
+          setChats(prev => {
+            const existing = prev.find(c => c.id === payload.chat_id);
+            const others = prev.filter(c => c.id !== payload.chat_id);
+            if (existing) {
+              return [{
+                ...existing,
+                lastMessage: payload.snippet || formatLastMessageSnippet(payload.content),
+                time: payload.time || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                rawLastTimestamp: payload.created_at || new Date().toISOString()
+              }, ...others];
+            }
+            fetchChats();
+            return prev;
+          });
+        }
+      })
+      .on('broadcast', { event: 'chat_preview_update' }, ({ payload }) => {
+        if (payload?.chat_id) {
+          setChats(prev => prev.map(c => c.id === payload.chat_id ? {
+            ...c,
+            lastMessage: payload.new_last_message || "No messages yet",
+            time: payload.new_time || ""
+          } : c));
+        }
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, () => {
+        fetchChats();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'chats' }, () => {
         fetchChats();
       })
       .subscribe();
@@ -582,7 +612,17 @@ export default function ChatMessenger({
 
   // Sync user profile with Supabase on mount & fetch chats (STRICT: Real accounts only)
   useEffect(() => {
-    const syncProfileAndFetch = async () => {
+    // Periodic 1.5s Chat List Sync for 100% live consistency
+  useEffect(() => {
+    const listTimer = setInterval(() => {
+      if (!activeChat) {
+        fetchChats();
+      }
+    }, 2000);
+    return () => clearInterval(listTimer);
+  }, [activeChat, fetchChats]);
+
+  const syncProfileAndFetch = async () => {
       const adminId = localStorage.getItem('adminId') || myUserId.current;
       const userName = adminData?.name || adminData?.display_name || localStorage.getItem('userName');
       const userHandle = adminData?.username || adminData?.handle;
@@ -608,7 +648,7 @@ export default function ChatMessenger({
     syncProfileAndFetch();
   }, [adminData]);
 
-  // Fetch all chats for the user
+  // Fetch all chats for the user (Sorted by newest message activity)
   const fetchChats = useCallback(async () => {
     const adminId = localStorage.getItem('adminId') || myUserId.current;
     
@@ -655,13 +695,6 @@ export default function ChatMessenger({
           .limit(1);
 
         const lastMsg = lastMsgs && lastMsgs[0] ? lastMsgs[0] : null;
-        let lastMsgDisplay = "No messages yet";
-        if (lastMsg) {
-          if (lastMsg.content.startsWith('[VOICE_NOTE:')) lastMsgDisplay = "🎙️ Voice Note";
-          else if (lastMsg.content.startsWith('[IMAGE:')) lastMsgDisplay = "📸 Image";
-          else if (lastMsg.content.startsWith('[SHARED_POST:')) lastMsgDisplay = "🎬 Shared Clip";
-          else lastMsgDisplay = lastMsg.content;
-        }
 
         list.push({
           id: chat.id,
@@ -669,7 +702,8 @@ export default function ChatMessenger({
           username: profile.username || "unknown",
           avatar: profile.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.display_name || 'U')}`,
           status: "offline",
-          lastMessage: lastMsgDisplay,
+          lastMessage: formatLastMessageSnippet(lastMsg?.content),
+          rawLastTimestamp: lastMsg?.created_at || chat.created_at,
           time: lastMsg ? new Date(lastMsg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "",
           unread: 0,
           isTyping: false,
@@ -677,6 +711,8 @@ export default function ChatMessenger({
         });
       }
 
+      // Sort chats: Newest message at the top (WhatsApp Web style)
+      list.sort((a, b) => new Date(b.rawLastTimestamp) - new Date(a.rawLastTimestamp));
       setChats(list);
     } catch (e) {
       console.warn("fetchChats notice:", e);
@@ -1003,20 +1039,45 @@ export default function ChatMessenger({
       [chatId]: [...(prev[chatId] || []), optimisticMsg]
     }));
 
-    // Broadcast instantly (0ms latency to receiver)
+    // 1. Update Chat List Preview immediately and move to top (0ms)
+    const formattedSnippet = formatLastMessageSnippet(payloadText);
+    const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    
+    setChats(prev => {
+      const existing = prev.find(c => c.id === chatId);
+      const others = prev.filter(c => c.id !== chatId);
+      if (existing) {
+        return [{ ...existing, lastMessage: formattedSnippet, time: nowTime, rawLastTimestamp: new Date().toISOString() }, ...others];
+      }
+      return prev;
+    });
+
+    // 2. Broadcast to Active Room & Global Mesh (0ms latency to receiver)
+    const broadcastPayload = {
+      id: tempId,
+      chat_id: chatId,
+      sender_id: adminId,
+      content: payloadText,
+      created_at: new Date().toISOString(),
+      status: 'delivered',
+      is_e2ee: false,
+      snippet: formattedSnippet,
+      time: nowTime
+    };
+
     if (activeChannelRef.current) {
       activeChannelRef.current.send({
         type: 'broadcast',
         event: 'new_message',
-        payload: {
-          id: tempId,
-          chat_id: chatId,
-          sender_id: adminId,
-          content: payloadText,
-          created_at: new Date().toISOString(),
-          status: 'delivered',
-          is_e2ee: false
-        }
+        payload: broadcastPayload
+      }).catch(() => {});
+    }
+
+    if (globalInboxChannelRef.current) {
+      globalInboxChannelRef.current.send({
+        type: 'broadcast',
+        event: 'incoming_chat_msg',
+        payload: broadcastPayload
       }).catch(() => {});
     }
 
@@ -1095,24 +1156,61 @@ export default function ChatMessenger({
     await sendDirectMessage(activeChat, textToSend);
   };
 
-  // Delete message
-  // Delete individual message (Delete for Everyone or Delete for Me)
+  // Delete individual message (Live DB Wipe + 0ms Chat List Preview Update + Broadcast)
   const handleDeleteMessage = async (msgId, deleteForEveryone = true) => {
     try {
       if (deleteForEveryone) {
         await supabase.from('messages').delete().eq('id', msgId);
-        if (chatWsRef.current?.readyState === WebSocket.OPEN) {
-          chatWsRef.current.send(JSON.stringify({
-            type: 'delete_message',
-            payload: { id: msgId, chat_id: activeChat }
-          }));
-        }
       }
       
+      // 1. Update active chat messages
+      const remainingMsgs = (messages[activeChat] || []).filter(m => m.id !== msgId);
       setMessages(prev => ({
         ...prev,
-        [activeChat]: (prev[activeChat] || []).filter(m => m.id !== msgId)
+        [activeChat]: remainingMsgs
       }));
+
+      // 2. Recalculate newest remaining message for Chat List Preview
+      const lastRemaining = remainingMsgs[remainingMsgs.length - 1];
+      const newPreview = lastRemaining ? formatLastMessageSnippet(lastRemaining.text) : "No messages yet";
+      const newTime = lastRemaining ? lastRemaining.time : "";
+
+      setChats(prev => prev.map(c => c.id === activeChat ? {
+        ...c,
+        lastMessage: newPreview,
+        time: newTime
+      } : c));
+
+      // 3. Broadcast to Active Room & Global Live Mesh (Receiver updates in 0ms without refresh)
+      const delPayload = {
+        id: msgId,
+        chat_id: activeChat,
+        new_last_message: newPreview,
+        new_time: newTime
+      };
+
+      if (activeChannelRef.current) {
+        activeChannelRef.current.send({
+          type: 'broadcast',
+          event: 'delete_message',
+          payload: delPayload
+        }).catch(() => {});
+      }
+
+      if (globalInboxChannelRef.current) {
+        globalInboxChannelRef.current.send({
+          type: 'broadcast',
+          event: 'chat_preview_update',
+          payload: delPayload
+        }).catch(() => {});
+      }
+
+      if (chatWsRef.current?.readyState === WebSocket.OPEN) {
+        chatWsRef.current.send(JSON.stringify({
+          type: 'delete_message',
+          payload: delPayload
+        }));
+      }
     } catch (e) {
       console.warn("Delete message error:", e);
     }
