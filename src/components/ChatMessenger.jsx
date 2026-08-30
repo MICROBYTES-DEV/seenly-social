@@ -610,9 +610,7 @@ export default function ChatMessenger({
     };
   }, []);
 
-  // Sync user profile with Supabase on mount & fetch chats (STRICT: Real accounts only)
-  useEffect(() => {
-    // Periodic 1.5s Chat List Sync for 100% live consistency
+  // Periodic 2s Chat List Sync for 100% live consistency
   useEffect(() => {
     const listTimer = setInterval(() => {
       if (!activeChat) {
@@ -622,7 +620,9 @@ export default function ChatMessenger({
     return () => clearInterval(listTimer);
   }, [activeChat, fetchChats]);
 
-  const syncProfileAndFetch = async () => {
+  // Sync user profile with Supabase on mount & fetch chats (STRICT: Real accounts only)
+  useEffect(() => {
+    const syncProfileAndFetch = async () => {
       const adminId = localStorage.getItem('adminId') || myUserId.current;
       const userName = adminData?.name || adminData?.display_name || localStorage.getItem('userName');
       const userHandle = adminData?.username || adminData?.handle;
@@ -646,7 +646,7 @@ export default function ChatMessenger({
     };
 
     syncProfileAndFetch();
-  }, [adminData]);
+  }, [adminData, fetchChats]);
 
   // Fetch all chats for the user (Sorted by newest message activity)
   const fetchChats = useCallback(async () => {
