@@ -27,6 +27,23 @@ const resolveMediaUrl = (url) => {
   return `${API_URL}${url.startsWith('/') ? '' : '/'}${url}`;
 };
 
+// Helper to format last message snippet in chat list
+const formatLastMessageSnippet = (content) => {
+  if (!content || typeof content !== 'string') return 'No messages yet';
+  if (content.startsWith('[VOICE_NOTE:')) return '🎙️ Voice message';
+  if (content.startsWith('[IMAGE:')) return '📷 Photo';
+  if (content.startsWith('[SHARED_POST:')) {
+    try {
+      const data = JSON.parse(content.slice(13, -1));
+      return data.is_reel ? '🎬 Shared a Clip' : '📸 Shared a Post';
+    } catch (e) {
+      return '🎬 Shared content';
+    }
+  }
+  return content.length > 35 ? content.slice(0, 35) + '...' : content;
+};
+
+
 // ── In-Chat Audio Voice Note Player ──────────────────────────────────────────
 const AudioVoiceNote = React.memo(({ audioUrl, duration = 0, isMe = false }) => {
   const [isPlaying, setIsPlaying] = useState(false);
@@ -430,6 +447,77 @@ export default function ChatMessenger({
     })()
   );
 
+// Fetch all chats for the user (Sorted by newest message activity)
+  const fetchChats = useCallback(async () => {
+    const adminId = localStorage.getItem('adminId') || myUserId.current;
+    
+    try {
+      const { data: partData, error: partError } = await supabase
+        .from('chat_participants')
+        .select('chat_id')
+        .eq('user_id', adminId);
+
+      if (partError || !partData || partData.length === 0) {
+        setChats([]);
+        return;
+      }
+      const chatIds = partData.map(c => c.chat_id);
+
+      const { data: chatsMeta } = await supabase
+        .from('chats')
+        .select('id, is_group, created_at')
+        .in('id', chatIds);
+
+      if (!chatsMeta) return;
+
+      const { data: participants } = await supabase
+        .from('chat_participants')
+        .select('chat_id, user_id, profiles(display_name, username, avatar_url)')
+        .in('chat_id', chatIds);
+
+      const list = [];
+      const processedChatIds = new Set();
+      
+      for (const chat of chatsMeta) {
+        if (processedChatIds.has(chat.id)) continue;
+        processedChatIds.add(chat.id);
+        
+        const others = (participants || []).filter(p => p.chat_id === chat.id && p.user_id !== adminId);
+        const firstOther = others[0] || {};
+        const profile = firstOther.profiles || {};
+
+        const { data: lastMsgs } = await supabase
+          .from('messages')
+          .select('content, created_at, status, sender_id')
+          .eq('chat_id', chat.id)
+          .order('created_at', { ascending: false })
+          .limit(1);
+
+        const lastMsg = lastMsgs && lastMsgs[0] ? lastMsgs[0] : null;
+
+        list.push({
+          id: chat.id,
+          name: chat.is_group ? "Group Chat" : (profile.display_name || "Guest User"),
+          username: profile.username || "unknown",
+          avatar: profile.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.display_name || 'U')}`,
+          status: "offline",
+          lastMessage: formatLastMessageSnippet(lastMsg?.content),
+          rawLastTimestamp: lastMsg?.created_at || chat.created_at,
+          time: lastMsg ? new Date(lastMsg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "",
+          unread: 0,
+          isTyping: false,
+          otherUserId: firstOther.user_id
+        });
+      }
+
+      // Sort chats: Newest message at the top (WhatsApp Web style)
+      list.sort((a, b) => new Date(b.rawLastTimestamp) - new Date(a.rawLastTimestamp));
+      setChats(list);
+    } catch (e) {
+      console.warn("fetchChats notice:", e);
+    }
+  }, []);
+
   // Initialize Golang Chat WebSocket & Presence
   useEffect(() => {
     const wsUrl = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' 
@@ -648,76 +736,7 @@ export default function ChatMessenger({
     syncProfileAndFetch();
   }, [adminData, fetchChats]);
 
-  // Fetch all chats for the user (Sorted by newest message activity)
-  const fetchChats = useCallback(async () => {
-    const adminId = localStorage.getItem('adminId') || myUserId.current;
-    
-    try {
-      const { data: partData, error: partError } = await supabase
-        .from('chat_participants')
-        .select('chat_id')
-        .eq('user_id', adminId);
-
-      if (partError || !partData || partData.length === 0) {
-        setChats([]);
-        return;
-      }
-      const chatIds = partData.map(c => c.chat_id);
-
-      const { data: chatsMeta } = await supabase
-        .from('chats')
-        .select('id, is_group, created_at')
-        .in('id', chatIds);
-
-      if (!chatsMeta) return;
-
-      const { data: participants } = await supabase
-        .from('chat_participants')
-        .select('chat_id, user_id, profiles(display_name, username, avatar_url)')
-        .in('chat_id', chatIds);
-
-      const list = [];
-      const processedChatIds = new Set();
-      
-      for (const chat of chatsMeta) {
-        if (processedChatIds.has(chat.id)) continue;
-        processedChatIds.add(chat.id);
-        
-        const others = (participants || []).filter(p => p.chat_id === chat.id && p.user_id !== adminId);
-        const firstOther = others[0] || {};
-        const profile = firstOther.profiles || {};
-
-        const { data: lastMsgs } = await supabase
-          .from('messages')
-          .select('content, created_at, status, sender_id')
-          .eq('chat_id', chat.id)
-          .order('created_at', { ascending: false })
-          .limit(1);
-
-        const lastMsg = lastMsgs && lastMsgs[0] ? lastMsgs[0] : null;
-
-        list.push({
-          id: chat.id,
-          name: chat.is_group ? "Group Chat" : (profile.display_name || "Guest User"),
-          username: profile.username || "unknown",
-          avatar: profile.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.display_name || 'U')}`,
-          status: "offline",
-          lastMessage: formatLastMessageSnippet(lastMsg?.content),
-          rawLastTimestamp: lastMsg?.created_at || chat.created_at,
-          time: lastMsg ? new Date(lastMsg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "",
-          unread: 0,
-          isTyping: false,
-          otherUserId: firstOther.user_id
-        });
-      }
-
-      // Sort chats: Newest message at the top (WhatsApp Web style)
-      list.sort((a, b) => new Date(b.rawLastTimestamp) - new Date(a.rawLastTimestamp));
-      setChats(list);
-    } catch (e) {
-      console.warn("fetchChats notice:", e);
-    }
-  }, []);
+  
 
   // Open or Create DM with user
   const startChatWithUser = async (otherUser, autoSendPost = null) => {
