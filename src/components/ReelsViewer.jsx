@@ -787,6 +787,83 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
       console.error(e);
     }
   };
+  
+  const handleSendClipToUser = async (targetUser) => {
+    if (!clipToShare || !targetUser) return;
+    const currentAdminId = adminId || localStorage.getItem('adminId');
+    const targetUserId = targetUser.id || targetUser._id;
+    if (!targetUserId || targetUserId === currentAdminId) return;
+
+    const clipPayload = {
+      id: clipToShare._id || clipToShare.id,
+      title: clipToShare.title || '',
+      caption: clipToShare.caption || clipToShare.excerpt || '',
+      cover_image_url: clipToShare.cover_image_url || clipToShare.video_url,
+      video_url: clipToShare.video_url,
+      creator_name: clipToShare.creator_name || 'Dancer',
+      creator_handle: clipToShare.creator_handle || clipToShare.creator_name || 'dancer',
+      duration: clipToShare.duration || 15,
+      is_reel: true
+    };
+
+    const messageString = `[SHARED_POST:${JSON.stringify(clipPayload)}]`;
+
+    try {
+      // 1. Get or create direct chat in Supabase
+      const { data: myCP } = await supabase.from('chat_participants').select('chat_id').eq('user_id', currentAdminId);
+      const { data: otherCP } = await supabase.from('chat_participants').select('chat_id').eq('user_id', targetUserId);
+
+      const myIds = (myCP || []).map(c => c.chat_id);
+      const otherIds = (otherCP || []).map(c => c.chat_id);
+      const common = myIds.filter(id => otherIds.includes(id));
+
+      let targetChatId = null;
+      if (common.length > 0) {
+        targetChatId = common[0];
+      } else {
+        const { data: newChat } = await supabase.from('chats').insert({ is_group: false }).select().single();
+        if (newChat) {
+          targetChatId = newChat.id;
+          await supabase.from('chat_participants').insert([
+            { chat_id: newChat.id, user_id: currentAdminId },
+            { chat_id: newChat.id, user_id: targetUserId }
+          ]);
+        }
+      }
+
+      if (targetChatId) {
+        // 2. Insert message into Supabase
+        await supabase.from('messages').insert({
+          chat_id: targetChatId,
+          sender_id: currentAdminId,
+          content: messageString,
+          is_e2ee: false,
+          status: 'sent'
+        });
+
+        // 3. Broadcast to global channel
+        const globalChan = supabase.channel('global_messages_feed');
+        globalChan.send({
+          type: 'broadcast',
+          event: 'incoming_chat_msg',
+          payload: {
+            chat_id: targetChatId,
+            sender_id: currentAdminId,
+            content: messageString,
+            snippet: "🎬 Shared Clip",
+            created_at: new Date().toISOString()
+          }
+        }).catch(() => {});
+      }
+
+      // Mark as sent in UI
+      setSentUserIds(prev => new Set([...prev, targetUserId]));
+      if (navigator.vibrate) navigator.vibrate(40);
+    } catch (err) {
+      console.warn("Share clip error:", err);
+    }
+  };
+
   const toggleReelsMute = (e) => {
     if (e) e.stopPropagation();
     setReelsMuted(!reelsMuted);
@@ -797,6 +874,13 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
   const [routeStory, setRouteStory] = useState(null);
   const [selectedStory, setSelectedStory] = useState(null);
   const [selectedUserId, setSelectedUserId] = useState(null);
+  
+  const [showClipShareModal, setShowClipShareModal] = useState(false);
+  const [clipToShare, setClipToShare] = useState(null);
+  const [clipShareSearch, setClipShareSearch] = useState('');
+  const [sentUserIds, setSentUserIds] = useState(new Set());
+  const [isCopiedLink, setIsCopiedLink] = useState(false);
+
   const [showComments, setShowComments] = useState(false);
   const [selectedReelForComments, setSelectedReelForComments] = useState(null);
   const [showReportSheet, setShowReportSheet] = useState(false);
@@ -1762,6 +1846,183 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
           </div>
         </div>
       )}
+    
+      {/* ── LUXURY SEENLY CLIP SHARE MODAL ── */}
+      {showClipShareModal && clipToShare && (
+        <div 
+          className="fixed inset-0 z-[99999] flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-md p-0 sm:p-4 animate-in fade-in duration-200"
+          onClick={() => { setShowClipShareModal(false); setClipToShare(null); }}
+        >
+          <div 
+            className="bg-[#12141A] w-full max-w-md rounded-t-[32px] sm:rounded-[32px] border border-white/10 p-6 flex flex-col gap-4 shadow-2xl relative text-white max-h-[85vh] overflow-hidden"
+            onClick={e => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="flex justify-between items-center pb-3 border-b border-white/10">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-500 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ transform: 'rotate(15deg)' }}>
+                    <line x1="22" y1="2" x2="11" y2="13"></line>
+                    <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                  </svg>
+                </div>
+                <div>
+                  <h3 className="text-base font-black text-white tracking-wide">Share Clip</h3>
+                  <p className="text-[11px] font-semibold text-gray-400">Send to dancers & friends in Seenly Chat</p>
+                </div>
+              </div>
+              <button 
+                onClick={() => { setShowClipShareModal(false); setClipToShare(null); }}
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-gray-300 hover:text-white font-bold transition-all cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Clip Preview Snippet */}
+            <div className="flex items-center gap-3.5 p-3 rounded-2xl bg-white/5 border border-white/10">
+              <div className="w-14 h-18 rounded-xl overflow-hidden bg-black relative shrink-0">
+                <img 
+                  src={resolveMediaUrl(clipToShare.cover_image_url || clipToShare.video_url)} 
+                  alt="Clip Preview" 
+                  className="w-full h-full object-cover" 
+                />
+                <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
+                  <div className="w-6 h-6 rounded-full bg-white/30 backdrop-blur-xs flex items-center justify-center">
+                    <svg viewBox="0 0 24 24" width="12" height="12" fill="white">
+                      <path d="M8 5v14l11-7z" />
+                    </svg>
+                  </div>
+                </div>
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-1.5 mb-1">
+                  <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 uppercase">
+                    🎬 Clip • {clipToShare.duration || 15}s
+                  </span>
+                </div>
+                <h4 className="text-xs font-black text-white truncate">
+                  @{clipToShare.creator_handle || clipToShare.creator_name || 'dancer'}
+                </h4>
+                <p className="text-[11px] text-gray-400 line-clamp-2 mt-0.5">
+                  {clipToShare.caption || clipToShare.excerpt || clipToShare.title || 'Seenly Dance Clip'}
+                </p>
+              </div>
+            </div>
+
+            {/* Search Dancer */}
+            <div className="relative flex items-center w-full h-11 rounded-2xl bg-white/5 border border-white/10 px-3.5 focus-within:border-indigo-500/50 transition-colors">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" className="text-gray-400 shrink-0">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input 
+                value={clipShareSearch}
+                onChange={e => setClipShareSearch(e.target.value)}
+                placeholder="Search dancer by name or @username..."
+                className="w-full bg-transparent border-none focus:outline-none text-xs font-semibold text-white placeholder-gray-500 ml-2.5"
+              />
+            </div>
+
+            {/* Dancer Share List */}
+            <div className="flex-1 overflow-y-auto space-y-2.5 max-h-[260px] custom-scrollbar pr-1">
+              {allUsers
+                .filter(u => {
+                  if (String(u._id || u.id) === String(adminId || localStorage.getItem('adminId'))) return false;
+                  if (!clipShareSearch) return true;
+                  const query = clipShareSearch.toLowerCase();
+                  return (u.name || u.display_name || '').toLowerCase().includes(query) || (u.username || '').toLowerCase().includes(query);
+                })
+                .slice(0, 10)
+                .map(user => {
+                  const targetUid = user.id || user._id;
+                  const isSent = sentUserIds.has(targetUid);
+                  return (
+                    <div 
+                      key={targetUid}
+                      className="flex items-center justify-between p-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/5 transition-all"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <img 
+                          src={user.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name || user.display_name || 'U')}`} 
+                          alt={user.name || user.display_name} 
+                          className="w-10 h-10 rounded-full object-cover border border-white/20 shrink-0" 
+                        />
+                        <div className="min-w-0">
+                          <h4 className="text-xs font-bold text-white truncate">{user.name || user.display_name || 'Dancer'}</h4>
+                          <p className="text-[10px] text-gray-400 font-semibold truncate">@{user.username || 'user'}</p>
+                        </div>
+                      </div>
+                      <button 
+                        disabled={isSent}
+                        onClick={() => handleSendClipToUser(user)}
+                        className={`px-4 py-2 text-xs font-black rounded-xl transition-all active:scale-95 cursor-pointer shrink-0 flex items-center gap-1.5 ${
+                          isSent 
+                            ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 cursor-default' 
+                            : 'bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-lg shadow-indigo-500/25 hover:opacity-90'
+                        }`}
+                      >
+                        {isSent ? (
+                          <>
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3">
+                              <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                            <span>Sent</span>
+                          </>
+                        ) : (
+                          <span>Send</span>
+                        )}
+                      </button>
+                    </div>
+                  );
+                })}
+            </div>
+
+            {/* Quick Actions Footer */}
+            <div className="grid grid-cols-2 gap-3 pt-3 border-t border-white/10">
+              <button 
+                onClick={() => {
+                  const clipUrl = `${window.location.origin}?clip=${clipToShare._id || clipToShare.id}`;
+                  navigator.clipboard?.writeText(clipUrl);
+                  setIsCopiedLink(true);
+                  if (navigator.vibrate) navigator.vibrate(30);
+                  setTimeout(() => setIsCopiedLink(false), 2000);
+                }}
+                className="py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer"
+              >
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                <span>{isCopiedLink ? 'Copied! ✨' : 'Copy Link'}</span>
+              </button>
+
+              <button 
+                onClick={() => {
+                  if (navigator.share) {
+                    navigator.share({
+                      title: clipToShare.title || 'Seenly Dance Clip',
+                      text: clipToShare.caption || 'Watch this dance clip on Seenly!',
+                      url: `${window.location.origin}?clip=${clipToShare._id || clipToShare.id}`
+                    }).catch(() => {});
+                  }
+                }}
+                className="py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer"
+              >
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="18" cy="5" r="3"></circle>
+                  <circle cx="6" cy="12" r="3"></circle>
+                  <circle cx="18" cy="19" r="3"></circle>
+                  <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                  <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                </svg>
+                <span>Share App</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }

@@ -518,6 +518,38 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
   };
 
   const [token, setToken] = useState(() => localStorage.getItem('adminToken'));
+
+  // Global Event Listener: Deep link directly into Clips (Reels) section from Messenger or Links
+  useEffect(() => {
+    const handleOpenReelViewer = (e) => {
+      const { id, reel } = e.detail || {};
+      if (!id && !reel) return;
+
+      const targetId = String(id || reel?.id || reel?._id);
+      const allReels = allReelsFull && allReelsFull.length > 0 ? allReelsFull : reelsFeed;
+      const foundIdx = allReels.findIndex(r => String(r.id || r._id) === targetId);
+
+      if (foundIdx !== -1) {
+        setViewingMedia('all');
+        setActiveStoryIndex(foundIdx);
+        setActiveTab('stories');
+      } else if (reel) {
+        const normReel = normalizeReelData(reel);
+        setAllReelsFull(prev => [normReel, ...(prev || []).filter(r => String(r.id || r._id) !== targetId)]);
+        setViewingMedia('all');
+        setActiveStoryIndex(0);
+        setActiveTab('stories');
+      } else {
+        setViewingMedia('all');
+        setActiveStoryIndex(0);
+        setActiveTab('stories');
+      }
+    };
+
+    window.addEventListener('open-reel-viewer', handleOpenReelViewer);
+    return () => window.removeEventListener('open-reel-viewer', handleOpenReelViewer);
+  }, [allReelsFull, reelsFeed]);
+
   const [adminId, setAdminId] = useState(() => localStorage.getItem('adminId'));
   // ─── Global Chat Notification System ───────────────────────────
   useEffect(() => {
