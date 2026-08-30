@@ -1,3 +1,4 @@
+import { initVisitorTracking } from '../utils/visitorTracker';
 /**
  * @project Seenly Social (Dencewance) Open Source Client
  * @license GPL-3.0

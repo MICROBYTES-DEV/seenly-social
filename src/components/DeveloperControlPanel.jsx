@@ -1,3 +1,4 @@
+import GlobalAnalyticsDashboard from './GlobalAnalyticsDashboard';
 /**
  * @project Seenly Social (Dencewance) Open Source Client
  * @license GPL-3.0
@@ -471,6 +472,7 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
           <MenuButton id="users" icon={Users} label="User Management" />
           <MenuButton id="ids" icon={Database} label="Database IDs" />
           <div className="pt-4 pb-2 px-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Advanced</div>
+          <MenuButton id="analytics_global" icon={Globe} label="Global Analytics 🌐" />
           <MenuButton id="telemetry" icon={Activity} label="Live Telemetry" />
           <MenuButton id="analytics" icon={Activity} label="Advanced Analytics" onClick={() => window.dispatchEvent(new Event('openAnalytics'))} />
           <MenuButton id="magic" icon={Wand2} label="Magic System" />
@@ -509,6 +511,7 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
           <button onClick={() => setActiveMenu('music')} className={`px-4 py-2 text-xs font-bold rounded-full shrink-0 transition-colors ${activeMenu === 'music' ? 'bg-[#3A125E] text-white shadow-md' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}>Music</button>
           <button onClick={() => setActiveMenu('identities')} className={`px-4 py-2 text-xs font-bold rounded-full shrink-0 transition-colors ${activeMenu === 'identities' ? 'bg-[#3A125E] text-white shadow-md' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}>Identities</button>
           <button onClick={() => setActiveMenu('users')} className={`px-4 py-2 text-xs font-bold rounded-full shrink-0 transition-colors ${activeMenu === 'users' ? 'bg-[#3A125E] text-white shadow-md' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}>Users</button>
+          <button onClick={() => setActiveMenu('analytics_global')} className={`px-4 py-2 text-xs font-bold rounded-full shrink-0 transition-colors ${activeMenu === 'analytics_global' ? 'bg-[#3A125E] text-white shadow-md' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}>🌐 Analytics</button>
           <button onClick={() => setActiveMenu('telemetry')} className={`px-4 py-2 text-xs font-bold rounded-full shrink-0 transition-colors ${activeMenu === 'telemetry' ? 'bg-[#3A125E] text-white shadow-md' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}>Telemetry</button>
           <button onClick={() => setActiveMenu('reserved')} className={`px-4 py-2 text-xs font-bold rounded-full shrink-0 transition-colors ${activeMenu === 'reserved' ? 'bg-[#3A125E] text-white shadow-md' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}>Reserved</button>
           <button onClick={() => window.dispatchEvent(new Event('openAnalytics'))} className={`px-4 py-2 text-xs font-bold rounded-full shrink-0 transition-colors bg-gray-100 text-gray-500 hover:bg-gray-200`}>Analytics</button>
@@ -521,6 +524,7 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
           <div className="mb-6 animate-in slide-in-from-left-4 duration-300">
             <h2 className={`text-2xl font-black tracking-tight ${activeMenu === 'magic' ? 'text-white' : 'text-gray-900'}`}>
               {activeMenu === 'dashboard' && 'Dashboard Overview'}
+              {activeMenu === 'analytics_global' && 'Global Analytics & Growth Intelligence'}
               {activeMenu === 'reel' && 'Manage Video Stories'}
               {activeMenu === 'post' && 'Manage Image Posts'}
               {activeMenu === 'music' && 'Music Library'}
@@ -534,6 +538,7 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
             </h2>
             <p className={`text-sm mt-1 ${activeMenu === 'magic' ? 'text-gray-400' : 'text-gray-500'}`}>
               {activeMenu === 'dashboard' && 'Platform performance and quick actions.'}
+              {activeMenu === 'analytics_global' && 'Live global visitor traffic, IP geo-locations, search referrals and international user metrics.'}
               {activeMenu === 'reel' && 'Upload and publish short video clips to the Reels feed.'}
               {activeMenu === 'post' && 'Upload and publish static image posts to the News feed.'}
               {activeMenu === 'music' && 'Manage audio tracks available in the camera studio.'}
@@ -545,6 +550,11 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
               {activeMenu === 'magic' && 'Forcefully manipulate the platform via dynamic injection pipelines.'}
             </p>
           </div>
+
+          {/* GLOBAL VISITOR ANALYTICS VIEW */}
+          {activeMenu === 'analytics_global' && (
+            <GlobalAnalyticsDashboard />
+          )}
 
           {/* DASHBOARD VIEW */}
           {activeMenu === 'dashboard' && (
