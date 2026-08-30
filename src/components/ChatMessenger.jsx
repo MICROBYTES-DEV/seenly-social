@@ -334,21 +334,104 @@ const MessageList = React.memo(({
   onImageClick 
 }) => {
   return (
-    <div className="flex-1 overflow-y-auto px-4 py-6 space-y-5 custom-scrollbar bg-transparent relative z-10 overscroll-contain">
+    <div 
+      className="flex-1 overflow-y-auto px-4 py-6 space-y-4 custom-scrollbar bg-transparent relative z-10 overscroll-contain"
+      onClick={() => { if (activeContextMenu) setActiveContextMenu(null); }}
+    >
+      {/* Invisible Fullscreen Backdrop to dismiss context menu on touch/tap outside */}
+      {activeContextMenu && (
+        <div 
+          className="fixed inset-0 z-30 bg-transparent"
+          onClick={(e) => {
+            e.stopPropagation();
+            setActiveContextMenu(null);
+          }}
+        />
+      )}
+
       {messages.map((msg, idx) => {
         const isMe = msg.sender === 'me';
         const parsed = parseMessageContent(msg.text);
 
+        // ── STANDALONE LUXURY POST / CLIP CARD (No outer redundant bubble) ──
+        if (parsed.type === 'post') {
+          return (
+            <div key={msg.id || idx} className={`flex ${isMe ? 'justify-end' : 'justify-start'} animate-in fade-in slide-in-from-bottom-1 duration-150 relative`}>
+              <div className="relative group select-none max-w-[275px]">
+                {isMe && (
+                  <button 
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setActiveContextMenu(activeContextMenu === msg.id ? null : msg.id);
+                    }}
+                    className="absolute -left-7 top-3 opacity-0 group-hover:opacity-100 text-gray-400 hover:text-gray-600 transition-all p-1 z-30 cursor-pointer"
+                  >
+                    <MoreVertical size={16} />
+                  </button>
+                )}
+
+                {/* Context Menu for Shared Card */}
+                {activeContextMenu === msg.id && (
+                  <div 
+                    className={`absolute ${isMe ? '-left-32' : 'right-0'} top-8 bg-white shadow-2xl rounded-2xl border border-gray-100 py-1.5 z-50 text-gray-700 w-36 animate-in fade-in zoom-in-95 duration-100`}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <button 
+                      className="w-full text-left px-3.5 py-2 text-xs font-bold text-red-500 hover:bg-red-50 flex items-center gap-2 transition-colors cursor-pointer"
+                      onClick={() => {
+                        handleDeleteMessage(msg.id, isMe);
+                        setActiveContextMenu(null);
+                      }}
+                    >
+                      <Trash2 size={13} />
+                      <span>{isMe ? 'Delete Permanently' : 'Delete for me'}</span>
+                    </button>
+                  </div>
+                )}
+
+                {/* Clean Standalone Card */}
+                <SharedPostCard 
+                  postData={parsed.postData} 
+                  isMe={isMe} 
+                />
+
+                {/* Subtle Card Footer Status */}
+                <div className="text-[10px] px-1 flex items-center gap-1.5 justify-end text-gray-500 font-medium">
+                  <span>{msg.time}</span>
+                  {isMe && (
+                    <span>
+                      {msg.status === 'sending' && <div className="w-2.5 h-2.5 rounded-full border border-indigo-500 border-t-transparent animate-spin" />}
+                      {msg.status === 'sent' && <Check size={12} className="text-indigo-400" />}
+                      {msg.status === 'delivered' && <CheckCheck size={12} className="text-indigo-400" />}
+                      {msg.status === 'read' && <CheckCheck size={12} className="text-blue-500 font-bold" />}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        }
+
+        // ── STANDARD MESSAGE BUBBLE FOR TEXT, AUDIO, IMAGE ──
         return (
           <div key={msg.id || idx} className={`flex ${isMe ? 'justify-end' : 'justify-start'} animate-in fade-in slide-in-from-bottom-1 duration-150`}>
-            <div onClick={() => setActiveContextMenu(activeContextMenu === msg.id ? null : msg.id)} className={`max-w-[75%] rounded-[24px] px-4 py-3 relative group cursor-pointer select-text ${
-              isMe 
-                ? 'bg-indigo-500 text-white rounded-tr-sm shadow-[0_8px_15px_rgba(99,102,241,0.25)]' 
-                : 'bg-white text-gray-700 rounded-tl-sm shadow-[5px_5px_15px_rgba(0,0,0,0.05),-5px_-5px_15px_rgba(255,255,255,0.8)]'
-            }`}>
+            <div 
+              onClick={(e) => {
+                e.stopPropagation();
+                setActiveContextMenu(activeContextMenu === msg.id ? null : msg.id);
+              }} 
+              className={`max-w-[75%] rounded-[24px] px-4 py-3 relative group cursor-pointer select-text ${
+                isMe 
+                  ? 'bg-indigo-500 text-white rounded-tr-sm shadow-[0_8px_15px_rgba(99,102,241,0.25)]' 
+                  : 'bg-white text-gray-700 rounded-tl-sm shadow-[5px_5px_15px_rgba(0,0,0,0.05),-5px_-5px_15px_rgba(255,255,255,0.8)]'
+              }`}
+            >
               {isMe && (
                 <button 
-                  onClick={() => setActiveContextMenu(activeContextMenu === msg.id ? null : msg.id)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveContextMenu(activeContextMenu === msg.id ? null : msg.id);
+                  }}
                   className="absolute -left-6 top-2 opacity-0 group-hover:opacity-100 text-gray-400 hover:text-gray-600 transition-all p-1"
                 >
                   <MoreVertical size={16} />
@@ -356,7 +439,10 @@ const MessageList = React.memo(({
               )}
               
               {activeContextMenu === msg.id && (
-                <div className={`absolute ${isMe ? '-left-32' : '-right-32'} top-6 bg-white shadow-2xl rounded-2xl border border-gray-100 py-1.5 z-50 text-gray-700 w-32 animate-in fade-in zoom-in-95 duration-100`}>
+                <div 
+                  className={`absolute ${isMe ? '-left-32' : '-right-32'} top-6 bg-white shadow-2xl rounded-2xl border border-gray-100 py-1.5 z-50 text-gray-700 w-32 animate-in fade-in zoom-in-95 duration-100`}
+                  onClick={(e) => e.stopPropagation()}
+                >
                   {parsed.type === 'text' && isMe && (
                     <button 
                       className="w-full text-left px-3.5 py-2 text-xs font-semibold hover:bg-gray-50 hover:text-indigo-600 flex items-center gap-2 transition-colors cursor-pointer"
@@ -382,7 +468,10 @@ const MessageList = React.memo(({
                   </button>
                   <button 
                     className="w-full text-left px-3.5 py-2 text-xs font-bold text-red-500 hover:bg-red-50 flex items-center gap-2 transition-colors cursor-pointer"
-                    onClick={() => handleDeleteMessage(msg.id, isMe)}
+                    onClick={() => {
+                      handleDeleteMessage(msg.id, isMe);
+                      setActiveContextMenu(null);
+                    }}
                   >
                     <Trash2 size={13} />
                     <span>{isMe ? 'Delete Permanently' : 'Delete for me'}</span>
@@ -414,14 +503,6 @@ const MessageList = React.memo(({
                     className="w-full h-auto max-h-[260px] object-cover hover:scale-102 transition-transform duration-200" 
                   />
                 </div>
-              )}
-
-              {/* Shared Post/Clip Card */}
-              {parsed.type === 'post' && (
-                <SharedPostCard 
-                  postData={parsed.postData} 
-                  isMe={isMe} 
-                />
               )}
               
               <div className={`text-[10px] mt-1 flex items-center gap-1 justify-end ${isMe ? 'text-indigo-100' : 'text-gray-400'}`}>
@@ -778,6 +859,10 @@ export default function ChatMessenger({
 
   // Lightweight visibility & initial sync (Realtime WebSocket/Supabase handles live messages)
   useEffect(() => {
+    const handleNewChatCreated = () => {
+      fetchChats();
+    };
+    window.addEventListener('new-chat-created', handleNewChatCreated);
     const handleFocus = () => {
       if (document.visibilityState === 'visible') {
         fetchChats();
@@ -786,6 +871,7 @@ export default function ChatMessenger({
     window.addEventListener('visibilitychange', handleFocus);
     window.addEventListener('focus', handleFocus);
     return () => {
+      window.removeEventListener('new-chat-created', handleNewChatCreated);
       window.removeEventListener('visibilitychange', handleFocus);
       window.removeEventListener('focus', handleFocus);
     };

@@ -804,6 +804,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
 
     // ⚡ 0ms INSTANT OPTIMISTIC UI: Mark as sent immediately so button responds with 0 latency
     setSentUserIds(prev => new Set([...prev, targetUserId]));
+    window.dispatchEvent(new CustomEvent('new-chat-created', { detail: { targetUserId, targetUser } }));
     if (navigator.vibrate) navigator.vibrate(30);
 
     const clipPayload = {
@@ -889,7 +890,44 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
   const [showClipShareModal, setShowClipShareModal] = useState(false);
   const [clipToShare, setClipToShare] = useState(null);
   const [clipShareSearch, setClipShareSearch] = useState('');
+  const [dynamicSearchedUsers, setDynamicSearchedUsers] = useState([]);
   const [sentUserIds, setSentUserIds] = useState(new Set());
+
+  // Dynamic live search for dancers in Clips Share Modal
+  useEffect(() => {
+    if (!clipShareSearch || clipShareSearch.trim().length < 2) {
+      setDynamicSearchedUsers([]);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      try {
+        const query = clipShareSearch.trim();
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('id, username, display_name, avatar_url')
+          .or(`username.ilike.%${query}%,display_name.ilike.%${query}%`)
+          .limit(10);
+
+        if (!error && data) {
+          const mapped = data.map(d => ({
+            id: d.id,
+            _id: d.id,
+            name: d.display_name,
+            display_name: d.display_name,
+            username: d.username,
+            avatar_url: d.avatar_url
+          }));
+          setDynamicSearchedUsers(mapped);
+        }
+      } catch (e) {
+        console.warn('Share modal user search error:', e);
+      }
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [clipShareSearch]);
+
   const [isCopiedLink, setIsCopiedLink] = useState(false);
 
   const [showComments, setShowComments] = useState(false);
@@ -1972,14 +2010,28 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
 
             {/* Dancer Share List */}
             <div className="flex-1 overflow-y-auto space-y-2.5 max-h-[260px] custom-scrollbar pr-1">
-              {allUsers
-                .filter(u => {
-                  if (String(u._id || u.id) === String(adminId || localStorage.getItem('adminId'))) return false;
-                  if (!clipShareSearch) return true;
-                  const query = clipShareSearch.toLowerCase();
-                  return (u.name || u.display_name || '').toLowerCase().includes(query) || (u.username || '').toLowerCase().includes(query);
-                })
-                .slice(0, 10)
+              {(function() {
+                  const myId = String(adminId || localStorage.getItem('adminId'));
+                  const mergedMap = new Map();
+                  
+                  (allUsers || []).forEach(u => {
+                    const uid = String(u._id || u.id);
+                    if (uid && uid !== myId) mergedMap.set(uid, u);
+                  });
+
+                  (dynamicSearchedUsers || []).forEach(u => {
+                    const uid = String(u._id || u.id);
+                    if (uid && uid !== myId) mergedMap.set(uid, u);
+                  });
+
+                  const list = Array.from(mergedMap.values());
+                  if (!clipShareSearch) return list.slice(0, 10);
+                  const q = clipShareSearch.toLowerCase();
+                  return list.filter(u => 
+                    (u.name || u.display_name || '').toLowerCase().includes(q) || 
+                    (u.username || '').toLowerCase().includes(q)
+                  ).slice(0, 15);
+                })()
                 .map(user => {
                   const targetUid = user.id || user._id;
                   const isSent = sentUserIds.has(targetUid);
