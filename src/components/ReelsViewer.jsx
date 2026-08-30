@@ -379,11 +379,18 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
           })()}
           {type === 'share' && (
             <div className="reel-action-item">
-              <button className="reel-action-btn" onClick={(e) => { 
-                e.stopPropagation(); 
-                if (navigator.share) { navigator.share({ title: item.title, text: item.caption, url: window.location.href }).catch(() => {}); }
-                else { alert("Share link copied to clipboard!"); navigator.clipboard.writeText(window.location.href); }
-              }}>
+              <button 
+                type="button"
+                className="reel-action-btn cursor-pointer transition-transform active:scale-90" 
+                onClick={(e) => { 
+                  e.stopPropagation(); 
+                  setClipToShare(item);
+                  setClipShareSearch('');
+                  setSentUserIds(new Set());
+                  setShowClipShareModal(true);
+                }}
+                title="Share this Clip"
+              >
                 <span className="reel-action-icon">
                   <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ transform: 'rotate(15deg) translateY(-2px)' }}>
                     <line x1="22" y1="2" x2="11" y2="13"></line>
@@ -1882,15 +1889,32 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
 
             {/* Clip Preview Snippet */}
             <div className="flex items-center gap-3.5 p-3 rounded-2xl bg-white/5 border border-white/10">
-              <div className="w-14 h-18 rounded-xl overflow-hidden bg-black relative shrink-0">
-                <img 
-                  src={resolveMediaUrl(clipToShare.cover_image_url || clipToShare.video_url)} 
-                  alt="Clip Preview" 
-                  className="w-full h-full object-cover" 
-                />
+              <div className="w-16 h-20 rounded-2xl overflow-hidden bg-slate-900 relative shrink-0 border border-white/20 shadow-md">
+                {clipToShare.cover_image_url && !clipToShare.cover_image_url.endsWith('.mp4') ? (
+                  <img 
+                    src={resolveMediaUrl(clipToShare.cover_image_url)} 
+                    alt="Clip Preview" 
+                    className="w-full h-full object-cover" 
+                    onError={(e) => {
+                      e.target.style.display = 'none';
+                    }}
+                  />
+                ) : clipToShare.video_url ? (
+                  <video 
+                    src={`${resolveMediaUrl(clipToShare.video_url)}#t=0.1`} 
+                    preload="metadata" 
+                    muted 
+                    playsInline 
+                    className="w-full h-full object-cover pointer-events-none" 
+                  />
+                ) : (
+                  <div className="w-full h-full bg-gradient-to-tr from-purple-900 to-indigo-900 flex items-center justify-center">
+                    <span className="text-xl">🎬</span>
+                  </div>
+                )}
                 <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
-                  <div className="w-6 h-6 rounded-full bg-white/30 backdrop-blur-xs flex items-center justify-center">
-                    <svg viewBox="0 0 24 24" width="12" height="12" fill="white">
+                  <div className="w-7 h-7 rounded-full bg-white/30 backdrop-blur-md flex items-center justify-center border border-white/40 shadow-sm">
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="white" className="ml-0.5">
                       <path d="M8 5v14l11-7z" />
                     </svg>
                   </div>

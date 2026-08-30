@@ -2334,13 +2334,28 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
 
             {/* Post Preview Snippet */}
             <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-white border border-gray-200/80 shadow-xs">
-              {(postToShare.cover_image_url || postToShare.video_url) && (
-                <img 
-                  src={resolveMediaUrl(postToShare.cover_image_url || postToShare.video_url)} 
-                  alt="Preview" 
-                  className="w-12 h-12 rounded-xl object-cover shrink-0" 
-                />
-              )}
+              <div className="w-14 h-14 rounded-2xl overflow-hidden bg-slate-900 relative shrink-0 border border-gray-200/80 shadow-xs">
+                {postToShare.cover_image_url && !postToShare.cover_image_url.endsWith('.mp4') ? (
+                  <img 
+                    src={resolveMediaUrl(postToShare.cover_image_url)} 
+                    alt="Preview" 
+                    className="w-full h-full object-cover" 
+                    onError={(e) => { e.target.style.display = 'none'; }}
+                  />
+                ) : postToShare.video_url ? (
+                  <video 
+                    src={`${resolveMediaUrl(postToShare.video_url)}#t=0.1`} 
+                    preload="metadata" 
+                    muted 
+                    playsInline 
+                    className="w-full h-full object-cover pointer-events-none" 
+                  />
+                ) : (
+                  <div className="w-full h-full bg-gradient-to-tr from-purple-800 to-indigo-800 flex items-center justify-center text-white text-lg">
+                    ✨
+                  </div>
+                )}
+              </div>
               <div className="flex-1 min-w-0">
                 <span className="text-xs font-extrabold text-gray-800 truncate block">
                   @{postToShare.creator_handle || postToShare.creator_name || 'creator'}

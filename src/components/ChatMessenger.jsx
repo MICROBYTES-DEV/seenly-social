@@ -159,58 +159,136 @@ const AudioVoiceNote = React.memo(({ audioUrl, duration = 0, isMe = false }) => 
   );
 });
 
-// ── Shared Post / Clip Card Preview ───────────────────────────────────────────
-const SharedPostCard = React.memo(({ postData, isMe = false }) => {
+// ── Luxury Shared Post / Clip Card Preview ───────────────────────────────────
+const SharedPostCard = React.memo(({ postData, isMe = false, onSendReaction }) => {
   if (!postData) return null;
-  const { id, title, caption, cover_image_url, video_url, creator_name, creator_handle, is_reel } = postData;
-  const mediaUrl = cover_image_url || video_url;
+  const { id, title, caption, cover_image_url, video_url, creator_name, creator_handle, is_reel, duration } = postData;
+  const [imgError, setImgError] = useState(false);
+  const [reactedEmoji, setReactedEmoji] = useState(null);
+
+  const handleOpenContent = () => {
+    if (is_reel) {
+      window.dispatchEvent(new CustomEvent('open-reel-viewer', { detail: { id, reel: postData } }));
+    } else {
+      window.dispatchEvent(new CustomEvent('open-thread-post', { detail: postData }));
+    }
+  };
+
+  const handleQuickReact = (emoji, e) => {
+    e.stopPropagation();
+    setReactedEmoji(emoji);
+    if (navigator.vibrate) navigator.vibrate(30);
+    if (onSendReaction) onSendReaction(emoji);
+  };
 
   return (
-    <div className={`flex flex-col gap-2 rounded-2xl overflow-hidden border shadow-sm max-w-[240px] my-1 ${
-      isMe 
-        ? 'bg-white/15 border-white/25 text-white' 
-        : 'bg-gray-50 border-gray-200 text-gray-800'
-    }`}>
-      {mediaUrl && (
-        <div className="w-full aspect-[4/3] bg-black/20 overflow-hidden relative">
+    <div 
+      onClick={handleOpenContent}
+      className={`flex flex-col rounded-[22px] overflow-hidden border shadow-lg max-w-[260px] my-1.5 cursor-pointer transition-all duration-300 hover:scale-[1.02] active:scale-[0.99] ${
+        isMe 
+          ? 'bg-gradient-to-b from-indigo-950/80 to-purple-950/90 border-indigo-400/30 text-white shadow-indigo-950/50' 
+          : 'bg-gradient-to-b from-[#180e29] to-[#0c0517] border-purple-500/25 text-white shadow-black/40'
+      }`}
+    >
+      {/* Visual Media Showcase Frame */}
+      <div className="w-full aspect-[4/3] bg-slate-950 overflow-hidden relative group">
+        {cover_image_url && !imgError && !cover_image_url.endsWith('.mp4') ? (
           <img 
-            src={resolveMediaUrl(mediaUrl)} 
+            src={resolveMediaUrl(cover_image_url)} 
             alt="Shared Content" 
             loading="lazy"
-            className="w-full h-full object-cover" 
+            onError={() => setImgError(true)}
+            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" 
           />
-          <div className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-xs text-white text-[9px] font-bold uppercase tracking-wider flex items-center gap-1">
-            {is_reel ? <img src="/clips-icon.png" alt="Clip" className="w-2.5 h-2.5 object-contain" /> : <ImageIcon size={10} />}
-            {is_reel ? 'Clip' : 'Post'}
+        ) : video_url ? (
+          <video 
+            src={`${resolveMediaUrl(video_url)}#t=0.1`} 
+            preload="metadata" 
+            muted 
+            playsInline 
+            className="w-full h-full object-cover pointer-events-none transition-transform duration-500 group-hover:scale-105" 
+          />
+        ) : (
+          <div className="w-full h-full bg-gradient-to-tr from-purple-950 via-indigo-900 to-pink-950 flex items-center justify-center">
+            <span className="text-3xl animate-bounce">🎬</span>
+          </div>
+        )}
+
+        {/* Floating Badges */}
+        <div className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-black/70 backdrop-blur-md text-white text-[9px] font-black uppercase tracking-wider flex items-center gap-1.5 border border-white/20 shadow-md">
+          {is_reel ? (
+            <>
+              <img src="/clips-icon.png" alt="Clip" className="w-3 h-3 object-contain" />
+              <span>Clip • {duration || 15}s</span>
+            </>
+          ) : (
+            <>
+              <ImageIcon size={11} className="text-pink-400" />
+              <span>Post</span>
+            </>
+          )}
+        </div>
+
+        {/* Center Glowing Play Overlay */}
+        <div className="absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors flex items-center justify-center">
+          <div className="w-11 h-11 rounded-full bg-white/25 backdrop-blur-md border border-white/50 flex items-center justify-center shadow-[0_0_20px_rgba(255,255,255,0.4)] group-hover:scale-110 transition-transform">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="white" className="ml-0.5 drop-shadow-md">
+              <path d="M8 5v14l11-7z" />
+            </svg>
           </div>
         </div>
-      )}
-      <div className="px-3 pb-2 pt-1 flex flex-col gap-1">
-        <span className="text-[11px] font-extrabold truncate">
-          @{creator_handle || creator_name || 'creator'}
-        </span>
+
+        {/* Bottom Dark Gradient Shadow */}
+        <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/80 to-transparent pointer-events-none" />
+      </div>
+
+      {/* Info & Metadata */}
+      <div className="px-3.5 pt-2.5 pb-2 flex flex-col gap-1.5">
+        <div className="flex items-center justify-between gap-1">
+          <span className="text-[11px] font-black text-white/95 truncate">
+            @{creator_handle || creator_name || 'dancer'}
+          </span>
+          <span className="text-[9px] font-bold text-indigo-300 uppercase tracking-wider bg-indigo-500/20 px-1.5 py-0.5 rounded border border-indigo-400/25">
+            Seenly
+          </span>
+        </div>
+
         {(title || caption) && (
-          <p className="text-[10px] leading-snug line-clamp-2 opacity-85">
+          <p className="text-[10px] leading-snug line-clamp-2 text-white/80 font-medium">
             {title || caption}
           </p>
         )}
+
+        {/* 1-Tap Quick Emoji Reactions Bar */}
+        <div className="flex items-center justify-between pt-1.5 border-t border-white/10 my-0.5">
+          <span className="text-[9px] font-extrabold text-gray-400 uppercase tracking-wider">React</span>
+          <div className="flex items-center gap-1">
+            {['🔥', '❤️', '👏', '😂', '⚡'].map((emoji) => (
+              <button
+                key={emoji}
+                type="button"
+                onClick={(e) => handleQuickReact(emoji, e)}
+                className={`text-xs p-1 rounded-lg transition-transform hover:scale-125 active:scale-95 ${
+                  reactedEmoji === emoji ? 'bg-white/20 scale-110 ring-1 ring-white/40' : 'hover:bg-white/10'
+                }`}
+              >
+                {emoji}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Watch on Clips Action Button */}
         <button
           type="button"
-          onClick={() => {
-            if (is_reel) {
-              window.dispatchEvent(new CustomEvent('open-reel-viewer', { detail: { id } }));
-            } else {
-              window.dispatchEvent(new CustomEvent('open-thread-post', { detail: postData }));
-            }
+          onClick={(e) => {
+            e.stopPropagation();
+            handleOpenContent();
           }}
-          className={`mt-1 py-1.5 px-3 rounded-xl text-[10px] font-bold uppercase tracking-wider flex items-center justify-center gap-1 transition-all active:scale-95 ${
-            isMe 
-              ? 'bg-white text-indigo-600 hover:bg-white/90 shadow-xs' 
-              : 'bg-indigo-500 text-white hover:bg-indigo-600 shadow-xs'
-          }`}
+          className="mt-1 py-2 px-3 rounded-xl text-[10px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 hover:opacity-95 text-white shadow-md active:scale-95 cursor-pointer"
         >
-          <span>View {is_reel ? 'Clip' : 'Post'}</span>
-          <ExternalLink size={10} />
+          <span>▶ Watch on {is_reel ? 'Clips Feed' : 'Feed'}</span>
+          <ExternalLink size={11} className="shrink-0" />
         </button>
       </div>
     </div>
