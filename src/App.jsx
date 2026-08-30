@@ -86,7 +86,7 @@ function App() {
 
   if (currentRoute === 'developer') {
     return (
-      <div className="w-full min-h-screen bg-[#080210] p-2 sm:p-6 flex flex-col items-center justify-start overflow-y-auto">
+      <div className="w-full min-h-screen bg-[#080210] p-2 sm:p-4 flex flex-col items-center justify-start overflow-y-auto -webkit-overflow-scrolling-touch">
         <div className="w-full max-w-6xl">
           <div className="mb-4 flex items-center justify-between bg-white/10 backdrop-blur-md p-3.5 rounded-2xl border border-white/10 text-white shadow-xl">
             <button 

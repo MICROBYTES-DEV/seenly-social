@@ -451,7 +451,7 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
   );
 
   return (
-    <div className="w-full h-full bg-gray-50 rounded-[24px] overflow-hidden flex flex-col md:flex-row border border-gray-200 shadow-2xl relative">
+    <div className="w-full min-h-[85vh] bg-gray-50 rounded-[24px] flex flex-col md:flex-row border border-gray-200 shadow-2xl relative overflow-visible">
       
       {/* Sidebar - Hidden on mobile, shown on desktop */}
       <div className="hidden md:flex flex-col w-64 bg-white border-r border-gray-200 p-4 shrink-0 overflow-y-auto">
@@ -492,7 +492,7 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
       </div>
 
       {/* Main Content Area */}
-      <div className={`flex-1 flex flex-col overflow-hidden relative ${activeMenu === 'magic' ? 'bg-[#010409]' : 'bg-[#F8F9FA]'}`}>
+      <div className={`flex-1 flex flex-col relative ${activeMenu === 'magic' ? 'bg-[#010409]' : 'bg-[#F8F9FA]'}`}>
         {/* Mobile Header */}
         <div className={`md:hidden flex items-center gap-2 p-4 border-b sticky top-0 z-30 ${activeMenu === 'magic' ? 'bg-[#0D1117] border-gray-800' : 'bg-white border-gray-200'}`}>
           <ShieldCheck className={activeMenu === 'magic' ? "text-[#00FFFF]" : "text-[#3A125E]"} size={24} />
@@ -518,7 +518,7 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
         </div>
 
         {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto p-4 md:p-8">
+        <div className="flex-1 p-4 md:p-8 overflow-visible">
           
           {/* Header Title */}
           <div className="mb-6 animate-in slide-in-from-left-4 duration-300">
