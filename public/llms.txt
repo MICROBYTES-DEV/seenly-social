@@ -1,0 +1,23 @@
+# Seenly Social
+
+> Seenly Social is a next-generation social network and high-performance creator studio platform engineered for dancers, creators, and modern digital storytellers.
+
+## Summary
+Seenly Social (https://www.seenly.social) merges fluid short-form vertical video streaming (Clips), micro-blogging discussions (Threads), real-time direct messaging with WebRTC video calling, an interactive Apple iTunes powered music catalog with automatic database growth, and an in-browser multi-track WebGPU video editor.
+
+## Key Features
+- **Seenly Clips**: Ultra-low-latency vertical short-form video player with gesture navigation, hardware decoding, reactive audio mixing, and 0ms dancer sharing.
+- **Seenly Studio**: In-browser creator studio equipped with real-time AR filters (Google MediaPipe), speed ramping, countdown timer, dual audio mixing, and WebGPU/WASM multi-track timeline editing.
+- **Seenly Messenger**: End-to-end synchronized direct messaging with WhatsApp-grade responsiveness, real-time presence, WebRTC 1-on-1 video calls, voice notes, and luxury shared clip cards with 1-click emoji reactions.
+- **Music Library**: Multi-million track library featuring instant 30-second audio previews, waveform trimmers, and an organic auto-sync database engine powered by PostgreSQL.
+- **Algorithmic Memory**: Intelligent client-side feed personalization engine with author affinity boosting and seen-content demotion.
+- **PYQ Assistant**: Interactive generative AI study and social companion powered by Google Gemini.
+
+## Architectural Highlights
+- **Frontend**: React 19, Tailwind CSS 4, Glassmorphism design system, Vite 6, Progressive Web App (PWA).
+- **Backend**: Golang high-throughput microservices server (WebSockets, REST API) paired with Supabase PostgreSQL (Realtime Channels) and Appwrite Cloud Storage.
+- **CDN & Storage**: Cloudflare R2 high-speed global media distribution with a 4-tier resilient upload pipeline.
+
+## Official Links
+- Platform: https://www.seenly.social
+- Open Source Client: https://github.com/MICROBYTES-DEV/seenly-social
