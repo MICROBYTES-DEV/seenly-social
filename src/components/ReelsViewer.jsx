@@ -1,3 +1,4 @@
+import { supabase } from '../supabase.js';
 /**
  * @project Seenly Social (Dencewance) Open Source Client
  * @license GPL-3.0

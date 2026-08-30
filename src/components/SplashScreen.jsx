@@ -2,8 +2,6 @@
  * @project Seenly Social (Dencewance) Open Source Client
  * @license GPL-3.0
  * @copyright (c) 2026 Microbytes / Seenly Social.
- * @notice The core backend services, algorithms, and databases are proprietary.
- * This client is designed to interface exclusively with the official Seenly infrastructure.
  */
 
 import React from 'react';
@@ -13,15 +11,20 @@ const SplashScreen = ({ progress = 0, status = "Loading...", isFadingOut = false
 
   return (
     <div 
-      className={`fixed inset-0 z-[99999] flex flex-col items-center justify-between bg-[#FAF7EE] p-8 select-none touch-none transition-all duration-500 ease-out ${
+      className={`fixed top-0 left-0 right-0 bottom-0 w-full h-[100dvh] z-[99999] flex flex-col items-center justify-center bg-[#FAF7EE] select-none touch-none transition-all duration-500 ease-out overflow-hidden ${
         isFadingOut ? 'opacity-0 scale-[1.01] pointer-events-none' : 'opacity-100 scale-100'
       }`}
+      style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        width: '100vw',
+        height: '100dvh',
+        zIndex: 99999
+      }}
     >
-      {/* Top Spacer for perfect vertical alignment */}
-      <div className="w-full h-8" />
-
       {/* Center Brand Identity & Clean Minimal Progress */}
-      <div className="relative flex flex-col items-center justify-center text-center max-w-xs w-full">
+      <div className="relative flex flex-col items-center justify-center text-center max-w-xs w-full px-6 -mt-8">
         
         {/* Soft Ambient Glow Behind Logo */}
         <div 
@@ -65,8 +68,11 @@ const SplashScreen = ({ progress = 0, status = "Loading...", isFadingOut = false
         </p>
       </div>
       
-      {/* Clean, Elegant Footer with team Microbyte */}
-      <div className="relative z-10 flex flex-col items-center text-center pb-4">
+      {/* Clean, Elegant Footer with team Microbyte (Absolute Fixed Position for Total Stability) */}
+      <div 
+        className="absolute bottom-6 left-0 right-0 flex flex-col items-center text-center pointer-events-none"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+      >
         <span className="text-[10px] text-[#2B2315]/40 tracking-[0.25em] font-medium uppercase mb-0.5">
           team
         </span>
