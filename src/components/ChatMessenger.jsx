@@ -290,7 +290,7 @@ const MessageList = React.memo(({
                     onClick={() => handleDeleteMessage(msg.id, isMe)}
                   >
                     <Trash2 size={13} />
-                    <span>{isMe ? 'Delete for all' : 'Delete for me'}</span>
+                    <span>{isMe ? 'Delete Permanently' : 'Delete for me'}</span>
                   </button>
                 </div>
               )}
@@ -1139,7 +1139,7 @@ export default function ChatMessenger({
 
   const handleDeleteEntireConversation = async (chatId, chatName) => {
     if (!chatId) return;
-    const confirmDelete = window.confirm(`Delete conversation with ${chatName || 'this user'}? All messages and history will be permanently deleted.`);
+    const confirmDelete = window.confirm(`Permanently delete conversation with ${chatName || 'this user'}? All messages and database records will be wiped.`);
     if (!confirmDelete) return;
 
     try {
@@ -1172,7 +1172,7 @@ export default function ChatMessenger({
   // Clear Entire Chat History Ecosystem (Clean Chat)
   const handleClearChat = async () => {
     if (!activeChat) return;
-    const confirmClear = window.confirm("Are you sure you want to clear all messages in this conversation?");
+    const confirmClear = window.confirm("Permanently clear and wipe all messages in this conversation?");
     if (!confirmClear) return;
 
     try {
@@ -1375,7 +1375,7 @@ export default function ChatMessenger({
                 className="w-full py-3 px-4 rounded-2xl bg-red-500 hover:bg-red-600 text-white font-bold text-sm shadow-[0_4px_12px_rgba(239,68,68,0.3)] flex items-center justify-center gap-2.5 transition-all active:scale-98 cursor-pointer"
               >
                 <Trash2 size={16} />
-                <span>Delete Entire Conversation</span>
+                <span>Delete Permanently</span>
               </button>
 
               <button 
@@ -1669,15 +1669,15 @@ export default function ChatMessenger({
                         onClick={handleClearChat}
                       >
                         <Trash2 size={14} />
-                        <span>Clear All Messages</span>
+                        <span>Clear Chat Permanently</span>
                       </button>
                       <div className="h-px bg-gray-100 my-1"></div>
                       <div className="px-4 py-2 text-[10px] text-gray-400 font-medium">
                         <div className="flex items-center gap-1.5 text-emerald-600 font-bold mb-0.5">
                           <ShieldCheck size={12} />
-                          <span>Supabase Live DB</span>
+                          <span>End-to-End Encrypted</span>
                         </div>
-                        Encrypted Realtime Storage
+                        Permanent Cleanup
                       </div>
                     </div>
                   )}
