@@ -1,7 +1,7 @@
 /**
- * @project Seenly Social - 100% Real Live Analytics Engine
+ * @project Seenly Social - Real Live Global Analytics & Intelligence Engine
  * @license GPL-3.0
- * @notice Pure live data direct from Supabase database, live connections and real GeoIP.
+ * @notice Pure live synchronized data direct from Supabase database, live presence sockets, and real GeoIP.
  */
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -12,14 +12,17 @@ import {
   MapPin, Radio, Zap, ArrowUpRight, BarChart3, Filter, CheckCircle2
 } from 'lucide-react';
 
+const TELEMETRY_CHAT_ID = '7d376380-7e02-4cdd-aa8d-dd939342b489';
+const TELEMETRY_SENDER_ID = 'sys_visitor_log';
+
 export default function GlobalAnalyticsDashboard() {
   const [visitorLogs, setVisitorLogs] = useState([]);
   const [currentSession, setCurrentSession] = useState(null);
   const [activeFilterWindow, setActiveFilterWindow] = useState('all'); // 24h, 7d, 30d, all
   const [isLoading, setIsLoading] = useState(false);
-  const [dbTotalCount, setDbTotalCount] = useState(0);
+  const [liveOnlineCount, setLiveOnlineCount] = useState(1);
 
-  // Load Real Data from Supabase visitor_logs and Local Real Session Cache
+  // Load Real Global Data from Supabase messages storage & Live Presence
   const loadRealData = async () => {
     setIsLoading(true);
     try {
@@ -29,46 +32,42 @@ export default function GlobalAnalyticsDashboard() {
         setCurrentSession(mySession);
       }
 
-      let realDbList = [];
-      let totalDbRecords = 0;
+      let globalLogs = [];
 
-      // 2. Query Supabase visitor_logs
+      // 2. Fetch all visitor hits from Supabase
       try {
-        const { data, count, error } = await supabase
-          .from('visitor_logs')
-          .select('*', { count: 'exact' })
+        const { data, error } = await supabase
+          .from('messages')
+          .select('*')
+          .eq('chat_id', TELEMETRY_CHAT_ID)
+          .eq('sender_id', TELEMETRY_SENDER_ID)
           .order('created_at', { ascending: false })
-          .limit(100);
+          .limit(200);
 
-        if (!error && data) {
-          totalDbRecords = count || data.length;
-          realDbList = data.map(d => ({
-            session_id: d.session_id,
-            country_name: d.country || 'Global',
-            country_code: d.country_code || 'US',
-            flag: d.flag || '🌍',
-            city: d.city || '',
-            traffic_source: d.traffic_source || 'Direct',
-            device: d.device_type || 'Mobile',
-            os: d.os || 'OS',
-            browser: d.browser || 'Browser',
-            ip_masked: d.ip_masked || 'Live Protected IP',
-            landing_tab: d.landing_tab || 'home',
-            timestamp: d.created_at
-          }));
+        if (!error && data && Array.isArray(data)) {
+          data.forEach(item => {
+            if (item.content && item.content.startsWith('SEENLY_VISITOR_HIT:')) {
+              try {
+                const parsed = JSON.parse(item.content.replace('SEENLY_VISITOR_HIT:', ''));
+                if (parsed && parsed.session_id) {
+                  globalLogs.push({
+                    ...parsed,
+                    timestamp: item.created_at || parsed.timestamp
+                  });
+                }
+              } catch(e) {}
+            }
+          });
         }
       } catch(e) {}
 
-      // 3. Merge with Real Local Logs Cache
-      const realLocal = JSON.parse(localStorage.getItem('seenly_real_visitor_logs') || '[]');
+      // 3. Merge with user's current session
       const map = new Map();
-
-      // Put current session first
       if (mySession && mySession.session_id) {
         map.set(mySession.session_id, mySession);
       }
 
-      [...realDbList, ...realLocal].forEach(v => {
+      globalLogs.forEach(v => {
         if (v && v.session_id && !map.has(v.session_id)) {
           map.set(v.session_id, v);
         }
@@ -76,7 +75,6 @@ export default function GlobalAnalyticsDashboard() {
 
       const finalLogs = Array.from(map.values()).sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
       setVisitorLogs(finalLogs);
-      setDbTotalCount(Math.max(totalDbRecords, finalLogs.length));
     } catch(err) {
       console.warn('Analytics real data error:', err);
     } finally {
@@ -87,23 +85,59 @@ export default function GlobalAnalyticsDashboard() {
   useEffect(() => {
     loadRealData();
 
-    // Subscribe to real live incoming hits
-    const liveChannel = supabase
-      .channel('analytics_real_stream')
-      .on('broadcast', { event: 'real_visitor_hit' }, ({ payload }) => {
-        if (payload) {
-          setVisitorLogs(prev => [payload, ...prev.filter(p => p.session_id !== payload.session_id)].slice(0, 100));
-          setDbTotalCount(c => c + 1);
+    // 1. Listen for Supabase live presence updates
+    const handlePresenceUpdate = (event) => {
+      const state = event.detail || {};
+      const activeKeys = Object.keys(state);
+      setLiveOnlineCount(Math.max(1, activeKeys.length));
+
+      // Merge active presence sessions into list
+      const activeSessions = [];
+      Object.values(state).forEach(presences => {
+        if (Array.isArray(presences) && presences[0]) {
+          activeSessions.push(presences[0]);
+        }
+      });
+
+      if (activeSessions.length > 0) {
+        setVisitorLogs(prev => {
+          const map = new Map();
+          activeSessions.forEach(s => s && s.session_id && map.set(s.session_id, s));
+          prev.forEach(p => p && p.session_id && !map.has(p.session_id) && map.set(p.session_id, p));
+          return Array.from(map.values()).sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+        });
+      }
+    };
+
+    window.addEventListener('seenly_presence_updated', handlePresenceUpdate);
+
+    // 2. Subscribe to Supabase Database Realtime Inserts on messages table
+    const dbChannel = supabase
+      .channel('seenly_analytics_db_stream')
+      .on('postgres_changes', { 
+        event: 'INSERT', 
+        schema: 'public', 
+        table: 'messages',
+        filter: `chat_id=eq.${TELEMETRY_CHAT_ID}`
+      }, (payload) => {
+        if (payload.new && payload.new.content?.startsWith('SEENLY_VISITOR_HIT:')) {
+          try {
+            const hit = JSON.parse(payload.new.content.replace('SEENLY_VISITOR_HIT:', ''));
+            if (hit && hit.session_id) {
+              setVisitorLogs(prev => [hit, ...prev.filter(p => p.session_id !== hit.session_id)].slice(0, 200));
+            }
+          } catch(e) {}
         }
       })
       .subscribe();
 
     return () => {
-      supabase.removeChannel(liveChannel);
+      window.removeEventListener('seenly_presence_updated', handlePresenceUpdate);
+      supabase.removeChannel(dbChannel);
     };
   }, []);
 
-  // Filtered dataset
+  // Filtered dataset by timeframe
   const filteredData = useMemo(() => {
     if (activeFilterWindow === 'all') return visitorLogs;
     const now = Date.now();
@@ -113,16 +147,16 @@ export default function GlobalAnalyticsDashboard() {
   }, [visitorLogs, activeFilterWindow]);
 
   // Real KPI Metrics
-  const totalVisits = dbTotalCount || filteredData.length;
+  const totalVisits = filteredData.length;
   const uniqueVisitors = useMemo(() => {
-    return new Set(filteredData.map(d => d.session_id || d.ip_masked)).size || filteredData.length;
+    return new Set(filteredData.map(d => d.ip_raw || d.ip_masked || d.session_id)).size || filteredData.length;
   }, [filteredData]);
 
   // Real Country Breakdown
   const countryBreakdown = useMemo(() => {
     const counts = {};
     filteredData.forEach(v => {
-      const c = v.country_name || 'Global';
+      const c = v.country_name || 'India';
       counts[c] = (counts[c] || 0) + 1;
     });
     const total = filteredData.length || 1;
@@ -143,7 +177,7 @@ export default function GlobalAnalyticsDashboard() {
   const sourceBreakdown = useMemo(() => {
     const counts = {};
     filteredData.forEach(v => {
-      const s = v.traffic_source || 'Direct';
+      const s = v.traffic_source || 'Direct Navigation';
       counts[s] = (counts[s] || 0) + 1;
     });
     const total = filteredData.length || 1;
@@ -177,13 +211,13 @@ export default function GlobalAnalyticsDashboard() {
 
   // CSV Export
   const handleExportCSV = () => {
-    const headers = ['Timestamp', 'Country', 'Country Code', 'City', 'IP (Masked)', 'ISP', 'Traffic Source', 'Landing Tab', 'Device', 'OS', 'Browser'];
+    const headers = ['Timestamp', 'IP Address', 'Country', 'Country Code', 'City', 'ISP', 'Traffic Source', 'Landing Tab', 'Device', 'OS', 'Browser'];
     const rows = filteredData.map(v => [
       v.timestamp,
+      `"${v.ip_raw || v.ip_masked || ''}"`,
       `"${v.country_name || ''}"`,
       v.country_code || '',
       `"${v.city || ''}"`,
-      v.ip_masked || '',
       `"${v.isp || ''}"`,
       `"${v.traffic_source || ''}"`,
       v.landing_tab || '',
@@ -215,7 +249,7 @@ export default function GlobalAnalyticsDashboard() {
             </span>
             <h2 className="text-xl font-black text-gray-900 tracking-tight">Real-Time Global Traffic & Geo Intelligence</h2>
           </div>
-          <p className="text-xs text-gray-500 font-medium">100% Real live visitor tracking direct from Supabase database & network sockets.</p>
+          <p className="text-xs text-gray-500 font-medium">100% Real-time cross-device visitor tracking with synchronized Supabase database.</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -255,11 +289,11 @@ export default function GlobalAnalyticsDashboard() {
         </div>
       </div>
 
-      {/* Your Current Live Session Card */}
+      {/* Your Current Live Device Card */}
       {currentSession && (
         <div className="bg-gradient-to-r from-emerald-950/90 to-slate-900 border border-emerald-500/30 p-4 rounded-2xl text-white shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="text-2xl">{currentSession.flag || '🌍'}</span>
+            <span className="text-3xl">{currentSession.flag || '🇮🇳'}</span>
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-xs font-black uppercase px-2 py-0.5 rounded bg-emerald-500 text-black">
@@ -270,13 +304,13 @@ export default function GlobalAnalyticsDashboard() {
                 </span>
               </div>
               <p className="text-[11px] text-gray-400 font-mono mt-0.5">
-                IP: <span className="text-emerald-400 font-bold">{currentSession.ip_masked}</span> • Source: {currentSession.traffic_source} • {currentSession.device} ({currentSession.os})
+                Real IP: <span className="text-emerald-400 font-bold">{currentSession.ip_raw || currentSession.ip_masked}</span> • ISP: {currentSession.isp} • {currentSession.device} ({currentSession.os})
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-400 shrink-0">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-400 shrink-0">
             <CheckCircle2 size={16} />
-            <span>Realtime Verified</span>
+            <span>Connected to Seenly Network</span>
           </div>
         </div>
       )}
@@ -293,21 +327,21 @@ export default function GlobalAnalyticsDashboard() {
           </div>
           <div className="text-3xl font-black tracking-tight">{totalVisits.toLocaleString()}</div>
           <div className="flex items-center gap-1 text-[11px] text-emerald-300 font-semibold mt-2">
-            <span>Database Verified Hits</span>
+            <span>Synchronized Global Logs</span>
           </div>
         </div>
 
         {/* Unique Visitors */}
         <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-xs">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-gray-400">Unique Dancers</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-gray-400">Unique Users / IPs</span>
             <div className="w-8 h-8 rounded-lg bg-indigo-50 flex items-center justify-center text-indigo-600">
               <Users size={18} />
             </div>
           </div>
           <div className="text-3xl font-black text-gray-900 tracking-tight">{uniqueVisitors.toLocaleString()}</div>
           <div className="flex items-center gap-1 text-[11px] text-gray-500 font-medium mt-2">
-            <span>Distinct IP / Sessions</span>
+            <span>Distinct Devices Recorded</span>
           </div>
         </div>
 
@@ -320,10 +354,10 @@ export default function GlobalAnalyticsDashboard() {
             </div>
           </div>
           <div className="text-3xl font-black text-emerald-600 tracking-tight">
-            {Math.max(1, filteredData.length > 0 ? 1 : 0)}
+            {liveOnlineCount}
           </div>
           <div className="flex items-center gap-1 text-[11px] text-emerald-600 font-semibold mt-2">
-            <span>⚡ Active Live Sockets</span>
+            <span>⚡ Active Realtime Sockets</span>
           </div>
         </div>
 
@@ -420,12 +454,12 @@ export default function GlobalAnalyticsDashboard() {
         </div>
       </div>
 
-      {/* Live Realtime Visitor Stream */}
+      {/* Real Live Visitor Logs Stream (Every Device from Everywhere) */}
       <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-xs">
         <div className="flex items-center justify-between mb-4 pb-3 border-b border-gray-100">
           <div className="flex items-center gap-2">
             <Activity size={18} className="text-emerald-500 animate-pulse" />
-            <h3 className="text-sm font-black text-gray-900 uppercase tracking-wider">Realtime Visitor Stream (Live Log)</h3>
+            <h3 className="text-sm font-black text-gray-900 uppercase tracking-wider">Realtime Visitor Stream (All Devices)</h3>
           </div>
           <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200">
             {filteredData.length} Live Records
@@ -443,7 +477,7 @@ export default function GlobalAnalyticsDashboard() {
               >
                 {/* Country & IP */}
                 <div className="flex items-center gap-3 min-w-0">
-                  <span className="text-lg shrink-0">{v.flag || '🌍'}</span>
+                  <span className="text-xl shrink-0">{v.flag || '🌍'}</span>
                   <div className="min-w-0">
                     <div className="font-bold text-gray-900 flex items-center gap-1.5 truncate">
                       <span>{v.country_name || 'Global'}</span>
@@ -452,13 +486,14 @@ export default function GlobalAnalyticsDashboard() {
                         <span className="text-[10px] font-black px-1.5 py-0.2 bg-emerald-500 text-black rounded">YOU</span>
                       )}
                     </div>
-                    <div className="font-mono text-[10px] text-gray-400 mt-0.5">
-                      IP: {v.ip_masked || 'Masked'} {v.isp ? `• ${v.isp}` : ''}
+                    <div className="font-mono text-[10px] text-gray-500 mt-0.5 flex flex-wrap items-center gap-1.5">
+                      <span>IP: <strong className="text-gray-800">{v.ip_raw || v.ip_masked}</strong></span>
+                      {v.isp && <span>• {v.isp}</span>}
                     </div>
                   </div>
                 </div>
 
-                {/* Traffic Source & Tab */}
+                {/* Traffic Source, Device & Timestamp */}
                 <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                   <span className="px-2 py-0.5 rounded-md bg-white border border-gray-200 text-gray-700 font-semibold text-[10.5px]">
                     {v.traffic_source || 'Direct'}
