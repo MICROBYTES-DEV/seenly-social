@@ -94,13 +94,12 @@ export default function GlobalAnalyticsDashboard() {
   useEffect(() => {
     loadRealData();
 
-    // 1. Listen for Supabase live presence updates
+    // 1. Listen for Supabase Live Presence Sockets
     const handlePresenceUpdate = (event) => {
       const state = event.detail || {};
       const activeKeys = Object.keys(state);
       setLiveOnlineCount(Math.max(1, activeKeys.length));
 
-      // Merge active presence sessions into list
       const activeSessions = [];
       Object.values(state).forEach(presences => {
         if (Array.isArray(presences) && presences[0]) {
@@ -117,10 +116,31 @@ export default function GlobalAnalyticsDashboard() {
         });
       }
     };
-
     window.addEventListener('seenly_presence_updated', handlePresenceUpdate);
 
-    // 2. Subscribe to Supabase Database Realtime Inserts on messages table
+    // 2. Cross-tab local broadcast listener
+    let bc = null;
+    try {
+      bc = new BroadcastChannel('seenly_analytics_sync');
+      bc.onmessage = (e) => {
+        if (e.data && e.data.type === 'VISITOR_HIT' && e.data.payload) {
+          const hit = e.data.payload;
+          setVisitorLogs(prev => [hit, ...prev.filter(p => p.session_id !== hit.session_id)]);
+        }
+      };
+    } catch(e) {}
+
+    // 3. Supabase Realtime Broadcast Channel for instant 0-second phone alerts
+    const broadcastChannel = supabase.channel('seenly_live_telemetry_broadcast')
+      .on('broadcast', { event: 'visitor_hit' }, (payload) => {
+        if (payload && payload.payload) {
+          const hit = payload.payload;
+          setVisitorLogs(prev => [hit, ...prev.filter(p => p.session_id !== hit.session_id)]);
+        }
+      })
+      .subscribe();
+
+    // 4. Supabase Database Postgres Changes Listener on messages
     const dbChannel = supabase
       .channel('seenly_analytics_db_stream')
       .on('postgres_changes', { 
@@ -133,7 +153,7 @@ export default function GlobalAnalyticsDashboard() {
           try {
             const hit = JSON.parse(payload.new.content.replace('SEENLY_VISITOR_HIT:', ''));
             if (hit && hit.session_id) {
-              setVisitorLogs(prev => [hit, ...prev.filter(p => p.session_id !== hit.session_id)].slice(0, 200));
+              setVisitorLogs(prev => [hit, ...prev.filter(p => p.session_id !== hit.session_id)].slice(0, 300));
             }
           } catch(e) {}
         }
@@ -142,6 +162,8 @@ export default function GlobalAnalyticsDashboard() {
 
     return () => {
       window.removeEventListener('seenly_presence_updated', handlePresenceUpdate);
+      if (bc) bc.close();
+      supabase.removeChannel(broadcastChannel);
       supabase.removeChannel(dbChannel);
     };
   }, []);

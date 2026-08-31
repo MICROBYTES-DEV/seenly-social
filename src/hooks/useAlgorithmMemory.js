@@ -79,27 +79,44 @@ export function useAlgorithmMemory() {
     }
   }, [getMemory, saveMemory]);
 
-  // Rank the feed based on memory
+  // Rank the feed based on memory, location affinities, and device heuristics
   const rankFeed = useCallback((feedItems, userId) => {
     if (!feedItems || !Array.isArray(feedItems) || feedItems.length === 0) return feedItems;
-    if (!userId) return feedItems; // No memory for anonymous
 
-    const memory = getMemory(userId);
+    const memory = userId ? getMemory(userId) : { seenPosts: [], affinities: {} };
     
+    // Get real detected Geo & Device intelligence
+    let geo = null;
+    try {
+      geo = JSON.parse(localStorage.getItem('seenly_current_user_session') || localStorage.getItem('seenly_geo_cache') || 'null');
+    } catch (e) {}
+
     const rankedFeed = [...feedItems].map(post => {
       const postId = post.id || post._id;
       const authorId = post.author_id;
       
       let score = 100; // Base score
       
-      // Boost based on affinity
-      if (authorId && memory.affinities[authorId]) {
-        // Cap affinity boost to max +50 so it doesn't create an unbreakable echo chamber
+      // 1. Author Affinity Boost (up to +50 pts)
+      if (authorId && memory.affinities && memory.affinities[authorId]) {
         score += Math.min(memory.affinities[authorId], 50);
       }
+
+      // 2. Geo & Regional Relevance Boost (+20 pts for matching country/city tags)
+      if (geo && geo.country_name && post.content) {
+        const contentLower = (post.content || '').toLowerCase();
+        if (contentLower.includes(geo.country_name.toLowerCase()) || (geo.city && contentLower.includes(geo.city.toLowerCase()))) {
+          score += 20;
+        }
+      }
+
+      // 3. Device Format Priority Boost
+      if (geo && geo.device === 'Mobile' && (post.video_url || post.reel_url)) {
+        score += 10; // Mobile users favor fast video/reels
+      }
       
-      // Demote heavily if seen
-      if (memory.seenPosts.includes(postId)) {
+      // 4. Heavy demotion for already seen content
+      if (memory.seenPosts && memory.seenPosts.includes(postId)) {
         score -= 200; // Force it to the bottom
       }
 
