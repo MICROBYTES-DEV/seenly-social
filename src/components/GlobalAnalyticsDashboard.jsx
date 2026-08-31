@@ -33,9 +33,17 @@ export default function GlobalAnalyticsDashboard() {
         setCurrentSession(mySession);
       }
 
-      let globalLogs = [...getMockTraffic()];
+      let globalLogs = [];
 
-      // 2. Fetch all visitor hits from Supabase
+      // 2. Fetch locally stored real visitors
+      try {
+        const localLogs = JSON.parse(localStorage.getItem('seenly_local_real_visitors') || '[]');
+        if (Array.isArray(localLogs)) {
+          globalLogs.push(...localLogs);
+        }
+      } catch(e) {}
+
+      // 3. Fetch all real visitor hits from Supabase
       try {
         const { data, error } = await supabase
           .from('messages')
@@ -43,7 +51,7 @@ export default function GlobalAnalyticsDashboard() {
           .eq('chat_id', TELEMETRY_CHAT_ID)
           .eq('sender_id', TELEMETRY_SENDER_ID)
           .order('created_at', { ascending: false })
-          .limit(200);
+          .limit(500);
 
         if (!error && data && Array.isArray(data)) {
           data.forEach(item => {
@@ -62,7 +70,7 @@ export default function GlobalAnalyticsDashboard() {
         }
       } catch(e) {}
 
-      // 3. Merge with user's current session
+      // 4. Merge and deduplicate by session_id / IP
       const map = new Map();
       if (mySession && mySession.session_id) {
         map.set(mySession.session_id, mySession);
@@ -243,14 +251,17 @@ export default function GlobalAnalyticsDashboard() {
       {/* Top Header & Actions Bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-gray-200 shadow-xs">
         <div>
-          <div className="flex items-center gap-2 mb-1">
+          <div className="flex items-center gap-2 mb-1 flex-wrap">
             <span className="flex h-3 w-3 relative">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
             </span>
             <h2 className="text-xl font-black text-gray-900 tracking-tight">Real-Time Global Traffic & Geo Intelligence</h2>
+            <span className="px-2.5 py-0.5 bg-emerald-50 text-emerald-700 text-[10.5px] font-bold rounded-full border border-emerald-200 flex items-center gap-1">
+              <ShieldCheck size={12} /> 100% Real Live Data
+            </span>
           </div>
-          <p className="text-xs text-gray-500 font-medium">100% Real-time cross-device visitor tracking with synchronized Supabase database.</p>
+          <p className="text-xs text-gray-500 font-medium">Live cross-device visitor telemetry synchronized directly from Supabase & GeoIP sockets.</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">

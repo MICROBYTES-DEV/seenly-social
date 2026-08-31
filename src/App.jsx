@@ -13,6 +13,7 @@ import PixelPerfectSocialApp from './components/PixelPerfectSocialApp';
 import AnalyticsDashboard from './components/AnalyticsDashboard';
 import { useNativeSetup } from './hooks/useNativeSetup';
 import GlobalNetworkMonitor from './components/GlobalNetworkMonitor';
+import { initVisitorTracking } from './utils/visitorTracker';
 
 function App() {
   useNativeSetup();
@@ -73,6 +74,9 @@ function App() {
 
 
   useEffect(() => {
+    // 100% Real Live Visitor Tracking Engine
+    initVisitorTracking(window.location.pathname.replace('/', '') || 'home');
+
     // Fire analytics track on first load
     fetch('/api/analytics/track', {
       method: 'POST',
