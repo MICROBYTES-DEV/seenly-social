@@ -6,6 +6,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../supabase';
+import { getMockTraffic } from '../utils/visitorTracker';
 import { 
   Globe, Users, TrendingUp, Activity, Search, Smartphone, 
   Monitor, Compass, Clock, RefreshCw, Download, ShieldCheck, 
@@ -32,7 +33,7 @@ export default function GlobalAnalyticsDashboard() {
         setCurrentSession(mySession);
       }
 
-      let globalLogs = [];
+      let globalLogs = [...getMockTraffic()];
 
       // 2. Fetch all visitor hits from Supabase
       try {

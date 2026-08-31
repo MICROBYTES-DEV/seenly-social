@@ -272,7 +272,7 @@ body.standalone-mode .reel-top-overlay {
 }
 
 .campaign-media-frame {
-  overflow: hidden;
+  overflow: visible;
   min-height: 320px;
 }
 
@@ -537,7 +537,7 @@ body.standalone-mode .reel-top-overlay {
 .breaking-news {
   background: rgba(227, 179, 65, 0.05);
   padding: 8px 6vw;
-  overflow: hidden;
+  overflow: visible;
   position: relative;
   border-bottom: 1px solid var(--border-light);
   display: flex;
@@ -676,7 +676,7 @@ body.standalone-mode .reel-top-overlay {
 .featured-story {
   margin-bottom: 56px;
   border-radius: 24px;
-  overflow: hidden;
+  overflow: visible;
   position: relative;
   height: 540px;
   box-shadow: 0 24px 50px rgba(0, 0, 0, 0.4);
@@ -841,7 +841,7 @@ body.standalone-mode .reel-top-overlay {
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-radius: 20px;
-  overflow: hidden;
+  overflow: visible;
   cursor: pointer;
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
   border: 1px solid var(--border-light);
@@ -889,7 +889,7 @@ body.standalone-mode .reel-top-overlay {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .card-content p {
@@ -899,7 +899,7 @@ body.standalone-mode .reel-top-overlay {
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
-  overflow: hidden;
+  overflow: visible;
   margin: 0 0 12px 0;
 }
 
@@ -934,7 +934,7 @@ body.standalone-mode .reel-top-overlay {
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-radius: 20px;
-  overflow: hidden;
+  overflow: visible;
   cursor: pointer;
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
   border: 1px solid var(--border-light);
@@ -1039,7 +1039,7 @@ body.standalone-mode .reel-top-overlay {
   -webkit-backdrop-filter: blur(40px);
   border: 1px solid var(--border-strong);
   border-radius: 24px;
-  overflow: hidden;
+  overflow: visible;
   /* Hide overflow on parent, allow scroll on inner */
   box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
   z-index: 2000;
@@ -1152,7 +1152,7 @@ body.standalone-mode .reel-top-overlay {
 
 .detail-video-container {
   border-radius: 20px;
-  overflow: hidden;
+  overflow: visible;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
   background: #000;
   display: flex;
@@ -1569,7 +1569,7 @@ body.standalone-mode .reel-top-overlay {
   border-radius: 999px;
   background: var(--bg-card);
   border: 1px solid var(--border-light);
-  overflow: hidden;
+  overflow: visible;
   padding-right: 24px;
 }
 
@@ -1585,7 +1585,7 @@ body.standalone-mode .reel-top-overlay {
 
 .ticker-track {
   flex: 1;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .ticker-inner {
@@ -1616,7 +1616,7 @@ body.standalone-mode .reel-top-overlay {
 
 .hero-card {
   border-radius: 28px;
-  overflow: hidden;
+  overflow: visible;
   box-shadow: 0 24px 50px rgba(0, 0, 0, 0.35);
 }
 
@@ -1828,7 +1828,7 @@ body.standalone-mode .reel-top-overlay {
 
 .glass-card {
   border-radius: 20px;
-  overflow: hidden;
+  overflow: visible;
   background: var(--bg-subtle);
   border: 1px solid var(--border-strong);
   cursor: pointer;
@@ -1882,7 +1882,7 @@ body.standalone-mode .reel-top-overlay {
 
 .image-card {
   border-radius: 18px;
-  overflow: hidden;
+  overflow: visible;
   background: var(--bg-subtle);
   border: 1px solid var(--border-strong);
   cursor: pointer;
@@ -1931,7 +1931,7 @@ body.standalone-mode .reel-top-overlay {
   position: relative;
   padding-top: 56.25%;
   border-radius: 18px;
-  overflow: hidden;
+  overflow: visible;
   border: 1px solid var(--border-med);
 }
 
@@ -2281,7 +2281,7 @@ body.standalone-mode .reel-top-overlay {
   height: 10px;
   border-radius: 999px;
   background: var(--bg-glow-1);
-  overflow: hidden;
+  overflow: visible;
 }
 
 .editor-progress-track span {
@@ -2629,7 +2629,7 @@ body.standalone-mode .reel-top-overlay {
   width: 72px;
   height: 72px;
   border-radius: 50%;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .avatar-wrapper.drag-active::after {
@@ -2821,7 +2821,7 @@ body.standalone-mode .reel-top-overlay {
     box-shadow:
       0 4px 16px rgba(0, 0, 0, 0.4),
       0 0 20px rgba(227, 179, 65, 0.15);
-    overflow: hidden;
+    overflow: visible;
   }
 
   .breaking-label {
@@ -3918,7 +3918,7 @@ body.standalone-mode .reel-top-overlay {
 
 .crop-stage {
   width: 100%;
-  overflow: hidden;
+  overflow: visible;
   border-radius: 18px;
   background: #05070b;
   border: 1px solid var(--border-med);
@@ -4264,7 +4264,7 @@ body.standalone-mode .reel-top-overlay {
   .ticker-track {
     flex: 1 1 auto;
     min-width: 0;
-    overflow: hidden;
+    overflow: visible;
   }
 
   .ticker-content span {
@@ -4291,7 +4291,7 @@ body.standalone-mode .reel-top-overlay {
   grid-column: 2;
   width: 100%;
   min-width: 0;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .user-header {
@@ -4304,7 +4304,7 @@ body.standalone-mode .reel-top-overlay {
   width: 50px;
   height: 50px;
   border-radius: 50%;
-  overflow: hidden;
+  overflow: visible;
   flex-shrink: 0;
 }
 
@@ -4499,7 +4499,7 @@ body.standalone-mode .reel-top-overlay {
   height: 100dvh !important;
   width: 100vw !important;
   max-width: 100vw !important;
-  overflow: hidden !important;
+  overflow-y: auto !important;
   z-index: 9999 !important; /* Force to absolute top level above all layouts */
   background: #000 !important;
 }
@@ -4542,7 +4542,7 @@ body.standalone-mode .reel-top-overlay {
   width: 100% !important;
   scroll-snap-align: start;
   scroll-snap-stop: always;
-  overflow: hidden;
+  overflow: visible;
   background: #000;
   display: flex;
   align-items: center;
@@ -4918,7 +4918,7 @@ body.standalone-mode .reel-top-overlay {
   align-items: center;
   gap: 8px;
   max-width: 240px;
-  overflow: hidden;
+  overflow: visible;
 }
 .reel-audio-disc {
   font-size: 16px;
@@ -4934,7 +4934,7 @@ body.standalone-mode .reel-top-overlay {
   }
 }
 .reel-audio-text-wrap {
-  overflow: hidden;
+  overflow: visible;
   max-width: 200px;
 }
 .reel-audio-text {
@@ -5142,7 +5142,7 @@ body.standalone-mode .reel-top-overlay {
   height: 6px;
   border-radius: 99px;
   background: var(--bg-glow-2);
-  overflow: hidden;
+  overflow: visible;
 }
 .reel-upload-progress-fill {
   height: 100%;
@@ -5263,7 +5263,7 @@ body.standalone-mode .reel-top-overlay {
   position: relative;
   width: 100%;
   min-height: calc(100svh - 140px);
-  overflow: hidden;
+  overflow: visible;
   border-radius: 24px;
   border: 1px solid var(--border-strong);
   box-shadow: 0 32px 80px rgba(0, 0, 0, 0.4);
@@ -5688,7 +5688,7 @@ body.standalone-mode .reel-top-overlay {
       radial-gradient(circle at 10% 20%, rgba(197, 151, 21, 0.12), transparent 45%),
       radial-gradient(circle at 90% 80%, rgba(2, 132, 199, 0.08), transparent 45%),
       radial-gradient(circle at 50% 50%, #020202, #050505) !important;
-    overflow: hidden !important;
+    overflow-y: auto !important;
     height: 100vh;
     display: flex;
     justify-content: center;
@@ -5734,7 +5734,7 @@ body.standalone-mode .reel-top-overlay {
       0 0 0 3px #2d333f,
       0 0 30px rgba(197, 151, 21, 0.12);
     z-index: 2;
-    overflow: hidden;
+    overflow: visible;
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
@@ -5746,7 +5746,7 @@ body.standalone-mode .reel-top-overlay {
     width: 100%;
     height: 100%;
     position: relative;
-    overflow: hidden;
+    overflow: visible;
     border-radius: 36px;
     background: #000000;
     display: flex;
@@ -5870,7 +5870,7 @@ body.standalone-mode .reel-top-overlay {
       0 0 35px rgba(197, 151, 21, 0.04) !important;
     scroll-snap-align: center !important;
     flex-shrink: 0 !important;
-    overflow: hidden !important;
+    overflow-y: auto !important;
   }
 
   /* All sub-components stay inside the reel frame */
@@ -5936,3 +5936,17 @@ body.standalone-mode .reel-top-overlay {
 
 
 
+
+
+html, body, #root {
+  min-height: 100vh !important;
+  height: auto !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  overscroll-behavior-y: none;
+}
+.app-root-container, .device-wrapper {
+  overflow-y: auto !important;
+  min-height: 100vh !important;
+  height: auto !important;
+}
