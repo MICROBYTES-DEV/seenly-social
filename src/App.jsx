@@ -85,27 +85,7 @@ function App() {
   }, []);
 
   if (currentRoute === 'developer') {
-    return (
-      <div className="w-full min-h-screen bg-[#080210] p-2 sm:p-4 flex flex-col items-center justify-start overflow-y-auto -webkit-overflow-scrolling-touch">
-        <div className="w-full max-w-6xl">
-          <div className="mb-4 flex items-center justify-between bg-white/10 backdrop-blur-md p-3.5 rounded-2xl border border-white/10 text-white shadow-xl">
-            <button 
-              onClick={() => {
-                window.location.href = '/';
-              }}
-              className="px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-black rounded-xl flex items-center gap-2 transition active:scale-95 cursor-pointer shadow-lg"
-            >
-              <span>←</span>
-              <span>Back to Seenly Feed</span>
-            </button>
-            <div className="flex items-center gap-2 text-xs font-black text-[#00FFFF]">
-              <span>🛡️ Seenly Developer & Analytics Console</span>
-            </div>
-          </div>
-          <DeveloperControlPanel onComplete={() => { window.location.href = '/'; }} />
-        </div>
-      </div>
-    );
+    return <DeveloperControlPanel onComplete={() => { window.location.href = '/'; }} />;
   }
 
   if (currentRoute === 'analytics') {

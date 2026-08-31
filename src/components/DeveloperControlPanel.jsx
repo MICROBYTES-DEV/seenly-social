@@ -10,7 +10,7 @@ import GlobalAnalyticsDashboard from './GlobalAnalyticsDashboard';
 import React, { useState } from 'react';
 import { uploadMediaToAppwrite } from '../utils/appwriteClient';
 import { buildCreatorIdentity, getPreferredCreatorMode } from '../utils/creatorIdentity';
-import { Globe, Flame, Upload, X, Key, Info, Layout, Share2, Video, Database, CheckCircle, Smartphone, AlertTriangle, LayoutDashboard, Settings, Image as ImageIcon, Music, Save, UploadCloud, CheckCircle2, AlertCircle, ChevronRight, Activity, Users, FileVideo, ShieldCheck, TrendingUp, PlayCircle, Wand2, Terminal, Code, Trash2, User } from 'lucide-react';
+import { Globe, Flame, Upload, X, Key, Info, Layout, Share2, Video, Database, CheckCircle, Smartphone, AlertTriangle, LayoutDashboard, Settings, Image as ImageIcon, Music, Save, UploadCloud, CheckCircle2, AlertCircle, ChevronRight, Activity, Users, FileVideo, ShieldCheck, TrendingUp, PlayCircle, Wand2, Terminal, Code, Trash2, User, Menu, ArrowLeft } from 'lucide-react';
 import DeveloperUserManagement from './DeveloperUserManagement';
 import DeveloperIDList from './DeveloperIDList';
 import SystemMonitor from './SystemMonitor';
@@ -414,6 +414,201 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
     try {
       const formData = new FormData();
       formData.append('title', musicTitle);
+                    });
+                }
+            }
+        } catch (error) {
+            console.error('Error deleting data:', error);
+        } finally {
+            setIsUploading(false);
+        }
+    }
+    
+    localStorage.removeItem('dwDeveloperCreatorId');
+    localStorage.removeItem('activeUploader');
+    alert('Developer Identity and data deleted. Please refresh.');
+    window.location.reload();
+  };
+
+  const loadIdentities = async () => {
+    setIsLoadingIdentities(true);
+    try {
+      const [reelsRes, postsRes, adminsRes] = await Promise.all([
+        fetch(`${API_URL}/api/reels`),
+        fetch(`${API_URL}/api/posts`),
+        fetch(`${API_URL}/api/admins`)
+      ]);
+      const reels = reelsRes.ok ? (await reelsRes.json()).data || [] : [];
+      const posts = postsRes.ok ? (await postsRes.json()).data || [] : [];
+      const admins = adminsRes.ok ? (await adminsRes.json()).data || [] : [];
+      
+      const adminMap = new Map();
+      admins.forEach(a => {
+        adminMap.set(a.id || a._id, a);
+      });
+      
+      const idMap = new Map();
+      
+      const processItems = (items) => {
+        items.forEach(item => {
+          const id = item.creator_id || item.author_id || (item.creator && (item.creator.id || item.creator._id));
+          if (!id) return;
+          if (!idMap.has(id)) {
+            const liveUser = adminMap.get(id) || {};
+            idMap.set(id, {
+              id,
+              name: liveUser.name || item.creator_name || item.author_name || (item.creator && item.creator.name) || 'Unknown',
+              avatar: liveUser.avatar_url || item.creator_avatar || item.author_avatar || item.source || (item.creator && item.creator.avatar_url) || '',
+              reelsCount: 0,
+              postsCount: 0,
+              is_verified: liveUser.is_verified || false,
+              badge_type: liveUser.badge_type || ''
+            });
+          }
+        });
+      };
+      processItems(reels);
+      processItems(posts);
+      
+      reels.forEach(r => {
+        const id = r.creator_id || r.author_id || (r.creator && (r.creator.id || r.creator._id));
+        if (id && idMap.has(id)) idMap.get(id).reelsCount++;
+      });
+      posts.forEach(p => {
+        const id = p.creator_id || p.author_id || (p.creator && (p.creator.id || p.creator._id));
+        if (id && idMap.has(id)) idMap.get(id).postsCount++;
+      });
+      
+      setCustomIdentities(Array.from(idMap.values()));
+    } catch(err) {
+      console.error(err);
+    } finally {
+      setIsLoadingIdentities(false);
+    }
+  };
+
+  const handleDeleteSpecificIdentity = async (identityId) => {
+    if (!window.confirm('Are you sure you want to delete ALL posts and reels for this specific identity?')) return;
+    
+    setIsUploading(true);
+    try {
+        const [reelsRes, postsRes] = await Promise.all([
+            fetch(`${API_URL}/api/reels`),
+            fetch(`${API_URL}/api/posts`)
+        ]);
+        
+        if (reelsRes.ok) {
+            const reelsData = await reelsRes.json();
+            const myReels = (reelsData.data || []).filter(r => r.creator_id === identityId || (r.creator && (r.creator.id === identityId || r.creator._id === identityId)));
+            for (const reel of myReels) {
+                const rId = reel._id || reel.id;
+                await fetch(`${API_URL}/api/reels/${rId}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+            }
+        }
+        
+        if (postsRes.ok) {
+            const postsData = await postsRes.json();
+            const myPosts = (postsData.data || []).filter(p => p.creator_id === identityId || (p.creator && (p.creator.id === identityId || p.creator._id === identityId)));
+            for (const post of myPosts) {
+                const pId = post._id || post.id;
+                await fetch(`${API_URL}/api/posts/${pId}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+            }
+        }
+        alert('Content deleted for identity ' + identityId);
+        loadIdentities();
+    } catch(err) {
+        console.error(err);
+        alert('Error deleting: ' + err.message);
+    } finally {
+        setIsUploading(false);
+    }
+  };
+
+  const loadMusicTracks = async () => {
+    try {
+      const res = await fetch(`${GO_API_URL}/api/music`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success) setMusicTracks(data.data);
+      }
+    } catch (err) {
+      console.error('Failed to load music tracks', err);
+    }
+  };
+
+  const loadReservedUsernames = async () => {
+    try {
+      const res = await fetch(`${API_URL}/api/reserved-usernames`, {
+        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+      });
+      const data = await res.json();
+      if (data.data) {
+        setReservedUsernames(data.data);
+      }
+    } catch (err) {
+      console.error('Failed to load reserved usernames', err);
+    }
+  };
+
+  const handleAddReservedUsername = async (e) => {
+    e.preventDefault();
+    if (!newReservedUsername) return;
+    try {
+      const res = await fetch(`${API_URL}/api/reserved-usernames`, {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}) 
+        },
+        body: JSON.stringify({ username: newReservedUsername })
+      });
+      if (res.ok) {
+        setNewReservedUsername('');
+        loadReservedUsernames();
+      } else {
+        const errData = await res.json();
+        alert(errData.error || 'Failed to add reserved username');
+      }
+    } catch (err) {
+      alert('Error adding reserved username');
+    }
+  };
+
+  const handleDeleteReservedUsername = async (id) => {
+    try {
+      await fetch(`${API_URL}/api/reserved-usernames/${id}`, {
+        method: 'DELETE',
+        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+      });
+      loadReservedUsernames();
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  React.useEffect(() => {
+    if (activeMenu === 'music') {
+      loadMusicTracks();
+    } else if (activeMenu === 'identities') {
+      loadIdentities();
+    } else if (activeMenu === 'reserved') {
+      loadReservedUsernames();
+    }
+  }, [activeMenu]);
+
+  const handleCreateMusic = async (e) => {
+    e.preventDefault();
+    if (!musicTitle || !musicFile) return alert("Title and Audio file are required!");
+    setIsUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('title', musicTitle);
       formData.append('artist', musicArtist);
       formData.append('audio', musicFile);
       if (musicCover) formData.append('cover', musicCover);
@@ -437,19 +632,25 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
     }
   };
 
-  // UI Components
-  const MenuButton = ({ id, icon: Icon, label, onClick }) => (
-    <button
-      onClick={onClick || (() => setActiveMenu(id))}
-      className={`flex items-center gap-3 w-full px-4 py-3 rounded-xl transition-all duration-200 text-sm font-semibold
-        ${activeMenu === id 
-          ? (id === 'magic' ? 'bg-[#00FFFF] text-black shadow-lg shadow-[#00FFFF]/30 translate-x-1' : 'bg-[#3A125E] text-white shadow-lg shadow-[#3A125E]/30 translate-x-1') 
-          : 'text-gray-500 hover:bg-gray-100 hover:text-[#3A125E]'}`}
-    >
-      <Icon size={18} className={activeMenu === id ? (id === 'magic' ? 'text-black' : 'text-[#00FFFF]') : ''} />
-      {label}
-    </button>
-  );
+  const handleRunMagic = () => {
+    try {
+      if (magicCss) {
+        let style = document.getElementById('seenly-magic-css');
+        if (!style) {
+          style = document.createElement('style');
+          style.id = 'seenly-magic-css';
+          document.head.appendChild(style);
+        }
+        style.innerHTML = magicCss;
+      }
+      if (magicJs) {
+        const result = eval(magicJs);
+        setMagicOutput(result !== undefined ? String(result) : 'Code executed successfully.');
+      }
+    } catch (err) {
+      setMagicOutput('Execution Error: ' + err.message);
+    }
+  };
 
 return (
     <div className="min-h-screen bg-slate-50 flex flex-col md:flex-row font-sans text-slate-800 w-full overflow-x-hidden">
@@ -457,6 +658,13 @@ return (
       {/* Mobile Top Navigation */}
       <div className="md:hidden flex items-center justify-between bg-white border-b border-slate-200 px-4 py-3 sticky top-0 z-50">
         <div className="flex items-center gap-2">
+          <button 
+            onClick={() => onComplete ? onComplete() : (window.location.href = '/')}
+            className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
+            title="Back to Feed"
+          >
+            <ArrowLeft size={20} />
+          </button>
           <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white">
             <ShieldCheck size={20} />
           </div>
@@ -513,6 +721,16 @@ return (
               </div>
             </div>
           ))}
+        </div>
+
+        <div className="p-3 border-t border-slate-100 bg-slate-50/50">
+          <button
+            onClick={() => onComplete ? onComplete() : (window.location.href = '/')}
+            className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold rounded-lg shadow-xs transition-colors"
+          >
+            <ArrowLeft size={14} />
+            <span>Back to Seenly Feed</span>
+          </button>
         </div>
       </div>
 
@@ -757,7 +975,7 @@ return (
                 </div>
 
                 <button 
-                  onClick={handleUploadMusic}
+                  onClick={handleCreateMusic}
                   disabled={isUploading || !musicTitle || !musicArtist || !musicFile}
                   className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                 >
@@ -802,7 +1020,7 @@ return (
                     {reservedUsernames.map((u, idx) => (
                       <span key={idx} className="bg-slate-100 border border-slate-200 text-slate-700 px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-2">
                         @{u}
-                        <button onClick={() => handleRemoveReservedUsername(u)} className="text-red-500 hover:text-red-700"><X size={12} /></button>
+                        <button onClick={() => handleDeleteReservedUsername(u)} className="text-red-500 hover:text-red-700"><X size={12} /></button>
                       </span>
                     ))}
                     {reservedUsernames.length === 0 && <span className="text-sm text-slate-400">No reserved usernames</span>}
