@@ -98,23 +98,24 @@ export default function DeveloperUserManagement({ token }) {
   };
 
   return (
-    <div className="flex flex-col h-full bg-white relative">
-      <div className="p-6 border-b border-gray-100 flex items-center justify-between sticky top-0 bg-white z-20">
+    <div className="flex flex-col w-full bg-white rounded-2xl border border-slate-200 shadow-sm overflow-visible">
+      <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-white rounded-t-2xl">
         <div>
-          <h2 className="text-2xl font-black text-[#3A125E] tracking-tight flex items-center gap-2">
-            User Management <span className="px-2 py-1 bg-[#00FFFF]/20 text-[#3A125E] text-[11px] rounded-full uppercase">Professional</span>
+          <h2 className="text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
+            User Management <span className="px-2 py-0.5 bg-indigo-50 text-indigo-700 text-xs font-semibold rounded-full">Active</span>
           </h2>
-          <p className="text-sm text-gray-500 mt-1">Manage all IDs, assign categories, and control platform access.</p>
+          <p className="text-xs text-slate-500 mt-1">Manage all accounts, assign categories, permissions, and platform access.</p>
         </div>
         <button 
           onClick={loadUsers} 
-          className="p-2 bg-gray-100 rounded-full hover:bg-gray-200 transition-colors"
+          className="p-2.5 bg-slate-100 rounded-xl hover:bg-slate-200 text-slate-600 transition-colors"
+          title="Refresh Users"
         >
-          <RefreshCw size={18} className={isLoading ? "animate-spin text-gray-500" : "text-gray-700"} />
+          <RefreshCw size={18} className={isLoading ? "animate-spin text-indigo-600" : ""} />
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 bg-gray-50/50">
+      <div className="p-4 md:p-6 bg-slate-50/50 rounded-b-2xl">
         {isLoading ? (
           <div className="flex flex-col items-center justify-center h-48 text-gray-400">
             <RefreshCw className="animate-spin mb-3" size={24} />

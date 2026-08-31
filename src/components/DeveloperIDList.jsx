@@ -100,7 +100,7 @@ function IdSection({ title, ids, type, copied, onCopy }) {
           {copied === type ? <><Check size={12} /> Copied!</> : <><Copy size={12} /> Copy All</>}
         </button>
       </div>
-      <div className="text-xs font-mono text-gray-500 break-all bg-white p-3 rounded-lg border border-gray-200 h-24 overflow-y-auto">
+      <div className="text-xs font-mono text-gray-500 break-all bg-white p-3 rounded-lg border border-gray-200 max-h-60 overflow-y-auto">
         {ids || 'No IDs found...'}
       </div>
     </div>

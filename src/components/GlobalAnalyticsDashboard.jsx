@@ -467,7 +467,7 @@ export default function GlobalAnalyticsDashboard() {
           </span>
         </div>
 
-        <div className="space-y-2.5 max-h-[360px] overflow-y-auto pr-1 custom-scrollbar">
+        <div className="space-y-2.5 max-h-[650px] overflow-y-auto pr-1 custom-scrollbar">
           {filteredData.length === 0 ? (
             <p className="text-xs text-gray-400 italic py-6 text-center">No visitors recorded yet.</p>
           ) : (

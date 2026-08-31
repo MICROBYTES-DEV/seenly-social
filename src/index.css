@@ -42,9 +42,6 @@
   --font-display: 'Inter', sans-serif;
 }
 
-
-
-
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
@@ -54,17 +51,18 @@ html, body {
   margin: 0;
   padding: 0;
   width: 100%;
-  height: 100%;
-  overflow: hidden; /* Lock body scrolling to prevent rubber-banding */
-  overscroll-behavior: none;
+  min-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
+
 body {
   opacity: 0;
   animation: fadeIn 0.4s ease-in forwards;
-  animation-delay: 0.2s; /* Give CDN a tiny bit of time */
-  -webkit-touch-callout: none; /* iOS Safari */
-  -webkit-user-select: none; /* Safari */
-  user-select: none; /* Non-prefixed version */
+  animation-delay: 0.2s;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 img, video, .reel-video-el, .campaign-media-video {

@@ -540,7 +540,7 @@ return (
       </div>
 
       {/* Main Content Area */}
-      <div className="flex-1 min-h-[100dvh] w-full p-4 md:p-8">
+      <div className="flex-1 min-h-screen w-full p-4 md:p-8 overflow-visible">
         
         {/* DASHBOARD */}
         {activeMenu === 'dashboard' && (

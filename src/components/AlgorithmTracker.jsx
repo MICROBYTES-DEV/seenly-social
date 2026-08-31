@@ -80,7 +80,7 @@ export default function AlgorithmTracker({ adminId }) {
         </div>
       </div>
 
-      <div className="bg-gray-950 p-3 rounded-lg border border-gray-800 max-h-[200px] overflow-y-auto">
+      <div className="bg-gray-950 p-3 rounded-lg border border-gray-800 max-h-[500px] overflow-y-auto">
         <h4 className="text-xs text-gray-400 uppercase tracking-wider mb-2 sticky top-0 bg-gray-950">Affinity Scores (Boosts)</h4>
         {Object.keys(memory.affinities || {}).length === 0 ? (
           <div className="text-sm text-gray-600 italic">No affinities recorded yet. Like or view posts to build algorithm memory.</div>
