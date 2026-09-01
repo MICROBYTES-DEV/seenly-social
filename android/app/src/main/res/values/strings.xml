@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Seenly</string>
-    <string name="title_activity_main">Seenly</string>
+    <string name="app_name">Seenly Social</string>
+    <string name="title_activity_main">Seenly Social</string>
     <string name="package_name">com.vipno.seenly</string>
     <string name="custom_url_scheme">com.vipno.seenly</string>
 </resources>

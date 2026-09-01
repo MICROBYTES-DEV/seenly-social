@@ -9,9 +9,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { auth, GoogleAuthProvider, isConfigured } from '../firebase';
 import { getAuth, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, RecaptchaVerifier, signInWithPhoneNumber, browserPopupRedirectResolver } from 'firebase/auth';
-import { LogIn, UserPlus, Mail, Lock, Sparkles, Flame, Fingerprint, Phone, CheckCircle, X } from 'lucide-react';
+import { LogIn, UserPlus, Mail, Lock, Sparkles, Flame, Fingerprint, Phone, CheckCircle, X, Zap } from 'lucide-react';
 
-const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
+const API_URL = import.meta.env.VITE_API_URL || 'https://seenly-go-engine.onrender.com';
 
 export default function FirebaseLogin({ onLoginSuccess, onClose }) {
   const [activeTab, setActiveTab] = useState('phone'); // 'phone' or 'email'

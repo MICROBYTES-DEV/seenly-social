@@ -23,6 +23,13 @@ export const useNativeSetup = () => {
         await StatusBar.setStyle({ style: Style.Dark });
         await StatusBar.setBackgroundColor({ color: '#3A125E' }); // --header-bg
         
+        try {
+          // Disable overlay so the webview content starts cleanly below the system status bar
+          await StatusBar.setOverlaysWebView({ overlay: false });
+        } catch (overlayErr) {
+          console.warn('Status bar overlay config error:', overlayErr);
+        }
+        
         // Hide Splash Screen once app has loaded
         await SplashScreen.hide();
       } catch (e) {

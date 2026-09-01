@@ -147,10 +147,36 @@
   z-index: 0;
 }
 
-.reel-video-el { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: contain; object-position: center top; background-color: transparent; }
+.reel-video-el { 
+  position: relative; 
+  z-index: 1; 
+  width: 100%; 
+  height: 100%; 
+  object-fit: cover; 
+  object-position: center center; 
+  background-color: transparent; 
+}
 
-.reels-container { width: 100%; overflow-x: hidden; -ms-overflow-style: none; scrollbar-width: none; background-color: #000; }
+.reels-container { 
+  width: 100%; 
+  height: 100%; 
+  height: 100dvh; 
+  overflow-x: hidden; 
+  -ms-overflow-style: none; 
+  scrollbar-width: none; 
+  background-color: #000; 
+}
 .reels-container::-webkit-scrollbar { display: none; }
+
+.reel-frame {
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  flex-shrink: 0;
+  position: relative;
+  scroll-snap-align: start;
+  background-color: #000;
+}
 
 /* Simple Black Bottom Navbar Overlay */
 .clips-black-navbar {

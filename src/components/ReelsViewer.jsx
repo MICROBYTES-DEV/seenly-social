@@ -61,8 +61,8 @@ const getEmbedSource = (input) => {
   return { type: 'video', src: input, id: input };
 };
 
-const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
-const GO_API_URL = import.meta.env.VITE_GO_API_URL || 'https://alok-backend-qyll.onrender.com';
+const API_URL = import.meta.env.VITE_API_URL || 'https://seenly-go-engine.onrender.com';
+const GO_API_URL = import.meta.env.VITE_GO_API_URL || 'https://seenly-go-engine.onrender.com';
 
 const resolveMediaUrl = (url) => {
   if (!url || typeof url !== 'string') return '';
@@ -1204,22 +1204,17 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
     <div style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, overflow: 'hidden', backgroundColor: '#000' }}>
       <div className="reels-container" ref={reelsContainerRef} style={{ width: '100%', height: '100%', overflowY: isHUDEditMode ? 'hidden' : 'auto', background: '#000' }}>
         {reelItems.length === 0 && (
-          <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100dvh', background: '#000', padding: '20px', zIndex: 999 }}>
-            <div style={{ width: '100%', height: '80%', background: '#222', borderRadius: '12px', animation: 'skeleton-pulse 1.5s infinite ease-in-out' }}></div>
-            <div style={{ display: 'flex', marginTop: '16px', gap: '12px', alignItems: 'center' }}>
-              <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: '#222', animation: 'skeleton-pulse 1.5s infinite ease-in-out' }}></div>
-              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <div style={{ width: '60%', height: '14px', background: '#222', borderRadius: '4px', animation: 'skeleton-pulse 1.5s infinite ease-in-out' }}></div>
-                <div style={{ width: '40%', height: '14px', background: '#222', borderRadius: '4px', animation: 'skeleton-pulse 1.5s infinite ease-in-out' }}></div>
+          <div className="flex flex-col w-full h-[100dvh] bg-[#0c0514] p-5 justify-end pb-24 relative overflow-hidden select-none z-50">
+            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/[0.04] to-transparent animate-pulse" />
+            <div className="flex items-center gap-3 mb-4 z-10">
+              <div className="w-12 h-12 rounded-full bg-white/10 animate-pulse border border-white/5" />
+              <div className="flex flex-col gap-2">
+                <div className="w-32 h-4 rounded-md bg-white/10 animate-pulse" />
+                <div className="w-20 h-3 rounded-md bg-white/10 animate-pulse" />
               </div>
             </div>
-            <style>{`
-              @keyframes skeleton-pulse {
-                0% { opacity: 1; }
-                50% { opacity: 0.4; }
-                100% { opacity: 1; }
-              }
-            `}</style>
+            <div className="w-4/5 h-3.5 rounded-md bg-white/10 mb-2 z-10 animate-pulse" />
+            <div className="w-3/5 h-3.5 rounded-md bg-white/10 z-10 animate-pulse" />
           </div>
         )}
         {reelItems.map((item, idx) => {
@@ -1469,20 +1464,24 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                     </>
                   ) : (
                     <div
-                      className="reel-cover-fallback"
-                      style={{ backgroundImage: `url(${resolveMediaUrl(item.cover_image_url)})` }}
-                    />
+                      className="reel-cover-fallback w-full h-full relative bg-[#0c0514]"
+                      style={item.cover_image_url ? { backgroundImage: `url(${resolveMediaUrl(item.cover_image_url)})`, backgroundSize: 'cover', backgroundPosition: 'center' } : {}}
+                    >
+                      {!item.cover_image_url && <div className="absolute inset-0 bg-gradient-to-tr from-purple-950/20 via-[#150724] to-[#0a0212] animate-pulse" />}
+                    </div>
                   )
                 ) : (
                   <div
-                    className="reel-cover-fallback"
-                    style={{ backgroundImage: `url(${resolveMediaUrl(item.cover_image_url)})` }}
-                  />
+                    className="reel-cover-fallback w-full h-full relative bg-[#0c0514]"
+                    style={item.cover_image_url ? { backgroundImage: `url(${resolveMediaUrl(item.cover_image_url)})`, backgroundSize: 'cover', backgroundPosition: 'center' } : {}}
+                  >
+                    {!item.cover_image_url && <div className="absolute inset-0 bg-gradient-to-tr from-purple-950/20 via-[#150724] to-[#0a0212] animate-pulse" />}
+                  </div>
                 )}
                 {isPaused && (
-                  <div className="reel-pause-indicator pointer-events-none transition-opacity duration-300">
-                    <div className="w-16 h-16 rounded-full bg-black/45 backdrop-blur-md flex items-center justify-center border border-white/30 shadow-[0_0_25px_rgba(0,0,0,0.6)] animate-in fade-in zoom-in duration-200">
-                      <svg viewBox="0 0 24 24" fill="white" width="32" height="32" className="ml-1 drop-shadow-md">
+                  <div className="reel-pause-indicator pointer-events-none transition-opacity duration-200">
+                    <div className="w-14 h-14 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center border border-white/20 shadow-lg animate-in fade-in zoom-in duration-150">
+                      <svg viewBox="0 0 24 24" fill="white" width="24" height="24" className="ml-0.5 opacity-90">
                         <path d="M8 5v14l11-7z" />
                       </svg>
                     </div>
