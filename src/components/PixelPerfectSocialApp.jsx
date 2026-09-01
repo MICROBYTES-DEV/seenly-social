@@ -1173,13 +1173,9 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
 
       {/* 1. Global Header */}
       {viewMode !== 'desktop' && activeTab !== 'stories' && activeTab !== 'add' && activeTab !== 'messages' && (
-        <>
-          {/* Transparent Status Bar Spacer */}
-          <div className="fixed top-0 w-full shrink-0 md:hidden pointer-events-none z-50" style={{ height: 'max(env(safe-area-inset-top, 0px), 28px)', backgroundColor: 'transparent' }} />
-          <header 
-            className="fixed w-full z-40 bg-white/90 backdrop-blur-md border-b border-gray-200 pr-3 pl-2 flex justify-between items-center shrink-0"
-            style={{ top: 'max(env(safe-area-inset-top, 0px), 28px)', paddingTop: '2px', paddingBottom: '2px', minHeight: '40px' }}
-          >
+        <header 
+          className="sticky top-0 z-50 bg-white border-b border-gray-200 pr-3 pl-2 flex justify-between items-center shrink-0 min-h-[44px]"
+        >
           <div className={`flex items-center cursor-pointer select-none ${viewMode === 'desktop' ? 'md:hidden' : ''}`} onClick={() => setActiveTab('home')}>
               <img src={seenlyLogo} alt="Seen.Ly Logo" draggable="false" onContextMenu={(e) => e.preventDefault()} className="h-[28px] object-contain mix-blend-multiply pointer-events-none" style={{ WebkitFontSmoothing: 'antialiased', WebkitTouchCallout: 'none', WebkitUserSelect: 'none' }} />
             </div>
@@ -1221,16 +1217,11 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               </button>
             )}
           </div>
-          </header>
-        </>
+        </header>
       )}
 
       {/* 2. Main Content Area */}
       <main className="flex-1 overflow-y-auto hide-scrollbar relative overscroll-y-none">
-        {/* Spacer for fixed header (skip on clips/stories/messages/add) */}
-        {viewMode !== 'desktop' && !['clips', 'stories', 'add', 'messages'].includes(activeTab) && (
-          <div style={{ height: 'calc(max(env(safe-area-inset-top, 0px), 28px) + 40px)' }} className="w-full shrink-0" />
-        )}
         {activeTab === 'home' && (
           <div className="pb-24 pt-2 px-1 flex flex-col gap-5">
             {/* Global Trending Status Horizontal Scroll */}

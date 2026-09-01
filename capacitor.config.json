@@ -13,19 +13,23 @@
   },
   "plugins": {
     "SplashScreen": {
-      "launchShowDuration": 2000,
+      "launchShowDuration": 0,
       "launchAutoHide": true,
-      "backgroundColor": "#000000",
+      "backgroundColor": "#FAF7EE",
       "showSpinner": false,
-      "splashFullScreen": true,
-      "splashImmersive": true,
-      "androidSplashResourceName": "splash"
+      "splashFullScreen": false,
+      "splashImmersive": false
     },
     "StatusBar": {
-      "overlaysWebView": true,
+      "overlaysWebView": false,
       "style": "DARK",
-      "backgroundColor": "#00000000"
+      "backgroundColor": "#3A125E"
+    },
+    "FirebaseAuthentication": {
+      "skipNativeAuth": false,
+      "providers": [
+        "google.com"
+      ]
     }
-  },
-  "overrideUserAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Mobile Safari/537.36"
+  }
 }

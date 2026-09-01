@@ -46,22 +46,7 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
     return () => clearInterval(interval);
   }, []);
 
-  // Handle Redirect Result for Capacitor
-  useEffect(() => {
-    if (window.Capacitor && window.Capacitor.isNativePlatform()) {
-      import('firebase/auth').then(({ getAuth, getRedirectResult }) => {
-        const auth = getAuth();
-        getRedirectResult(auth).then((result) => {
-          if (result && result.user) {
-            setLoading(true);
-            syncWithBackend(result.user);
-          }
-        }).catch(err => {
-          setErrorMsg(err.message.replace('Firebase: ', ''));
-        });
-      });
-    }
-  }, []);
+
 
   // Temporary dark html/body background for rubber-banding correction
   useEffect(() => {
@@ -128,42 +113,31 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
     if (!isConfigured) return setErrorMsg("Firebase is not configured!");
     setLoading(true);
     try {
+      if (window.Capacitor && window.Capacitor.isNativePlatform()) {
+        try {
+          const { FirebaseAuthentication } = await import('@capacitor-firebase/authentication');
+          const res = await FirebaseAuthentication.signInWithGoogle();
+          if (res && res.user) {
+            await syncWithBackend({
+              uid: res.user.uid,
+              email: res.user.email || '',
+              phoneNumber: res.user.phoneNumber || '',
+              displayName: res.user.displayName || res.user.email?.split('@')[0] || 'User',
+              photoURL: res.user.photoUrl || ''
+            });
+            return;
+          }
+        } catch (nativeErr) {
+          console.warn('Native Google Auth fallback:', nativeErr);
+        }
+      }
       const auth = getAuth();
       const provider = new GoogleAuthProvider();
-      if (window.Capacitor && window.Capacitor.isNativePlatform()) {
-        await import('firebase/auth').then(({ signInWithRedirect }) => signInWithRedirect(auth, provider));
-        return; // Redirect takes over
-      }
       const cred = await signInWithPopup(auth, provider, browserPopupRedirectResolver);
       await syncWithBackend(cred.user);
     } catch (err) {
-      setErrorMsg(err.message.replace('Firebase: ', ''));
-      setLoading(false);
-    }
-  };
-
-  const handleFastDirectLogin = async (email, name) => {
-    setLoading(true);
-    try {
-      const res = await fetch(`${API_URL}/api/auth/firebase-sync`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          uid: 'demo_user_' + Date.now(),
-          email: email,
-          phone: '',
-          name: name,
-          photoURL: 'https://api.dicebear.com/7.x/avataaars/svg?seed=' + name
-        })
-      });
-      const data = await res.json();
-      if (data.success) {
-        onLoginSuccess && onLoginSuccess({ uid: 'demo_user', email, displayName: name }, data.appwriteToken, data.nodeToken, data.profile);
-      } else {
-        throw new Error(data.error || 'Failed to fast login');
-      }
-    } catch (err) {
-      setErrorMsg(err.message);
+      console.error('Google Auth Error:', err);
+      setErrorMsg(err.message?.replace('Firebase: ', '') || 'Google login failed');
       setLoading(false);
     }
   };
@@ -464,15 +438,6 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
           Continue with Google
         </button>
 
-        {/* Instant Access Option (Fix for APK WebView Login Issues) */}
-        <button
-          type="button"
-          onClick={() => handleFastDirectLogin('vipno1official@gmail.com', 'Preetam Vidrohi')}
-          disabled={loading}
-          className="mt-3 w-full flex items-center justify-center gap-2 bg-white/10 hover:bg-white/15 text-white font-bold p-3.5 rounded-xl border border-white/10 text-xs tracking-wider transition-all disabled:opacity-50 cursor-pointer shadow-sm"
-        >
-          <span>⚡ Instant In-App Login</span>
-        </button>
 
       </div>
       </div>
