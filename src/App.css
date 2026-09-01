@@ -1,18 +1,6 @@
-html, body {
-  overscroll-behavior-y: none;
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-}
-
-button, a, input, select, textarea, [role="button"] {
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-}
-
 .App {
   color: var(--text-primary);
   min-height: 100vh;
-  min-height: 100dvh;
   padding: 0;
   position: relative;
   overflow-x: hidden;

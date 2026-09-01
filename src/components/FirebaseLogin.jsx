@@ -9,9 +9,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { auth, GoogleAuthProvider, isConfigured } from '../firebase';
 import { getAuth, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, RecaptchaVerifier, signInWithPhoneNumber, browserPopupRedirectResolver } from 'firebase/auth';
-import { LogIn, UserPlus, Mail, Lock, Sparkles, Flame, Fingerprint, Phone, CheckCircle, X, Zap } from 'lucide-react';
+import { LogIn, UserPlus, Mail, Lock, Sparkles, Flame, Fingerprint, Phone, CheckCircle, X } from 'lucide-react';
 
-const API_URL = import.meta.env.VITE_API_URL || 'https://seenly-go-engine.onrender.com';
+const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 
 export default function FirebaseLogin({ onLoginSuccess, onClose }) {
   const [activeTab, setActiveTab] = useState('phone'); // 'phone' or 'email'
@@ -86,83 +86,37 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
     }
   };
 
-  const handleFastDirectLogin = async (customEmail = 'vipno1official@gmail.com', customName = 'Preetam Vidrohi') => {
-    setErrorMsg('');
-    setLoading(true);
-    try {
-      const mockUser = {
-        uid: 'dev_' + customEmail.replace(/[^a-zA-Z0-9]/g, '_'),
-        email: customEmail,
-        displayName: customName,
-        photoURL: 'https://ui-avatars.com/api/?name=' + encodeURIComponent(customName) + '&background=3A125E&color=fff'
-      };
-      await syncWithBackend(mockUser);
-    } catch (err) {
-      console.error("Direct Login error:", err);
-      setErrorMsg(err.message || 'Direct sync failed');
-      setLoading(false);
-    }
-  };
-
   const handleEmailAuth = async (e) => {
     e.preventDefault();
     setErrorMsg('');
+    if (!isConfigured) return setErrorMsg("Firebase is not configured!");
     setLoading(true);
     try {
-      if (isConfigured) {
-        try {
-          const auth = getAuth();
-          let cred;
-          if (isLogin) {
-            cred = await signInWithEmailAndPassword(auth, email, password);
-          } else {
-            cred = await createUserWithEmailAndPassword(auth, email, password);
-          }
-          await syncWithBackend(cred.user);
-          return;
-        } catch (firebaseErr) {
-          console.warn("Firebase Auth fallback to direct sync:", firebaseErr);
-        }
+      const auth = getAuth();
+      let cred;
+      if (isLogin) {
+        cred = await signInWithEmailAndPassword(auth, email, password);
+      } else {
+        cred = await createUserWithEmailAndPassword(auth, email, password);
       }
-      
-      // Direct in-app backend sync fallback
-      const cleanEmail = email.trim().toLowerCase();
-      const derivedName = cleanEmail.split('@')[0];
-      const fallbackUser = {
-        uid: 'user_' + cleanEmail.replace(/[^a-zA-Z0-9]/g, '_'),
-        email: cleanEmail,
-        displayName: derivedName,
-        photoURL: 'https://ui-avatars.com/api/?name=' + encodeURIComponent(derivedName) + '&background=3A125E&color=fff'
-      };
-      await syncWithBackend(fallbackUser);
+      await syncWithBackend(cred.user);
     } catch (err) {
-      setErrorMsg(err.message ? err.message.replace('Firebase: ', '') : 'Login failed');
+      setErrorMsg(err.message.replace('Firebase: ', ''));
       setLoading(false);
     }
   };
 
   const handleGoogleLogin = async () => {
     setErrorMsg('');
+    if (!isConfigured) return setErrorMsg("Firebase is not configured!");
     setLoading(true);
     try {
-      if (isConfigured) {
-        try {
-          const auth = getAuth();
-          const provider = new GoogleAuthProvider();
-          const cred = await signInWithPopup(auth, provider, browserPopupRedirectResolver);
-          if (cred && cred.user) {
-            await syncWithBackend(cred.user);
-            return;
-          }
-        } catch (popErr) {
-          console.warn("Popup blocked or failed in WebView, falling back to direct login:", popErr);
-        }
-      }
-
-      // If in Android WebView or Popup failed, offer direct in-app login
-      await handleFastDirectLogin('vipno1official@gmail.com', 'Preetam Vidrohi');
+      const auth = getAuth();
+      const provider = new GoogleAuthProvider();
+      const cred = await signInWithPopup(auth, provider, browserPopupRedirectResolver);
+      await syncWithBackend(cred.user);
     } catch (err) {
-      setErrorMsg(err.message ? err.message.replace('Firebase: ', '') : 'Google sign-in failed');
+      setErrorMsg(err.message.replace('Firebase: ', ''));
       setLoading(false);
     }
   };
@@ -461,16 +415,6 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
             <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
           </svg>
           Continue with Google
-        </button>
-
-        {/* Instant Access Option */}
-        <button
-          type="button"
-          onClick={() => handleFastDirectLogin('vipno1official@gmail.com', 'Preetam Vidrohi')}
-          disabled={loading}
-          className="mt-3 w-full flex items-center justify-center gap-2 bg-white/10 hover:bg-white/15 text-white font-bold p-3.5 rounded-xl border border-white/10 text-xs tracking-wider transition-all disabled:opacity-50 cursor-pointer shadow-sm"
-        >
-          <span>⚡ Instant In-App Login</span>
         </button>
 
       </div>

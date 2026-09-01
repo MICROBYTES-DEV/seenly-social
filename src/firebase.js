@@ -7,7 +7,7 @@
  */
 
 import { initializeApp, getApps, getApp } from "firebase/app";
-import { getAuth, initializeAuth, browserLocalPersistence, indexedDBLocalPersistence, browserSessionPersistence, inMemoryPersistence, browserPopupRedirectResolver, GoogleAuthProvider, PhoneAuthProvider } from "firebase/auth";
+import { getAuth, initializeAuth, inMemoryPersistence, browserPopupRedirectResolver, GoogleAuthProvider, PhoneAuthProvider } from "firebase/auth";
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyBa-APf7WF-UELWwz7THC9yxx46fvIzHb8",
@@ -26,23 +26,20 @@ if (firebaseConfig.apiKey && firebaseConfig.apiKey !== "YOUR_FIREBASE_API_KEY") 
   try {
     if (getApps().length === 0) {
       app = initializeApp(firebaseConfig);
-      try {
-        auth = initializeAuth(app, { 
-          persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, inMemoryPersistence],
-          popupRedirectResolver: browserPopupRedirectResolver
-        });
-      } catch(initAuthErr) {
-        auth = getAuth(app);
-      }
+      auth = initializeAuth(app, { 
+        persistence: inMemoryPersistence,
+        popupRedirectResolver: browserPopupRedirectResolver
+      });
     } else {
       app = getApp();
       auth = getAuth(app);
     }
     isConfigured = true;
-    console.log("🔥 Firebase initialized successfully with persistent session!");
+    console.log("🔥 Firebase initialized successfully!");
   } catch (error) {
     console.error("🔥 Firebase init error:", error);
   }
 }
 
 export { auth, GoogleAuthProvider, PhoneAuthProvider, isConfigured };
+

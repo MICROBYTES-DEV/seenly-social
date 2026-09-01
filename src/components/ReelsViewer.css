@@ -5,27 +5,26 @@
 .reel-bottom-info {
   position: absolute;
   left: 0;
-  right: 68px;
-  bottom: calc(52px + env(safe-area-inset-bottom, 0px));
-  z-index: 20;
-  padding: 16px 16px 12px 16px;
+  right: 0;
+  bottom: 0px;
+  z-index: 3;
+  padding: 24px 20px 18px 20px;
   color: #fff;
-  text-shadow: 0 1px 4px rgba(0,0,0,0.6) !important;
+  text-shadow: none !important;
   background: none !important;
-  pointer-events: none;
 }
 
 /* Redesigned action col */
 .reel-actions-col {
   position: absolute;
-  right: 10px;
-  bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+  right: 12px;
+  bottom: 24px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   align-items: center;
-  z-index: 25;
-  padding-bottom: 8px;
+  z-index: 10;
+  padding-bottom: 30px;
 }
 
 .reel-action-item {
@@ -148,36 +147,10 @@
   z-index: 0;
 }
 
-.reel-video-el { 
-  position: relative; 
-  z-index: 1; 
-  width: 100%; 
-  height: 100%; 
-  object-fit: cover; 
-  object-position: center center; 
-  background-color: transparent; 
-}
+.reel-video-el { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: contain; object-position: center top; background-color: transparent; }
 
-.reels-container { 
-  width: 100%; 
-  height: 100%; 
-  height: 100dvh; 
-  overflow-x: hidden; 
-  -ms-overflow-style: none; 
-  scrollbar-width: none; 
-  background-color: #000; 
-}
+.reels-container { width: 100%; overflow-x: hidden; -ms-overflow-style: none; scrollbar-width: none; background-color: #000; }
 .reels-container::-webkit-scrollbar { display: none; }
-
-.reel-frame {
-  width: 100%;
-  height: 100%;
-  height: 100dvh;
-  flex-shrink: 0;
-  position: relative;
-  scroll-snap-align: start;
-  background-color: #000;
-}
 
 /* Simple Black Bottom Navbar Overlay */
 .clips-black-navbar {
