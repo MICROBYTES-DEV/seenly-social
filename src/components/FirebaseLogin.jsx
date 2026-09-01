@@ -46,6 +46,23 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
     return () => clearInterval(interval);
   }, []);
 
+  // Handle Redirect Result for Capacitor
+  useEffect(() => {
+    if (window.Capacitor && window.Capacitor.isNativePlatform()) {
+      import('firebase/auth').then(({ getAuth, getRedirectResult }) => {
+        const auth = getAuth();
+        getRedirectResult(auth).then((result) => {
+          if (result && result.user) {
+            setLoading(true);
+            syncWithBackend(result.user);
+          }
+        }).catch(err => {
+          setErrorMsg(err.message.replace('Firebase: ', ''));
+        });
+      });
+    }
+  }, []);
+
   // Temporary dark html/body background for rubber-banding correction
   useEffect(() => {
     const originalHtmlBg = document.documentElement.style.backgroundColor;
@@ -113,6 +130,10 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
     try {
       const auth = getAuth();
       const provider = new GoogleAuthProvider();
+      if (window.Capacitor && window.Capacitor.isNativePlatform()) {
+        await import('firebase/auth').then(({ signInWithRedirect }) => signInWithRedirect(auth, provider));
+        return; // Redirect takes over
+      }
       const cred = await signInWithPopup(auth, provider, browserPopupRedirectResolver);
       await syncWithBackend(cred.user);
     } catch (err) {

@@ -169,6 +169,7 @@ function HardwareManagedVideo({ src, poster, isActive, isMuted, volume = 1, onLo
       ref={videoRef}
       src={src}
       className="reel-video-el select-none pointer-events-none"
+      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
       controlsList="nodownload nofullscreen noremoteplayback"
       disablePictureInPicture
       disableRemotePlayback

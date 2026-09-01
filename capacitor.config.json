@@ -9,17 +9,17 @@
       "*.googleapis.com",
       "accounts.google.com",
       "*.google.com"
-    ],
-    "appendUserAgent": "Mobile AppWebView"
+    ]
   },
   "plugins": {
     "SplashScreen": {
-      "launchShowDuration": 0,
+      "launchShowDuration": 2000,
       "launchAutoHide": true,
-      "backgroundColor": "#00000000",
+      "backgroundColor": "#000000",
       "showSpinner": false,
-      "splashFullScreen": false,
-      "splashImmersive": false
+      "splashFullScreen": true,
+      "splashImmersive": true,
+      "androidSplashResourceName": "splash"
     },
     "StatusBar": {
       "overlaysWebView": true,
@@ -27,5 +27,5 @@
       "backgroundColor": "#00000000"
     }
   },
-  "appendUserAgent": "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/110.0.5481.153 Mobile Safari/537.36"
+  "overrideUserAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Mobile Safari/537.36"
 }

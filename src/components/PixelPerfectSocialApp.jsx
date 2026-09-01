@@ -1175,9 +1175,9 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       {viewMode !== 'desktop' && activeTab !== 'stories' && activeTab !== 'add' && activeTab !== 'messages' && (
         <>
           {/* Transparent Status Bar Spacer */}
-          <div className="w-full shrink-0 md:hidden pointer-events-none" style={{ height: 'max(env(safe-area-inset-top, 0px), 28px)', backgroundColor: 'transparent' }} />
+          <div className="fixed top-0 w-full shrink-0 md:hidden pointer-events-none z-50" style={{ height: 'max(env(safe-area-inset-top, 0px), 28px)', backgroundColor: 'transparent' }} />
           <header 
-            className="sticky z-50 bg-white border-b border-gray-200 pr-3 pl-2 flex justify-between items-center shrink-0"
+            className="fixed w-full z-40 bg-white/90 backdrop-blur-md border-b border-gray-200 pr-3 pl-2 flex justify-between items-center shrink-0"
             style={{ top: 'max(env(safe-area-inset-top, 0px), 28px)', paddingTop: '2px', paddingBottom: '2px', minHeight: '40px' }}
           >
           <div className={`flex items-center cursor-pointer select-none ${viewMode === 'desktop' ? 'md:hidden' : ''}`} onClick={() => setActiveTab('home')}>
@@ -1227,6 +1227,10 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
 
       {/* 2. Main Content Area */}
       <main className="flex-1 overflow-y-auto hide-scrollbar relative overscroll-y-none">
+        {/* Spacer for fixed header (skip on clips/stories/messages/add) */}
+        {viewMode !== 'desktop' && !['clips', 'stories', 'add', 'messages'].includes(activeTab) && (
+          <div style={{ height: 'calc(max(env(safe-area-inset-top, 0px), 28px) + 40px)' }} className="w-full shrink-0" />
+        )}
         {activeTab === 'home' && (
           <div className="pb-24 pt-2 px-1 flex flex-col gap-5">
             {/* Global Trending Status Horizontal Scroll */}
