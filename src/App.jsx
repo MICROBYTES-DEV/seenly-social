@@ -1,4 +1,5 @@
 import DeveloperControlPanel from './components/DeveloperControlPanel';
+import FirebaseLogin from './components/FirebaseLogin';
 /**
  * @project Seenly Social (Dencewance) Open Source Client
  * @license GPL-3.0
@@ -29,6 +30,9 @@ function App() {
       }
       if (tab === 'analytics' || params.get('analytics') === 'true') {
         return 'developer';
+      }
+      if (params.get('auth_mode') === 'mobile_app_redirect' || params.get('mode') === 'auth_bridge') {
+        return 'auth_bridge';
       }
     } catch(e) {}
     return 'main';
@@ -94,6 +98,14 @@ function App() {
 
   if (currentRoute === 'analytics') {
     return <AnalyticsDashboard onClose={() => setCurrentRoute('main')} />;
+  }
+
+  if (currentRoute === 'auth_bridge') {
+    return (
+      <div className="fixed inset-0 z-[99999] h-[100dvh] w-[100dvw] bg-black overflow-y-auto">
+        <FirebaseLogin onClose={() => { window.location.href = '/'; }} />
+      </div>
+    );
   }
 
   const isRealMobile = (window.Capacitor && window.Capacitor.isNativePlatform()) || window.innerWidth <= 768;

@@ -77,6 +77,16 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
       });
       const data = await res.json();
       if (data.success) {
+        // Deep Link Bridge for Chrome Mobile Web Auth
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('auth_mode') === 'mobile_app_redirect' || urlParams.get('mode') === 'auth_bridge') {
+          const finalId = data.profile?._id || data.profile?.id || user.uid;
+          const deepLink = `seenly://auth-callback?adminToken=${encodeURIComponent(data.nodeToken || '')}&adminId=${encodeURIComponent(finalId)}&appwriteToken=${encodeURIComponent(data.appwriteToken || '')}&userEmail=${encodeURIComponent(user.email || data.profile?.email || '')}&userName=${encodeURIComponent(user.displayName || data.profile?.name || '')}&userAvatar=${encodeURIComponent(user.photoURL || data.profile?.avatar_url || '')}&userRole=${encodeURIComponent(data.profile?.role || 'user')}`;
+          
+          window.location.href = deepLink;
+          return;
+        }
+
         onLoginSuccess && onLoginSuccess(user, data.appwriteToken, data.nodeToken, data.profile);
       } else {
         throw new Error(data.error || 'Failed to sync with Appwrite');
@@ -114,22 +124,11 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
     setLoading(true);
     try {
       if (window.Capacitor && window.Capacitor.isNativePlatform()) {
-        try {
-          const { FirebaseAuthentication } = await import('@capacitor-firebase/authentication');
-          const res = await FirebaseAuthentication.signInWithGoogle();
-          if (res && res.user) {
-            await syncWithBackend({
-              uid: res.user.uid,
-              email: res.user.email || '',
-              phoneNumber: res.user.phoneNumber || '',
-              displayName: res.user.displayName || res.user.email?.split('@')[0] || 'User',
-              photoURL: res.user.photoUrl || ''
-            });
-            return;
-          }
-        } catch (nativeErr) {
-          console.warn('Native Google Auth fallback:', nativeErr);
-        }
+        // Open Chrome directly for Google Auth with Deep Link return to Seenly App
+        const authRedirectUrl = 'https://www.seenly.social/?auth_mode=mobile_app_redirect';
+        window.open(authRedirectUrl, '_system');
+        setLoading(false);
+        return;
       }
       const auth = getAuth();
       const provider = new GoogleAuthProvider();
