@@ -1971,8 +1971,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       </main>
 
       {/* 3. Bottom Navigation Bar */}
-      {viewMode !== 'desktop' && activeTab !== 'stories' && activeTab !== 'add' && activeTab !== 'messages' && (
-        <nav className="absolute bottom-0 left-0 right-0 bg-[#F4ECD8] border-t border-gray-200/50 z-50 shrink-0 flex flex-col pb-[env(safe-area-inset-bottom)]">
+      {viewMode !== 'desktop' && activeTab !== 'add' && activeTab !== 'messages' && (
+        <nav className={`absolute bottom-0 left-0 right-0 z-50 shrink-0 flex flex-col pb-[env(safe-area-inset-bottom)] transition-colors duration-200 ${activeTab === 'stories' ? 'bg-black/90 border-t border-white/10 text-white backdrop-blur-md' : 'bg-[#F4ECD8] border-t border-gray-200/50'}`}>
           <div className="flex justify-around items-center h-[48px] px-1">
             
             {/* Tab 1: Home */}
@@ -1985,13 +1985,13 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             >
               <Home 
                 size={20} 
-                className={`transition-colors duration-200 ${activeTab === 'home' ? 'text-[#3A125E]' : 'text-[#3A125E]/60'}`} 
+                className={`transition-colors duration-200 ${activeTab === 'home' ? (activeTab === 'stories' ? 'text-white' : 'text-[#3A125E]') : (activeTab === 'stories' ? 'text-white/60' : 'text-[#3A125E]/60')}`} 
                 strokeWidth={activeTab === 'home' ? 2.5 : 2} 
               />
-              <span className={`text-[9px] font-bold ${activeTab === 'home' ? 'text-[#3A125E]' : 'text-[#3A125E]/60'}`}>Home</span>
+              <span className={`text-[9px] font-bold ${activeTab === 'home' ? (activeTab === 'stories' ? 'text-white' : 'text-[#3A125E]') : (activeTab === 'stories' ? 'text-white/60' : 'text-[#3A125E]/60')}`}>Home</span>
             </button>
 
-            {/* Tab 2: Stories (Clips) - Swapped with Discover */}
+            {/* Tab 2: Stories (Clips) */}
             <button 
               onClick={() => {
                 setViewingMedia('reel');
@@ -2002,7 +2002,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             >
               <div className={`w-[24px] h-[24px] flex items-center justify-center transition-transform ${activeTab === 'stories' ? 'scale-105' : 'opacity-85'}`}>
                 <img 
-                  src={CLIPS_ICON_DARK} 
+                  src={activeTab === 'stories' ? CLIPS_ICON_WHITE : CLIPS_ICON_DARK} 
                   alt="Clips" 
                   className="w-full h-full object-contain"
                   loading="eager"
@@ -2011,7 +2011,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                   draggable={false}
                 />
               </div>
-              <span className={`text-[9px] font-extrabold ${activeTab === 'stories' ? 'text-[#3A125E]' : 'text-[#3A125E]/70'}`}>Clips</span>
+              <span className={`text-[9px] font-extrabold ${activeTab === 'stories' ? 'text-white' : 'text-[#3A125E]/70'}`}>Clips</span>
             </button>
 
             {/* Tab 3: Add (Seenly Clips Style) */}
@@ -2026,17 +2026,17 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               </div>
             </button>
 
-            {/* Tab 4: Search (Discover) - Swapped with Clips */}
+            {/* Tab 4: Search (Discover) */}
             <button 
               onClick={() => setActiveTab('search')}
               className="flex flex-col items-center justify-center flex-1 h-full relative cursor-pointer gap-[2px]"
             >
               <Search 
                 size={20} 
-                className={`transition-colors duration-200 ${activeTab === 'search' ? 'text-[#3A125E]' : 'text-[#3A125E]/60'}`} 
+                className={`transition-colors duration-200 ${activeTab === 'search' ? (activeTab === 'stories' ? 'text-white' : 'text-[#3A125E]') : (activeTab === 'stories' ? 'text-white/60' : 'text-[#3A125E]/60')}`} 
                 strokeWidth={activeTab === 'search' ? 2.5 : 2} 
               />
-              <span className={`text-[9px] font-bold ${activeTab === 'search' ? 'text-[#3A125E]' : 'text-[#3A125E]/60'}`}>Discover</span>
+              <span className={`text-[9px] font-bold ${activeTab === 'search' ? (activeTab === 'stories' ? 'text-white' : 'text-[#3A125E]') : (activeTab === 'stories' ? 'text-white/60' : 'text-[#3A125E]/60')}`}>Discover</span>
             </button>
 
             {/* Tab 5: Profile */}
@@ -2049,10 +2049,10 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             >
               <User 
                 size={20} 
-                className={`transition-colors duration-200 ${activeTab === 'profile' ? 'text-[#3A125E]' : 'text-[#3A125E]/60'}`} 
+                className={`transition-colors duration-200 ${activeTab === 'profile' ? (activeTab === 'stories' ? 'text-white' : 'text-[#3A125E]') : (activeTab === 'stories' ? 'text-white/60' : 'text-[#3A125E]/60')}`} 
                 strokeWidth={activeTab === 'profile' ? 2.5 : 2} 
               />
-              <span className={`text-[9px] font-bold ${activeTab === 'profile' ? 'text-[#3A125E]' : 'text-[#3A125E]/60'}`}>Profile</span>
+              <span className={`text-[9px] font-bold ${activeTab === 'profile' ? (activeTab === 'stories' ? 'text-white' : 'text-[#3A125E]') : (activeTab === 'stories' ? 'text-white/60' : 'text-[#3A125E]/60')}`}>Profile</span>
             </button>
 
           </div>
