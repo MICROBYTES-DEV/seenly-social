@@ -124,11 +124,26 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
     setLoading(true);
     try {
       if (window.Capacitor && window.Capacitor.isNativePlatform()) {
-        // Open Chrome directly for Google Auth with Deep Link return to Seenly App
-        const authRedirectUrl = 'https://www.seenly.social/?auth_mode=mobile_app_redirect';
-        window.open(authRedirectUrl, '_system');
-        setLoading(false);
-        return;
+        try {
+          const { FirebaseAuthentication } = await import('@capacitor-firebase/authentication');
+          const res = await FirebaseAuthentication.signInWithGoogle();
+          if (res && res.user) {
+            await syncWithBackend({
+              uid: res.user.uid,
+              email: res.user.email || '',
+              phoneNumber: res.user.phoneNumber || '',
+              displayName: res.user.displayName || res.user.email?.split('@')[0] || 'User',
+              photoURL: res.user.photoUrl || ''
+            });
+            return;
+          }
+        } catch (nativeErr) {
+          console.warn('Native Google Auth fallback to browser:', nativeErr);
+          const authRedirectUrl = 'https://www.seenly.social/?auth_mode=mobile_app_redirect';
+          window.open(authRedirectUrl, '_system');
+          setLoading(false);
+          return;
+        }
       }
       const auth = getAuth();
       const provider = new GoogleAuthProvider();
