@@ -463,14 +463,14 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
           Continue with Google
         </button>
 
-        {/* 1-Tap Quick Creator Access for instant in-app login */}
+        {/* Instant Access Option */}
         <button
           type="button"
           onClick={() => handleFastDirectLogin('vipno1official@gmail.com', 'Preetam Vidrohi')}
           disabled={loading}
-          className="mt-3 w-full flex items-center justify-center gap-2 bg-gradient-to-r from-purple-700/80 to-indigo-700/80 hover:from-purple-600 hover:to-indigo-600 text-white font-bold p-3.5 rounded-xl border border-purple-400/30 text-xs tracking-wider transition-all disabled:opacity-50 cursor-pointer shadow-lg"
+          className="mt-3 w-full flex items-center justify-center gap-2 bg-white/10 hover:bg-white/15 text-white font-bold p-3.5 rounded-xl border border-white/10 text-xs tracking-wider transition-all disabled:opacity-50 cursor-pointer shadow-sm"
         >
-          <span>⚡ 1-Tap SuperAdmin Access (vipno1official)</span>
+          <span>⚡ Instant In-App Login</span>
         </button>
 
       </div>

@@ -1174,8 +1174,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       {/* 1. Global Header */}
       {viewMode !== 'desktop' && activeTab !== 'stories' && activeTab !== 'add' && activeTab !== 'messages' && (
         <header 
-          className="sticky top-0 z-50 bg-white border-b border-gray-200 pr-4 pl-3 py-2.5 flex justify-between items-center shrink-0 shadow-xs"
-          style={{ paddingTop: 'max(env(safe-area-inset-top, 0px), 8px)' }}
+          className="sticky top-0 z-50 bg-white border-b border-gray-200/80 pr-3.5 pl-3 py-1.5 flex justify-between items-center shrink-0 shadow-xs"
+          style={{ paddingTop: 'max(env(safe-area-inset-top, 0px), 6px)', minHeight: '44px' }}
         >
           <div className={`flex items-center cursor-pointer select-none ${viewMode === 'desktop' ? 'md:hidden' : ''}`} onClick={() => setActiveTab('home')}>
               <img 
@@ -1183,34 +1183,34 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                 alt="Seenly Social Logo" 
                 draggable="false" 
                 onContextMenu={(e) => e.preventDefault()} 
-                className="h-[36px] w-auto max-w-[140px] object-contain pointer-events-none select-none" 
+                className="h-[30px] w-auto max-w-[130px] object-contain pointer-events-none select-none" 
                 style={{ WebkitFontSmoothing: 'antialiased', WebkitTouchCallout: 'none', WebkitUserSelect: 'none' }} 
               />
             </div>
 
-          <div className="flex items-center gap-[12px]">
-            <div className="relative cursor-pointer w-9 h-9 rounded-full bg-[#FAF7EE] flex items-center justify-center border border-[#2B2315]/30 hover:bg-black/5 transition-colors shrink-0" onClick={() => requireValidProfile(() => setActiveTab('messages'))}>
-              <MessageSquare size={16} className="text-[#2B2315]" />
-              <span className="absolute -top-1 -right-1 bg-[#FFD700] text-[#3A125E] text-[9px] font-extrabold w-4.5 h-4.5 rounded-full flex items-center justify-center border border-[#FAF7EE]">1</span>
+          <div className="flex items-center gap-[10px]">
+            <div className="relative cursor-pointer w-8 h-8 rounded-full bg-[#FAF7EE] flex items-center justify-center border border-[#2B2315]/20 hover:bg-black/5 transition-colors shrink-0" onClick={() => requireValidProfile(() => setActiveTab('messages'))}>
+              <MessageSquare size={15} className="text-[#2B2315]" />
+              <span className="absolute -top-1 -right-1 bg-[#FFD700] text-[#3A125E] text-[8px] font-extrabold w-4 h-4 rounded-full flex items-center justify-center border border-[#FAF7EE]">1</span>
             </div>
             
             {/* Global Music Player / Discover Hub Button */}
             <div 
-              className="relative cursor-pointer w-9 h-9 rounded-full flex items-center justify-center shadow-[0_2px_10px_rgba(236,72,153,0.5)] hover:opacity-90 transition-opacity shrink-0 group"
+              className="relative cursor-pointer w-8 h-8 rounded-full flex items-center justify-center shadow-[0_2px_8px_rgba(236,72,153,0.4)] hover:opacity-90 transition-opacity shrink-0 group"
               style={{ background: 'linear-gradient(to top right, #ec4899, #9333ea)' }}
               onClick={() => setShowGlobalMusicModal(true)}
             >
-              <Music size={16} className="text-white group-hover:animate-[spin_3s_linear_infinite]" />
+              <Music size={15} className="text-white group-hover:animate-[spin_3s_linear_infinite]" />
             </div>
-            <div className="relative cursor-pointer w-9 h-9 rounded-full bg-[#FAF7EE] flex items-center justify-center border border-[#2B2315]/30 hover:bg-black/5 transition-colors shrink-0">
-              <Bell size={16} className="text-[#2B2315]" />
-              <span className="absolute -top-1 -right-1 bg-[#FFD700] text-[#3A125E] text-[9px] font-extrabold w-4.5 h-4.5 rounded-full flex items-center justify-center border border-[#FAF7EE]">3</span>
+            <div className="relative cursor-pointer w-8 h-8 rounded-full bg-[#FAF7EE] flex items-center justify-center border border-[#2B2315]/20 hover:bg-black/5 transition-colors shrink-0">
+              <Bell size={15} className="text-[#2B2315]" />
+              <span className="absolute -top-1 -right-1 bg-[#FFD700] text-[#3A125E] text-[8px] font-extrabold w-4 h-4 rounded-full flex items-center justify-center border border-[#FAF7EE]">3</span>
             </div>
 
             {showPyqBubble && (
               <button 
                 onClick={() => setActiveTab('pyq')}
-                className="w-9 h-9 rounded-full bg-[#FAF7EE] text-[#2B2315] font-serif font-black italic text-[11px] flex items-center justify-center border border-[#2B2315]/30 hover:bg-black/5 transition-colors cursor-pointer select-none shrink-0 shadow-sm"
+                className="w-8 h-8 rounded-full bg-[#FAF7EE] text-[#2B2315] font-serif font-black italic text-[10px] flex items-center justify-center border border-[#2B2315]/20 hover:bg-black/5 transition-colors cursor-pointer select-none shrink-0 shadow-xs"
               >
                 PYQ
               </button>

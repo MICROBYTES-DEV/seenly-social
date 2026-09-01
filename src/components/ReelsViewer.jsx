@@ -1658,76 +1658,76 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                     );
                   })()}
 
-                  {/* Right Action Column: Like, Comment, Share */}
-                  {(() => {
-                    const isLiked = userLikes[item._id] || item.is_liked_by_me;
-                    const likesCount = (item.likes || 0) + (userLikes[item._id] && !item.is_liked_by_me ? 1 : (!userLikes[item._id] && item.is_liked_by_me ? -1 : 0));
+                  {/* Right Action Column: LikeButton, Comment, Share */}
+                  <div 
+                    className="reel-actions-col pointer-events-auto"
+                    style={{
+                      position: 'absolute',
+                      right: '10px',
+                      bottom: 'calc(48px + env(safe-area-inset-bottom, 0px))',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: '14px',
+                      zIndex: 25,
+                      pointerEvents: 'auto'
+                    }}
+                  >
+                    {/* Like */}
+                    <div className="reel-action-item">
+                      <LikeButton
+                        reelId={item._id || item.id}
+                        userId={adminId}
+                        initialLikes={
+                          likedTracking[item._id || item.id]?.count !== undefined 
+                            ? likedTracking[item._id || item.id].count 
+                            : (item.likes_count || item.likes || 0)
+                        }
+                        isLikedByMe={
+                          likedTracking[item._id || item.id]?.liked !== undefined 
+                            ? likedTracking[item._id || item.id].liked 
+                            : !!item.is_liked_by_me
+                        }
+                        onLikeToggle={handleLikeReel}
+                      />
+                    </div>
 
-                    return (
-                      <div 
-                        className="reel-actions-col pointer-events-auto"
-                        style={{
-                          position: 'absolute',
-                          right: '10px',
-                          bottom: 'calc(48px + env(safe-area-inset-bottom, 0px))',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          alignItems: 'center',
-                          gap: '12px',
-                          zIndex: 25,
-                          pointerEvents: 'auto'
+                    {/* Comment */}
+                    <div className="reel-action-item">
+                      <button className="reel-action-btn" onClick={(e) => { e.stopPropagation(); setSelectedReelForComments(item._id || item.id); setShowComments(true); }}>
+                        <span className="reel-action-icon">
+                          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+                          </svg>
+                        </span>
+                      </button>
+                      <span className="reel-action-count">{item.comments_count || (item.comments ? item.comments.length : 0) || 0}</span>
+                    </div>
+
+                    {/* Share */}
+                    <div className="reel-action-item">
+                      <button 
+                        type="button"
+                        className="reel-action-btn cursor-pointer transition-transform active:scale-90" 
+                        onClick={(e) => { 
+                          e.stopPropagation(); 
+                          setClipToShare(item);
+                          setClipShareSearch('');
+                          setSentUserIds(new Set());
+                          setShowClipShareModal(true);
                         }}
+                        title="Share this Clip"
                       >
-                        {/* Like */}
-                        <div className="reel-action-item">
-                          <button className={`reel-action-btn ${isLiked ? 'like-active' : ''}`} onClick={(e) => { e.stopPropagation(); handleToggleLike(item._id); }}>
-                            <span className="reel-action-icon">
-                              <svg viewBox="0 0 24 24" width="28" height="28" fill={isLiked ? "#FF3B30" : "none"} stroke={isLiked ? "#FF3B30" : "currentColor"} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
-                              </svg>
-                            </span>
-                          </button>
-                          <span className="reel-action-count">{likesCount}</span>
-                        </div>
-
-                        {/* Comment */}
-                        <div className="reel-action-item">
-                          <button className="reel-action-btn" onClick={(e) => { e.stopPropagation(); setSelectedReelForComments(item._id); setShowComments(true); }}>
-                            <span className="reel-action-icon">
-                              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
-                              </svg>
-                            </span>
-                          </button>
-                          <span className="reel-action-count">{item.comments_count || (item.comments ? item.comments.length : 0) || 0}</span>
-                        </div>
-
-                        {/* Share */}
-                        <div className="reel-action-item">
-                          <button 
-                            type="button"
-                            className="reel-action-btn cursor-pointer transition-transform active:scale-90" 
-                            onClick={(e) => { 
-                              e.stopPropagation(); 
-                              setClipToShare(item);
-                              setClipShareSearch('');
-                              setSentUserIds(new Set());
-                              setShowClipShareModal(true);
-                            }}
-                            title="Share this Clip"
-                          >
-                            <span className="reel-action-icon">
-                              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ transform: 'rotate(15deg) translateY(-2px)' }}>
-                                <line x1="22" y1="2" x2="11" y2="13"></line>
-                                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-                              </svg>
-                            </span>
-                          </button>
-                          <span className="reel-action-count">{item.shares || 0}</span>
-                        </div>
-                      </div>
-                    );
-                  })()}
+                        <span className="reel-action-icon">
+                          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ transform: 'rotate(15deg) translateY(-2px)' }}>
+                            <line x1="22" y1="2" x2="11" y2="13"></line>
+                            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                          </svg>
+                        </span>
+                      </button>
+                      <span className="reel-action-count">{item.shares || 0}</span>
+                    </div>
+                  </div>
                 </>
               )}
 
