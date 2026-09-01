@@ -1490,7 +1490,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                 )}
               </div>
 
-              <div className="reel-top-overlay" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'absolute', top: '0px', left: '10px', right: '10px', zIndex: 10 }}>
+              <div className="reel-top-overlay" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'absolute', top: 'max(env(safe-area-inset-top, 0px), 28px)', left: '10px', right: '10px', zIndex: 10 }}>
                 <div style={{ display: 'flex', gap: '4px', alignItems: 'center', marginLeft: '-5px' }}>
                   <div className="reel-watermark-logo" style={{
                     display: 'flex', 

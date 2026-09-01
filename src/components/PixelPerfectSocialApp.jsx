@@ -1173,10 +1173,13 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
 
       {/* 1. Global Header */}
       {viewMode !== 'desktop' && activeTab !== 'stories' && activeTab !== 'add' && activeTab !== 'messages' && (
-        <header 
-          className="sticky top-0 z-50 bg-white border-b border-gray-200 pr-3 pl-2 flex justify-between items-center shrink-0"
-          style={{ paddingTop: 'max(env(safe-area-inset-top, 0px), 2px)', paddingBottom: '2px', minHeight: '40px' }}
-        >
+        <>
+          {/* Transparent Status Bar Spacer */}
+          <div className="w-full shrink-0 md:hidden pointer-events-none" style={{ height: 'max(env(safe-area-inset-top, 0px), 28px)', backgroundColor: 'transparent' }} />
+          <header 
+            className="sticky z-50 bg-white border-b border-gray-200 pr-3 pl-2 flex justify-between items-center shrink-0"
+            style={{ top: 'max(env(safe-area-inset-top, 0px), 28px)', paddingTop: '2px', paddingBottom: '2px', minHeight: '40px' }}
+          >
           <div className={`flex items-center cursor-pointer select-none ${viewMode === 'desktop' ? 'md:hidden' : ''}`} onClick={() => setActiveTab('home')}>
               <img src={seenlyLogo} alt="Seen.Ly Logo" draggable="false" onContextMenu={(e) => e.preventDefault()} className="h-[28px] object-contain mix-blend-multiply pointer-events-none" style={{ WebkitFontSmoothing: 'antialiased', WebkitTouchCallout: 'none', WebkitUserSelect: 'none' }} />
             </div>
@@ -1218,7 +1221,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               </button>
             )}
           </div>
-        </header>
+          </header>
+        </>
       )}
 
       {/* 2. Main Content Area */}
