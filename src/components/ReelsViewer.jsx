@@ -1515,7 +1515,221 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                 </div>
               </div>
 
-              {isActive && visualHud.map(v => renderVisualComponent(v.type, item, idx))}
+              {/* UNIFIED STREAMLINED REELS HUD (Creator, Caption, Music, Actions) */}
+              {isActive && (
+                <>
+                  {/* Left Bottom Info: Avatar + Handle + Follow + Caption + Tags + Music Ticker */}
+                  {(() => {
+                    const fallbackHandle = item.creator_handle || item.creator_name || 'user';
+                    const profile = getUserProfile(item.creator_id, {
+                      name: item.creator_name || 'User',
+                      username: fallbackHandle,
+                      avatar: getViewerAvatar(item.creator_handle, item.creator_name, item.creator_avatar),
+                      badge: null
+                    });
+                    const isFollowed = followedCreators[item.creator_id];
+                    const isSelf = item.creator_id === adminId || item.creator_id === localStorage.getItem('adminId');
+
+                    return (
+                      <div 
+                        className="reel-bottom-info pointer-events-auto"
+                        style={{
+                          position: 'absolute',
+                          left: '12px',
+                          right: '68px',
+                          bottom: 'calc(46px + env(safe-area-inset-bottom, 0px))',
+                          zIndex: 20,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '5px',
+                          pointerEvents: 'auto',
+                          textAlign: 'left'
+                        }}
+                      >
+                        {/* 1. Creator Line: Avatar + Username + Badges + Follow */}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'nowrap' }}>
+                          <button 
+                            onClick={(e) => { 
+                              e.stopPropagation(); 
+                              const targetId = item.creator_id || profile.username;
+                              if (onNavigateToProfile) onNavigateToProfile(targetId); 
+                              else window.location.href = `/profile/${targetId}`; 
+                            }}
+                            style={{ background: 'none', border: 'none', padding: 0, margin: 0, cursor: 'pointer', flexShrink: 0 }}
+                          >
+                            <img 
+                              src={profile.avatar} 
+                              alt="Creator" 
+                              className="w-9 h-9 rounded-full border border-white/40 object-cover shadow-md" 
+                            />
+                          </button>
+
+                          <button 
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              const targetId = item.creator_id || item.creator_name;
+                              if (onNavigateToProfile) onNavigateToProfile(targetId);
+                              else window.location.href = `/profile/${targetId}`;
+                            }}
+                            style={{
+                              background: 'none',
+                              border: 'none',
+                              padding: 0,
+                              margin: 0,
+                              cursor: 'pointer',
+                              color: '#FFFFFF',
+                              fontWeight: 'bold',
+                              fontSize: '13px',
+                              textShadow: '0 1px 4px rgba(0,0,0,0.8)',
+                              maxWidth: '130px',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap'
+                            }}
+                          >
+                            @{item.creator_handle || slugifyText(item.creator_name || 'creator').replace(/-/g, '')}
+                          </button>
+
+                          {item.is_demo_creator && <span className="reel-category-badge">Demo</span>}
+                          {item.category && <span className="reel-category-badge">{item.category}</span>}
+
+                          {/* Follow Button */}
+                          {!isSelf && item.creator_id && (
+                            <button 
+                              onClick={(e) => { e.stopPropagation(); toggleFollowCreator(item); }}
+                              style={{
+                                background: isFollowed ? 'rgba(255,255,255,0.15)' : 'rgba(255,255,255,0.25)',
+                                border: '1px solid rgba(255,255,255,0.5)',
+                                borderRadius: '12px',
+                                padding: '2px 8px',
+                                fontSize: '10px',
+                                fontWeight: 'bold',
+                                color: '#FFFFFF',
+                                cursor: 'pointer',
+                                backdropFilter: 'blur(8px)',
+                                textShadow: '0 1px 2px rgba(0,0,0,0.6)',
+                                flexShrink: 0
+                              }}
+                            >
+                              {isFollowed ? 'Following' : '+ Follow'}
+                            </button>
+                          )}
+                        </div>
+
+                        {/* 2. Caption Line */}
+                        {(item.caption || item.title || item.excerpt) && (
+                          <p 
+                            style={{
+                              color: '#FFFFFF',
+                              fontSize: '12px',
+                              fontWeight: '500',
+                              lineHeight: '1.3',
+                              textShadow: '0 1px 3px rgba(0,0,0,0.8)',
+                              margin: 0,
+                              display: '-webkit-box',
+                              WebkitLineClamp: 2,
+                              WebkitBoxOrient: 'vertical',
+                              overflow: 'hidden'
+                            }}
+                          >
+                            {item.caption || item.title || item.excerpt}
+                          </p>
+                        )}
+
+                        {/* 3. Hashtags */}
+                        {item.tags && item.tags.length > 0 && (
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                            {item.tags.slice(0, 3).map(tag => (
+                              <span key={tag} style={{ color: '#E0D4FC', fontSize: '11px', fontWeight: '600', textShadow: '0 1px 2px rgba(0,0,0,0.8)' }}>
+                                #{tag.replace(/^#/, '')}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+
+                        {/* 4. Music Audio Line */}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '5px', marginTop: '1px' }}>
+                          <span style={{ fontSize: '12px' }}>🎵</span>
+                          <span style={{ color: '#FFFFFF', fontSize: '11px', fontWeight: '600', textShadow: '0 1px 2px rgba(0,0,0,0.8)', opacity: 0.9, maxWidth: '180px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {item.music_title || 'Original audio'}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  {/* Right Action Column: Like, Comment, Share */}
+                  {(() => {
+                    const isLiked = userLikes[item._id] || item.is_liked_by_me;
+                    const likesCount = (item.likes || 0) + (userLikes[item._id] && !item.is_liked_by_me ? 1 : (!userLikes[item._id] && item.is_liked_by_me ? -1 : 0));
+
+                    return (
+                      <div 
+                        className="reel-actions-col pointer-events-auto"
+                        style={{
+                          position: 'absolute',
+                          right: '10px',
+                          bottom: 'calc(48px + env(safe-area-inset-bottom, 0px))',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          gap: '12px',
+                          zIndex: 25,
+                          pointerEvents: 'auto'
+                        }}
+                      >
+                        {/* Like */}
+                        <div className="reel-action-item">
+                          <button className={`reel-action-btn ${isLiked ? 'like-active' : ''}`} onClick={(e) => { e.stopPropagation(); handleToggleLike(item._id); }}>
+                            <span className="reel-action-icon">
+                              <svg viewBox="0 0 24 24" width="28" height="28" fill={isLiked ? "#FF3B30" : "none"} stroke={isLiked ? "#FF3B30" : "currentColor"} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                              </svg>
+                            </span>
+                          </button>
+                          <span className="reel-action-count">{likesCount}</span>
+                        </div>
+
+                        {/* Comment */}
+                        <div className="reel-action-item">
+                          <button className="reel-action-btn" onClick={(e) => { e.stopPropagation(); setSelectedReelForComments(item._id); setShowComments(true); }}>
+                            <span className="reel-action-icon">
+                              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+                              </svg>
+                            </span>
+                          </button>
+                          <span className="reel-action-count">{item.comments_count || (item.comments ? item.comments.length : 0) || 0}</span>
+                        </div>
+
+                        {/* Share */}
+                        <div className="reel-action-item">
+                          <button 
+                            type="button"
+                            className="reel-action-btn cursor-pointer transition-transform active:scale-90" 
+                            onClick={(e) => { 
+                              e.stopPropagation(); 
+                              setClipToShare(item);
+                              setClipShareSearch('');
+                              setSentUserIds(new Set());
+                              setShowClipShareModal(true);
+                            }}
+                            title="Share this Clip"
+                          >
+                            <span className="reel-action-icon">
+                              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ transform: 'rotate(15deg) translateY(-2px)' }}>
+                                <line x1="22" y1="2" x2="11" y2="13"></line>
+                                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                              </svg>
+                            </span>
+                          </button>
+                          <span className="reel-action-count">{item.shares || 0}</span>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </>
+              )}
 
               {idx > 0 && (
                 <button

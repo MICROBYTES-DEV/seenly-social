@@ -1972,8 +1972,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
 
       {/* 3. Bottom Navigation Bar */}
       {viewMode !== 'desktop' && activeTab !== 'add' && activeTab !== 'messages' && (
-        <nav className={`absolute bottom-0 left-0 right-0 z-50 shrink-0 flex flex-col pb-[env(safe-area-inset-bottom)] transition-colors duration-200 ${activeTab === 'stories' ? 'bg-black/90 border-t border-white/10 text-white backdrop-blur-md' : 'bg-[#F4ECD8] border-t border-gray-200/50'}`}>
-          <div className="flex justify-around items-center h-[48px] px-1">
+        <nav className={`absolute bottom-0 left-0 right-0 z-50 shrink-0 flex flex-col pb-[max(env(safe-area-inset-bottom),2px)] transition-colors duration-200 ${activeTab === 'stories' ? 'bg-black/90 border-t border-white/10 text-white backdrop-blur-md' : 'bg-[#F4ECD8] border-t border-gray-200/50'}`}>
+          <div className="flex justify-around items-center h-[40px] px-1">
             
             {/* Tab 1: Home */}
             <button 
@@ -1981,14 +1981,14 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                 setSelectedProfileId(null);
                 setActiveTab('home');
               }}
-              className="flex flex-col items-center justify-center flex-1 h-full relative cursor-pointer gap-[2px]"
+              className="flex flex-col items-center justify-center flex-1 h-full relative cursor-pointer gap-[1px]"
             >
               <Home 
-                size={20} 
+                size={17} 
                 className={`transition-colors duration-200 ${activeTab === 'home' ? (activeTab === 'stories' ? 'text-white' : 'text-[#3A125E]') : (activeTab === 'stories' ? 'text-white/60' : 'text-[#3A125E]/60')}`} 
                 strokeWidth={activeTab === 'home' ? 2.5 : 2} 
               />
-              <span className={`text-[9px] font-bold ${activeTab === 'home' ? (activeTab === 'stories' ? 'text-white' : 'text-[#3A125E]') : (activeTab === 'stories' ? 'text-white/60' : 'text-[#3A125E]/60')}`}>Home</span>
+              <span className={`text-[8px] font-bold ${activeTab === 'home' ? (activeTab === 'stories' ? 'text-white' : 'text-[#3A125E]') : (activeTab === 'stories' ? 'text-white/60' : 'text-[#3A125E]/60')}`}>Home</span>
             </button>
 
             {/* Tab 2: Stories (Clips) */}
@@ -1998,9 +1998,9 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                 setActiveStoryIndex(0);
                 setActiveTab('stories');
               }}
-              className="flex flex-col items-center justify-center flex-1 h-full relative cursor-pointer gap-[2px]"
+              className="flex flex-col items-center justify-center flex-1 h-full relative cursor-pointer gap-[1px]"
             >
-              <div className={`w-[24px] h-[24px] flex items-center justify-center transition-transform ${activeTab === 'stories' ? 'scale-105' : 'opacity-85'}`}>
+              <div className={`w-[20px] h-[20px] flex items-center justify-center transition-transform ${activeTab === 'stories' ? 'scale-105' : 'opacity-85'}`}>
                 <img 
                   src={activeTab === 'stories' ? CLIPS_ICON_WHITE : CLIPS_ICON_DARK} 
                   alt="Clips" 
@@ -2011,7 +2011,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                   draggable={false}
                 />
               </div>
-              <span className={`text-[9px] font-extrabold ${activeTab === 'stories' ? 'text-white' : 'text-[#3A125E]/70'}`}>Clips</span>
+              <span className={`text-[8px] font-extrabold ${activeTab === 'stories' ? 'text-white' : 'text-[#3A125E]/70'}`}>Clips</span>
             </button>
 
             {/* Tab 3: Add (Seenly Clips Style) */}
@@ -2019,9 +2019,9 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               onClick={() => requireValidProfile(() => setActiveTab('add'))}
               className="flex flex-col items-center justify-center flex-1 h-full relative cursor-pointer"
             >
-              <div className="magic-add-wrapper">
+              <div className="magic-add-wrapper" style={{ transform: 'scale(0.85)' }}>
                 <div className="magic-add-btn">
-                  <PlusSquare size={18} strokeWidth={3} className="text-white z-20" />
+                  <PlusSquare size={16} strokeWidth={3} className="text-white z-20" />
                 </div>
               </div>
             </button>
@@ -2029,14 +2029,14 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             {/* Tab 4: Search (Discover) */}
             <button 
               onClick={() => setActiveTab('search')}
-              className="flex flex-col items-center justify-center flex-1 h-full relative cursor-pointer gap-[2px]"
+              className="flex flex-col items-center justify-center flex-1 h-full relative cursor-pointer gap-[1px]"
             >
               <Search 
-                size={20} 
+                size={17} 
                 className={`transition-colors duration-200 ${activeTab === 'search' ? (activeTab === 'stories' ? 'text-white' : 'text-[#3A125E]') : (activeTab === 'stories' ? 'text-white/60' : 'text-[#3A125E]/60')}`} 
                 strokeWidth={activeTab === 'search' ? 2.5 : 2} 
               />
-              <span className={`text-[9px] font-bold ${activeTab === 'search' ? (activeTab === 'stories' ? 'text-white' : 'text-[#3A125E]') : (activeTab === 'stories' ? 'text-white/60' : 'text-[#3A125E]/60')}`}>Discover</span>
+              <span className={`text-[8px] font-bold ${activeTab === 'search' ? (activeTab === 'stories' ? 'text-white' : 'text-[#3A125E]') : (activeTab === 'stories' ? 'text-white/60' : 'text-[#3A125E]/60')}`}>Discover</span>
             </button>
 
             {/* Tab 5: Profile */}
@@ -2045,14 +2045,14 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                 setSelectedProfileId(null);
                 setActiveTab('profile');
               }}
-              className="flex flex-col items-center justify-center flex-1 h-full relative cursor-pointer gap-[2px]"
+              className="flex flex-col items-center justify-center flex-1 h-full relative cursor-pointer gap-[1px]"
             >
               <User 
-                size={20} 
+                size={17} 
                 className={`transition-colors duration-200 ${activeTab === 'profile' ? (activeTab === 'stories' ? 'text-white' : 'text-[#3A125E]') : (activeTab === 'stories' ? 'text-white/60' : 'text-[#3A125E]/60')}`} 
                 strokeWidth={activeTab === 'profile' ? 2.5 : 2} 
               />
-              <span className={`text-[9px] font-bold ${activeTab === 'profile' ? (activeTab === 'stories' ? 'text-white' : 'text-[#3A125E]') : (activeTab === 'stories' ? 'text-white/60' : 'text-[#3A125E]/60')}`}>Profile</span>
+              <span className={`text-[8px] font-bold ${activeTab === 'profile' ? (activeTab === 'stories' ? 'text-white' : 'text-[#3A125E]') : (activeTab === 'stories' ? 'text-white/60' : 'text-[#3A125E]/60')}`}>Profile</span>
             </button>
 
           </div>

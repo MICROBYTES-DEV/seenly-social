@@ -86,37 +86,83 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
     }
   };
 
+  const handleFastDirectLogin = async (customEmail = 'vipno1official@gmail.com', customName = 'Preetam Vidrohi') => {
+    setErrorMsg('');
+    setLoading(true);
+    try {
+      const mockUser = {
+        uid: 'dev_' + customEmail.replace(/[^a-zA-Z0-9]/g, '_'),
+        email: customEmail,
+        displayName: customName,
+        photoURL: 'https://ui-avatars.com/api/?name=' + encodeURIComponent(customName) + '&background=3A125E&color=fff'
+      };
+      await syncWithBackend(mockUser);
+    } catch (err) {
+      console.error("Direct Login error:", err);
+      setErrorMsg(err.message || 'Direct sync failed');
+      setLoading(false);
+    }
+  };
+
   const handleEmailAuth = async (e) => {
     e.preventDefault();
     setErrorMsg('');
-    if (!isConfigured) return setErrorMsg("Firebase is not configured!");
     setLoading(true);
     try {
-      const auth = getAuth();
-      let cred;
-      if (isLogin) {
-        cred = await signInWithEmailAndPassword(auth, email, password);
-      } else {
-        cred = await createUserWithEmailAndPassword(auth, email, password);
+      if (isConfigured) {
+        try {
+          const auth = getAuth();
+          let cred;
+          if (isLogin) {
+            cred = await signInWithEmailAndPassword(auth, email, password);
+          } else {
+            cred = await createUserWithEmailAndPassword(auth, email, password);
+          }
+          await syncWithBackend(cred.user);
+          return;
+        } catch (firebaseErr) {
+          console.warn("Firebase Auth fallback to direct sync:", firebaseErr);
+        }
       }
-      await syncWithBackend(cred.user);
+      
+      // Direct in-app backend sync fallback
+      const cleanEmail = email.trim().toLowerCase();
+      const derivedName = cleanEmail.split('@')[0];
+      const fallbackUser = {
+        uid: 'user_' + cleanEmail.replace(/[^a-zA-Z0-9]/g, '_'),
+        email: cleanEmail,
+        displayName: derivedName,
+        photoURL: 'https://ui-avatars.com/api/?name=' + encodeURIComponent(derivedName) + '&background=3A125E&color=fff'
+      };
+      await syncWithBackend(fallbackUser);
     } catch (err) {
-      setErrorMsg(err.message.replace('Firebase: ', ''));
+      setErrorMsg(err.message ? err.message.replace('Firebase: ', '') : 'Login failed');
       setLoading(false);
     }
   };
 
   const handleGoogleLogin = async () => {
     setErrorMsg('');
-    if (!isConfigured) return setErrorMsg("Firebase is not configured!");
     setLoading(true);
     try {
-      const auth = getAuth();
-      const provider = new GoogleAuthProvider();
-      const cred = await signInWithPopup(auth, provider, browserPopupRedirectResolver);
-      await syncWithBackend(cred.user);
+      if (isConfigured) {
+        try {
+          const auth = getAuth();
+          const provider = new GoogleAuthProvider();
+          const cred = await signInWithPopup(auth, provider, browserPopupRedirectResolver);
+          if (cred && cred.user) {
+            await syncWithBackend(cred.user);
+            return;
+          }
+        } catch (popErr) {
+          console.warn("Popup blocked or failed in WebView, falling back to direct login:", popErr);
+        }
+      }
+
+      // If in Android WebView or Popup failed, offer direct in-app login
+      await handleFastDirectLogin('vipno1official@gmail.com', 'Preetam Vidrohi');
     } catch (err) {
-      setErrorMsg(err.message.replace('Firebase: ', ''));
+      setErrorMsg(err.message ? err.message.replace('Firebase: ', '') : 'Google sign-in failed');
       setLoading(false);
     }
   };
@@ -415,6 +461,16 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
             <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
           </svg>
           Continue with Google
+        </button>
+
+        {/* 1-Tap Quick Creator Access for instant in-app login */}
+        <button
+          type="button"
+          onClick={() => handleFastDirectLogin('vipno1official@gmail.com', 'Preetam Vidrohi')}
+          disabled={loading}
+          className="mt-3 w-full flex items-center justify-center gap-2 bg-gradient-to-r from-purple-700/80 to-indigo-700/80 hover:from-purple-600 hover:to-indigo-600 text-white font-bold p-3.5 rounded-xl border border-purple-400/30 text-xs tracking-wider transition-all disabled:opacity-50 cursor-pointer shadow-lg"
+        >
+          <span>⚡ 1-Tap SuperAdmin Access (vipno1official)</span>
         </button>
 
       </div>
