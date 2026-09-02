@@ -62,6 +62,7 @@ import GlobalLoaderOverlay from './GlobalLoaderOverlay';
 import NetworkStatusBanner from './NetworkStatusBanner';
 import SeenlyEditorView from './SeenlyEditorView';
 import SeenlyCreateStudio from './SeenlyCreateStudio';
+import SeenlyDocsModal from './SeenlyDocsModal';
 import { io } from 'socket.io-client';
 import seenlyLogo from '../assets/seenly-logo.png';
 import seenlyLogoSvg from '../assets/seenly-logo.svg';
@@ -200,6 +201,22 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
 
     return 'home';
   });
+
+  // Documentation, Privacy & Legal Modal State
+  const [docsModalTab, setDocsModalTab] = useState(() => {
+    try {
+      const urlParams = new URLSearchParams(window.location.search);
+      const docsParam = urlParams.get('docs') || urlParams.get('doc') || urlParams.get('legal');
+      if (docsParam) return docsParam.toLowerCase();
+      if (urlParams.get('privacy') === 'true' || window.location.pathname === '/privacy') return 'privacy';
+      if (urlParams.get('e2ee') === 'true' || window.location.pathname === '/e2ee') return 'e2ee';
+      if (urlParams.get('terms') === 'true' || window.location.pathname === '/terms') return 'terms';
+      if (urlParams.get('security') === 'true' || window.location.pathname === '/security') return 'security';
+      if (urlParams.get('architecture') === 'true' || window.location.pathname === '/architecture') return 'architecture';
+    } catch(e) {}
+    return null;
+  });
+
   const [activeStoryIndex, setActiveStoryIndex] = useState(0);
   const [viewingMedia, setViewingMedia] = useState('reel');
   const [showGlobalMusicModal, setShowGlobalMusicModal] = useState(false);
@@ -1182,6 +1199,15 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                     <span className="absolute -top-1 -right-1.5 bg-[#FFD700] text-[#3A125E] text-[10px] font-extrabold w-4.5 h-4.5 rounded-full flex items-center justify-center border border-[#FAF7EE]">1</span>
                   </div>
                   <span className="text-[17px] ml-1">Messages</span>
+                </button>
+
+                {/* Documentation, Privacy & Legal Portal Link */}
+                <button 
+                  onClick={() => setDocsModalTab('privacy')} 
+                  className={`flex items-center gap-4 px-4 py-3 rounded-full transition-all ${docsModalTab ? 'bg-gradient-to-br from-white/80 to-white/40 border border-white/70 shadow-[0_4px_20px_rgba(30,10,60,0.05),_inset_0_2px_5px_rgba(255,255,255,0.9)] text-[#15052A] font-extrabold tracking-wide transform scale-[1.02] rounded-2xl' : 'font-semibold text-[#15052A]/60 tracking-wide hover:bg-white/40 hover:shadow-[0_4px_12px_rgba(30,10,60,0.03)] hover:text-[#15052A]/90 hover:scale-[1.01] rounded-2xl transition-all duration-300'}`}
+                >
+                  <Shield size={24} strokeWidth={docsModalTab ? 2.5 : 2.2} className="text-[#3A125E]" />
+                  <span className="text-[17px] ml-1">Docs & Privacy</span>
                 </button>
               </nav>
               
@@ -2251,6 +2277,18 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                 </button>
               </div>
 
+              {/* Documentation & Legal Hub Link */}
+              <button 
+                onClick={() => {
+                  setShowSettingsModal(false);
+                  setDocsModalTab('privacy');
+                }}
+                className="w-full text-left bg-gradient-to-r from-purple-500/15 to-indigo-500/15 hover:from-purple-500/25 hover:to-indigo-500/25 p-3 rounded-xl border border-purple-500/20 text-xs font-extrabold uppercase tracking-wide text-[#3A125E] flex items-center justify-between shadow-xs transition"
+              >
+                <span>🛡️ Privacy Policy & Docs Hub</span>
+                <span>📖</span>
+              </button>
+
               {/* Privacy & Data Portability (Phase 7 - GDPR/CCPA) */}
               <button 
                 onClick={() => {
@@ -2584,6 +2622,16 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           }
         }}
       />
+
+      {/* Seenly Official In-App Documentation, Privacy & Legal Portal */}
+      <SeenlyDocsModal 
+        isOpen={!!docsModalTab}
+        initialTab={docsModalTab || 'privacy'}
+        onClose={() => setDocsModalTab(null)}
+        adminData={adminData}
+        adminId={adminId}
+      />
     </>
   );
 }
+
