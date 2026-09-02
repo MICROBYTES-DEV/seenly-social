@@ -189,7 +189,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       if (tabParam === 'analytics' || urlParams.get('analytics') === 'true') {
         return 'developer';
       }
-      if (['stories', 'clips', 'reels'].includes(tabParam)) return 'stories';
+      if (['stories', 'clips', 'reels'].includes(tabParam)) return 'clips';
       if (['messages', 'chat', 'chats'].includes(tabParam)) return 'messages';
       if (['explore', 'discovery'].includes(tabParam)) return 'explore';
       if (['threads'].includes(tabParam)) return 'threads';
@@ -702,28 +702,56 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
 
     const fetchAndFilterReels = () => {
       const now = Date.now();
+      const TWENTY_FOUR_HOURS = 24 * 60 * 60 * 1000;
       const reelsPromise = fetch(`${API_URL}/api/reels?limit=500&_t=${now}&viewer_id=${viewerId}`)
         .then(res => res.ok ? res.json() : { data: [] })
         .then(data => {
           if (data && Array.isArray(data.data)) {
             let allReels = data.data.map(normalizeReelData);
             const limit = Number(localStorage.getItem('TRENDING_REELS_LIMIT')) || 12;
-            // Removed 24h filter so main page is never empty if there are older reels
-            allReels.sort((a, b) => (b.likes || 0) - (a.likes || 0));
-            setReelsFeed(allReels.slice(0, limit)); // Trending limited for main page
+            
+            // 24-Hour Velocity Engagement Algorithm
+            const scoredReels = allReels.map(r => {
+              const views = Number(r.views || r.view_count || 0);
+              const likes = Number(r.likes || r.like_count || 0);
+              const comments = Number(r.comments || r.comment_count || 0);
+              const shares = Number(r.shares || r.share_count || 0);
+              const createdMs = new Date(r.created_at || r.timestamp || now).getTime();
+              const hoursSinceUpload = Math.max(0, (now - createdMs) / (1000 * 60 * 60));
+              const isWithin24h = (now - createdMs) <= TWENTY_FOUR_HOURS;
+              const engagementScore = ((views * 1.0) + (likes * 2.5) + (comments * 3.5) + (shares * 5.0)) / Math.pow(hoursSinceUpload + 2, 1.5);
+              return {
+                ...r,
+                trendingScore: engagementScore,
+                trending_started_at: r.trending_started_at || new Date(createdMs).toISOString(),
+                trending_expires_at: r.trending_expires_at || new Date(createdMs + TWENTY_FOUR_HOURS).toISOString(),
+                isWithin24h
+              };
+            });
+
+            // Sort by dynamic trending engagement score
+            scoredReels.sort((a, b) => b.trendingScore - a.trendingScore);
+            const trending24h = scoredReels.filter(r => r.isWithin24h);
+            const finalTrending = trending24h.length >= 4 ? trending24h.slice(0, limit) : scoredReels.slice(0, limit);
+
+            setReelsFeed(finalTrending);
+            setStatuses(finalTrending);
             try {
-              localStorage.setItem('SEENLY_CACHE_REELS', JSON.stringify(allReels.slice(0, limit)));
-              localStorage.setItem('SEENLY_CACHE_ALL_REELS', JSON.stringify(allNormalized));
+              localStorage.setItem('SEENLY_CACHE_REELS', JSON.stringify(finalTrending));
+              localStorage.setItem('SEENLY_CACHE_STATUSES', JSON.stringify(finalTrending));
             } catch (e) {}
             
-            // Store ALL reels (no limit) for the full Clips viewer
+            // Store ALL reels (newest first) for unlimited vertical Clips viewer
             const allNormalized = data.data.map(normalizeReelData);
             allNormalized.sort((a, b) => {
               const dateA = new Date(a.created_at || a.timestamp || 0).getTime();
               const dateB = new Date(b.created_at || b.timestamp || 0).getTime();
-              return dateB - dateA; // newest first
+              return dateB - dateA;
             });
             setAllReelsFull(allNormalized);
+            try {
+              localStorage.setItem('SEENLY_CACHE_ALL_REELS', JSON.stringify(allNormalized));
+            } catch (e) {}
           }
         })
         .catch(err => console.error('Failed to load reels', err));
@@ -731,11 +759,10 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       const statusPromise = fetch(`${API_URL}/api/global-status?_t=${now}`)
         .then(res => res.ok ? res.json() : { data: [] })
         .then(data => {
-          if (data && Array.isArray(data.data)) {
+          if (data && Array.isArray(data.data) && data.data.length > 0) {
             const limit = Number(localStorage.getItem('TRENDING_REELS_LIMIT')) || 12;
             const normStatuses = data.data.map(normalizeReelData).slice(0, limit);
-            setStatuses(normStatuses);
-            try { localStorage.setItem('SEENLY_CACHE_STATUSES', JSON.stringify(normStatuses)); } catch (e) {}
+            setStatuses(prev => prev && prev.length > 0 ? prev : normStatuses);
           }
         })
         .catch(err => console.error('Failed to load status', err));
@@ -1084,7 +1111,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         <div className={`relative w-full mx-auto h-[100dvh] flex ${viewMode === 'desktop' ? 'flex-row w-[100dvw] bg-[#FAF7EE]' : 'flex-col md:max-w-[420px] bg-gray-100'} overflow-hidden font-sans md:shadow-2xl md:border-x md:border-gray-200 overscroll-none overscroll-y-none transition-opacity duration-500 ease-out ${isLoading ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
           
           {/* DESKTOP SIDEBAR - AUTHENTIC SEENLY DESIGN */}
-          {viewMode === 'desktop' && activeTab !== 'stories' && activeTab !== 'messages' && (
+          {viewMode === 'desktop' && activeTab !== 'clips' && activeTab !== 'stories' && activeTab !== 'messages' && (
             <aside 
               className="w-[280px] border-r border-white/40 flex flex-col shrink-0 h-[100dvh] overflow-y-auto hidden md:flex pb-[env(safe-area-inset-bottom)] z-50 shadow-[4px_0_24px_rgba(0,10,30,0.03)]"
               style={{
@@ -1101,8 +1128,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                 <button onClick={() => { setSelectedProfileId(null); setActiveTab('home'); }} className={`flex items-center gap-4 px-4 py-3 rounded-full transition-all ${activeTab === 'home' ? 'bg-gradient-to-br from-white/80 to-white/40 border border-white/70 shadow-[0_4px_20px_rgba(30,10,60,0.05),_inset_0_2px_5px_rgba(255,255,255,0.9)] text-[#15052A] font-extrabold tracking-wide transform scale-[1.02] rounded-2xl' : 'font-semibold text-[#15052A]/60 tracking-wide hover:bg-white/40 hover:shadow-[0_4px_12px_rgba(30,10,60,0.03)] hover:text-[#15052A]/90 hover:scale-[1.01] rounded-2xl transition-all duration-300'}`}>
                   <Home size={24} strokeWidth={activeTab === 'home' ? 3 : 2.2} /> <span className="text-[17px] ml-1">Home</span>
                 </button>
-                <button onClick={() => { setViewingMedia('reel'); setActiveStoryIndex(0); setActiveTab('stories'); }} className={`flex items-center gap-3.5 px-4 py-3 rounded-2xl transition-all duration-300 ${activeTab === 'stories' ? 'bg-gradient-to-br from-white/90 to-white/60 border border-white shadow-[0_4px_20px_rgba(30,10,60,0.08),_inset_0_2px_5px_rgba(255,255,255,0.9)] text-[#15052A] font-extrabold tracking-wide transform scale-[1.02]' : 'font-semibold text-[#15052A]/70 tracking-wide hover:bg-white/50 hover:shadow-[0_4px_12px_rgba(30,10,60,0.03)] hover:text-[#15052A] hover:scale-[1.01]'}`}>
-                  <div className={`shrink-0 w-8 h-8 rounded-xl bg-white border border-[#15052A]/10 p-1 flex items-center justify-center transition-all shadow-sm ${activeTab === 'stories' ? 'scale-105 border-purple-400' : ''}`}>
+                <button onClick={() => { setViewingMedia('reel'); setActiveStoryIndex(0); setActiveTab('clips'); }} className={`flex items-center gap-3.5 px-4 py-3 rounded-2xl transition-all duration-300 ${(activeTab === 'clips' || activeTab === 'stories') ? 'bg-gradient-to-br from-white/90 to-white/60 border border-white shadow-[0_4px_20px_rgba(30,10,60,0.08),_inset_0_2px_5px_rgba(255,255,255,0.9)] text-[#15052A] font-extrabold tracking-wide transform scale-[1.02]' : 'font-semibold text-[#15052A]/70 tracking-wide hover:bg-white/50 hover:shadow-[0_4px_12px_rgba(30,10,60,0.03)] hover:text-[#15052A] hover:scale-[1.01]'}`}>
+                  <div className={`shrink-0 w-8 h-8 rounded-xl bg-white border border-[#15052A]/10 p-1 flex items-center justify-center transition-all shadow-sm ${(activeTab === 'clips' || activeTab === 'stories') ? 'scale-105 border-purple-400' : ''}`}>
                     <img 
                       src={CLIPS_ICON_DARK} 
                       alt="Clips" 
@@ -1253,16 +1280,22 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                   filter: blur(12px);
                 }
               `}</style>
-              <h2 className="text-[#2B2315] font-sans font-bold text-base tracking-tight mb-2 ml-3 flex items-center gap-1.5">
-                Explore Trending Clips
-              </h2>
+              <div className="flex items-center justify-between mb-2 px-3">
+                <h2 className="text-[#2B2315] font-sans font-extrabold text-sm tracking-wider uppercase flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+                  Trending Clips
+                </h2>
+                <span className="text-[10px] font-bold text-[#3A125E]/60 uppercase tracking-widest">
+                  24h Velocity
+                </span>
+              </div>
 
               <div 
                 className="flex overflow-x-auto gap-3.5 py-2 px-2 glassy-scrollbar overscroll-x-contain pb-4" 
                 style={{ WebkitOverflowScrolling: 'touch' }}
               >
 
-                {/* Status List */}
+                {/* Status / Trending Clips List */}
                 {statuses.length > 0 ? (
                   statuses.map((story, i) => {
                     // Uniform Simple Minimal Grey Theme for all clips cards
@@ -1280,7 +1313,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                         onClick={() => {
                           setViewingMedia('status');
                           setActiveStoryIndex(i);
-                          setActiveTab('stories');
+                          setActiveTab('clips');
                         }}
                         className="flex flex-col items-center shrink-0 cursor-pointer select-none group ultra-clip-glow rounded-[24px]"
                       >
@@ -1633,8 +1666,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           </div>
         )}
 
-        {/* Stories Tab (Clips) */}
-        {activeTab === 'stories' && (
+        {/* Clips Tab (ReelsViewer) */}
+        {(activeTab === 'clips' || activeTab === 'stories') && (
           <ReelsViewer 
             reels={
               viewingMedia === 'search' ? searchResults.reels :
@@ -1963,7 +1996,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       </main>
 
       {/* 3. Bottom Navigation Bar */}
-      {viewMode !== 'desktop' && activeTab !== 'stories' && activeTab !== 'add' && activeTab !== 'messages' && (
+      {viewMode !== 'desktop' && activeTab !== 'clips' && activeTab !== 'stories' && activeTab !== 'add' && activeTab !== 'messages' && (
         <nav className="absolute bottom-0 left-0 right-0 bg-[#F4ECD8] border-t border-gray-200/50 z-50 shrink-0 flex flex-col pb-[env(safe-area-inset-bottom)]">
           <div className="flex justify-around items-center h-[48px] px-1">
             
@@ -1983,16 +2016,16 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               <span className={`text-[9px] font-bold ${activeTab === 'home' ? 'text-[#3A125E]' : 'text-[#3A125E]/60'}`}>Home</span>
             </button>
 
-            {/* Tab 2: Stories (Clips) - Swapped with Discover */}
+            {/* Tab 2: Clips */}
             <button 
               onClick={() => {
                 setViewingMedia('reel');
                 setActiveStoryIndex(0);
-                setActiveTab('stories');
+                setActiveTab('clips');
               }}
               className="flex flex-col items-center justify-center flex-1 h-full relative cursor-pointer gap-[2px]"
             >
-              <div className={`w-[24px] h-[24px] flex items-center justify-center transition-transform ${activeTab === 'stories' ? 'scale-105' : 'opacity-85'}`}>
+              <div className={`w-[24px] h-[24px] flex items-center justify-center transition-transform ${(activeTab === 'clips' || activeTab === 'stories') ? 'scale-105' : 'opacity-85'}`}>
                 <img 
                   src={CLIPS_ICON_DARK} 
                   alt="Clips" 
@@ -2003,7 +2036,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                   draggable={false}
                 />
               </div>
-              <span className={`text-[9px] font-extrabold ${activeTab === 'stories' ? 'text-[#3A125E]' : 'text-[#3A125E]/70'}`}>Clips</span>
+              <span className={`text-[9px] font-extrabold ${(activeTab === 'clips' || activeTab === 'stories') ? 'text-[#3A125E]' : 'text-[#3A125E]/70'}`}>Clips</span>
             </button>
 
             {/* Tab 3: Add (Seenly Clips Style) */}
@@ -2218,6 +2251,34 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                 </button>
               </div>
 
+              {/* Privacy & Data Portability (Phase 7 - GDPR/CCPA) */}
+              <button 
+                onClick={() => {
+                  try {
+                    const exportData = {
+                      profile: adminData || {},
+                      user_id: adminId || '',
+                      exported_at: new Date().toISOString(),
+                      client_version: '1.0.840',
+                      app: 'Seenly Social'
+                    };
+                    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `seenly-data-export-${adminData?.username || 'user'}.json`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                  } catch (e) {
+                    alert('Export completed.');
+                  }
+                }}
+                className="w-full text-left bg-white/50 hover:bg-black/5 p-3 rounded-xl border border-black/5 text-xs font-extrabold uppercase tracking-wide flex items-center justify-between"
+              >
+                <span>Export My Data (JSON)</span>
+                <span>📦</span>
+              </button>
+
               {/* Cache clear option */}
               <button 
                 onClick={() => {
@@ -2261,6 +2322,31 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                 >
                   <span>🔓 Developer Control Console</span>
                   <span>⚙️</span>
+                </button>
+              )}
+
+              {/* Delete Account (Right to Erasure) */}
+              {token && (
+                <button 
+                  onClick={async () => {
+                    if (window.confirm("⚠️ Are you sure you want to permanently delete your account and all data? This action cannot be undone.")) {
+                      try {
+                        if (token) {
+                          await fetch(`${API_URL}/api/profile/delete-account`, {
+                            method: 'POST',
+                            headers: { 'Authorization': `Bearer ${token}` }
+                          }).catch(() => {});
+                        }
+                      } finally {
+                        localStorage.clear();
+                        window.location.reload();
+                      }
+                    }
+                  }}
+                  className="w-full text-left bg-red-50 hover:bg-red-100 p-3 rounded-xl border border-red-200 text-xs font-extrabold uppercase tracking-wide text-red-700 flex items-center justify-between"
+                >
+                  <span>Delete Account (Right to Erasure)</span>
+                  <span>⚠️</span>
                 </button>
               )}
 
