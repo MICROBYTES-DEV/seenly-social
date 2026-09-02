@@ -34,7 +34,7 @@ syncStandaloneClass();
 window.matchMedia('(display-mode: standalone)').addEventListener?.('change', syncStandaloneClass);
 
 // Remove the crawler-friendly HTML fallback natively so users don't see it, but crawlers index it!
-const seoFallback = document.getElementById('seo-fallback');
+const seoFallback = document.getElementById('seo-fallback-content');
 if (seoFallback) {
   seoFallback.remove();
 }
