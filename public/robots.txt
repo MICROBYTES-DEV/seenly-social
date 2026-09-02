@@ -7,6 +7,11 @@ Allow: /
 Disallow: /api/
 Disallow: /admin/
 Disallow: /developer/
+Disallow: /messages/
+Disallow: /settings/
+Disallow: /chat/
+Disallow: /drafts/
+Disallow: /analytics/
 
 # Google Search, Google Images & Gemini AI (Global)
 User-agent: Googlebot

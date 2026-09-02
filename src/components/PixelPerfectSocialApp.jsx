@@ -68,6 +68,7 @@ import seenlyLogo from '../assets/seenly-logo.png';
 import seenlyLogoSvg from '../assets/seenly-logo.svg';
 import seenlyLogoHd from '../assets/seenly-logo-hd.png';
 import SmartMediaThumbnail from './SmartMediaThumbnail';
+import { useSEO } from '../hooks/useSEO';
 
 // Component to handle auto-cropping images smoothly
 const AutoCroppedImage = ({ src, alt, className, onError }) => {
@@ -1102,6 +1103,79 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     }
   };
 
+  // --- SEO Dynamic Meta Updates ---
+  const [seoConfig, setSeoConfig] = useState({
+    title: 'Seenly — Privacy-First Social Platform | Clips, Trending & Encrypted Messaging',
+    description: 'Seenly is a privacy-first, end-to-end encrypted, open-source social platform combining short-form Clips, 24-hour Trending discovery, E2EE Messaging, and Creator Profiles.',
+    image: 'https://seenly.social/screenshot.png',
+    url: 'https://seenly.social',
+    type: 'website'
+  });
+  useSEO(seoConfig);
+
+  useEffect(() => {
+    let newSeo = {
+      title: 'Seenly — Privacy-First Social Platform | Clips, Trending & Encrypted Messaging',
+      description: 'Seenly is a privacy-first, end-to-end encrypted, open-source social platform combining short-form Clips, 24-hour Trending discovery, E2EE Messaging, and Creator Profiles.',
+      image: 'https://seenly.social/screenshot.png',
+      url: 'https://seenly.social',
+      type: 'website',
+      jsonLd: null
+    };
+
+    if (activeTab === 'profile') {
+      const profileUser = (selectedProfileId && selectedProfileId !== adminId) 
+          ? allUsers.find(u => String(u._id || u.id) === String(selectedProfileId)) || { username: selectedProfileId }
+          : adminData;
+      
+      if (profileUser && (profileUser.username || profileUser.name)) {
+        const username = profileUser.username || 'user';
+        const name = profileUser.name || username;
+        newSeo.title = `${name} (@${username}) on Seenly`;
+        newSeo.description = profileUser.bio || `Watch clips and follow @${username} on Seenly.`;
+        newSeo.url = `https://seenly.social/@${username}`;
+        if (profileUser.avatar_url) newSeo.image = profileUser.avatar_url;
+        newSeo.type = 'profile';
+        newSeo.jsonLd = {
+          "@context": "https://schema.org",
+          "@type": "ProfilePage",
+          "mainEntity": {
+            "@type": "Person",
+            "name": name,
+            "alternateName": username,
+            "description": profileUser.bio || "",
+            "image": profileUser.avatar_url || "",
+            "url": `https://seenly.social/@${username}`
+          }
+        };
+      }
+    } else if (activeTab === 'clips' || activeTab === 'stories') {
+      const allReels = allReelsFull && allReelsFull.length > 0 ? allReelsFull : reelsFeed;
+      const clip = allReels[activeStoryIndex];
+      if (clip) {
+        const clipId = clip.id || clip._id;
+        newSeo.title = clip.caption ? `${clip.caption.substring(0, 50)}... | Seenly` : 'Seenly Clip';
+        newSeo.description = clip.caption || 'Watch this trending clip on Seenly.';
+        newSeo.url = `https://seenly.social/clips/${clipId}`;
+        newSeo.type = 'video.other';
+        newSeo.jsonLd = {
+          "@context": "https://schema.org",
+          "@type": "VideoObject",
+          "name": clip.caption || "Seenly Clip",
+          "description": clip.caption || "Watch this short video on Seenly.",
+          "uploadDate": clip.created_at || new Date().toISOString(),
+          "contentUrl": clip.video_url,
+          "thumbnailUrl": clip.thumbnail_url || clip.video_url // Fallback to video url if no thumbnail
+        };
+      }
+    } else if (['messages', 'settings', 'chat', 'chats', 'pyq'].includes(activeTab)) {
+      newSeo.type = '404'; // Triggers noindex
+      newSeo.title = 'Seenly — Private Area';
+    }
+    
+    setSeoConfig(newSeo);
+  }, [activeTab, selectedProfileId, activeStoryIndex, allUsers, reelsFeed, allReelsFull, adminData, adminId]);
+
   return (
     <>
       <GlobalLoaderOverlay isVisible={isGlobalLoading} />
@@ -1225,7 +1299,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             <div className={`w-full mx-auto flex flex-col min-h-full relative ${viewMode === 'desktop' ? 'px-1 lg:px-2 pb-8 pt-2' : ''}`}>
 
       {/* 1. Global Header */}
-      {viewMode !== 'desktop' && activeTab !== 'stories' && activeTab !== 'add' && activeTab !== 'messages' && (
+      {viewMode !== 'desktop' && activeTab !== 'clips' && activeTab !== 'stories' && activeTab !== 'add' && activeTab !== 'messages' && (
         <header 
           className="sticky top-0 z-50 bg-white border-b border-gray-200 pr-3 pl-2 flex justify-between items-center shrink-0 min-h-[44px]"
         >

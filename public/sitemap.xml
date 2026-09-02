@@ -1,102 +1,189 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:xhtml="http://www.w3.org/1999/xhtml"
-        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"
-        xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
-  
-  <!-- Homepage & Global Platform Root -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://www.seenly.social/</loc>
-    <lastmod>2026-08-30</lastmod>
-    <changefreq>hourly</changefreq>
-    <priority>1.0</priority>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.seenly.social/" />
-    <xhtml:link rel="alternate" hreflang="en" href="https://www.seenly.social/" />
-    <xhtml:link rel="alternate" hreflang="en-US" href="https://www.seenly.social/" />
-    <xhtml:link rel="alternate" hreflang="en-GB" href="https://www.seenly.social/" />
-    <xhtml:link rel="alternate" hreflang="en-AU" href="https://www.seenly.social/" />
-    <xhtml:link rel="alternate" hreflang="en-NZ" href="https://www.seenly.social/" />
-    <xhtml:link rel="alternate" hreflang="en-CA" href="https://www.seenly.social/" />
-    <xhtml:link rel="alternate" hreflang="de-AT" href="https://www.seenly.social/" />
-    <xhtml:link rel="alternate" hreflang="de-DE" href="https://www.seenly.social/" />
-    <xhtml:link rel="alternate" hreflang="fr-FR" href="https://www.seenly.social/" />
-    <xhtml:link rel="alternate" hreflang="ar-AE" href="https://www.seenly.social/" />
-    <xhtml:link rel="alternate" hreflang="ar-SA" href="https://www.seenly.social/" />
-    <xhtml:link rel="alternate" hreflang="ar-QA" href="https://www.seenly.social/" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://www.seenly.social/" />
-    <image:image>
-      <image:loc>https://www.seenly.social/seenly-logo-hd.png</image:loc>
-      <image:title>Seenly Social - Global Creator Platform</image:title>
-      <image:caption>Seenly - The Next-Generation Social Network and Creator Studio for Dancers and Digital Artists</image:caption>
-    </image:image>
+    <loc>https://seenly.social/</loc>
+    
+    <changefreq>daily</changefreq>
+    <priority>1</priority>
   </url>
-
-  <!-- Vertical Clips Feed (Reels & Dance Videos) -->
   <url>
-    <loc>https://www.seenly.social/?tab=stories</loc>
-    <lastmod>2026-08-30</lastmod>
-    <changefreq>always</changefreq>
-    <priority>0.95</priority>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.seenly.social/?tab=stories" />
-    <xhtml:link rel="alternate" hreflang="en" href="https://www.seenly.social/?tab=stories" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://www.seenly.social/?tab=stories" />
-    <xhtml:link rel="alternate" hreflang="de" href="https://www.seenly.social/?tab=stories" />
+    <loc>https://seenly.social/privacy</loc>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
   </url>
-
-  <!-- Home Feed (Posts, Threads & Stories) -->
   <url>
-    <loc>https://www.seenly.social/?tab=home</loc>
-    <lastmod>2026-08-30</lastmod>
-    <changefreq>always</changefreq>
-    <priority>0.90</priority>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.seenly.social/?tab=home" />
-    <xhtml:link rel="alternate" hreflang="en" href="https://www.seenly.social/?tab=home" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://www.seenly.social/?tab=home" />
-    <xhtml:link rel="alternate" hreflang="de" href="https://www.seenly.social/?tab=home" />
+    <loc>https://seenly.social/terms</loc>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
   </url>
-
-  <!-- Discovery & Trending Content -->
   <url>
-    <loc>https://www.seenly.social/?tab=explore</loc>
-    <lastmod>2026-08-30</lastmod>
-    <changefreq>hourly</changefreq>
-    <priority>0.85</priority>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.seenly.social/?tab=explore" />
-    <xhtml:link rel="alternate" hreflang="en" href="https://www.seenly.social/?tab=explore" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://www.seenly.social/?tab=explore" />
-    <xhtml:link rel="alternate" hreflang="de" href="https://www.seenly.social/?tab=explore" />
+    <loc>https://seenly.social/e2ee</loc>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
   </url>
-
-  <!-- Micro-blogging Threads View -->
   <url>
-    <loc>https://www.seenly.social/?tab=threads</loc>
-    <lastmod>2026-08-30</lastmod>
-    <changefreq>hourly</changefreq>
-    <priority>0.80</priority>
+    <loc>https://seenly.social/security</loc>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
   </url>
-
-  <!-- Seenly Create Studio & Video Editor -->
   <url>
-    <loc>https://www.seenly.social/?tab=add</loc>
-    <lastmod>2026-08-30</lastmod>
+    <loc>https://seenly.social/architecture</loc>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://seenly.social/clips/69f60eed00284eb9efe4</loc>
+    <lastmod>2026-06-25T06:00:14.686+00:00</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.80</priority>
+    <priority>0.9</priority>
   </url>
-
-  <!-- Direct Messaging & Real-Time Chat -->
   <url>
-    <loc>https://www.seenly.social/?tab=messages</loc>
-    <lastmod>2026-08-30</lastmod>
+    <loc>https://seenly.social/clips/69f9f932001ffb632cd9</loc>
+    <lastmod>2026-07-15T16:18:36.759+00:00</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.75</priority>
+    <priority>0.9</priority>
   </url>
-
-  <!-- PYQ AI Tutor Assistant -->
   <url>
-    <loc>https://www.seenly.social/?tab=pyq</loc>
-    <lastmod>2026-08-30</lastmod>
+    <loc>https://seenly.social/clips/69fa1e1500051559b43f</loc>
+    <lastmod>2026-06-19T07:03:02.888+00:00</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.75</priority>
+    <priority>0.9</priority>
   </url>
-
+  <url>
+    <loc>https://seenly.social/clips/69fa1e15003433bd7b44</loc>
+    <lastmod>2026-06-19T06:59:53.746+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://seenly.social/clips/6a3c14ca003873765e06</loc>
+    <lastmod>2026-07-06T10:40:59.736+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://seenly.social/clips/6a3c79ef003628ed7526</loc>
+    <lastmod>2026-07-06T10:40:59.917+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://seenly.social/clips/6a3c8376001f5cb189c7</loc>
+    <lastmod>2026-07-15T15:50:02.807+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://seenly.social/clips/6a3c848d002496b0dcdf</loc>
+    <lastmod>2026-07-06T10:41:00.189+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://seenly.social/clips/6a3c8fcc001dda97ca1b</loc>
+    <lastmod>2026-07-16T05:43:39.340+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://seenly.social/clips/6a3c9772002bad14daa3</loc>
+    <lastmod>2026-07-06T10:41:00.442+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://seenly.social/clips/6a3c9d21000ff83d703f</loc>
+    <lastmod>2026-07-06T10:41:00.570+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://seenly.social/clips/6a3c9fdd003a66b83399</loc>
+    <lastmod>2026-07-06T10:41:00.699+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://seenly.social/clips/6a3ca386002644a03cc1</loc>
+    <lastmod>2026-07-06T10:41:00.827+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://seenly.social/clips/6a3cc66300199dadc833</loc>
+    <lastmod>2026-07-06T10:41:00.963+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://seenly.social/clips/6a3ccafc0032453841d4</loc>
+    <lastmod>2026-07-06T10:41:01.088+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://seenly.social/clips/6a3cd2d600145b32e6b9</loc>
+    <lastmod>2026-07-06T10:41:01.213+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://seenly.social/clips/6a3ce5c4002bf4fa2203</loc>
+    <lastmod>2026-07-02T14:14:56.209+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://seenly.social/clips/6a3cf9de002423a1657e</loc>
+    <lastmod>2026-07-06T10:41:01.338+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://seenly.social/clips/6a3d24c3000b00a7d43e</loc>
+    <lastmod>2026-07-06T10:41:01.462+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://seenly.social/clips/6a430c2200107d08f2ab</loc>
+    <lastmod>2026-07-06T10:41:01.594+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://seenly.social/clips/6a4a21ed001c5a4a175a</loc>
+    <lastmod>2026-07-06T16:01:18.069+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://seenly.social/clips/6a4a25b6000adc2676a8</loc>
+    <lastmod>2026-07-17T09:11:35.335+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://seenly.social/clips/6a511f0e002aa71f67e6</loc>
+    <lastmod>2026-07-16T12:36:16.511+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://seenly.social/clips/6a5125df002a1ac20f31</loc>
+    <lastmod>2026-07-17T04:33:06.803+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://seenly.social/clips/6a5383b10028a8e1607e</loc>
+    <lastmod>2026-07-16T10:49:30.453+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
 </urlset>

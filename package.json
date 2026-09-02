@@ -64,9 +64,9 @@
   "scripts": {
     "version": "node scripts/version-generator.cjs || echo 'Skipping version generation'",
     "prestart": "npm run version || echo 'Skipping'",
-    "prebuild": "npm run version || echo 'Skipping'",
+    "prebuild": "npm run version && node scripts/generate-sitemap.cjs || echo 'Skipping'",
     "start": "vite --port 3000",
-    "build": "vite build",
+    "build": "vite build && node scripts/prerender.cjs",
     "preview": "vite preview",
     "test": "vitest"
   },

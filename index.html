@@ -232,13 +232,17 @@
         return false;
       };
     </script>
-    <noscript>
-      <div style="padding: 2rem; text-align: center; color: white; background: #080210; height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center;">
-        <h1 style="font-size: 24px; font-weight: bold; margin-bottom: 12px;">JavaScript Required</h1>
-        <p style="font-size: 14px; opacity: 0.8; max-width: 400px;">Please enable JavaScript to explore Seenly Clips, create stories, and connect with creators on Seenly Social.</p>
+    <div id="root">
+      <div style="opacity:0; position:absolute; z-index:-1; pointer-events:none;">
+        <h1>Seenly - Privacy-First Social Platform</h1>
+        <p>Explore short-form clips, trending videos, and connect securely with end-to-end encrypted messaging.</p>
+        <nav>
+          <a href="/privacy">Privacy Policy</a>
+          <a href="/terms">Terms of Service</a>
+          <a href="/e2ee">End-to-End Encryption</a>
+        </nav>
       </div>
-    </noscript>
-    <div id="root"></div>
+    </div>
   </body>
   <script type="module" src="/src/index.jsx"></script>
 </html>
