@@ -33,6 +33,12 @@ const syncStandaloneClass = () => {
 syncStandaloneClass();
 window.matchMedia('(display-mode: standalone)').addEventListener?.('change', syncStandaloneClass);
 
+// Remove the crawler-friendly HTML fallback natively so users don't see it, but crawlers index it!
+const seoFallback = document.getElementById('seo-fallback');
+if (seoFallback) {
+  seoFallback.remove();
+}
+
 root.render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
