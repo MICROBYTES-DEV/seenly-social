@@ -2422,8 +2422,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                 </button>
               )}
 
-              {/* Admin developer dashboard route - ONLY if admin token is present and user is vipno1official@gmail.com */}
-              {token && adminId && (adminData?.email === 'vipno1official@gmail.com' || adminData?.user_email === 'vipno1official@gmail.com' || localStorage.getItem('userEmail') === 'vipno1official@gmail.com') && (
+              {/* Admin developer dashboard route - ONLY if admin token is present and user is authenticated admin/superadmin */}
+              {token && adminId && (adminData?.role === 'superadmin' || adminData?.role === 'admin' || adminData?.role === 'developer') && (
                 <button 
                   onClick={() => {
                     requireValidProfile(() => {

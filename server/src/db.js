@@ -487,32 +487,31 @@ export const ReservedUsername = new Model('reserved_usernames');
 export const initDb = async () => {
   console.log('🚀 Supabase DB Wrapper initialized successfully!');
 
-  // Preetam's testing details
-  const preetamId = '69d663c300013ae31bb4';
-  const preetamName = 'Preetam Singh Yadav ';
-  const preetamHandle = 'vipno1official';
-  const preetamEmail = 'vipno1official@gmail.com';
+  const adminEmail = process.env.ADMIN_EMAIL;
+  const adminPasswordHash = process.env.ADMIN_PASSWORD_HASH;
 
-  try {
-    const existingAdmin = await Admin.findOne({ email: preetamEmail });
-    if (!existingAdmin) {
-      console.log('No Preetam admin found in Supabase, seeding...');
-      await Admin.create({
-        name: preetamName,
-        email: preetamEmail,
-        password_hash: "$2a$10$WLOxEmru4/v2RFpMp1XyBuB.lwFbBIu/ikRFb.Ulct9/b9B5Ffj7q", // admin123
-        role: "superadmin",
-        status: "active",
-        bio: "Admin of DenceWance",
-        avatar_url: "https://pub-f318f227f2464969905ca4cee570d998.r2.dev/users/avatars/1784517782444-873386971.png",
-        id: preetamId,
-        username: preetamHandle,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      });
-      console.log('✅ Default superadmin configured in Supabase');
+  if (adminEmail && adminPasswordHash) {
+    try {
+      const existingAdmin = await Admin.findOne({ email: adminEmail });
+      if (!existingAdmin) {
+        console.log('Seeding configured admin in database...');
+        await Admin.create({
+          name: process.env.ADMIN_NAME || 'Seenly Admin',
+          email: adminEmail,
+          password_hash: adminPasswordHash,
+          role: "superadmin",
+          status: "active",
+          bio: "Platform Administrator",
+          avatar_url: process.env.ADMIN_AVATAR_URL || "",
+          id: process.env.ADMIN_ID || ('admin_' + Date.now()),
+          username: process.env.ADMIN_USERNAME || 'admin',
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        });
+        console.log('✅ Default superadmin configured');
+      }
+    } catch (error) {
+      console.error('Error in Supabase initDb:', error);
     }
-  } catch (error) {
-    console.error('Error in Supabase initDb:', error);
   }
 };

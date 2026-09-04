@@ -8,7 +8,12 @@
       "*.firebaseapp.com",
       "*.googleapis.com",
       "accounts.google.com",
-      "*.google.com"
+      "*.google.com",
+      "*.onrender.com",
+      "*.cloud.appwrite.io",
+      "seenly.social",
+      "*.seenly.social",
+      "*.r2.dev"
     ]
   },
   "plugins": {

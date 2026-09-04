@@ -15,7 +15,10 @@ export default function Login() {
     setLoading(true);
 
     setTimeout(() => {
-      if (email === 'vipno1official@gmail.com' && password === 'preetam6388') {
+      const validEmail = import.meta.env.VITE_ADMIN_EMAIL;
+      const validPassword = import.meta.env.VITE_ADMIN_PASSWORD;
+
+      if (validPassword && email === validEmail && password === validPassword) {
         localStorage.setItem('dev_auth', 'true');
         navigate('/dev/upload');
       } else {

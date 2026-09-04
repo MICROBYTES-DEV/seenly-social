@@ -1766,10 +1766,10 @@
         {
             "$id": "preetam6388",
             "$permissions": [
-                "create(\"any\")",
+                "create(\"users\")",
                 "read(\"any\")",
-                "update(\"any\")",
-                "delete(\"any\")"
+                "update(\"users\")",
+                "delete(\"users\")"
             ],
             "fileSecurity": false,
             "name": "yadav",

@@ -2150,7 +2150,7 @@ app.delete('/api/reels/:id', requireAuth, async (req, res) => {
       }
     }
     if (!currentUser) {
-      currentUser = { _id: req.adminId, role: isDeveloperOverride ? 'developer' : 'admin' };
+      currentUser = { _id: req.adminId, role: isDeveloperOverride ? 'developer' : 'user' };
     }
 
     const reel = await Reel.findById(reelId);
@@ -2473,8 +2473,8 @@ app.delete('/api/news/:id', requireAuth, async (req, res) => {
     const { id } = req.params;
     let currentUser = await Admin.findById(req.adminId);
     if (!currentUser) {
-      // Fallback for appwrite users without Admin records
-      currentUser = { _id: req.adminId, role: 'admin' };
+      // Fallback for users without Admin records
+      currentUser = { _id: req.adminId, role: 'user' };
     }
     
     // Check ownership

@@ -139,3 +139,22 @@ pnpm-standalone/
 *.txt
 *.cjs
 *.ps1
+
+# Sensitive & Production Environment Files
+.env.production
+.env.vercel
+.env.server-prod
+*.env.server-prod
+admin_token.txt
+
+# Databases & Private Logs
+*.db
+*fallback*.json
+server/data/
+
+# Binaries & APKs
+*.apk
+
+# Sensitive Database Scripts & Diagnostics
+server/check_*
+server/enable_*

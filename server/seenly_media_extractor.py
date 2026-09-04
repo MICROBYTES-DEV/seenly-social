@@ -25,14 +25,10 @@ import boto3
 from botocore.config import Config
 
 # --- Environment & Credentials ---
-SUPABASE_DB_URL = os.environ.get(
-    "DATABASE_URL",
-    "postgresql://postgres.bpjqyonuxemikswnakki:DbPass_Secure99!x7z@aws-0-ap-south-1.pooler.supabase.com:6543/postgres"
-)
-
-R2_ACCOUNT_ID = os.environ.get("R2_ACCOUNT_ID", "71646351db10db7a03b0fe0b2efa0cbe")
-R2_ACCESS_KEY = os.environ.get("R2_ACCESS_KEY_ID", "984a675df534776dfacdc440b7aed76f")
-R2_SECRET_KEY = os.environ.get("R2_SECRET_ACCESS_KEY", "7fd7d91b843a6bf1a1f59341d0a769f0b0b2c8c5879fa5752a895fd593a600a7")
+SUPABASE_DB_URL = os.environ.get("DATABASE_URL", "")
+R2_ACCOUNT_ID = os.environ.get("R2_ACCOUNT_ID", "")
+R2_ACCESS_KEY = os.environ.get("R2_ACCESS_KEY_ID", "")
+R2_SECRET_KEY = os.environ.get("R2_SECRET_ACCESS_KEY", "")
 R2_BUCKET_NAME = os.environ.get("R2_BUCKET_NAME", "modebook")
 R2_PUBLIC_URL = os.environ.get("R2_PUBLIC_URL", "https://pub-f318f227f2464969905ca4cee570d998.r2.dev")
 
