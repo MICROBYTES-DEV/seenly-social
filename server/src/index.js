@@ -14,7 +14,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { initDb, Admin, News, Reel, SiteSettings, Status, UserProfile, ReelComment, SavedReel, Report, AnalyticsEvent, AnalyticsError, DeveloperReport, useOfflineFallback, Pyq, Interaction, Follow, MusicTrack, VisitLog, ReservedUsername } from './db.js';
+import { initDb, Admin, News, Reel, SiteSettings, Status, UserProfile, ReelComment, SavedReel, Report, AnalyticsEvent, AnalyticsError, DeveloperReport, useOfflineFallback, Pyq, Interaction, Follow, MusicTrack, VisitLog, ReservedUsername, dbLoadBalancer } from './db.js';
 import { storage as appwriteStorage, databases as appwriteDatabases, users as appwriteUsers, APPWRITE_DB_ID, ID, Query } from './appwrite.js';
 import { InputFile } from 'node-appwrite/file';
 import { requireAuth, signToken, verifyAndGetAdminId } from './middleware/auth.js';
@@ -287,6 +287,31 @@ app.use((req,res,next)=>{console.log(req.method, req.url); next();});
 app.use('/api/posts', (req, res, next) => {
   req.url = req.originalUrl.replace(/^\/api\/posts/, '/api/news');
   next();
+});
+
+// Dual Database Load Balancer & Cluster Health Status
+app.get('/api/db/load-balancer', (req, res) => {
+  res.json({
+    success: true,
+    data: dbLoadBalancer.getStatus(),
+  });
+});
+
+// Trigger 2-Way Multi-DB Synchronization
+app.post('/api/db/sync', requireAuth, async (req, res) => {
+  try {
+    const result = await dbLoadBalancer.syncDatabases();
+    res.json({
+      success: true,
+      message: 'Dual-database synchronization cycle executed.',
+      result,
+    });
+  } catch (err) {
+    res.status(500).json({
+      success: false,
+      error: err.message || 'Database synchronization failed',
+    });
+  }
 });
 
 // Firebase Auth Sync - MUST be after express.json() middleware
