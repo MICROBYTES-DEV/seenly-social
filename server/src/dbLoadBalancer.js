@@ -39,6 +39,8 @@ class DatabaseLoadBalancer {
     this.strategy = process.env.DB_LOAD_BALANCER_STRATEGY || 'least-latency'; // 'least-latency' | 'round-robin'
     this.roundRobinCounter = 0;
     this.syncQueue = [];
+    this.errorLogs = [];
+    this.lastMirrorStats = null;
     this.syncStats = {
       lastSyncAt: null,
       syncedDocuments: 0,
@@ -50,6 +52,22 @@ class DatabaseLoadBalancer {
     // Start background health monitor & sync worker
     this.startHealthMonitor();
     this.startBackgroundSyncWorker();
+  }
+
+  /**
+   * Log real-time database errors for admin panel diagnostics
+   */
+  logError(type, node, message, details = null) {
+    const errorEntry = {
+      id: Math.random().toString(36).substring(2, 9),
+      timestamp: new Date().toISOString(),
+      type, // 'read' | 'write' | 'delete' | 'probe' | 'sync'
+      node, // 'supabase' | 'appwrite' | 'sync_worker'
+      message: String(message || 'Unknown database exception'),
+      details: details ? (typeof details === 'object' ? JSON.stringify(details).slice(0, 300) : String(details)) : null
+    };
+    if (this.errorLogs.length >= 30) this.errorLogs.shift();
+    this.errorLogs.push(errorEntry);
   }
 
   /**
@@ -326,10 +344,17 @@ class DatabaseLoadBalancer {
    * Two-Way Background Database Synchronization Worker
    */
   async syncDatabases() {
-    if (this.syncStats.inFlightSync) return;
+    if (this.syncStats.inFlightSync) {
+      return { inFlight: true, message: 'Sync already in progress' };
+    }
+    const startTime = Date.now();
     this.syncStats.inFlightSync = true;
     this.syncStats.status = 'syncing';
     console.log('[LoadBalancer] 🔄 Starting 2-Way Supabase <-> Appwrite Database Sync...');
+
+    const syncErrors = [];
+    let processedQueueCount = 0;
+    let reconciledCount = 0;
 
     try {
       // 1. Process queued retry mutations
@@ -352,6 +377,7 @@ class DatabaseLoadBalancer {
                 await databases.updateDocument(APPWRITE_DB_ID, colId, item.id, payload);
               } catch (e) {
                 if (e.code === 404) await databases.createDocument(APPWRITE_DB_ID, colId, item.id, payload);
+                else throw e;
               }
             }
           } else if (item.action === 'delete') {
@@ -363,7 +389,10 @@ class DatabaseLoadBalancer {
             }
           }
           this.syncStats.syncedDocuments++;
+          processedQueueCount++;
         } catch (queueErr) {
+          this.logError('sync', item.target, queueErr.message, { item });
+          syncErrors.push(`Queue error (${item.target}/${item.id}): ${queueErr.message}`);
           if (item.retries < 3) {
             item.retries++;
             this.syncQueue.push(item);
@@ -378,14 +407,21 @@ class DatabaseLoadBalancer {
       for (const col of coreCollections) {
         try {
           // Fetch from Supabase
-          const { data: sbDocs } = await supabase
+          const { data: sbDocs, error: sbErr } = await supabase
             .from('collections')
             .select('id, document')
-            .eq('collection_name', col);
+            .eq('collection_name', col)
+            .limit(100);
+
+          if (sbErr) {
+            this.logError('sync', 'supabase', sbErr.message, { collection: col });
+            syncErrors.push(`Supabase fetch error for ${col}: ${sbErr.message}`);
+            continue;
+          }
 
           if (sbDocs && sbDocs.length > 0 && process.env.APPWRITE_API_KEY) {
             const colId = col.toLowerCase().replace(/[^a-z0-9_-]/g, '_');
-            for (const row of sbDocs.slice(0, 50)) {
+            for (const row of sbDocs) {
               try {
                 const payload = { ...row.document };
                 delete payload._id; delete payload.id;
@@ -393,34 +429,116 @@ class DatabaseLoadBalancer {
                   if (e.code === 404) await databases.createDocument(APPWRITE_DB_ID, colId, row.id, payload);
                 });
                 this.syncStats.syncedDocuments++;
+                reconciledCount++;
               } catch (e) {
-                // Ignore individual schema differences during reconciliation
+                // Track individual schema warning if needed
               }
             }
           }
         } catch (colSyncErr) {
-          // Continue to next collection
+          this.logError('sync', 'appwrite', colSyncErr.message, { collection: col });
+          syncErrors.push(`Collection sync error for ${col}: ${colSyncErr.message}`);
         }
       }
 
       this.syncStats.lastSyncAt = new Date().toISOString();
       this.syncStats.status = 'synchronized';
-      console.log(`[LoadBalancer] ✅ Sync completed! Total synced: ${this.syncStats.syncedDocuments}`);
+      
+      // Update mirror stats snapshot
+      await this.refreshMirrorStats();
+
+      const durationMs = Date.now() - startTime;
+      console.log(`[LoadBalancer] ✅ Sync completed in ${durationMs}ms! Total synced: ${this.syncStats.syncedDocuments}`);
+
+      return {
+        success: syncErrors.length === 0,
+        durationMs,
+        timestamp: this.syncStats.lastSyncAt,
+        processedQueueCount,
+        reconciledCount,
+        totalSyncedDocuments: this.syncStats.syncedDocuments,
+        errors: syncErrors,
+        mirrorStats: this.lastMirrorStats
+      };
     } catch (err) {
+      this.logError('sync', 'sync_worker', err.message);
       console.error('[LoadBalancer] Database sync error:', err.message);
       this.syncStats.status = 'error';
       this.syncStats.syncErrors++;
+      syncErrors.push(`Fatal sync error: ${err.message}`);
+      return {
+        success: false,
+        durationMs: Date.now() - startTime,
+        timestamp: new Date().toISOString(),
+        error: err.message,
+        errors: syncErrors
+      };
     } finally {
       this.syncStats.inFlightSync = false;
     }
   }
 
   /**
+   * Compare collection counts between Supabase and Appwrite
+   */
+  async refreshMirrorStats() {
+    const collections = ['news', 'reels', 'settings', 'admins', 'comments', 'profiles'];
+    const mirror = {};
+
+    for (const col of collections) {
+      let sbCount = 0;
+      let awCount = 0;
+      let error = null;
+
+      try {
+        const { count, error: sbErr } = await supabase
+          .from('collections')
+          .select('id', { count: 'exact', head: true })
+          .eq('collection_name', col);
+        if (!sbErr && count !== null) sbCount = count;
+        else if (sbErr) error = `Supabase: ${sbErr.message}`;
+      } catch (e) {
+        error = `Supabase: ${e.message}`;
+      }
+
+      if (process.env.APPWRITE_API_KEY) {
+        try {
+          const colId = col.toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+          const awRes = await databases.listDocuments(APPWRITE_DB_ID, colId, [Query.limit(1)]);
+          awCount = awRes.total || 0;
+        } catch (e) {
+          if (!error) error = `Appwrite: ${e.message}`;
+        }
+      }
+
+      const diff = Math.abs(sbCount - awCount);
+      mirror[col] = {
+        name: col,
+        supabaseCount: sbCount,
+        appwriteCount: awCount,
+        synced: diff === 0,
+        difference: diff,
+        status: diff === 0 ? 'SYNCED' : 'DESYNCED',
+        error
+      };
+    }
+
+    this.lastMirrorStats = mirror;
+    return mirror;
+  }
+
+  /**
    * Health monitor loop (every 30 seconds)
    */
   startHealthMonitor() {
-    setTimeout(() => this.checkHealth(), 3000);
-    setInterval(() => this.checkHealth(), 30000);
+    setTimeout(() => {
+      this.checkHealth();
+      this.refreshMirrorStats().catch(() => {});
+    }, 3000);
+    setInterval(() => {
+      this.checkHealth();
+      this.refreshMirrorStats().catch(() => {});
+    }, 30000);
   }
 
   /**
@@ -458,8 +576,11 @@ class DatabaseLoadBalancer {
         lastSyncAt: this.syncStats.lastSyncAt,
         queuedMutations: this.syncQueue.length,
         totalSyncedDocs: this.syncStats.syncedDocuments,
-        syncErrors: this.syncStats.syncErrors
+        syncErrors: this.syncStats.syncErrors,
+        inFlight: this.syncStats.inFlightSync
       },
+      collectionsMirror: this.lastMirrorStats,
+      recentErrors: this.errorLogs.slice(-10),
       timestamp: new Date().toISOString()
     };
   }

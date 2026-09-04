@@ -201,4 +201,7 @@ async function generatePrerenderedPages() {
   }
 }
 
-generatePrerenderedPages();
+generatePrerenderedPages().finally(() => {
+  process.exit(0);
+});
+

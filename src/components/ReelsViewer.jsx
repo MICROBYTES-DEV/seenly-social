@@ -800,6 +800,11 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
   const handleSendClipToUser = async (targetUser) => {
     if (!clipToShare || !targetUser) return;
     const currentAdminId = adminId || localStorage.getItem('adminId');
+    const currentToken = token || localStorage.getItem('adminToken');
+    if (!currentAdminId || !currentToken) {
+      onRequireLogin && onRequireLogin();
+      return;
+    }
     const targetUserId = targetUser.id || targetUser._id;
     if (!targetUserId || targetUserId === currentAdminId) return;
 
@@ -896,7 +901,8 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
 
   // Dynamic live search for dancers in Clips Share Modal
   useEffect(() => {
-    if (!clipShareSearch || clipShareSearch.trim().length < 2) {
+    const isAuth = Boolean((adminId || localStorage.getItem('adminId')) && (token || localStorage.getItem('adminToken')));
+    if (!isAuth || !clipShareSearch || clipShareSearch.trim().length < 2) {
       setDynamicSearchedUsers([]);
       return;
     }
@@ -927,7 +933,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
     }, 250);
 
     return () => clearTimeout(timer);
-  }, [clipShareSearch]);
+  }, [clipShareSearch, adminId, token]);
 
   const [isCopiedLink, setIsCopiedLink] = useState(false);
 
@@ -1995,87 +2001,115 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
               </div>
             </div>
 
-            {/* Search Dancer */}
-            <div className="relative flex items-center w-full h-11 rounded-2xl bg-white/5 border border-white/10 px-3.5 focus-within:border-indigo-500/50 transition-colors">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" className="text-gray-400 shrink-0">
-                <circle cx="11" cy="11" r="8"></circle>
-                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-              </svg>
-              <input 
-                value={clipShareSearch}
-                onChange={e => setClipShareSearch(e.target.value)}
-                placeholder="Search dancer by name or @username..."
-                className="w-full bg-transparent border-none focus:outline-none text-xs font-semibold text-white placeholder-gray-500 ml-2.5"
-              />
-            </div>
+            {/* Authenticated vs Guest Share View */}
+            {(!adminId || !token) ? (
+              <div className="flex flex-col items-center justify-center p-6 text-center bg-white/5 border border-white/10 rounded-2xl gap-3 my-2">
+                <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-purple-500/20 to-indigo-500/20 border border-purple-500/30 flex items-center justify-center text-purple-300 text-xl shadow-inner">
+                  🔒
+                </div>
+                <div>
+                  <h4 className="text-sm font-black text-white">Login Required to Chat</h4>
+                  <p className="text-xs text-gray-400 mt-1 max-w-xs">
+                    Log in or sign up to send clips directly to dancers and chat in Seenly Messenger.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowClipShareModal(false);
+                    setClipToShare(null);
+                    onRequireLogin && onRequireLogin();
+                  }}
+                  className="px-6 py-2.5 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 text-white font-black text-xs rounded-xl shadow-lg shadow-purple-500/25 hover:opacity-90 active:scale-95 transition-all cursor-pointer"
+                >
+                  Log In / Sign Up
+                </button>
+              </div>
+            ) : (
+              <>
+                {/* Search Dancer */}
+                <div className="relative flex items-center w-full h-11 rounded-2xl bg-white/5 border border-white/10 px-3.5 focus-within:border-indigo-500/50 transition-colors">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" className="text-gray-400 shrink-0">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  </svg>
+                  <input 
+                    value={clipShareSearch}
+                    onChange={e => setClipShareSearch(e.target.value)}
+                    placeholder="Search dancer by name or @username..."
+                    className="w-full bg-transparent border-none focus:outline-none text-xs font-semibold text-white placeholder-gray-500 ml-2.5"
+                  />
+                </div>
 
-            {/* Dancer Share List */}
-            <div className="flex-1 overflow-y-auto space-y-2.5 max-h-[260px] custom-scrollbar pr-1">
-              {(function() {
-                  const myId = String(adminId || localStorage.getItem('adminId'));
-                  const mergedMap = new Map();
-                  
-                  (allUsers || []).forEach(u => {
-                    const uid = String(u._id || u.id);
-                    if (uid && uid !== myId) mergedMap.set(uid, u);
-                  });
+                {/* Dancer Share List */}
+                <div className="flex-1 overflow-y-auto space-y-2.5 max-h-[260px] custom-scrollbar pr-1">
+                  {(function() {
+                      const myId = String(adminId || localStorage.getItem('adminId'));
+                      const mergedMap = new Map();
+                      
+                      (allUsers || []).forEach(u => {
+                        const uid = String(u._id || u.id);
+                        if (uid && uid !== myId) mergedMap.set(uid, u);
+                      });
 
-                  (dynamicSearchedUsers || []).forEach(u => {
-                    const uid = String(u._id || u.id);
-                    if (uid && uid !== myId) mergedMap.set(uid, u);
-                  });
+                      (dynamicSearchedUsers || []).forEach(u => {
+                        const uid = String(u._id || u.id);
+                        if (uid && uid !== myId) mergedMap.set(uid, u);
+                      });
 
-                  const list = Array.from(mergedMap.values());
-                  if (!clipShareSearch) return list.slice(0, 10);
-                  const q = clipShareSearch.toLowerCase();
-                  return list.filter(u => 
-                    (u.name || u.display_name || '').toLowerCase().includes(q) || 
-                    (u.username || '').toLowerCase().includes(q)
-                  ).slice(0, 15);
-                })()
-                .map(user => {
-                  const targetUid = user.id || user._id;
-                  const isSent = sentUserIds.has(targetUid);
-                  return (
-                    <div 
-                      key={targetUid}
-                      className="flex items-center justify-between p-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/5 transition-all"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <img 
-                          src={user.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name || user.display_name || 'U')}`} 
-                          alt={user.name || user.display_name} 
-                          className="w-10 h-10 rounded-full object-cover border border-white/20 shrink-0" 
-                        />
-                        <div className="min-w-0">
-                          <h4 className="text-xs font-bold text-white truncate">{user.name || user.display_name || 'Dancer'}</h4>
-                          <p className="text-[10px] text-gray-400 font-semibold truncate">@{user.username || 'user'}</p>
+                      const list = Array.from(mergedMap.values());
+                      if (!clipShareSearch) return list.slice(0, 10);
+                      const q = clipShareSearch.toLowerCase();
+                      return list.filter(u => 
+                        (u.name || u.display_name || '').toLowerCase().includes(q) || 
+                        (u.username || '').toLowerCase().includes(q)
+                      ).slice(0, 15);
+                    })()
+                    .map(user => {
+                      const targetUid = user.id || user._id;
+                      const isSent = sentUserIds.has(targetUid);
+                      return (
+                        <div 
+                          key={targetUid}
+                          className="flex items-center justify-between p-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/5 transition-all"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <img 
+                              src={user.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name || user.display_name || 'U')}`} 
+                              alt={user.name || user.display_name} 
+                              className="w-10 h-10 rounded-full object-cover border border-white/20 shrink-0" 
+                            />
+                            <div className="min-w-0">
+                              <h4 className="text-xs font-bold text-white truncate">{user.name || user.display_name || 'Dancer'}</h4>
+                              <p className="text-[10px] text-gray-400 font-semibold truncate">@{user.username || 'user'}</p>
+                            </div>
+                          </div>
+                          <button 
+                            disabled={isSent}
+                            onClick={() => handleSendClipToUser(user)}
+                            className={`px-4 py-2 text-xs font-black rounded-xl transition-all active:scale-95 cursor-pointer shrink-0 flex items-center gap-1.5 ${
+                              isSent 
+                                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 cursor-default' 
+                                : 'bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-lg shadow-indigo-500/25 hover:opacity-90'
+                            }`}
+                          >
+                            {isSent ? (
+                              <>
+                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3">
+                                  <polyline points="20 6 9 17 4 12"></polyline>
+                                </svg>
+                                <span>Sent</span>
+                              </>
+                            ) : (
+                              <span>Send</span>
+                            )}
+                          </button>
                         </div>
-                      </div>
-                      <button 
-                        disabled={isSent}
-                        onClick={() => handleSendClipToUser(user)}
-                        className={`px-4 py-2 text-xs font-black rounded-xl transition-all active:scale-95 cursor-pointer shrink-0 flex items-center gap-1.5 ${
-                          isSent 
-                            ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 cursor-default' 
-                            : 'bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-lg shadow-indigo-500/25 hover:opacity-90'
-                        }`}
-                      >
-                        {isSent ? (
-                          <>
-                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3">
-                              <polyline points="20 6 9 17 4 12"></polyline>
-                            </svg>
-                            <span>Sent</span>
-                          </>
-                        ) : (
-                          <span>Send</span>
-                        )}
-                      </button>
-                    </div>
-                  );
-                })}
-            </div>
+                      );
+                    })}
+                </div>
+              </>
+            )}
 
             {/* Quick Actions Footer */}
             <div className="grid grid-cols-2 gap-3 pt-3 border-t border-white/10">

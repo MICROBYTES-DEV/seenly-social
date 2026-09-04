@@ -290,11 +290,22 @@ app.use('/api/posts', (req, res, next) => {
 });
 
 // Dual Database Load Balancer & Cluster Health Status
-app.get('/api/db/load-balancer', (req, res) => {
-  res.json({
-    success: true,
-    data: dbLoadBalancer.getStatus(),
-  });
+app.get('/api/db/load-balancer', async (req, res) => {
+  try {
+    if (req.query.probe === 'true' || req.query.refresh === 'true') {
+      await dbLoadBalancer.checkHealth();
+      await dbLoadBalancer.refreshMirrorStats().catch(() => {});
+    }
+    res.json({
+      success: true,
+      data: dbLoadBalancer.getStatus(),
+    });
+  } catch (err) {
+    res.status(500).json({
+      success: false,
+      error: err.message || 'Failed to fetch cluster health',
+    });
+  }
 });
 
 // Trigger 2-Way Multi-DB Synchronization

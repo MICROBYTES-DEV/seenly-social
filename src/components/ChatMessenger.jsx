@@ -531,10 +531,20 @@ const MessageList = React.memo(({
 export default function ChatMessenger({ 
   onClose, 
   adminData, 
+  token = null,
+  adminId = null,
   initialUser = null, 
   sharedPost = null, 
   onClearInitialUser 
 }) {
+  const authenticatedUserId = adminData?._id || adminData?.id || adminId || localStorage.getItem('adminId') || null;
+  const authenticatedToken = token || localStorage.getItem('adminToken') || null;
+  const isAuthenticated = Boolean(authenticatedUserId && authenticatedToken);
+  const myUserId = useRef(authenticatedUserId);
+  useEffect(() => {
+    myUserId.current = authenticatedUserId;
+  }, [authenticatedUserId]);
+
   const [activeChat, setActiveChat] = useState(null); 
   const [messageText, setMessageText] = useState('');
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
@@ -598,17 +608,14 @@ export default function ChatMessenger({
   const activeChannelRef = useRef(null);
   const globalInboxChannelRef = useRef(null);
   const typingTimeoutRef = useRef(null);
-  const myUserId = useRef(
-    localStorage.getItem('adminId') || (function() {
-      const id = Math.random().toString(36).substring(7);
-      localStorage.setItem('adminId', id);
-      return id;
-    })()
-  );
 
 // Fetch all chats for the user (Sorted by newest message activity)
   const fetchChats = useCallback(async () => {
-    const adminId = localStorage.getItem('adminId') || myUserId.current;
+    if (!isAuthenticated || !authenticatedUserId) {
+      setChats([]);
+      return;
+    }
+    const adminId = authenticatedUserId;
     
     try {
       const { data: partData, error: partError } = await supabase
@@ -679,6 +686,7 @@ export default function ChatMessenger({
 
   // Initialize Golang Chat WebSocket & Presence
   useEffect(() => {
+    if (!isAuthenticated || !authenticatedUserId) return;
     const wsUrl = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' 
       ? 'ws://localhost:8081/ws/chat' 
       : 'wss://seenly-go-engine.onrender.com/ws/chat';
@@ -689,7 +697,7 @@ export default function ChatMessenger({
       chatWsRef.current = socket;
 
       socket.onopen = () => {
-        const adminId = localStorage.getItem('adminId') || myUserId.current;
+        const adminId = authenticatedUserId;
         socket.send(JSON.stringify({ type: 'identify', sender_id: adminId }));
       };
 
@@ -1587,8 +1595,6 @@ export default function ChatMessenger({
 
   const isOtherUserTyping = activeChatData && typingUsers[activeChatData.otherUserId];
   const isOtherUserOnline = activeChatData && onlineUsers.includes(activeChatData.otherUserId);
-
-  const isAuthenticated = adminData && (adminData.id || adminData._id || adminData.username || localStorage.getItem('adminToken'));
 
   if (!isAuthenticated) {
     return (

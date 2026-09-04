@@ -192,7 +192,10 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         return 'developer';
       }
       if (['stories', 'clips', 'reels'].includes(tabParam)) return 'clips';
-      if (['messages', 'chat', 'chats'].includes(tabParam)) return 'messages';
+      if (['messages', 'chat', 'chats'].includes(tabParam)) {
+        const hasAuth = Boolean(localStorage.getItem('adminToken') && localStorage.getItem('adminId'));
+        return hasAuth ? 'messages' : 'home';
+      }
       if (['explore', 'discovery'].includes(tabParam)) return 'explore';
       if (['threads'].includes(tabParam)) return 'threads';
       if (['add', 'create', 'studio'].includes(tabParam)) return 'add';
@@ -2023,26 +2026,57 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           </div>
         )}
 
-        {/* Messages - ALWAYS MOUNTED to keep WebSockets alive */}
-        <div 
-          className="absolute inset-0 z-[100] h-full w-full bg-[#0a0510]"
-          style={{ 
-            opacity: activeTab === 'messages' ? 1 : 0, 
-            pointerEvents: activeTab === 'messages' ? 'auto' : 'none',
-            visibility: activeTab === 'messages' ? 'visible' : 'hidden'
-          }}
-        >
-          <ChatMessenger 
-            onClose={() => setActiveTab('home')} 
-            adminData={adminData} 
-            initialUser={initialChatUser}
-            sharedPost={sharedPostPayload}
-            onClearInitialUser={() => {
-              setInitialChatUser(null);
-              setSharedPostPayload(null);
+        {/* Messages - Strictly Login-Protected Messenger */}
+        {activeTab === 'messages' && (!token || !adminId) && (
+          <div className="fixed inset-0 z-[100] h-[100dvh] w-[100dvw] bg-black animate-in slide-in-from-bottom-full duration-300 touch-none">
+            <FirebaseLogin 
+              onClose={() => setActiveTab('home')}
+              onLoginSuccess={async (user, appwriteToken, nodeToken, profile) => {
+                try {
+                  if (appwriteToken) {
+                    const { account } = await import('../appwrite.js');
+                    await account.createSession(user.uid, appwriteToken);
+                  }
+                } catch (e) {
+                  console.error("Appwrite Session Sync Failed:", e);
+                }
+                const finalId = profile._id || profile.id || user.uid;
+                localStorage.setItem('adminToken', nodeToken);
+                localStorage.setItem('adminId', finalId);
+                localStorage.setItem('userRole', profile.role || 'user');
+                setToken(nodeToken);
+                setAdminId(finalId);
+                setAdminData(profile);
+                localStorage.setItem('just_logged_in_admin', 'true');
+                window.location.reload();
+              }}
+            />
+          </div>
+        )}
+
+        {token && adminId && (
+          <div 
+            className="absolute inset-0 z-[100] h-full w-full bg-[#0a0510]"
+            style={{ 
+              opacity: activeTab === 'messages' ? 1 : 0, 
+              pointerEvents: activeTab === 'messages' ? 'auto' : 'none',
+              visibility: activeTab === 'messages' ? 'visible' : 'hidden'
             }}
-          />
-        </div>
+          >
+            <ChatMessenger 
+              onClose={() => setActiveTab('home')} 
+              adminData={adminData} 
+              token={token}
+              adminId={adminId}
+              initialUser={initialChatUser}
+              sharedPost={sharedPostPayload}
+              onClearInitialUser={() => {
+                setInitialChatUser(null);
+                setSharedPostPayload(null);
+              }}
+            />
+          </div>
+        )}
 
         {/* Profile Tab */}
         {activeTab === 'profile' && (
@@ -2580,56 +2614,86 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               </div>
             </div>
 
-            {/* Search recipient */}
-            <div className="relative flex items-center w-full h-10 rounded-xl bg-white border border-gray-200 px-3 shadow-xs">
-              <Search size={15} className="text-gray-400 shrink-0" />
-              <input 
-                value={shareSearchQuery}
-                onChange={e => setShareSearchQuery(e.target.value)}
-                placeholder="Search dancers to send..."
-                className="w-full bg-transparent border-none focus:outline-none text-xs font-semibold text-gray-800 placeholder-gray-400 ml-2"
-              />
-            </div>
+            {/* Authenticated vs Guest Post Share View */}
+            {(!token || !adminId) ? (
+              <div className="flex flex-col items-center justify-center p-6 text-center bg-white border border-gray-200/80 rounded-2xl gap-3 my-2 shadow-xs">
+                <div className="w-12 h-12 rounded-full bg-purple-100 flex items-center justify-center text-purple-700 text-xl shadow-xs">
+                  🔒
+                </div>
+                <div>
+                  <h4 className="text-sm font-extrabold text-gray-800">Login Required to Chat</h4>
+                  <p className="text-xs text-gray-500 mt-1 max-w-xs">
+                    Log in to your account to send posts directly to dancers in Seenly Messenger.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowSharePostModal(false);
+                    setPostToShare(null);
+                    setShowLoginModal(true);
+                  }}
+                  className="px-6 py-2.5 bg-[#3A125E] text-white font-black text-xs rounded-xl shadow-md hover:bg-[#2A0D45] active:scale-95 transition-all cursor-pointer"
+                >
+                  Log In / Sign Up
+                </button>
+              </div>
+            ) : (
+              <>
+                {/* Search recipient */}
+                <div className="relative flex items-center w-full h-10 rounded-xl bg-white border border-gray-200 px-3 shadow-xs">
+                  <Search size={15} className="text-gray-400 shrink-0" />
+                  <input 
+                    value={shareSearchQuery}
+                    onChange={e => setShareSearchQuery(e.target.value)}
+                    placeholder="Search dancers to send..."
+                    className="w-full bg-transparent border-none focus:outline-none text-xs font-semibold text-gray-800 placeholder-gray-400 ml-2"
+                  />
+                </div>
 
-            {/* User Selection List */}
-            <div className="flex-1 overflow-y-auto space-y-2 max-h-[300px] custom-scrollbar pr-1">
-              {allUsers
-                .filter(u => {
-                  if (String(u._id || u.id) === String(adminId)) return false;
-                  if (!shareSearchQuery) return true;
-                  const query = shareSearchQuery.toLowerCase();
-                  return (u.name || '').toLowerCase().includes(query) || (u.username || '').toLowerCase().includes(query);
-                })
-                .slice(0, 8)
-                .map(user => (
-                  <div 
-                    key={user._id || user.id}
-                    className="flex items-center justify-between p-2.5 rounded-2xl bg-white hover:bg-[#3A125E]/5 border border-gray-200/60 shadow-xs cursor-pointer transition-all"
-                    onClick={() => {
-                      setSharedPostPayload(postToShare);
-                      setInitialChatUser(user);
-                      setShowSharePostModal(false);
-                      setPostToShare(null);
-                      setActiveTab('messages');
-                    }}
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <img 
-                        src={user.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name || 'U')}`} 
-                        alt={user.name} 
-                        className="w-9 h-9 rounded-full object-cover border border-white shrink-0 shadow-xs" 
-                      />
-                      <div className="min-w-0">
-                        <h4 className="text-xs font-extrabold text-gray-800 truncate">{user.name || 'User'}</h4>
-                        <p className="text-[10px] text-gray-400 font-semibold truncate">@{user.username || 'user'}</p>
+                {/* User Selection List */}
+                <div className="flex-1 overflow-y-auto space-y-2 max-h-[300px] custom-scrollbar pr-1">
+                  {allUsers
+                    .filter(u => {
+                      if (String(u._id || u.id) === String(adminId)) return false;
+                      if (!shareSearchQuery) return true;
+                      const query = shareSearchQuery.toLowerCase();
+                      return (u.name || '').toLowerCase().includes(query) || (u.username || '').toLowerCase().includes(query);
+                    })
+                    .slice(0, 8)
+                    .map(user => (
+                      <div 
+                        key={user._id || user.id}
+                        className="flex items-center justify-between p-2.5 rounded-2xl bg-white hover:bg-[#3A125E]/5 border border-gray-200/60 shadow-xs cursor-pointer transition-all"
+                        onClick={() => {
+                          requireValidProfile(() => {
+                            setSharedPostPayload(postToShare);
+                            setInitialChatUser(user);
+                            setShowSharePostModal(false);
+                            setPostToShare(null);
+                            setActiveTab('messages');
+                          });
+                        }}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <img 
+                            src={user.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name || 'U')}`} 
+                            alt={user.name} 
+                            className="w-9 h-9 rounded-full object-cover border border-white shrink-0 shadow-xs" 
+                          />
+                          <div className="min-w-0">
+                            <h4 className="text-xs font-extrabold text-gray-800 truncate">{user.name || 'User'}</h4>
+                            <p className="text-[10px] text-gray-400 font-semibold truncate">@{user.username || 'user'}</p>
+                          </div>
+                        </div>
+                        <button className="px-3 py-1 bg-[#3A125E] text-[#FAF7EE] text-[10px] font-bold rounded-xl shadow-xs shrink-0 active:scale-95">
+                          Send
+                        </button>
                       </div>
-                    </div>
-                    <button className="px-3 py-1 bg-[#3A125E] text-[#FAF7EE] text-[10px] font-bold rounded-xl shadow-xs shrink-0 active:scale-95">
-                      Send
-                    </button>
-                  </div>
-                ))}
-            </div>
+                    ))}
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
