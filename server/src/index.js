@@ -17,7 +17,7 @@ import jwt from 'jsonwebtoken';
 import { initDb, Admin, News, Reel, SiteSettings, Status, UserProfile, ReelComment, SavedReel, Report, AnalyticsEvent, AnalyticsError, DeveloperReport, useOfflineFallback, Pyq, Interaction, Follow, MusicTrack, VisitLog, ReservedUsername, dbLoadBalancer } from './db.js';
 import { storage as appwriteStorage, databases as appwriteDatabases, users as appwriteUsers, APPWRITE_DB_ID, ID, Query } from './appwrite.js';
 import { InputFile } from 'node-appwrite/file';
-import { requireAuth, signToken, verifyAndGetAdminId } from './middleware/auth.js';
+import { requireAuth, requireAdmin, requireSuperAdmin, signToken, verifyAndGetAdminId } from './middleware/auth.js';
 import { slugify } from './utils/slug.js';
 import { getReadingTime } from './utils/readingTime.js';
 import { deleteR2ObjectByKey } from './r2.js';
@@ -290,7 +290,7 @@ app.use('/api/posts', (req, res, next) => {
 });
 
 // Dual Database Load Balancer & Cluster Health Status
-app.get('/api/db/load-balancer', async (req, res) => {
+app.get('/api/db/load-balancer', requireAdmin, async (req, res) => {
   try {
     if (req.query.probe === 'true' || req.query.refresh === 'true') {
       await dbLoadBalancer.checkHealth();
@@ -309,7 +309,7 @@ app.get('/api/db/load-balancer', async (req, res) => {
 });
 
 // Trigger 2-Way Multi-DB Synchronization
-app.post('/api/db/sync', requireAuth, async (req, res) => {
+app.post('/api/db/sync', requireAdmin, async (req, res) => {
   try {
     const result = await dbLoadBalancer.syncDatabases();
     res.json({
@@ -543,10 +543,10 @@ app.get('/api/health', async (req, res) => {
     config,
   });
 });
-// --- DIRECT TEST ROUTES (NO LOGIN REQUIRED) ---
+// --- SECURED TEST ROUTES (ADMIN REQUIRED) ---
 
 // Test 1: Check if R2 is configured
-app.get('/api/test/r2-status', (req, res) => {
+app.get('/api/test/r2-status', requireAdmin, (req, res) => {
   res.json({
     r2_configured: hasR2Config,
     r2_account_id: process.env.R2_ACCOUNT_ID ? 'SET' : 'MISSING',
@@ -558,8 +558,8 @@ app.get('/api/test/r2-status', (req, res) => {
   });
 });
 
-// Test 2: Direct file upload WITHOUT login
-app.post('/api/test/upload', upload.single('file'), (req, res) => {
+// Test 2: Direct file upload (ADMIN ONLY)
+app.post('/api/test/upload', requireAdmin, upload.single('file'), (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: 'No file. Send with field name "file"' });
@@ -2083,8 +2083,8 @@ app.post('/api/reels', requireAuth, async (req, res) => {
   return res.status(201).json({ data: cleanResponse });
 });
 
-// Temporary test route: create a reel without auth (dev only)
-app.post('/api/reels/test-create', async (req, res) => {
+// Secured test route: create a reel (Admin only)
+app.post('/api/reels/test-create', requireAdmin, async (req, res) => {
   try {
     const payload = { ...(req.body || {}) };
     if (!payload.video_url) payload.video_url = payload.url || '';
@@ -3000,7 +3000,7 @@ app.get('/api/storage/usage', requireAuth, async (req, res) => {
   }
 });
 
-app.get('/api/admin/setup-db', async (req, res) => {
+app.get('/api/admin/setup-db', requireSuperAdmin, async (req, res) => {
   try {
     const { databases, APPWRITE_DB_ID } = await import('./appwrite.js');
     
@@ -3179,7 +3179,7 @@ app.post('/api/stats/ping', async (req, res) => {
 
 
 // Get or Create generic test profile for simplified integration
-app.post('/api/profile/test-login', async (req, res) => {
+app.post('/api/profile/test-login', requireAdmin, async (req, res) => {
   try {
     let profile = await UserProfile.findOne({ email: 'test@example.com' });
     if (!profile) {

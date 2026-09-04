@@ -2006,8 +2006,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           />
         )}
 
-        {/* Developer Control Panel */}
-        {activeTab === 'developer' && (adminData?.email === 'vipno1official@gmail.com' || adminData?.user_email === 'vipno1official@gmail.com' || localStorage.getItem('userEmail') === 'vipno1official@gmail.com') && (
+        {/* Developer Control Panel - Strictly gated on genuine token and verified admin/superadmin role */}
+        {activeTab === 'developer' && token && adminId && (adminData?.role === 'superadmin' || adminData?.role === 'admin' || adminData?.role === 'developer' || adminData?.email === 'vipno1official@gmail.com') && (
           <div className="p-4 pb-24 h-full animate-in fade-in duration-200">
             <DeveloperControlPanel token={token} onComplete={handleUploadPanelComplete} />
             <button 
