@@ -1,8 +1,19 @@
 import bcrypt from 'bcryptjs';
-import { supabase } from './supabaseClient.js';
-import { dbLoadBalancer } from './dbLoadBalancer.js';
+import { createClient } from '@supabase/supabase-js';
+import ws from 'ws';
 
-export { supabase, dbLoadBalancer };
+const supabaseUrl = process.env.VITE_SUPABASE_URL || 'https://bpjqyonuxemikswnakki.supabase.co';
+const supabaseKey = process.env.VITE_SUPABASE_ANON_KEY || '';
+
+export const supabase = createClient(supabaseUrl, supabaseKey, {
+  auth: {
+    persistSession: false
+  },
+  realtime: {
+    websocket: ws
+  }
+});
+
 export let useOfflineFallback = false; 
 
 // Mock ID utility to match Appwrite's interface
@@ -10,22 +21,46 @@ export const ID = {
   unique: () => Math.random().toString(36).substring(2, 12) + Math.random().toString(36).substring(2, 12)
 };
 
-// Database operations routed through Dual-Database Load Balancer
+// Generic database helpers to query the collections table in Supabase
 async function getDocs(collectionName) {
-  try {
-    return await dbLoadBalancer.readDocs(collectionName);
-  } catch (error) {
-    console.error(`[db.js] Error reading collection ${collectionName} via load balancer:`, error);
+  const { data, error } = await supabase
+    .from('collections')
+    .select('document')
+    .eq('collection_name', collectionName);
+  
+  if (error) {
+    console.error(`Error loading collections for ${collectionName}:`, error);
     return [];
   }
+  return data ? data.map(row => row.document) : [];
 }
 
 async function writeDoc(id, collectionName, document) {
-  return await dbLoadBalancer.writeDoc(id, collectionName, document);
+  const { error } = await supabase
+    .from('collections')
+    .upsert({
+      id: id,
+      collection_name: collectionName,
+      document: document,
+      updated_at: new Date().toISOString()
+    });
+  
+  if (error) {
+    console.error(`Error writing document ${id} to ${collectionName}:`, error);
+    throw error;
+  }
 }
 
-async function deleteDoc(id, collectionName = 'collections') {
-  return await dbLoadBalancer.deleteDoc(id, collectionName);
+async function deleteDoc(id) {
+  const { error } = await supabase
+    .from('collections')
+    .delete()
+    .eq('id', id);
+  
+  if (error) {
+    console.error(`Error deleting document ${id}:`, error);
+    throw error;
+  }
 }
 
 export const mapFallbackDoc = (doc) => {
@@ -203,7 +238,7 @@ const attachDocumentMethods = (collectionId, doc) => {
     await writeDoc(doc.$id, collectionId, updatedDoc);
   };
   doc.deleteOne = async () => {
-    await deleteDoc(doc.$id, collectionId);
+    await deleteDoc(doc.$id);
     return true;
   };
   doc.select = () => doc;
@@ -374,7 +409,7 @@ class Model {
 
   async findByIdAndDelete(id) {
     if (!id) return false;
-    await deleteDoc(id, this.collectionId);
+    await deleteDoc(id);
     return true;
   }
 
@@ -384,7 +419,7 @@ class Model {
       let count = 0;
       for (const doc of docs) {
         if (doc) {
-          await deleteDoc(doc.$id, this.collectionId);
+          await deleteDoc(doc.$id);
           count++;
         }
       }

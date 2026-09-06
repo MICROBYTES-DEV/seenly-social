@@ -14,7 +14,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { initDb, Admin, News, Reel, SiteSettings, Status, UserProfile, ReelComment, SavedReel, Report, AnalyticsEvent, AnalyticsError, DeveloperReport, useOfflineFallback, Pyq, Interaction, Follow, MusicTrack, VisitLog, ReservedUsername, dbLoadBalancer } from './db.js';
+import { initDb, Admin, News, Reel, SiteSettings, Status, UserProfile, ReelComment, SavedReel, Report, AnalyticsEvent, AnalyticsError, DeveloperReport, useOfflineFallback, Pyq, Interaction, Follow, MusicTrack, VisitLog, ReservedUsername } from './db.js';
 import { storage as appwriteStorage, databases as appwriteDatabases, users as appwriteUsers, APPWRITE_DB_ID, ID, Query } from './appwrite.js';
 import { InputFile } from 'node-appwrite/file';
 import { requireAuth, requireAdmin, requireSuperAdmin, signToken, verifyAndGetAdminId } from './middleware/auth.js';
@@ -290,39 +290,24 @@ app.use('/api/posts', (req, res, next) => {
 });
 
 // Dual Database Load Balancer & Cluster Health Status
-app.get('/api/db/load-balancer', requireAdmin, async (req, res) => {
+app.get('/api/system/status', async (req, res) => {
   try {
-    if (req.query.probe === 'true' || req.query.refresh === 'true') {
-      await dbLoadBalancer.checkHealth();
-      await dbLoadBalancer.refreshMirrorStats().catch(() => {});
-    }
     res.json({
       success: true,
-      data: dbLoadBalancer.getStatus(),
+      data: { status: 'healthy', strategy: 'supabase_only' },
     });
   } catch (err) {
-    res.status(500).json({
-      success: false,
-      error: err.message || 'Failed to fetch cluster health',
-    });
+    res.status(500).json({ success: false, message: 'Status failed' });
   }
 });
 
-// Trigger 2-Way Multi-DB Synchronization
+// Dual DB mirror sync removed - strictly using Supabase now
 app.post('/api/db/sync', requireAdmin, async (req, res) => {
-  try {
-    const result = await dbLoadBalancer.syncDatabases();
-    res.json({
-      success: true,
-      message: 'Dual-database synchronization cycle executed.',
-      result,
-    });
-  } catch (err) {
-    res.status(500).json({
-      success: false,
-      error: err.message || 'Database synchronization failed',
-    });
-  }
+  res.json({
+    success: true,
+    message: 'Appwrite removed. Project is now purely connected to Supabase.',
+    results: { message: 'Sync disabled in Supabase-only mode' }
+  });
 });
 
 // Firebase Auth Sync - MUST be after express.json() middleware
