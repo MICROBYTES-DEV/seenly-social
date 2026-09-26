@@ -1239,7 +1239,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           {/* DESKTOP SIDEBAR - AUTHENTIC SEENLY DESIGN */}
           {viewMode === 'desktop' && activeTab !== 'clips' && activeTab !== 'stories' && activeTab !== 'messages' && (
             <aside 
-              className="w-[280px] border-r border-white/40 flex flex-col shrink-0 h-[100dvh] overflow-y-auto hidden md:flex pb-[env(safe-area-inset-bottom)] z-50 shadow-[4px_0_24px_rgba(0,10,30,0.03)]"
+              className="clip-desktop-sidebar w-[280px] border-r border-white/40 flex flex-col shrink-0 h-[100dvh] overflow-y-auto hidden md:flex pb-[env(safe-area-inset-bottom)] z-50 shadow-[4px_0_24px_rgba(0,10,30,0.03)]"
               style={{
                 background: 'linear-gradient(140deg, rgba(224,242,254,0.85) 0%, rgba(255,255,255,0.95) 25%, rgba(252,231,243,0.85) 50%, rgba(219,234,254,0.85) 75%, rgba(15,23,42,0.08) 100%)',
                 backdropFilter: 'blur(24px)',
@@ -1250,7 +1250,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                 <img src={seenlyLogo} alt="Seen.Ly Logo" className="h-[36px] object-contain mix-blend-multiply" draggable="false" />
               </div>
               
-              <nav className="flex flex-col gap-1 px-4 flex-1 mt-2">
+              <nav className="clip-sidebar-nav flex flex-col gap-1 px-4 flex-1 mt-2">
                 <button onClick={() => { setSelectedProfileId(null); setActiveTab('home'); }} className={`flex items-center gap-4 px-4 py-3 rounded-full transition-all ${activeTab === 'home' ? 'bg-gradient-to-br from-white/80 to-white/40 border border-white/70 shadow-[0_4px_20px_rgba(30,10,60,0.05),_inset_0_2px_5px_rgba(255,255,255,0.9)] text-[#15052A] font-extrabold tracking-wide transform scale-[1.02] rounded-2xl' : 'font-semibold text-[#15052A]/60 tracking-wide hover:bg-white/40 hover:shadow-[0_4px_12px_rgba(30,10,60,0.03)] hover:text-[#15052A]/90 hover:scale-[1.01] rounded-2xl transition-all duration-300'}`}>
                   <Home size={24} strokeWidth={activeTab === 'home' ? 3 : 2.2} /> <span className="text-[17px] ml-1">Home</span>
                 </button>
@@ -1450,9 +1450,9 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                           setActiveStoryIndex(i);
                           setActiveTab('clips');
                         }}
-                        className="flex flex-col items-center shrink-0 cursor-pointer select-none group ultra-clip-glow rounded-[24px]"
+                        className="clip-story-item flex flex-col items-center shrink-0 cursor-pointer select-none group ultra-clip-glow rounded-[24px]"
                       >
-                        <div className={`w-[114px] h-[182px] ${theme.wrapperClass}`}>
+                        <div className={`clip-story-card w-[114px] h-[182px] ${theme.wrapperClass}`}>
                           <div className={theme.innerBg}>
                             <div className={theme.innerBorder}>
                               {enableSmokeTheme && (
@@ -1475,7 +1475,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
 
                               {/* Center Dancer Circular Mask (100% Anti-Aliased Mathematical Circle) */}
                               <div 
-                                className="w-[72px] h-[72px] rounded-full overflow-hidden border-2 border-white shadow-[0_4px_16px_rgba(0,0,0,0.22)] relative mt-5 shrink-0 aspect-square isolate group-hover:scale-105 transition-transform duration-300 ease-out z-10 bg-[#150424] flex items-center justify-center"
+                                className="clip-center-avatar perfect-circle w-[72px] h-[72px] overflow-hidden border-2 border-white shadow-[0_4px_16px_rgba(0,0,0,0.22)] relative mt-5 shrink-0 aspect-square isolate group-hover:scale-105 transition-transform duration-300 ease-out z-10 bg-[#150424] flex items-center justify-center"
                                 style={{
                                   WebkitMaskImage: '-webkit-radial-gradient(white, black)',
                                   maskImage: 'radial-gradient(white, black)',
@@ -1485,7 +1485,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                                   src={resolveMediaUrl(story.cover_image_url || story.thumbnail)}
                                   videoUrl={resolveMediaUrl(story.video_url || story.media_url)}
                                   alt={story.title || 'Clip'}
-                                  className="w-full h-full object-cover rounded-full aspect-square"
+                                  className="w-full h-full object-cover perfect-circle"
                                   fallbackAvatar={getRefinedAvatar(story.creator_handle || story.creator_name, story.creator_avatar || story.author_avatar || story.avatar_url)}
                                   title={story.title}
                                   shape="circle"
