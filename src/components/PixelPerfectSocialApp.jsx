@@ -96,6 +96,7 @@ const AutoCroppedImage = ({ src, alt, className, onError }) => {
 };
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://seenly-go-engine.onrender.com';
+const SETTINGS_API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 
 // Normalize reel IDs to ensure string format for proper matching
 const normalizeReelData = (reel) => {
@@ -255,6 +256,37 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
   const [isGlobalLoading, setIsGlobalLoading] = useState(false);
   const withAsyncTransition = (action, duration = 800) => { action(); };
   const [showLoginModal, setShowLoginModal] = useState(false);
+
+  useEffect(() => {
+    const loadPlatformSettings = async () => {
+      try {
+        const response = await fetch(`${SETTINGS_API_URL}/api/settings`);
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Settings request failed');
+        const settings = result.data || {};
+        if (typeof settings.pyq_enabled === 'boolean') {
+          setShowPyqBubble(settings.pyq_enabled);
+          localStorage.setItem('SHOW_PYQ_BUBBLE', String(settings.pyq_enabled));
+        }
+        if (typeof settings.smoke_theme_enabled === 'boolean') {
+          setEnableSmokeTheme(settings.smoke_theme_enabled);
+          localStorage.setItem('ENABLE_SMOKE_THEME', String(settings.smoke_theme_enabled));
+        }
+      } catch (error) {
+        console.warn('Platform settings database load failed; using local settings:', error);
+      }
+    };
+
+    const updatePyqSettings = () => setShowPyqBubble(localStorage.getItem('SHOW_PYQ_BUBBLE') === 'true');
+    const updateSmokeTheme = () => setEnableSmokeTheme(localStorage.getItem('ENABLE_SMOKE_THEME') !== 'false');
+    loadPlatformSettings();
+    window.addEventListener('pyqSettingsUpdated', updatePyqSettings);
+    window.addEventListener('smokeThemeUpdated', updateSmokeTheme);
+    return () => {
+      window.removeEventListener('pyqSettingsUpdated', updatePyqSettings);
+      window.removeEventListener('smokeThemeUpdated', updateSmokeTheme);
+    };
+  }, []);
 
   const requireValidProfile = (actionCallback) => {
     if (!token || !adminId) {

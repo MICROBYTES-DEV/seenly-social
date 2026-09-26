@@ -53,6 +53,7 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
   const [trendingHours, setTrendingHours] = useState(Number(localStorage.getItem('TRENDING_REELS_HOURS')) || 24);
   const [showPyqBubble, setShowPyqBubble] = useState(localStorage.getItem('SHOW_PYQ_BUBBLE') === 'true');
   const [enableSmokeTheme, setEnableSmokeTheme] = useState(localStorage.getItem('ENABLE_SMOKE_THEME') !== 'false');
+  const [settingsConnection, setSettingsConnection] = useState('CONNECTING');
 
   // Post State
   const [postContent, setPostContent] = useState('');
@@ -428,15 +429,79 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
     }
   };
 
-  const handleSaveSettings = () => {
+  useEffect(() => {
+    const loadSettings = async () => {
+      try {
+        const response = await fetch(`${API_URL}/api/settings`);
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Settings request failed');
+        const settings = result.data || {};
+        if (typeof settings.pyq_enabled === 'boolean') {
+          setShowPyqBubble(settings.pyq_enabled);
+          localStorage.setItem('SHOW_PYQ_BUBBLE', String(settings.pyq_enabled));
+        }
+        if (typeof settings.smoke_theme_enabled === 'boolean') {
+          setEnableSmokeTheme(settings.smoke_theme_enabled);
+          localStorage.setItem('ENABLE_SMOKE_THEME', String(settings.smoke_theme_enabled));
+        }
+        if (Number.isFinite(Number(settings.trending_reels_limit))) setTrendingLimit(Number(settings.trending_reels_limit));
+        if (Number.isFinite(Number(settings.trending_reels_hours))) setTrendingHours(Number(settings.trending_reels_hours));
+        setSettingsConnection('CONNECTED');
+      } catch (error) {
+        console.warn('Platform settings database load failed:', error);
+        setSettingsConnection('LOCAL FALLBACK');
+      }
+    };
+    loadSettings();
+  }, []);
+
+  const saveSettingsToDatabase = async (payload) => {
+    const response = await fetch(`${API_URL}/api/settings`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
+      },
+      body: JSON.stringify(payload)
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Settings save failed');
+    setSettingsConnection('CONNECTED');
+  };
+
+  const handleSaveSettings = async () => {
     localStorage.setItem('TRENDING_REELS_LIMIT', trendingLimit);
     localStorage.setItem('TRENDING_REELS_HOURS', trendingHours);
     localStorage.setItem('SHOW_PYQ_BUBBLE', showPyqBubble);
     localStorage.setItem('ENABLE_SMOKE_THEME', enableSmokeTheme);
-    alert('Settings Saved Globally (for this device)!');
+    try {
+      await saveSettingsToDatabase({
+        trending_reels_limit: trendingLimit,
+        trending_reels_hours: trendingHours,
+        pyq_enabled: showPyqBubble,
+        smoke_theme_enabled: enableSmokeTheme
+      });
+      alert('Settings saved to database successfully.');
+    } catch (error) {
+      setSettingsConnection('LOCAL FALLBACK');
+      alert(`Database save failed. Local settings kept: ${error.message}`);
+    }
     window.dispatchEvent(new Event('trendingSettingsUpdated'));
     window.dispatchEvent(new Event('pyqSettingsUpdated'));
     window.dispatchEvent(new Event('smokeThemeUpdated'));
+  };
+
+  const togglePyq = async () => {
+    const newVal = !showPyqBubble;
+    setShowPyqBubble(newVal);
+    localStorage.setItem('SHOW_PYQ_BUBBLE', String(newVal));
+    window.dispatchEvent(new Event('pyqSettingsUpdated'));
+    try {
+      await saveSettingsToDatabase({ pyq_enabled: newVal });
+    } catch (error) {
+      setSettingsConnection('LOCAL FALLBACK');
+      alert(`PYQ database save failed: ${error.message}`);
+    }
   };
 
   const handleDeleteDeveloperIdentity = async () => {
@@ -776,6 +841,7 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
             <MenuButton id="users" icon={Users} label="User Management" />
             <MenuButton id="identities" icon={ShieldCheck} label="Manage Identities" />
             <MenuButton id="reserved" icon={Key} label="Reserved Usernames" />
+            <MenuButton id="pyq" icon={FileVideo} label="PYQ Enable / Disable" />
             <MenuButton id="settings" icon={Settings} label="Platform Settings" />
             <MenuButton id="ids" icon={Database} label="Database IDs" />
 
@@ -1783,9 +1849,37 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
           </div>
         )}
 
+        {activeMenu === 'pyq' && (
+          <div className="max-w-4xl mx-auto bg-white rounded-2xl border-2 border-emerald-300 shadow-sm overflow-hidden animate-in fade-in duration-300">
+            <div className="p-6 border-b border-emerald-200 bg-emerald-50 flex items-center gap-3">
+              <FileVideo size={24} className="text-emerald-700" />
+              <div>
+                <h3 className="text-lg font-black text-slate-900 tracking-tight">PYQ Assistant</h3>
+                <p className="text-xs text-slate-600 font-semibold">Control whether the PYQ button is visible on the main app.</p>
+              </div>
+            </div>
+            <div className="p-6">
+              <div className="flex items-center justify-between bg-slate-50 border border-slate-300 rounded-xl p-4">
+                <div>
+                  <label className="text-sm font-bold text-slate-900 block">PYQ is {showPyqBubble ? 'Enabled' : 'Disabled'}</label>
+                  <p className="text-xs text-slate-500 mt-0.5 font-medium">Turn this on to show PYQ on the main app.</p>
+                </div>
+                <button
+                  type="button"
+                  aria-label={showPyqBubble ? 'Disable PYQ' : 'Enable PYQ'}
+                  onClick={togglePyq}
+                  className={`w-14 h-7 rounded-full relative transition-colors shadow-inner cursor-pointer ${showPyqBubble ? 'bg-emerald-600' : 'bg-slate-300'}`}
+                >
+                  <div className={`w-5 h-5 rounded-full bg-white absolute top-1 shadow-xs transition-transform ${showPyqBubble ? 'translate-x-8' : 'translate-x-1'}`} />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* ============================================================ */}
         {/* 9. PLATFORM CONFIGURATION / SETTINGS TAB                    */}
-        {/* ============================================================ */}
+        {/* ============================================================ */
         {activeMenu === 'settings' && (
           <div className="max-w-4xl mx-auto bg-white rounded-2xl border-2 border-slate-300 shadow-sm overflow-hidden animate-in fade-in duration-300">
             <div className="p-6 border-b border-slate-200 bg-slate-50 flex items-center gap-3">
@@ -1794,6 +1888,9 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
                 <h3 className="text-lg font-black text-slate-900 tracking-tight">Platform Configuration</h3>
                 <p className="text-xs text-slate-600 font-semibold">Manage core algorithms and feature toggles</p>
               </div>
+              <span className={`ml-auto text-[10px] font-black tracking-wider px-2.5 py-1 rounded-full border ${settingsConnection === 'CONNECTED' ? 'text-emerald-700 bg-emerald-50 border-emerald-300' : 'text-amber-700 bg-amber-50 border-amber-300'}`}>
+                DB: {settingsConnection}
+              </span>
             </div>
             
             <div className="p-6 space-y-6">
@@ -1842,14 +1939,10 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
                   <div>
                     <label className="text-sm font-bold text-slate-900 block">Enable PYQ AI Assistant</label>
                     <p className="text-xs text-slate-500 mt-0.5 font-medium">Shows the floating PYQ button globally on the screen.</p>
+                    <p className={`text-[11px] mt-2 font-black ${showPyqBubble ? 'text-emerald-700' : 'text-slate-500'}`}>{showPyqBubble ? 'ON: visible in main app' : 'OFF: hidden in main app'}</p>
                   </div>
                   <button
-                    onClick={() => {
-                      const newVal = !showPyqBubble;
-                      setShowPyqBubble(newVal);
-                      localStorage.setItem('SHOW_PYQ_BUBBLE', String(newVal));
-                      window.dispatchEvent(new Event('pyqSettingsUpdated'));
-                    }}
+                    onClick={togglePyq}
                     className={`w-12 h-6.5 rounded-full relative transition-colors shadow-inner cursor-pointer ${showPyqBubble ? 'bg-[#3A125E]' : 'bg-slate-300'}`}
                   >
                     <div className={`w-4.5 h-4.5 rounded-full bg-white absolute top-1 shadow-xs transition-transform ${showPyqBubble ? 'translate-x-6.5' : 'translate-x-1'}`} />
@@ -1860,6 +1953,7 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
                   <div>
                     <label className="text-sm font-bold text-slate-900 block">Enable Ambient Smoke Theme</label>
                     <p className="text-xs text-slate-500 mt-0.5 font-medium">Shows colorful ambient smoke animation in clip cards.</p>
+                    <p className={`text-[11px] mt-2 font-black ${enableSmokeTheme ? 'text-emerald-700' : 'text-slate-500'}`}>{enableSmokeTheme ? 'ON: animation enabled' : 'OFF: animation disabled'}</p>
                   </div>
                   <button
                     onClick={() => {

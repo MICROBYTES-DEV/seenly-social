@@ -61,22 +61,17 @@ const PYQAssistant = ({ adminData }) => {
     try {
       setLoading(true);
       try {
-        const directItems = await readAppwriteDocs();
-        setLibraryItems(directItems);
+        const response = await apiClient.get('/api/pyq');
+        const data = response.data;
+        if (!data?.success) throw new Error(data?.error || 'Failed to fetch library');
+        setLibraryItems((data.data || []).map(normalizeDocumentShape));
         return;
-      } catch (directErr) {
-        console.warn('Direct Appwrite fetch failed, falling back to backend:', directErr);
+      } catch (backendErr) {
+        console.warn('Backend PYQ fetch failed, falling back to Appwrite:', backendErr);
       }
 
-      const apiUrl = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
-      const response = await fetch(apiUrl + '/api/pyq');
-      if (!response.ok) {
-        const text = await response.text();
-        throw new Error(text || 'Failed to fetch library');
-      }
-      const data = await response.json();
-      if (data.success) setLibraryItems((data.data || []).map(normalizeDocumentShape));
-      else throw new Error(data.error || 'Failed to fetch library');
+      const directItems = await readAppwriteDocs();
+      setLibraryItems(directItems);
     } catch (err) {
       console.error("Error fetching PYQ library:", err);
       alert('Failed to load PYQ library: ' + err.message);

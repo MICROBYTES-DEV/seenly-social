@@ -2882,7 +2882,7 @@ app.get('/api/settings', async (req, res) => {
 app.put('/api/settings', requireAuth, async (req, res) => {
   try {
     const currentUser = await Admin.findById(req.adminId);
-    if (!currentUser || (currentUser.role !== 'admin' && currentUser.role !== 'superadmin')) {
+    if (!currentUser || !['admin', 'superadmin', 'developer'].includes(currentUser.role)) {
       return res.status(403).json({ error: 'Permission denied. Admin access required.' });
     }
 
