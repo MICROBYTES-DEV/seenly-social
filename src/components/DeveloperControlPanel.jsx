@@ -782,6 +782,7 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
           { id: 'post', label: '📸 Posts' },
           { id: 'music', label: '🎵 Music' },
           { id: 'users', label: '👥 Users' },
+          { id: 'pyq', label: '🎓 PYQ Toggle' },
           { id: 'settings', label: '⚙️ Settings' },
           { id: 'identities', label: 'Identities' },
           { id: 'telemetry', label: 'Telemetry' },

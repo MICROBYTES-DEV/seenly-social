@@ -1268,6 +1268,10 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                   </div>
                   <span className="text-[17px] font-extrabold text-[#15052A] tracking-tight">Clips</span>
                 </button>
+                <button onClick={() => setActiveTab('pyq')} className={`flex items-center gap-3.5 px-4 py-3 rounded-2xl transition-all duration-300 ${activeTab === 'pyq' ? 'bg-gradient-to-br from-emerald-50 to-white border border-emerald-200 shadow-[0_4px_20px_rgba(16,185,129,0.12)] text-emerald-900 font-extrabold' : 'font-semibold text-[#15052A]/70 hover:bg-white/50 hover:text-[#15052A]'}`}>
+                  <div className="shrink-0 w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 text-sm">🎓</div>
+                  <span className="text-[17px] font-extrabold tracking-tight">PYQ</span>
+                </button>
                 <button onClick={() => requireValidProfile(() => setActiveTab('add'))} className={`flex items-center gap-4 px-4 py-3 rounded-full transition-all ${activeTab === 'add' ? 'bg-gradient-to-br from-white/80 to-white/40 border border-white/70 shadow-[0_4px_20px_rgba(30,10,60,0.05),_inset_0_2px_5px_rgba(255,255,255,0.9)] text-[#15052A] font-extrabold tracking-wide transform scale-[1.02] rounded-2xl' : 'font-semibold text-[#15052A]/60 tracking-wide hover:bg-white/40 hover:shadow-[0_4px_12px_rgba(30,10,60,0.03)] hover:text-[#15052A]/90 hover:scale-[1.01] rounded-2xl transition-all duration-300'}`}>
                   <PlusSquare size={24} strokeWidth={activeTab === 'add' ? 3 : 2.2} /> <span className="text-[17px] ml-1">Create</span>
                 </button>
