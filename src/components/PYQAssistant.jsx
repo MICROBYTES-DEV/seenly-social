@@ -129,19 +129,42 @@ const PYQAssistant = ({ adminData }) => {
       formData.append('subject', libSubject);
       formData.append('keywords', libKeywords);
 
-      await apiClient.post('/api/pyq/upload', formData, {
-        // Render free-tier backends can take 30-60s just to wake up, and a
-        // multi-MB PDF upload takes longer still. The global apiClient
-        // timeout is only 20s, which aborted uploads before the server
-        // could respond — uploads never reached the database. Give this
-        // request 5 minutes instead.
-        timeout: 300000,
-        onUploadProgress: (progressEvent) => {
-          if (progressEvent?.total) {
-            setUploadProgress(Math.round((progressEvent.loaded * 100) / progressEvent.total));
+      // Retry once on a network-level failure (no response at all): the
+      // first attempt often dies while the Render free-tier backend is
+      // still waking up, and by the retry the backend is warm. A server
+      // error response (4xx/5xx) is NOT retried — retrying it would only
+      // create duplicate uploads.
+      let lastErr = null;
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        try {
+          await apiClient.post('/api/pyq/upload', formData, {
+            // Render free-tier backends can take 30-60s just to wake up, and a
+            // multi-MB PDF upload takes longer still. The global apiClient
+            // timeout is only 20s, which aborted uploads before the server
+            // could respond — uploads never reached the database. Give this
+            // request 5 minutes instead.
+            timeout: 300000,
+            onUploadProgress: (progressEvent) => {
+              if (progressEvent?.total) {
+                setUploadProgress(Math.round((progressEvent.loaded * 100) / progressEvent.total));
+              }
+            },
+          });
+          lastErr = null;
+          break;
+        } catch (err) {
+          lastErr = err;
+          const isNetworkFailure = !err?.response;
+          if (isNetworkFailure && attempt === 1) {
+            console.warn('PYQ upload attempt 1 failed at network level, retrying after backend wake-up delay:', err?.message);
+            setUploadProgress(0);
+            await new Promise((r) => setTimeout(r, 5000));
+            continue;
           }
-        },
-      });
+          throw err;
+        }
+      }
+      if (lastErr) throw lastErr;
 
       setUploadProgress(100);
 
@@ -154,7 +177,16 @@ const PYQAssistant = ({ adminData }) => {
         alert('Session expired or invalid. Please log in again and retry the PYQ upload.');
         return;
       }
-      alert("Upload failed: " + getApiErrorMessage(err, 'Failed to upload PYQ packet'));
+      // Show the precise failure instead of a generic message, so the next
+      // failure points straight at its cause: server rejection (with HTTP
+      // status), a timeout, or a connection that never reached the server.
+      if (err?.response) {
+        alert(`Upload failed: server rejected the request (HTTP ${err.response.status}): ` + getApiErrorMessage(err, 'Failed to upload PYQ packet'));
+      } else if (err?.code === 'ECONNABORTED' || /timeout/i.test(err?.message || '')) {
+        alert('Upload failed: server did not respond within 5 minutes. The backend may be down or the file may be too large.');
+      } else {
+        alert(`Upload failed: could not reach the server at all (Network Error). Backend URL tried: ${apiClient.defaults.baseURL || 'unknown'}. If this URL is wrong or the backend is down, uploads cannot work.`);
+      }
     } finally {
       setLibLoading(false);
       setTimeout(() => { setIsUploading(false); setUploadProgress(0); }, 2000);
