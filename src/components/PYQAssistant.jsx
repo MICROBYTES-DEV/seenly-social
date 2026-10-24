@@ -130,6 +130,12 @@ const PYQAssistant = ({ adminData }) => {
       formData.append('keywords', libKeywords);
 
       await apiClient.post('/api/pyq/upload', formData, {
+        // Render free-tier backends can take 30-60s just to wake up, and a
+        // multi-MB PDF upload takes longer still. The global apiClient
+        // timeout is only 20s, which aborted uploads before the server
+        // could respond — uploads never reached the database. Give this
+        // request 5 minutes instead.
+        timeout: 300000,
         onUploadProgress: (progressEvent) => {
           if (progressEvent?.total) {
             setUploadProgress(Math.round((progressEvent.loaded * 100) / progressEvent.total));
