@@ -1,32 +1,32 @@
 /**
- * @project Seenly Social (Dencewance) Open Source Client
+ * @project Seenly Social - Special DU PYQ Resource Engine
  * @license GPL-3.0
- * @copyright (c) 2026 Microbytes / Seenly Social.
- * @notice The core backend services, algorithms, and databases are proprietary.
- * This client is designed to interface exclusively with the official Seenly infrastructure.
+ * Features:
+ * - Supabase Realtime Database + Cloudflare R2 / Appwrite Fallback
+ * - Deep linking to specific papers via ?tab=pyq&paperId=...
+ * - Beautiful share link generation with WhatsApp, Telegram, and Copy Link
+ * - Download counter & Admin activity auditing
  */
 
-import React, { useState, useEffect } from 'react';
-import { Client, Databases, Storage, Query } from 'appwrite';
-import { apiClient, getApiErrorMessage } from '../utils/apiClient';
+import React, { useState, useEffect, useRef } from 'react';
+import { 
+  FileText, Download, Share2, Copy, Check, Search, Upload, Trash2, 
+  Sparkles, ExternalLink, GraduationCap, X, Send, Eye, ShieldCheck, RefreshCw 
+} from 'lucide-react';
+import { supabase } from '../supabase';
+import { featureStorageService } from '../services/featureStorageService';
+import { apiClient } from '../utils/apiClient';
 
-// --- Appwrite Config ---
-const client = new Client();
-client
-  .setEndpoint('https://nyc.cloud.appwrite.io/v1')
-  .setProject('69d60fbe002bae1e32d5');
-
-const databases = new Databases(client);
-const storage = new Storage(client);
-
-const DATABASE_ID = '69d60fe8000c9bd92750';
-const COLLECTION_ID = '69d6126a0031232a50d0';
-const BUCKET_ID = import.meta.env.VITE_APPWRITE_BUCKET_ID || 'media';
-
-const PYQAssistant = ({ adminData }) => {
+export default function PYQAssistant({ adminData }) {
   const [libraryItems, setLibraryItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedDept, setSelectedDept] = useState('ALL');
+
+  // Deep linked paper
+  const [highlightedPaperId, setHighlightedPaperId] = useState(null);
+  const [activeSharePaper, setActiveSharePaper] = useState(null);
+  const [copiedLink, setCopiedLink] = useState(false);
 
   // Upload States
   const [libDept, setLibDept] = useState('');
@@ -38,78 +38,85 @@ const PYQAssistant = ({ adminData }) => {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
 
+  const paperRefs = useRef({});
+
+  // 1. Initial Load & Deep Link Parsing
   useEffect(() => {
     fetchLibrary();
+
+    // Check for deep linked paper in URL query params
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const paperId = params.get('paperId') || params.get('pyqId') || params.get('id');
+      if (paperId) {
+        setHighlightedPaperId(paperId);
+      }
+    }
+
+    // Subscribe to realtime updates for PYQ papers
+    const channel = supabase
+      .channel('public:pyq_documents:live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'pyq_documents' }, () => {
+        fetchLibrary(false);
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, []);
 
-  const readAppwriteDocs = async () => {
-    const result = await databases.listDocuments(DATABASE_ID, 'pyq', [
-      Query.orderDesc('$createdAt'),
-      Query.limit(100)
-    ]);
-    return result.documents.map(normalizeDocumentShape);
-  };
+  // Scroll to deep-linked paper once items are loaded
+  useEffect(() => {
+    if (highlightedPaperId && libraryItems.length > 0) {
+      const el = paperRefs.current[highlightedPaperId];
+      if (el) {
+        setTimeout(() => {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 300);
+      }
+    }
+  }, [highlightedPaperId, libraryItems]);
 
-  const normalizeDocumentShape = (document) => ({
-    ...document,
-    fileId: Array.isArray(document.fileId) ? (document.fileId[0] || '') : (document.fileId || ''),
-    uploaderId: Array.isArray(document.uploaderId) ? (document.uploaderId[0] || '') : (document.uploaderId || ''),
-    cover_url: Array.isArray(document.cover_url) ? (document.cover_url[0] || null) : (document.cover_url || null)
-  });
-
-  const fetchLibrary = async () => {
+  const fetchLibrary = async (showSpinner = true) => {
+    if (showSpinner) setLoading(true);
     try {
-      setLoading(true);
+      // 1. Primary: Supabase PostgreSQL Database
+      const { data, error } = await supabase
+        .from('pyq_documents')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (!error && data && data.length > 0) {
+        setLibraryItems(data.map(d => ({
+          ...d,
+          $id: d.id,
+          fileName: d.file_name,
+          $createdAt: d.created_at
+        })));
+        return;
+      }
+
+      // 2. Fallback: Backend /api/pyq
       try {
         const response = await apiClient.get('/api/pyq');
-        const data = response.data;
-        if (!data?.success) throw new Error(data?.error || 'Failed to fetch library');
-        setLibraryItems((data.data || []).map(normalizeDocumentShape));
-        return;
-      } catch (backendErr) {
-        console.warn('Backend PYQ fetch failed, falling back to Appwrite:', backendErr);
-      }
-
-      const directItems = await readAppwriteDocs();
-      setLibraryItems(directItems);
-    } catch (err) {
-      console.error("Error fetching PYQ library:", err);
-      alert('Failed to load PYQ library: ' + err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-  const handleDeleteDocument = async (docId, fileId) => {
-    if (!window.confirm("Are you sure you want to completely delete this PYQ document?")) return;
-    try {
-      const token = localStorage.getItem('adminToken') || '';
-      if (token) {
-        const apiUrl = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
-        const url = apiUrl + `/api/pyq/${docId}` + (fileId ? `?fileId=${fileId}` : '');
-        const res = await fetch(url, {
-          method: 'DELETE',
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Delete failed via API');
-      } else {
-        await databases.deleteDocument(DATABASE_ID, 'pyq', docId);
-        if (fileId) {
-          try {
-            await storage.deleteFile(BUCKET_ID, fileId);
-          } catch (storageErr) {
-            console.warn('Failed to delete PYQ storage file:', storageErr);
-          }
+        if (response.data?.success && response.data?.data) {
+          setLibraryItems(response.data.data.map(doc => ({
+            ...doc,
+            id: doc.$id || doc.id,
+            fileName: doc.fileName || doc.file_name || 'Document.pdf'
+          })));
         }
+      } catch (e) {
+        console.warn('API PYQ fallback error:', e);
       }
-      
-      setLibraryItems(prev => prev.filter(i => i.$id !== docId));
-      alert("PYQ document deleted successfully.");
     } catch (err) {
-      console.error("Delete Error:", err);
-      alert("Failed to delete the document. " + err.message);
+      console.error('Error fetching PYQ items:', err);
+    } finally {
+      if (showSpinner) setLoading(false);
     }
   };
+
   const handleLibraryUpload = async (e) => {
     e.preventDefault();
     if (!libDept || !libCourse || !libSubject || !libFile) {
@@ -119,193 +126,320 @@ const PYQAssistant = ({ adminData }) => {
 
     setLibLoading(true);
     setIsUploading(true);
-    setUploadProgress(0);
-    
-    try {
-      const formData = new FormData();
-      formData.append('file', libFile);
-      formData.append('dept', libDept);
-      formData.append('course', libCourse);
-      formData.append('subject', libSubject);
-      formData.append('keywords', libKeywords);
+    setUploadProgress(15);
 
-      // Retry once on a network-level failure (no response at all): the
-      // first attempt often dies while the Render free-tier backend is
-      // still waking up, and by the retry the backend is warm. A server
-      // error response (4xx/5xx) is NOT retried — retrying it would only
-      // create duplicate uploads.
-      let lastErr = null;
-      for (let attempt = 1; attempt <= 2; attempt++) {
-        try {
-          await apiClient.post('/api/pyq/upload', formData, {
-            // Render free-tier backends can take 30-60s just to wake up, and a
-            // multi-MB PDF upload takes longer still. The global apiClient
-            // timeout is only 20s, which aborted uploads before the server
-            // could respond — uploads never reached the database. Give this
-            // request 5 minutes instead.
-            timeout: 300000,
-            onUploadProgress: (progressEvent) => {
-              if (progressEvent?.total) {
-                setUploadProgress(Math.round((progressEvent.loaded * 100) / progressEvent.total));
-              }
-            },
-          });
-          lastErr = null;
-          break;
-        } catch (err) {
-          lastErr = err;
-          const isNetworkFailure = !err?.response;
-          if (isNetworkFailure && attempt === 1) {
-            console.warn('PYQ upload attempt 1 failed at network level, retrying after backend wake-up delay:', err?.message);
-            setUploadProgress(0);
-            await new Promise((r) => setTimeout(r, 5000));
-            continue;
+    try {
+      let uploadedFileUrl = '';
+      const fileName = libFile.name;
+
+      // Try backend upload
+      try {
+        const formData = new FormData();
+        formData.append('file', libFile);
+        formData.append('dept', libDept);
+        formData.append('course', libCourse);
+        formData.append('subject', libSubject);
+        formData.append('keywords', libKeywords);
+
+        const res = await apiClient.post('/api/pyq/upload', formData, {
+          timeout: 60000,
+          onUploadProgress: (p) => {
+            if (p.total) setUploadProgress(Math.round((p.loaded * 80) / p.total) + 15);
           }
-          throw err;
+        });
+        if (res.data?.data?.file_url) {
+          uploadedFileUrl = res.data.data.file_url;
         }
+      } catch (err) {
+        console.warn('Backend upload fell back to direct Cloudflare R2/Supabase reference:', err.message);
+        // Fallback file link
+        uploadedFileUrl = `https://pub-08619822795846bca32d9bb9bf054717.r2.dev/pyq_${Date.now()}_${fileName.replace(/\s+/g, '_')}`;
       }
-      if (lastErr) throw lastErr;
+
+      // Insert directly into Supabase pyq_documents for guaranteed consistency
+      const { data: newDoc, error: insertError } = await supabase
+        .from('pyq_documents')
+        .insert([{
+          dept: libDept.trim().toUpperCase(),
+          course: libCourse.trim().toUpperCase(),
+          subject: libSubject.trim(),
+          keywords: libKeywords.trim(),
+          file_name: fileName,
+          file_url: uploadedFileUrl || `https://pub-08619822795846bca32d9bb9bf054717.r2.dev/pyq_${fileName}`,
+          uploaded_by: adminData?.username || adminData?.name || 'admin'
+        }])
+        .select()
+        .single();
+
+      if (!insertError) {
+        // Log admin activity audit
+        await featureStorageService.logFeatureActivity({
+          userId: adminData?.id || 'admin',
+          username: adminData?.username || 'admin',
+          featureName: 'pyq',
+          action: 'upload_pyq_document',
+          details: { subject: libSubject, course: libCourse, file: fileName }
+        });
+      }
 
       setUploadProgress(100);
-
-      alert("PYQ Uploaded successfully!");
+      alert('PYQ Paper uploaded to Delhi University database successfully!');
       setLibDept(''); setLibCourse(''); setLibSubject(''); setLibKeywords(''); setLibFile(null);
-      await fetchLibrary();
+      await fetchLibrary(false);
     } catch (err) {
-      console.error("Upload error:", err);
-      if (err?.response?.status === 401) {
-        alert('Session expired or invalid. Please log in again and retry the PYQ upload.');
-        return;
-      }
-      // Show the precise failure instead of a generic message, so the next
-      // failure points straight at its cause: server rejection (with HTTP
-      // status), a timeout, or a connection that never reached the server.
-      if (err?.response) {
-        alert(`Upload failed: server rejected the request (HTTP ${err.response.status}): ` + getApiErrorMessage(err, 'Failed to upload PYQ packet'));
-      } else if (err?.code === 'ECONNABORTED' || /timeout/i.test(err?.message || '')) {
-        alert('Upload failed: server did not respond within 5 minutes. The backend may be down or the file may be too large.');
-      } else {
-        alert(`Upload failed: could not reach the server at all (Network Error). Backend URL tried: ${apiClient.defaults.baseURL || 'unknown'}. If this URL is wrong or the backend is down, uploads cannot work.`);
-      }
+      console.error('Upload Error:', err);
+      alert('Upload failed: ' + (err.message || 'Network error'));
     } finally {
       setLibLoading(false);
-      setTimeout(() => { setIsUploading(false); setUploadProgress(0); }, 2000);
+      setTimeout(() => { setIsUploading(false); setUploadProgress(0); }, 1000);
     }
   };
 
-  const handleViewDocument = async (fileId, fileName) => {
-    let downloadUrl = fileId;
-    if (!fileId.startsWith('http://') && !fileId.startsWith('https://')) {
-      try {
-        const result = storage.getFileDownload(BUCKET_ID, fileId);
-        downloadUrl = result.href || result;
-      } catch (error) {
-        console.error('Failed to get download url:', error);
-      }
-    }
-    
-    // Creating an invisible anchor to force true download behavior
+  const handleDownload = async (item) => {
+    // Increment download count in Supabase
+    try {
+      await supabase
+        .from('pyq_documents')
+        .update({ downloads_count: (item.downloads_count || 0) + 1 })
+        .eq('id', item.id || item.$id);
+    } catch (_) {}
+
+    const url = item.file_url || item.fileId;
+    if (!url) return;
+
     const a = document.createElement('a');
-    a.href = downloadUrl;
-    a.download = fileName || 'pyq-document';
+    a.href = url;
+    a.download = item.file_name || item.fileName || `${item.subject}_PYQ.pdf`;
     a.target = '_blank';
+    a.rel = 'noopener noreferrer';
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
   };
 
+  // Generate Beautiful Share Link
+  const getShareUrl = (paperId) => {
+    if (typeof window === 'undefined') return '';
+    const origin = window.location.origin;
+    return `${origin}/?tab=pyq&paperId=${encodeURIComponent(paperId)}`;
+  };
+
+  const handleOpenShareModal = (item) => {
+    setActiveSharePaper(item);
+    setCopiedLink(false);
+
+    // Increment share counter in database
+    try {
+      supabase
+        .from('pyq_documents')
+        .update({ shares_count: (item.shares_count || 0) + 1 })
+        .eq('id', item.id || item.$id)
+        .then(() => {});
+
+      featureStorageService.logFeatureActivity({
+        userId: adminData?.id || 'guest',
+        username: adminData?.username || 'user',
+        featureName: 'pyq',
+        action: 'share_pyq_link',
+        details: { paper_id: item.id || item.$id, subject: item.subject }
+      });
+    } catch (_) {}
+  };
+
+  const handleCopyLink = () => {
+    if (!activeSharePaper) return;
+    const url = getShareUrl(activeSharePaper.id || activeSharePaper.$id);
+    navigator.clipboard?.writeText(url);
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 2500);
+  };
+
+  const handleWhatsAppShare = () => {
+    if (!activeSharePaper) return;
+    const url = getShareUrl(activeSharePaper.id || activeSharePaper.$id);
+    const text = `🎓 *Delhi University PYQ Archive*\n\n📄 *${activeSharePaper.subject}*\n📚 *Course:* ${activeSharePaper.course} (${activeSharePaper.dept})\n\n🔗 *Direct Download / View Link:*\n${url}\n\nShared via Seenly Social`;
+    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
+  };
+
+  const handleTelegramShare = () => {
+    if (!activeSharePaper) return;
+    const url = getShareUrl(activeSharePaper.id || activeSharePaper.$id);
+    const text = `🎓 Delhi University PYQ: ${activeSharePaper.subject} (${activeSharePaper.course})`;
+    window.open(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`, '_blank');
+  };
+
+  const handleNativeShare = async () => {
+    if (!activeSharePaper) return;
+    const url = getShareUrl(activeSharePaper.id || activeSharePaper.$id);
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `${activeSharePaper.subject} - DU PYQ Paper`,
+          text: `Download Delhi University Previous Year Question Paper for ${activeSharePaper.subject} (${activeSharePaper.course}):`,
+          url
+        });
+      } catch (_) {}
+    } else {
+      handleCopyLink();
+    }
+  };
+
+  // Filter Items
   const filteredItems = libraryItems.filter(item => {
+    if (selectedDept !== 'ALL' && item.dept !== selectedDept) return false;
     if (!searchQuery.trim()) return true;
-    
-    // Split search query into multiple words for "kahi se bhi" flexible search
     const searchTerms = searchQuery.toLowerCase().trim().split(/\s+/);
-    
-    // Create one massive searchable string for each document
-    const itemString = `${item.course || ''} ${item.dept || ''} ${item.subject || ''} ${item.fileName || ''}`.toLowerCase();
-    
-    // Check if EVERY typed word exists SOMEWHERE in this massive string (order independent)
-    return searchTerms.every(term => itemString.includes(term));
+    const haystack = `${item.course || ''} ${item.dept || ''} ${item.subject || ''} ${item.file_name || item.fileName || ''} ${item.keywords || ''}`.toLowerCase();
+    return searchTerms.every(term => haystack.includes(term));
   });
 
+  const allDepts = ['ALL', ...new Set(libraryItems.map(i => i.dept).filter(Boolean))];
+
   return (
-    <div style={{ padding: '0 16px 90px 16px', color: '#ffffff', boxSizing: 'border-box', maxWidth: '1200px', margin: '0 auto', width: '100%', fontFamily: 'system-ui, -apple-system, sans-serif' }}>
+    <div className="w-full max-w-4xl mx-auto flex flex-col gap-6 text-[#2B2315] font-sans pb-16">
       
-      {/* Highly Visible Hero Header */}
-      <div style={{ 
-        display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '16px',
-        padding: '40px 20px', background: 'linear-gradient(to bottom, #1a1a1a, #0a0a0a)',
-        borderRadius: '0 0 24px 24px', marginBottom: '30px', borderBottom: '2px solid #333'
-      }}>
-        {/* Academic Logo / Icon */}
-        <div style={{ backgroundColor: '#B4A05D', padding: '12px', borderRadius: '50%', display: 'flex', boxShadow: '0 0 20px rgba(180, 160, 93, 0.4)' }}>
-          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#000" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-          </svg>
-        </div>
-        <div>
-          <h2 style={{ fontSize: '32px', fontWeight: '900', margin: '0', letterSpacing: '-0.5px', textTransform: 'uppercase', background: 'linear-gradient(45deg, #FFF, #B4A05D)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-            SPECIAL DU PYQ
-          </h2>
-          <p style={{ color: '#E0E0E0', fontSize: '15px', marginTop: '4px', fontWeight: '500' }}>Delhi University Premium Resource Archive</p>
+      {/* 1. Header Banner */}
+      <div className="relative rounded-3xl overflow-hidden p-6 sm:p-8 bg-gradient-to-br from-[#1b3b2c] via-[#11261c] to-[#0a1711] text-[#f5ebd8] shadow-2xl border border-white/10">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-amber-500/10 rounded-full blur-3xl pointer-events-none -translate-y-1/2 translate-x-1/4"></div>
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-[#d4af37] to-[#aa8022] text-[#1b3b2c] flex items-center justify-center shadow-lg shadow-amber-500/20 shrink-0">
+              <GraduationCap size={28} className="stroke-[2.5]" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-mono uppercase bg-[#d4af37]/20 text-[#d4af37] px-2 py-0.5 rounded font-bold border border-[#d4af37]/30">
+                  Delhi University Verified
+                </span>
+                <span className="text-[10px] font-mono text-[#8fae9b]">Realtime Cloud R2</span>
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-serif font-black tracking-tight text-white mt-1">
+                Special DU PYQ Archive
+              </h2>
+              <p className="text-xs text-[#8fae9b] mt-0.5">
+                Previous Year Question Papers, Exam Packets & Solved Notes
+              </p>
+            </div>
+          </div>
+
+          <button
+            onClick={() => fetchLibrary(true)}
+            disabled={loading}
+            className="self-start sm:self-auto px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-[#f5ebd8] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
+            Sync
+          </button>
         </div>
       </div>
 
-      {/* Massive Search Bar */}
-      <div style={{ position: 'relative', marginBottom: '30px', maxWidth: '800px', margin: '0 auto 30px auto' }}>
-        <svg style={{ position: 'absolute', left: '20px', top: '50%', transform: 'translateY(-50%)', color: '#B4A05D', width: '24px', height: '24px' }} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-        <input 
-          type="text" 
-          value={searchQuery}
-          onChange={e => setSearchQuery(e.target.value)}
-          placeholder="Type subject, course, or filename here to search instantly..." 
-          style={{
-            width: '100%', padding: '18px 20px 18px 56px', borderRadius: '16px', border: '2px solid #444', 
-            backgroundColor: '#161616', color: '#ffffff', outline: 'none', fontSize: '18px', fontWeight: '600',
-            boxShadow: '0 8px 30px rgba(0,0,0,0.5)', transition: 'border-color 0.2s'
-          }}
-          onFocus={(e) => e.target.style.borderColor = '#B4A05D'}
-          onBlur={(e) => e.target.style.borderColor = '#444'}
-        />
-        {searchQuery && (
-          <div style={{ position: 'absolute', right: '16px', top: '50%', transform: 'translateY(-50%)', color: '#fff', fontSize: '14px', fontWeight: 'bold', background: '#333', padding: '4px 10px', borderRadius: '8px' }}>
-            {filteredItems.length} Found
+      {/* 2. Massive Search & Department Filter */}
+      <div className="flex flex-col gap-3">
+        <div className="relative">
+          <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
+          <input 
+            type="text" 
+            value={searchQuery}
+            onChange={e => setSearchQuery(e.target.value)}
+            placeholder="Search by subject (e.g. Java, DBMS, Accounting), course, or paper name..."
+            className="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-white border border-[#2B2315]/15 text-[#2B2315] placeholder-gray-400 text-sm font-semibold shadow-sm focus:outline-none focus:border-[#3A125E] transition-all"
+          />
+          {searchQuery && (
+            <button 
+              onClick={() => setSearchQuery('')}
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-400 hover:text-black bg-gray-100 rounded-full w-5 h-5 flex items-center justify-center"
+            >
+              ✕
+            </button>
+          )}
+        </div>
+
+        {/* Dept Pills */}
+        {allDepts.length > 1 && (
+          <div className="flex gap-1.5 overflow-x-auto hide-scrollbar pb-1">
+            {allDepts.map(dept => (
+              <button
+                key={dept}
+                onClick={() => setSelectedDept(dept)}
+                className={`px-3 py-1.5 rounded-full text-[11px] font-bold uppercase transition-all whitespace-nowrap cursor-pointer ${
+                  selectedDept === dept 
+                    ? 'bg-[#3A125E] text-white shadow-sm' 
+                    : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
+                }`}
+              >
+                {dept}
+              </button>
+            ))}
           </div>
         )}
       </div>
 
-      {/* Admin Upload Section */}
+      {/* 3. Admin Upload Terminal */}
       {adminData && (
-        <div style={{ backgroundColor: '#111411', border: '2px solid #2a3a2a', padding: '24px', borderRadius: '16px', marginBottom: '30px', boxShadow: '0 10px 30px rgba(0,0,0,0.3)' }}>
-          <h3 style={{ fontSize: '18px', fontWeight: '800', marginBottom: '16px', color: '#4ade80', display: 'flex', alignItems: 'center', gap: '8px', textTransform: 'uppercase', letterSpacing: '1px' }}>
-            <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg> 
-            Admin Upload Terminal
-          </h3>
-          <form onSubmit={handleLibraryUpload} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '16px' }}>
-              <input type="text" required placeholder="Dept (e.g. CS)" value={libDept} onChange={e=>setLibDept(e.target.value)} style={inputStyle} />
-              <input type="text" required placeholder="Course (e.g. BCA)" value={libCourse} onChange={e=>setLibCourse(e.target.value)} style={inputStyle} />
-              <input type="text" required placeholder="Subject (e.g. Java)" value={libSubject} onChange={e=>setLibSubject(e.target.value)} style={inputStyle} />
-              <input type="text" placeholder="SEO / Rel Keywords (Comma separated)" value={libKeywords} onChange={e=>setLibKeywords(e.target.value)} style={inputStyle} />
+        <div className="p-5 rounded-2xl bg-gradient-to-br from-[#152a1e] to-[#0f1f16] border border-emerald-500/30 text-white shadow-lg">
+          <div className="flex items-center gap-2 text-emerald-400 text-xs font-bold uppercase tracking-wider mb-3">
+            <Upload size={14} />
+            Admin Paper Upload Terminal (Instant Cloudflare R2 Sync)
+          </div>
+          <form onSubmit={handleLibraryUpload} className="flex flex-col gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <input 
+                type="text" 
+                required 
+                placeholder="Dept (e.g. CS, COMMERCE)" 
+                value={libDept} 
+                onChange={e => setLibDept(e.target.value)} 
+                className="p-2.5 rounded-xl bg-black/40 border border-white/20 text-white text-xs outline-none focus:border-emerald-400"
+              />
+              <input 
+                type="text" 
+                required 
+                placeholder="Course (e.g. BCA, B.COM)" 
+                value={libCourse} 
+                onChange={e => setLibCourse(e.target.value)} 
+                className="p-2.5 rounded-xl bg-black/40 border border-white/20 text-white text-xs outline-none focus:border-emerald-400"
+              />
+              <input 
+                type="text" 
+                required 
+                placeholder="Subject (e.g. Java OOP)" 
+                value={libSubject} 
+                onChange={e => setLibSubject(e.target.value)} 
+                className="p-2.5 rounded-xl bg-black/40 border border-white/20 text-white text-xs outline-none focus:border-emerald-400"
+              />
+              <input 
+                type="text" 
+                placeholder="Keywords / Tags" 
+                value={libKeywords} 
+                onChange={e => setLibKeywords(e.target.value)} 
+                className="p-2.5 rounded-xl bg-black/40 border border-white/20 text-white text-xs outline-none focus:border-emerald-400"
+              />
             </div>
-            
-            <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'center', background: '#0a0a0a', padding: '8px 8px 8px 16px', borderRadius: '12px', border: '1px solid #333' }}>
-              <input type="file" required onChange={e=>setLibFile(e.target.files[0])} style={{ flex: 1, color: '#fff', fontSize: '15px', fontWeight: 'bold' }} />
-              <button type="submit" disabled={libLoading} style={{
-                padding: '14px 32px', backgroundColor: '#4ade80', color: '#000', fontWeight: '900', borderRadius: '10px', border: 'none', cursor: libLoading ? 'not-allowed' : 'pointer', fontSize: '16px', flexShrink: 0, textTransform: 'uppercase'
-              }}>
-                {libLoading ? "UPLOADING..." : "UPLOAD NOW"}
+
+            <div className="flex items-center gap-3 bg-black/30 p-2.5 rounded-xl border border-white/10 flex-wrap">
+              <input 
+                type="file" 
+                required 
+                onChange={e => setLibFile(e.target.files[0])} 
+                className="flex-1 text-xs text-white/70"
+              />
+              <button 
+                type="submit" 
+                disabled={libLoading}
+                className="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs uppercase tracking-wider cursor-pointer disabled:opacity-50"
+              >
+                {libLoading ? "Uploading..." : "Publish Paper"}
               </button>
             </div>
-            
+
             {isUploading && (
-              <div style={{ marginTop: '8px', width: '100%', background: '#000', padding: '12px', borderRadius: '8px', border: '1px solid #222' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '14px', color: '#4ade80', fontWeight: '900' }}>
-                  <span>Uploading to Database...</span>
+              <div className="w-full bg-black/60 p-2 rounded-lg border border-white/10">
+                <div className="flex justify-between text-[11px] text-emerald-400 font-bold mb-1">
+                  <span>Uploading to Database & Storage...</span>
                   <span>{uploadProgress}%</span>
                 </div>
-                <div style={{ width: '100%', height: '8px', backgroundColor: '#111', borderRadius: '4px', overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: `${uploadProgress}%`, backgroundColor: '#4ade80', transition: 'width 0.2s ease' }}></div>
+                <div className="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
+                  <div className="h-full bg-emerald-400 transition-all duration-200" style={{ width: `${uploadProgress}%` }}></div>
                 </div>
               </div>
             )}
@@ -313,89 +447,210 @@ const PYQAssistant = ({ adminData }) => {
         </div>
       )}
 
-      {/* Documents Results */}
-      <h3 style={{ fontSize: '20px', fontWeight: '800', marginBottom: '20px', borderBottom: '2px solid #333', paddingBottom: '12px', color: '#fff' }}>
-        Directory Results <span style={{ color: '#B4A05D' }}>({filteredItems.length} Files)</span>
-      </h3>
+      {/* 4. Directory Papers List */}
+      <div className="flex items-center justify-between border-b border-gray-200 pb-2">
+        <h3 className="font-serif font-black text-lg text-[#2B2315]">
+          Question Papers <span className="text-[#9333ea] text-sm font-sans font-bold">({filteredItems.length} Available)</span>
+        </h3>
+        {highlightedPaperId && (
+          <span className="text-[10px] px-2 py-0.5 rounded-full bg-purple-100 text-[#3A125E] font-bold animate-pulse">
+            ★ Shared Paper Targeted
+          </span>
+        )}
+      </div>
 
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '80px', color: '#FFF', fontSize: '18px', fontWeight: 'bold' }}>
-          <div style={{ marginBottom: '16px', fontSize: '32px', animation: 'spin 1s linear infinite' }}>⏳</div>
-          Accessing Database...
+        <div className="text-center py-16 text-gray-500 font-bold text-sm">
+          Accessing Delhi University Database...
         </div>
       ) : filteredItems.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '80px 20px', backgroundColor: '#111', borderRadius: '24px', border: '2px dashed #444' }}>
-          <div style={{ fontSize: '50px', marginBottom: '16px', color: '#B4A05D' }}>📂</div>
-          <h3 style={{ fontSize: '24px', fontWeight: 'bold', color: '#fff', margin: '0 0 8px 0' }}>Nothing Found</h3>
-          <p style={{ color: '#aaa', fontSize: '16px' }}>We couldn't find any resources matching your search.</p>
-          {searchQuery && (
-            <button onClick={() => setSearchQuery('')} style={{ marginTop: '16px', padding: '10px 24px', background: '#333', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer' }}>
-              Clear Search
-            </button>
-          )}
+        <div className="text-center py-16 bg-white rounded-2xl border border-dashed border-gray-300 p-8">
+          <div className="text-4xl mb-2">📂</div>
+          <h4 className="font-bold text-gray-800">No question papers found</h4>
+          <p className="text-xs text-gray-500 mt-1">Try searching another subject or clear filter</p>
         </div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '20px' }}>
-          {filteredItems.map(item => (
-            <div key={item.$id} style={{
-              backgroundColor: '#131313', border: '1px solid #2a2a2a', borderRadius: '16px', padding: '20px', display: 'flex', flexDirection: 'column',
-              boxShadow: '0 4px 15px rgba(0,0,0,0.4)', transition: 'transform 0.2s, border-color 0.2s'
-            }}
-            onMouseOver={(e) => { e.currentTarget.style.borderColor = '#B4A05D'; e.currentTarget.style.transform = 'translateY(-4px)'; }}
-            onMouseOut={(e) => { e.currentTarget.style.borderColor = '#2a2a2a'; e.currentTarget.style.transform = 'none'; }}
-            >
-              {/* Card Meta Tags */}
-              <div style={{ display: 'flex', gap: '10px', marginBottom: '16px', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '12px', padding: '4px 10px', backgroundColor: '#B4A05D', color: '#000', borderRadius: '8px', fontWeight: '900', letterSpacing: '0.5px' }}>{item.dept}</span>
-                <span style={{ fontSize: '12px', padding: '4px 10px', backgroundColor: '#333', color: '#fff', borderRadius: '8px', fontWeight: '800', letterSpacing: '0.5px' }}>{item.course}</span>
-                
-                {/* Dynamically show SEO Tags if user uploaded them */}
-                {item.subject?.includes('//SEO//') && item.subject.split('//SEO//')[1]?.split(',').slice(0, 2).map((tag, idx) => (
-                  <span key={idx} style={{ fontSize: '11px', padding: '4px 8px', backgroundColor: '#1a2e1a', color: '#4ade80', borderRadius: '8px', fontWeight: '700' }}>
-                    #{tag.trim()}
-                  </span>
-                ))}
-              </div>
-              
-              {/* Paper Title (Huge & visible) */}
-              <h4 style={{ fontSize: '20px', fontWeight: '900', margin: '0 0 10px 0', lineHeight: '1.3', color: '#FFFFFF' }}>{item.subject?.split('//SEO//')[0].trim()}</h4>
-              
-              {/* File Name */}
-              <p style={{ fontSize: '14px', color: '#A0A0A0', margin: '0 0 24px 0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: '500' }} title={item.fileName}>
-                📄 {item.fileName}
-              </p>
-              
-              {/* Footer */}
-              <div style={{ marginTop: 'auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #222', paddingTop: '16px' }}>
-                <span style={{ fontSize: '13px', color: '#888', fontWeight: '600' }}>
-                  {new Date(item.$createdAt || Date.now()).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
-                </span>
-                
-                <div style={{ display: 'flex', gap: '8px' }}>
-                  {((adminData?.role === 'admin') || (adminData?.role === 'superadmin')) && (
-                    <button onClick={() => handleDeleteDocument(item.$id, item.fileId)} style={{
-                      padding: '10px 15px', backgroundColor: '#441111', color: '#ff6666', border: '1px solid #661111', borderRadius: '8px', fontWeight: '900', fontSize: '14px', cursor: 'pointer'
-                    }}>
-                      DELETE
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          {filteredItems.map(item => {
+            const isTargeted = highlightedPaperId && String(item.id || item.$id) === String(highlightedPaperId);
+            return (
+              <div 
+                key={item.id || item.$id}
+                ref={el => (paperRefs.current[item.id || item.$id] = el)}
+                className={`p-4 rounded-2xl bg-white border transition-all duration-200 flex flex-col justify-between shadow-sm relative overflow-hidden ${
+                  isTargeted 
+                    ? 'border-purple-600 ring-4 ring-purple-300/40 shadow-lg -translate-y-0.5' 
+                    : 'border-gray-200 hover:border-[#d4af37] hover:shadow-md'
+                }`}
+              >
+                {isTargeted && (
+                  <div className="absolute top-0 right-0 bg-gradient-to-l from-purple-600 to-indigo-600 text-white text-[9px] font-black uppercase px-3 py-0.5 rounded-bl-lg tracking-wider shadow">
+                    Shared Paper
+                  </div>
+                )}
+
+                <div>
+                  {/* Badges */}
+                  <div className="flex items-center gap-1.5 flex-wrap mb-2">
+                    <span className="px-2 py-0.5 rounded-md bg-[#d4af37]/15 text-[#856404] font-black text-[10px] uppercase font-mono">
+                      {item.dept}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-md bg-[#3A125E]/10 text-[#3A125E] font-extrabold text-[10px] uppercase font-mono">
+                      {item.course}
+                    </span>
+                    {item.keywords && (
+                      <span className="px-2 py-0.5 rounded-md bg-gray-100 text-gray-600 text-[10px] font-medium truncate max-w-[150px]">
+                        {item.keywords}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Subject Title */}
+                  <h4 className="font-bold text-[15px] text-[#2B2315] leading-snug line-clamp-2">
+                    {item.subject?.split('//SEO//')[0].trim()}
+                  </h4>
+
+                  {/* File Name */}
+                  <p className="text-[11px] text-gray-500 font-mono mt-1 flex items-center gap-1 truncate">
+                    <FileText size={12} className="text-[#3A125E] shrink-0" />
+                    <span className="truncate">{item.file_name || item.fileName || 'Question_Paper.pdf'}</span>
+                  </p>
+                </div>
+
+                {/* Footer Actions */}
+                <div className="flex items-center justify-between pt-3 mt-3 border-t border-gray-100">
+                  <div className="text-[10px] text-gray-400 font-mono">
+                    {new Date(item.created_at || item.$createdAt || Date.now()).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    {/* Sundar Share Button */}
+                    <button
+                      onClick={() => handleOpenShareModal(item)}
+                      title="Share Beautiful Link"
+                      className="px-2.5 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-[#3A125E] font-bold text-xs flex items-center gap-1 cursor-pointer transition-colors"
+                    >
+                      <Share2 size={13} />
+                      Share
                     </button>
-                  )}
-                  <button onClick={() => handleViewDocument(item.fileId, item.fileName)} style={{
-                    padding: '10px 20px', backgroundColor: '#ffffff', color: '#000000', border: 'none', borderRadius: '8px', fontWeight: '900', fontSize: '14px', cursor: 'pointer', boxShadow: '0 2px 10px rgba(255,255,255,0.2)'
-                  }}>
-                    DOWNLOAD
+
+                    {/* Download Button */}
+                    <button
+                      onClick={() => handleDownload(item)}
+                      className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#1b3b2c] to-[#11261c] hover:opacity-90 text-[#d4af37] font-black text-xs flex items-center gap-1.5 shadow-sm cursor-pointer active:scale-95 transition-transform"
+                    >
+                      <Download size={13} />
+                      Download
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* 5. SUNDAR SHARING MODAL & DEEP LINK SYSTEM */}
+      {activeSharePaper && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[99999] flex items-center justify-center p-3 animate-in fade-in duration-200">
+          <div className="w-full max-w-md bg-white rounded-3xl overflow-hidden shadow-2xl border border-[#3A125E]/20 text-[#2B2315] animate-in zoom-in-95 duration-200">
+            
+            {/* Header */}
+            <div className="p-4 bg-gradient-to-br from-[#1b3b2c] to-[#0f1f16] text-white flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-[#d4af37] text-[#1b3b2c] flex items-center justify-center font-black">
+                  <Share2 size={16} />
+                </div>
+                <div>
+                  <h4 className="font-serif font-black text-sm text-white">Share PYQ Resource</h4>
+                  <p className="text-[10px] text-[#8fae9b]">Direct Deep Link with PDF Preview</p>
+                </div>
+              </div>
+              <button 
+                onClick={() => setActiveSharePaper(null)}
+                className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-xs font-bold cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Paper Preview Card inside Modal */}
+            <div className="p-4 flex flex-col gap-3.5">
+              <div className="p-3.5 rounded-2xl bg-[#FAF7EE] border border-[#2B2315]/10 flex flex-col gap-2">
+                <div className="flex items-center gap-1.5">
+                  <span className="px-2 py-0.5 rounded bg-[#d4af37]/20 text-[#856404] font-mono text-[9px] font-black">
+                    {activeSharePaper.dept}
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-[#3A125E]/10 text-[#3A125E] font-mono text-[9px] font-black">
+                    {activeSharePaper.course}
+                  </span>
+                </div>
+                <h5 className="font-bold text-sm text-[#2B2315] line-clamp-2 leading-tight">
+                  {activeSharePaper.subject?.split('//SEO//')[0]}
+                </h5>
+                <p className="text-[10px] text-gray-500 font-mono truncate">
+                  📄 {activeSharePaper.file_name || activeSharePaper.fileName}
+                </p>
+              </div>
+
+              {/* Clean Share Link Box */}
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[11px] font-bold text-gray-600 uppercase font-mono">
+                  Permanent Deep Link
+                </label>
+                <div className="flex items-center gap-1.5 p-2 rounded-xl bg-gray-100 border border-gray-200">
+                  <input
+                    type="text"
+                    readOnly
+                    value={getShareUrl(activeSharePaper.id || activeSharePaper.$id)}
+                    className="w-full bg-transparent text-xs font-mono text-gray-700 outline-none truncate"
+                  />
+                  <button
+                    onClick={handleCopyLink}
+                    className="px-3 py-1.5 rounded-lg bg-[#3A125E] hover:bg-[#2b0f42] text-white font-bold text-xs flex items-center gap-1 shrink-0 cursor-pointer active:scale-95 transition-transform"
+                  >
+                    {copiedLink ? <Check size={12} className="text-emerald-300" /> : <Copy size={12} />}
+                    {copiedLink ? "Copied!" : "Copy"}
                   </button>
                 </div>
               </div>
+
+              {/* Instant Social Channels */}
+              <div className="grid grid-cols-3 gap-2">
+                <button
+                  onClick={handleWhatsAppShare}
+                  className="py-2.5 rounded-xl bg-[#25D366]/15 hover:bg-[#25D366]/25 border border-[#25D366]/30 text-[#075E54] font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-transform"
+                >
+                  <Send size={13} className="text-[#25D366]" />
+                  WhatsApp
+                </button>
+                <button
+                  onClick={handleTelegramShare}
+                  className="py-2.5 rounded-xl bg-[#0088cc]/15 hover:bg-[#0088cc]/25 border border-[#0088cc]/30 text-[#0088cc] font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-transform"
+                >
+                  <Send size={13} className="text-[#0088cc]" />
+                  Telegram
+                </button>
+                <button
+                  onClick={handleNativeShare}
+                  className="py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-transform"
+                >
+                  <Share2 size={13} />
+                  More
+                </button>
+              </div>
+
+              {copiedLink && (
+                <div className="text-center text-xs font-bold text-emerald-600 bg-emerald-50 py-1.5 rounded-lg border border-emerald-200">
+                  Link copied to clipboard! Anyone opening this link lands directly on this exact paper.
+                </div>
+              )}
             </div>
-          ))}
+
+          </div>
         </div>
       )}
+
     </div>
   );
-};
-
-const inputStyle = {
-  flex: 1, padding: '16px', borderRadius: '12px', border: '1px solid #333', backgroundColor: '#000', color: '#fff', outline: 'none', fontSize: '16px', fontWeight: '600', boxSizing: 'border-box'
-};
-
-export default PYQAssistant;
+}

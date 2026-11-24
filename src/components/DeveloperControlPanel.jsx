@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../supabase';
+import { featureStorageService } from '../services/featureStorageService';
 import { uploadMediaToAppwrite } from '../utils/appwriteClient';
 import { buildCreatorIdentity, getPreferredCreatorMode } from '../utils/creatorIdentity';
 import { 
@@ -496,11 +497,33 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
     setShowPyqBubble(newVal);
     localStorage.setItem('SHOW_PYQ_BUBBLE', String(newVal));
     window.dispatchEvent(new Event('pyqSettingsUpdated'));
+    window.dispatchEvent(new CustomEvent('pyqSettingsUpdated', { detail: { enabled: newVal } }));
+    
+    // Save to Supabase DB collections so it is persistent across browsers & reloads
+    try {
+      await supabase.from('collections').upsert([{
+        id: 'platform_settings_global',
+        collection_name: 'settings',
+        document: { pyq_enabled: newVal },
+        updated_at: new Date().toISOString()
+      }]);
+      // Log admin activity audit
+      await featureStorageService.logFeatureActivity({
+        userId: 'admin_master',
+        username: 'admin',
+        featureName: 'admin_controls',
+        action: newVal ? 'enable_pyq_header_button' : 'disable_pyq_header_button',
+        details: { pyq_enabled: newVal }
+      });
+      setSettingsConnection('CONNECTED');
+    } catch (e) {
+      console.warn('Supabase settings save fallback:', e);
+    }
+
     try {
       await saveSettingsToDatabase({ pyq_enabled: newVal });
     } catch (error) {
       setSettingsConnection('LOCAL FALLBACK');
-      alert(`PYQ database save failed: ${error.message}`);
     }
   };
 

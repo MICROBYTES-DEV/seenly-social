@@ -295,8 +295,24 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       }
     };
 
-    const updatePyqSettings = () => setShowPyqBubble(localStorage.getItem('SHOW_PYQ_BUBBLE') === 'true');
+    const updatePyqSettings = (e) => {
+      if (e && e.detail && typeof e.detail.enabled === 'boolean') {
+        setShowPyqBubble(e.detail.enabled);
+        localStorage.setItem('SHOW_PYQ_BUBBLE', String(e.detail.enabled));
+      } else {
+        setShowPyqBubble(localStorage.getItem('SHOW_PYQ_BUBBLE') === 'true');
+      }
+    };
     const updateSmokeTheme = () => setEnableSmokeTheme(localStorage.getItem('ENABLE_SMOKE_THEME') !== 'false');
+    
+    // Deep link check: if URL has tab=pyq or paperId, open PYQ directly
+    try {
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('tab') === 'pyq' || urlParams.get('paperId') || urlParams.get('pyqId')) {
+        setActiveTab('pyq');
+      }
+    } catch (_) {}
+
     loadPlatformSettings();
     window.addEventListener('pyqSettingsUpdated', updatePyqSettings);
     window.addEventListener('smokeThemeUpdated', updateSmokeTheme);
@@ -1059,24 +1075,10 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
 
     return () => {
       if (socket) socket.close();
-    };
-
-    const updatePyqSettings = () => {
-      setShowPyqBubble(localStorage.getItem('SHOW_PYQ_BUBBLE') === 'true');
-    };
-    const updateSmokeTheme = () => {
-      setEnableSmokeTheme(localStorage.getItem('ENABLE_SMOKE_THEME') !== 'false');
-    };
-    const handleOpenPyq = () => {
-      setActiveTab('pyq');
-    };
-    window.addEventListener('pyqSettingsUpdated', updatePyqSettings);
-    window.addEventListener('smokeThemeUpdated', updateSmokeTheme);
-    window.addEventListener('openPyq', handleOpenPyq);
-
-    return () => {
       isMounted = false;
       clearInterval(interval);
+      window.removeEventListener('trendingSettingsUpdated', fetchAndFilterReels);
+    };
       window.removeEventListener('trendingSettingsUpdated', fetchAndFilterReels);
       window.removeEventListener('pyqSettingsUpdated', updatePyqSettings);
       window.removeEventListener('smokeThemeUpdated', updateSmokeTheme);
@@ -1438,10 +1440,27 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             </div>
 
           <div className="flex items-center gap-[8px]">
+            {/* Messages Button */}
             <div className="relative cursor-pointer w-7 h-7 rounded-full bg-[#FAF7EE] flex items-center justify-center border border-[#2B2315]/30 hover:bg-black/5 transition-colors shrink-0" onClick={() => requireValidProfile(() => setActiveTab('messages'))}>
               <MessageSquare size={14} className="text-[#2B2315]" />
-              <span className="absolute -top-1 -right-1 bg-[#FFD700] text-[#3A125E] text-[8px] font-extrabold w-4 h-4 rounded-full flex items-center justify-center border border-[#FAF7EE]">1</span>
+              <span className="absolute -top-1 -right-1 bg-[#FFD700] text-[#3A125E] text-[8px] font-extrabold w-4 h-4 rounded-full flex items-center justify-center border border-[#FAF7EE]">
+                {unreadMessagesCount > 0 ? unreadMessagesCount : 1}
+              </span>
             </div>
+
+            {/* PYQ Header Button directly next to Message Button (matching exact size w-7 h-7 & Seenly style) */}
+            {showPyqBubble && (
+              <button 
+                onClick={() => setActiveTab('pyq')}
+                title="Special DU PYQ Archive"
+                className="relative cursor-pointer w-7 h-7 rounded-full bg-[#FAF7EE] flex items-center justify-center border border-[#2B2315]/30 hover:bg-[#3A125E]/5 transition-all shrink-0 shadow-sm active:scale-95 group select-none"
+              >
+                <span className="text-[#3A125E] font-serif font-black italic text-[9.5px] tracking-tight group-hover:scale-105 transition-transform">
+                  PYQ
+                </span>
+                <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[#d4af37] border border-[#FAF7EE] animate-pulse"></span>
+              </button>
+            )}
             
             {/* Global Music Player / Discover Hub Button */}
             <div 
@@ -1451,19 +1470,12 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             >
               <Music size={14} className="text-white group-hover:animate-[spin_3s_linear_infinite]" />
             </div>
+
+            {/* Notifications Bell */}
             <div className="relative cursor-pointer w-7 h-7 rounded-full bg-[#FAF7EE] flex items-center justify-center border border-[#2B2315]/30 hover:bg-black/5 transition-colors shrink-0">
               <Bell size={14} className="text-[#2B2315]" />
               <span className="absolute -top-1 -right-1 bg-[#FFD700] text-[#3A125E] text-[8px] font-extrabold w-4 h-4 rounded-full flex items-center justify-center border border-[#FAF7EE]">3</span>
             </div>
-
-            {showPyqBubble && (
-              <button 
-                onClick={() => setActiveTab('pyq')}
-                className="w-9 h-9 rounded-full bg-[#FAF7EE] text-[#2B2315] font-serif font-black italic text-[11px] flex items-center justify-center border border-[#2B2315]/30 hover:bg-black/5 transition-colors cursor-pointer select-none shrink-0 shadow-sm"
-              >
-                PYQ
-              </button>
-            )}
           </div>
         </header>
       )}
