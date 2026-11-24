@@ -1076,7 +1076,6 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     return () => {
       if (socket) socket.close();
       isMounted = false;
-      clearInterval(interval);
       window.removeEventListener('trendingSettingsUpdated', fetchAndFilterReels);
     };
   }, []);
