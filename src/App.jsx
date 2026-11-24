@@ -1,5 +1,6 @@
 import DeveloperControlPanel from './components/DeveloperControlPanel';
 import FirebaseLogin from './components/FirebaseLogin';
+import OfflineReachoutScreen from './components/OfflineReachoutScreen';
 /**
  * @project Seenly Social (Dencewance) Open Source Client
  * @license GPL-3.0
@@ -38,9 +39,19 @@ function App() {
     return 'main';
   });
   const [viewMode, setViewMode] = useState(() => {
-    if (window.innerWidth <= 768) return 'phone';
-    return 'desktop';
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('mode') === 'desktop' || params.get('view') === 'desktop') return 'desktop';
+      if (params.get('mode') === 'phone' || params.get('view') === 'phone') return 'phone';
+      const saved = localStorage.getItem('seen.ly_view_mode');
+      if (saved === 'phone') return 'phone';
+    } catch (e) {}
+    return 'phone'; // Always default to clean phone/mobile view (no PC web sidebar)
   });
+
+  useEffect(() => {
+    // Keep phone view clean by default
+  }, []);
 
   const handleToggleViewMode = (mode) => {
     setViewMode(mode);
@@ -108,26 +119,50 @@ function App() {
     );
   }
 
-  const isRealMobile = (window.Capacitor && window.Capacitor.isNativePlatform()) || window.innerWidth <= 768;
+  const [isOffline, setIsOffline] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('offline') === 'true' || params.get('offline') === '1') return true;
+    } catch (e) {}
+    return !navigator.onLine;
+  });
+  const [bypassOffline, setBypassOffline] = useState(false);
+
+  useEffect(() => {
+    const handleOnline = () => {
+      setIsOffline(false);
+      setBypassOffline(false);
+    };
+    const handleOffline = () => {
+      setIsOffline(true);
+    };
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
+
+  if (isOffline && !bypassOffline) {
+    return (
+      <OfflineReachoutScreen 
+        onRetry={() => {
+          if (navigator.onLine) {
+            setIsOffline(false);
+          }
+        }} 
+        onBypassOffline={() => setBypassOffline(true)} 
+      />
+    );
+  }
 
   return (
     <>
       <GlobalNetworkMonitor />
-      <div style={{ position: 'relative', zIndex: 1 }} className={`app-root-container ${viewMode === 'phone' ? 'use-phone-frame' : 'use-desktop-layout'}`}>
-        {viewMode === 'phone' && !isRealMobile ? (
-          <div className="device-wrapper">
-            <div className="phone-frame">
-              <div className="phone-notch" />
-              <div className="phone-screen">
-                <PixelPerfectSocialApp viewMode={viewMode} setViewMode={handleToggleViewMode} />
-              </div>
-              <div className="phone-home-indicator" />
-              <div className="phone-reflection" />
-            </div>
-          </div>
-        ) : (
-          <PixelPerfectSocialApp viewMode={viewMode} setViewMode={handleToggleViewMode} />
-        )}
+      <div style={{ position: 'relative', zIndex: 1 }} className={`app-root-container ${viewMode === 'phone' ? 'use-phone-layout' : 'use-desktop-layout'}`}>
+        <PixelPerfectSocialApp viewMode={viewMode} setViewMode={handleToggleViewMode} />
       </div>
     </>
   );

@@ -28,7 +28,7 @@ const resolveMediaUrl = (url, nameOrHandle = '') => {
     return REAL_ADMIN_AVATAR;
   }
   if (url.startsWith('http') || url.startsWith('//') || url.startsWith('data:')) return url;
-  const API_URL = import.meta.env.VITE_API_URL || 'https://seenly-go-engine.onrender.com';
+  const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
   return `${API_URL}${url.startsWith('/') ? '' : '/'}${url}`;
 };
 

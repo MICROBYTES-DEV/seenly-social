@@ -7,6 +7,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { featureStorageService } from '../services/featureStorageService';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 
@@ -48,6 +49,13 @@ export default function LikeButton({ reelId, userId, initialLikes = 0, isLikedBy
         const data = await res.json();
         setLiked(data.liked);
         setLikes(data.likes);
+        featureStorageService.logFeatureActivity({
+          userId,
+          username: localStorage.getItem('userHandle') || 'user',
+          featureName: 'likes',
+          action: data.liked ? 'like_reel' : 'unlike_reel',
+          details: { reelId, likes: data.likes }
+        });
       }
     } catch (err) {
       console.error('Failed to like reel:', err);

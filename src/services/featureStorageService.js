@@ -1,0 +1,551 @@
+/**
+ * @project Seenly Social - Unified Feature Storage & Activity Management Service
+ * @license GPL-3.0
+ * Connects Supabase Database + Cloudflare R2 Storage with absolute identity consistency.
+ */
+
+import { supabase } from '../supabase';
+
+const CLOUDFLARE_R2_PUBLIC_URL = 'https://pub-08619822795846bca32d9bb9bf054717.r2.dev';
+const CLOUDFLARE_R2_BUCKET = 'videostories';
+
+// Get current client device / environment info safely
+const getClientDeviceInfo = () => {
+  if (typeof window === 'undefined') return 'Server';
+  const ua = window.navigator.userAgent || '';
+  if (/android/i.test(ua)) return 'Android App / Mobile Browser';
+  if (/iphone|ipad|ipod/i.test(ua)) return 'iOS Web / Mobile Safari';
+  if (/windows/i.test(ua)) return 'Windows Desktop Client';
+  if (/macintosh|mac os x/i.test(ua)) return 'macOS Client';
+  return 'Web Client';
+};
+
+export const featureStorageService = {
+  // ----------------------------------------------------
+  // 1. USER IDENTITY & LOGIN RECORDING (ANTI-CORRUPTION)
+  // ----------------------------------------------------
+  async recordUserLogin({ userId, username, email = '' }) {
+    if (!userId || !username) return null;
+    const cleanUid = String(userId).trim();
+    const cleanUsername = String(username).trim();
+    const deviceInfo = getClientDeviceInfo();
+    const userAgent = typeof window !== 'undefined' ? window.navigator.userAgent : '';
+
+    try {
+      const { data, error } = await supabase
+        .from('user_login_records')
+        .insert([{
+          user_id: cleanUid,
+          username: cleanUsername,
+          device_info: deviceInfo,
+          user_agent: userAgent,
+          login_status: 'success'
+        }])
+        .select()
+        .single();
+
+      if (!error) {
+        // Also log to unified activity logs
+        await this.logFeatureActivity({
+          userId: cleanUid,
+          username: cleanUsername,
+          featureName: 'auth_security',
+          action: 'user_login',
+          details: { device: deviceInfo, email }
+        });
+      }
+      return data;
+    } catch (e) {
+      console.warn('Failed to record user login:', e);
+      return null;
+    }
+  },
+
+  async getUserLoginRecords(userId) {
+    if (!userId) return [];
+    try {
+      const { data, error } = await supabase
+        .from('user_login_records')
+        .select('*')
+        .eq('user_id', String(userId).trim())
+        .order('created_at', { ascending: false })
+        .limit(20);
+      if (error) throw error;
+      return data || [];
+    } catch (e) {
+      console.warn('Failed to fetch user login records:', e);
+      return [];
+    }
+  },
+
+  // ----------------------------------------------------
+  // 2. UNIFIED FEATURE ACTIVITY LOGGING
+  // ----------------------------------------------------
+  async logFeatureActivity({ userId, username, featureName, action, details = {} }) {
+    if (!userId) return;
+    try {
+      await supabase.from('feature_activity_logs').insert([{
+        user_id: String(userId).trim(),
+        username: String(username || 'user').trim(),
+        feature_name: featureName,
+        action,
+        details,
+        device: getClientDeviceInfo()
+      }]);
+    } catch (e) {
+      // Non-blocking log write
+    }
+  },
+
+  async getAllFeatureActivityLogs(limit = 60) {
+    try {
+      const { data, error } = await supabase
+        .from('feature_activity_logs')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(limit);
+      if (error) throw error;
+      return data || [];
+    } catch (e) {
+      console.warn('Error fetching all feature logs:', e);
+      return [];
+    }
+  },
+
+  async getUserActivityLogs(userId, limit = 30) {
+    if (!userId) return [];
+    try {
+      const { data, error } = await supabase
+        .from('feature_activity_logs')
+        .select('*')
+        .eq('user_id', String(userId).trim())
+        .order('created_at', { ascending: false })
+        .limit(limit);
+      if (error) throw error;
+      return data || [];
+    } catch (e) {
+      return [];
+    }
+  },
+
+  // ----------------------------------------------------
+  // 3. SAVED REELS / CLIPS FEATURE
+  // ----------------------------------------------------
+  async getSavedReels(userId) {
+    if (!userId) return [];
+    try {
+      const { data, error } = await supabase
+        .from('saved_reels')
+        .select('*')
+        .eq('user_id', String(userId).trim())
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return (data || []).map(r => ({
+        ...r.reel_data,
+        saved_id: r.id,
+        saved_at: r.created_at,
+        storage_source: r.storage_source
+      }));
+    } catch (e) {
+      console.warn('Failed to fetch saved reels:', e);
+      // Fallback to local storage if network offline
+      try {
+        const local = localStorage.getItem(`seenly_saved_reels_${userId}`);
+        return local ? JSON.parse(local) : [];
+      } catch (err) {
+        return [];
+      }
+    }
+  },
+
+  async saveReel({ userId, username, reelId, reelData }) {
+    if (!userId || !reelId) return false;
+    const cleanUid = String(userId).trim();
+    const cleanReelId = String(reelId).trim();
+    try {
+      await supabase
+        .from('saved_reels')
+        .upsert([{
+          user_id: cleanUid,
+          reel_id: cleanReelId,
+          reel_data: reelData || {},
+          storage_source: 'cloudflare_r2'
+        }], { onConflict: 'user_id,reel_id' });
+
+      await this.logFeatureActivity({
+        userId: cleanUid,
+        username,
+        featureName: 'reels',
+        action: 'save_reel',
+        details: { reel_id: cleanReelId, title: reelData?.title || 'Clip' }
+      });
+
+      // Update local cache
+      try {
+        const existing = await this.getSavedReels(cleanUid);
+        localStorage.setItem(`seenly_saved_reels_${cleanUid}`, JSON.stringify(existing));
+      } catch (_) {}
+
+      return true;
+    } catch (e) {
+      console.error('Error saving reel:', e);
+      return false;
+    }
+  },
+
+  async unsaveReel(userId, reelId, username = '') {
+    if (!userId || !reelId) return false;
+    const cleanUid = String(userId).trim();
+    const cleanReelId = String(reelId).trim();
+    try {
+      await supabase
+        .from('saved_reels')
+        .delete()
+        .eq('user_id', cleanUid)
+        .eq('reel_id', cleanReelId);
+
+      await this.logFeatureActivity({
+        userId: cleanUid,
+        username,
+        featureName: 'reels',
+        action: 'unsave_reel',
+        details: { reel_id: cleanReelId }
+      });
+      return true;
+    } catch (e) {
+      return false;
+    }
+  },
+
+  // ----------------------------------------------------
+  // 4. SAVED MUSIC & APPLIED MUSIC FEATURE
+  // ----------------------------------------------------
+  async getSavedMusic(userId) {
+    if (!userId) return [];
+    try {
+      const { data, error } = await supabase
+        .from('saved_music')
+        .select('*')
+        .eq('user_id', String(userId).trim())
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return data || [];
+    } catch (e) {
+      console.warn('Failed to load saved music:', e);
+      return [];
+    }
+  },
+
+  async saveMusic({ userId, username, track }) {
+    if (!userId || !track) return false;
+    const cleanUid = String(userId).trim();
+    const trackId = String(track.id || track._id || track.title).trim();
+
+    try {
+      await supabase
+        .from('saved_music')
+        .upsert([{
+          user_id: cleanUid,
+          track_id: trackId,
+          title: track.title || 'Untitled Track',
+          artist: track.artist || 'Seenly Audio',
+          audio_url: track.audio_url || track.url || '',
+          cover_url: track.cover_url || track.thumbnail || '',
+          storage_source: 'cloudflare_r2'
+        }], { onConflict: 'user_id,track_id' });
+
+      await this.logFeatureActivity({
+        userId: cleanUid,
+        username,
+        featureName: 'music',
+        action: 'save_music_track',
+        details: { track_id: trackId, title: track.title }
+      });
+      return true;
+    } catch (e) {
+      return false;
+    }
+  },
+
+  async unsaveMusic(userId, trackId, username = '') {
+    if (!userId || !trackId) return false;
+    try {
+      await supabase
+        .from('saved_music')
+        .delete()
+        .eq('user_id', String(userId).trim())
+        .eq('track_id', String(trackId).trim());
+
+      await this.logFeatureActivity({
+        userId: String(userId).trim(),
+        username,
+        featureName: 'music',
+        action: 'unsave_music_track',
+        details: { track_id: trackId }
+      });
+      return true;
+    } catch (e) {
+      return false;
+    }
+  },
+
+  applyMusicTrack(userId, username, track) {
+    try {
+      const payload = {
+        id: track.id || track._id,
+        title: track.title,
+        artist: track.artist || 'Artist',
+        audio_url: track.audio_url || track.url,
+        applied_at: new Date().toISOString()
+      };
+      localStorage.setItem('seenly_applied_music_track', JSON.stringify(payload));
+
+      if (userId) {
+        this.logFeatureActivity({
+          userId: String(userId).trim(),
+          username,
+          featureName: 'music',
+          action: 'apply_music_to_media',
+          details: payload
+        });
+      }
+      return true;
+    } catch (e) {
+      return false;
+    }
+  },
+
+  getAppliedMusicTrack() {
+    try {
+      const item = localStorage.getItem('seenly_applied_music_track');
+      return item ? JSON.parse(item) : null;
+    } catch (e) {
+      return null;
+    }
+  },
+
+  // ----------------------------------------------------
+  // 5. POST ARCHIVING FEATURE (ARCHIVE / RESTORE)
+  // ----------------------------------------------------
+  async getArchivedPosts(userId) {
+    if (!userId) return [];
+    try {
+      const { data, error } = await supabase
+        .from('archived_posts')
+        .select('*')
+        .eq('user_id', String(userId).trim())
+        .order('archived_at', { ascending: false });
+      if (error) throw error;
+      return (data || []).map(row => ({
+        ...row.post_data,
+        archive_id: row.id,
+        archived_at: row.archived_at
+      }));
+    } catch (e) {
+      console.warn('Error getting archived posts:', e);
+      return [];
+    }
+  },
+
+  async archivePost({ userId, username, postId, postData }) {
+    if (!userId || !postId) return false;
+    const cleanUid = String(userId).trim();
+    const cleanPostId = String(postId).trim();
+    try {
+      await supabase
+        .from('archived_posts')
+        .upsert([{
+          user_id: cleanUid,
+          post_id: cleanPostId,
+          post_data: postData || {}
+        }], { onConflict: 'user_id,post_id' });
+
+      await this.logFeatureActivity({
+        userId: cleanUid,
+        username,
+        featureName: 'posts',
+        action: 'archive_post',
+        details: { post_id: cleanPostId, caption: postData?.caption?.slice(0, 50) }
+      });
+      return true;
+    } catch (e) {
+      return false;
+    }
+  },
+
+  async unarchivePost(userId, postId, username = '') {
+    if (!userId || !postId) return false;
+    try {
+      await supabase
+        .from('archived_posts')
+        .delete()
+        .eq('user_id', String(userId).trim())
+        .eq('post_id', String(postId).trim());
+
+      await this.logFeatureActivity({
+        userId: String(userId).trim(),
+        username,
+        featureName: 'posts',
+        action: 'restore_archived_post',
+        details: { post_id: postId }
+      });
+      return true;
+    } catch (e) {
+      return false;
+    }
+  },
+
+  // ----------------------------------------------------
+  // 6. USER ACCOUNT FEATURE SETTINGS & TOOLS
+  // ----------------------------------------------------
+  async getUserSettings(userId, username = '') {
+    if (!userId) return this.getDefaultSettings();
+    const cleanUid = String(userId).trim();
+    try {
+      const { data, error } = await supabase
+        .from('user_account_settings')
+        .select('*')
+        .eq('user_id', cleanUid)
+        .maybeSingle();
+
+      if (data) return data;
+
+      // Initialize default settings if not exists
+      const defaults = {
+        user_id: cleanUid,
+        username: username || 'user',
+        privacy_mode: 'public',
+        save_watch_history: true,
+        auto_play_reels: true,
+        high_quality_media: true,
+        preferred_storage: 'cloudflare_r2',
+        notifications_enabled: true
+      };
+      await supabase.from('user_account_settings').upsert([defaults]);
+      return defaults;
+    } catch (e) {
+      return this.getDefaultSettings();
+    }
+  },
+
+  async updateUserSettings(userId, settings, username = '') {
+    if (!userId) return false;
+    const cleanUid = String(userId).trim();
+    try {
+      const payload = {
+        ...settings,
+        user_id: cleanUid,
+        username: username || settings.username,
+        updated_at: new Date().toISOString()
+      };
+      const { error } = await supabase
+        .from('user_account_settings')
+        .upsert([payload]);
+
+      if (!error) {
+        await this.logFeatureActivity({
+          userId: cleanUid,
+          username,
+          featureName: 'account_settings',
+          action: 'update_settings',
+          details: settings
+        });
+        return true;
+      }
+      return false;
+    } catch (e) {
+      return false;
+    }
+  },
+
+  getDefaultSettings() {
+    return {
+      privacy_mode: 'public',
+      save_watch_history: true,
+      auto_play_reels: true,
+      high_quality_media: true,
+      preferred_storage: 'cloudflare_r2',
+      notifications_enabled: true
+    };
+  },
+
+  // ----------------------------------------------------
+  // 7. ADMIN STORAGE & ACTIVITY DASHBOARD CONTROLS
+  // ----------------------------------------------------
+  async getStorageManagementConfig() {
+    try {
+      const { data, error } = await supabase
+        .from('storage_management_configs')
+        .select('*')
+        .eq('id', 'main_storage_config')
+        .maybeSingle();
+      if (data) return data;
+      return {
+        active_storage_provider: 'cloudflare_r2',
+        r2_bucket: CLOUDFLARE_R2_BUCKET,
+        r2_public_url: CLOUDFLARE_R2_PUBLIC_URL,
+        max_clip_size_mb: 50,
+        max_music_size_mb: 15,
+        max_image_size_mb: 10,
+        storage_quotas: {
+          reels_allocated_gb: 100,
+          music_allocated_gb: 50,
+          posts_allocated_gb: 50
+        }
+      };
+    } catch (e) {
+      return null;
+    }
+  },
+
+  async updateStorageManagementConfig(config) {
+    try {
+      const { data, error } = await supabase
+        .from('storage_management_configs')
+        .upsert([{
+          id: 'main_storage_config',
+          ...config,
+          updated_at: new Date().toISOString()
+        }]);
+      return !error;
+    } catch (e) {
+      return false;
+    }
+  },
+
+  async getFeatureStorageStats() {
+    try {
+      const [
+        reelsRes,
+        musicRes,
+        archivedRes,
+        loginRes,
+        logsRes
+      ] = await Promise.all([
+        supabase.from('saved_reels').select('id', { count: 'exact', head: true }),
+        supabase.from('saved_music').select('id', { count: 'exact', head: true }),
+        supabase.from('archived_posts').select('id', { count: 'exact', head: true }),
+        supabase.from('user_login_records').select('id', { count: 'exact', head: true }),
+        supabase.from('feature_activity_logs').select('id', { count: 'exact', head: true })
+      ]);
+
+      return {
+        r2_bucket: CLOUDFLARE_R2_BUCKET,
+        r2_public_url: CLOUDFLARE_R2_PUBLIC_URL,
+        saved_reels_count: reelsRes.count || 0,
+        saved_music_count: musicRes.count || 0,
+        archived_posts_count: archivedRes.count || 0,
+        login_sessions_recorded: loginRes.count || 0,
+        total_feature_activities: logsRes.count || 0,
+        status: 'Active & Synchronized'
+      };
+    } catch (e) {
+      return {
+        status: 'Local Mode',
+        saved_reels_count: 0,
+        saved_music_count: 0,
+        archived_posts_count: 0
+      };
+    }
+  }
+};

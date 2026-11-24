@@ -17,7 +17,7 @@ import {
   calculateTrackScore, rankTracksHybrid
 } from '../utils/musicAlgorithmVector';
 
-const API_URL = import.meta.env.VITE_API_URL || 'https://seenly-go-engine.onrender.com';
+const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 
 const CATEGORIES = [
   // Primary Core Genres (Instant 1-Tap Access)

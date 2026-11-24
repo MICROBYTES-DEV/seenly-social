@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import GlobalEmojiPicker from './GlobalEmojiPicker';
 import { generateKeyPair, exportPublicKey, importPublicKey, deriveSharedSecret, encryptMessage, decryptMessage } from './cryptoHelper';
+import { generateOfflineAvatar } from './demoData';
 import './WebRTCVideoCall.js';
 import { supabase } from '../supabase';
 import { uploadMediaToAppwrite } from '../utils/appwriteClient';
@@ -665,7 +666,7 @@ export default function ChatMessenger({
           id: chat.id,
           name: chat.is_group ? "Group Chat" : (profile.display_name || "Guest User"),
           username: profile.username || "unknown",
-          avatar: profile.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.display_name || 'U')}`,
+          avatar: profile.avatar_url || generateOfflineAvatar(profile.display_name || profile.username || 'Guest'),
           status: "offline",
           lastMessage: formatLastMessageSnippet(lastMsg?.content),
           rawLastTimestamp: lastMsg?.created_at || chat.created_at,
@@ -951,7 +952,7 @@ export default function ChatMessenger({
             id: newChat.id,
             name: otherUser.display_name || otherUser.name || "Guest User",
             username: otherUser.username || otherUser.handle || "user",
-            avatar: otherUser.avatar_url || otherUser.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(otherUser.name || 'U')}`,
+            avatar: otherUser.avatar_url || otherUser.avatar || generateOfflineAvatar(otherUser.name || otherUser.display_name || 'User'),
             status: "online",
             lastMessage: "No messages yet",
             time: "",
@@ -1748,7 +1749,7 @@ export default function ChatMessenger({
                   onClose();
                 }}
               >
-                <img src={adminData?.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(adminData?.name || adminData?.username || 'U')}&background=random`} alt="My Profile" className="w-full h-full rounded-full border-2 border-white object-cover" />
+                <img src={adminData?.avatar_url || generateOfflineAvatar(adminData?.name || adminData?.username || 'U')} alt="My Profile" className="w-full h-full rounded-full border-2 border-white object-cover" />
               </div>
             </div>
 
@@ -1802,7 +1803,7 @@ export default function ChatMessenger({
                       className="flex items-center gap-3.5 p-3 rounded-[24px] bg-[#E8EBF2] shadow-[inset_4px_4px_8px_#d1d4d9,_inset_-4px_-4px_8px_#ffffff] cursor-pointer hover:bg-indigo-50/50 transition-all duration-150 active:scale-[0.99]"
                       onClick={() => startChatWithUser(user)}
                     >
-                      <img src={user.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.display_name || 'U')}`} alt={user.display_name} className="w-11 h-11 rounded-full object-cover shadow-xs border border-white shrink-0" />
+                      <img src={user.avatar_url || generateOfflineAvatar(user.display_name || user.username || 'U')} alt={user.display_name} className="w-11 h-11 rounded-full object-cover shadow-xs border border-white shrink-0" />
                       <div className="flex-1 min-w-0">
                         <h3 className="text-xs font-bold text-gray-800 truncate">{user.display_name || 'Guest User'}</h3>
                         <p className="text-[10px] text-gray-400 truncate">@{user.username}</p>

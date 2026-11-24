@@ -441,7 +441,7 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
     setUploadProgress(5);
     
     try {
-      const API_URL = import.meta.env.VITE_API_URL || 'https://seenly-go-engine.onrender.com';
+      const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
       const bucketId = import.meta.env.VITE_APPWRITE_BUCKET_ID || 'media';
       const authToken = token || localStorage.getItem('adminToken') || '';
       

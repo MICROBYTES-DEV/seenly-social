@@ -36,6 +36,7 @@ import {
 , PlaySquare, PlusCircle, Compass, MessageCircle , Clapperboard, Disc3, RotateCw, RefreshCw } from 'lucide-react';
 
 import { useAlgorithmMemory } from '../hooks/useAlgorithmMemory';
+import { generateOfflineAvatar, fallbackFeed, fallbackReels, fallbackStatuses, fallbackUsers } from './demoData';
 import ReelsViewer from './ReelsViewer';
 import FirebaseLogin from './FirebaseLogin';
 import DeveloperControlPanel from './DeveloperControlPanel';
@@ -46,6 +47,8 @@ import StorageManager from './StorageManager';
 import SkeletonImage from './SkeletonImage';
 import { uploadMediaToAppwrite } from '../utils/appwriteClient';
 import { buildCreatorIdentity, getPreferredCreatorMode } from '../utils/creatorIdentity';
+import { featureStorageService } from '../services/featureStorageService';
+import { realtimeSyncService } from '../services/realtimeSyncService';
 import versionData from '../version.json';
 import ThreadsView from './ThreadsView';
 import VerifiedBadge from './VerifiedBadge';
@@ -95,7 +98,7 @@ const AutoCroppedImage = ({ src, alt, className, onError }) => {
   );
 };
 
-const API_URL = import.meta.env.VITE_API_URL || 'https://seenly-go-engine.onrender.com';
+const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 const SETTINGS_API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 
 // Normalize reel IDs to ensure string format for proper matching
@@ -115,31 +118,31 @@ const resolveMediaUrl = (url) => {
     return 'https://pub-f318f227f2464969905ca4cee570d998.r2.dev/users/avatars/1784517782444-873386971.png';
   }
   if (url.startsWith('http') || url.startsWith('//') || url.startsWith('data:')) return url;
+  if (url.startsWith('/') || url.startsWith('./')) return url;
   return `${API_URL}${url.startsWith('/') ? '' : '/'}${url}`;
 };
 
-const getSmokeGradient = (story) => {
-  const title = String(story.title || '').toLowerCase();
-  const caption = String(story.caption || '').toLowerCase();
-  const text = title + ' ' + caption;
-  
-  if (text.includes('dark') || text.includes('black') || text.includes('charcoal') || text.includes('night') || text.includes('darkness')) {
-    return 'radial-gradient(circle at center, rgba(30, 30, 30, 0.85) 0%, rgba(15, 15, 15, 0.95) 50%, transparent 80%)';
+const PROD_SMOKE_GRADIENTS = [
+  'radial-gradient(circle, rgba(245, 61, 226, 0.75) 0%, rgba(214, 236, 19, 0.6) 45%, transparent 80%)',
+  'radial-gradient(circle, rgba(61, 245, 162, 0.75) 0%, rgba(138, 19, 236, 0.6) 45%, transparent 80%)',
+  'radial-gradient(circle, rgba(245, 89, 61, 0.75) 0%, rgba(19, 236, 52, 0.6) 45%, transparent 80%)',
+  'radial-gradient(circle, rgba(61, 148, 245, 0.75) 0%, rgba(236, 19, 138, 0.6) 45%, transparent 80%)',
+  'radial-gradient(circle, rgba(245, 203, 61, 0.75) 0%, rgba(19, 138, 236, 0.6) 45%, transparent 80%)',
+  'radial-gradient(circle, rgba(168, 85, 247, 0.75) 0%, rgba(236, 72, 153, 0.6) 45%, transparent 80%)',
+  'radial-gradient(circle, rgba(34, 197, 94, 0.75) 0%, rgba(59, 130, 246, 0.6) 45%, transparent 80%)',
+  'radial-gradient(circle, rgba(249, 115, 22, 0.75) 0%, rgba(168, 85, 247, 0.6) 45%, transparent 80%)'
+];
+
+const getSmokeGradient = (story, index = 0) => {
+  if (typeof index === 'number' && index >= 0) {
+    return PROD_SMOKE_GRADIENTS[index % PROD_SMOKE_GRADIENTS.length];
   }
-  if (text.includes('white') || text.includes('light') || text.includes('bright') || text.includes('grey') || text.includes('gray')) {
-    return 'radial-gradient(circle at center, rgba(240, 240, 240, 0.85) 0%, rgba(180, 180, 180, 0.6) 50%, transparent 80%)';
-  }
-  
-  // Create dynamic triadic colorful smoke colors based on a hash of the title / creator
-  const seed = story.title || story.creator_name || String(story.id || 'seen.ly');
+  const seed = story.title || story.creator_name || String(story.id || story._id || 'seen.ly');
   let hash = 0;
   for (let i = 0; i < seed.length; i++) {
     hash = seed.charCodeAt(i) + ((hash << 5) - hash);
   }
-  const hue1 = Math.abs(hash) % 360;
-  const hue2 = (hue1 + 120) % 360; // 120 degrees apart for high contrast colourful blend
-  
-  return `radial-gradient(circle at center, hsla(${hue1}, 90%, 60%, 0.75) 0%, hsla(${hue2}, 85%, 50%, 0.6) 45%, transparent 80%)`;
+  return PROD_SMOKE_GRADIENTS[Math.abs(hash) % PROD_SMOKE_GRADIENTS.length];
 };
 
 
@@ -175,7 +178,10 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     } else {
       cleanName = nameOrHandle;
     }
-    return `https://ui-avatars.com/api/?name=${encodeURIComponent(cleanName || 'U')}&background=random`;
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      return generateOfflineAvatar(cleanName);
+    }
+    return `https://ui-avatars.com/api/?name=${encodeURIComponent(cleanName)}&background=random`;
   };
 
   const [activeTab, setActiveTab] = useState(() => {
@@ -226,16 +232,28 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
   const [viewingMedia, setViewingMedia] = useState('reel');
   const [showGlobalMusicModal, setShowGlobalMusicModal] = useState(false);
   const [statuses, setStatuses] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('SEENLY_CACHE_STATUSES') || '[]'); } catch { return []; }
+    try {
+      const cached = JSON.parse(localStorage.getItem('SEENLY_CACHE_STATUSES') || '[]');
+      return (cached && cached.length > 0) ? cached : fallbackStatuses;
+    } catch { return fallbackStatuses; }
   });
   const [reelsFeed, setReelsFeed] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('SEENLY_CACHE_REELS') || '[]'); } catch { return []; }
+    try {
+      const cached = JSON.parse(localStorage.getItem('SEENLY_CACHE_REELS') || '[]');
+      return (cached && cached.length > 0) ? cached : fallbackReels;
+    } catch { return fallbackReels; }
   }); // Trending-limited for main page
   const [allReelsFull, setAllReelsFull] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('SEENLY_CACHE_ALL_REELS') || '[]'); } catch { return []; }
+    try {
+      const cached = JSON.parse(localStorage.getItem('SEENLY_CACHE_ALL_REELS') || '[]');
+      return (cached && cached.length > 0) ? cached : fallbackReels;
+    } catch { return fallbackReels; }
   }); // ALL reels for Clips viewer (unlimited scroll)
   const [feed, setFeed] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('SEENLY_CACHE_FEED') || '[]'); } catch { return []; }
+    try {
+      const cached = JSON.parse(localStorage.getItem('SEENLY_CACHE_FEED') || '[]');
+      return (cached && cached.length > 0) ? cached : fallbackFeed;
+    } catch { return fallbackFeed; }
   });
   // Zero-Flash Guarantee: Always start with isLoading=true on page refresh so main menu never flashes first!
   const [isLoading, setIsLoading] = useState(true);
@@ -369,7 +387,12 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     } catch (e) {}
     return null;
   });
-  const [allUsers, setAllUsers] = useState([]);
+  const [allUsers, setAllUsers] = useState(() => {
+    try {
+      const cached = JSON.parse(localStorage.getItem('SEENLY_CACHE_USERS') || '[]');
+      return (cached && cached.length > 0) ? cached : fallbackUsers;
+    } catch { return fallbackUsers; }
+  });
   const [selectedProfileId, setSelectedProfileId] = useState(null);
   const [showStorageManager, setShowStorageManager] = useState(false);
   const [storageUsageSummary, setStorageUsageSummary] = useState(null);
@@ -626,6 +649,47 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
   }, [allReelsFull, reelsFeed]);
 
   const [adminId, setAdminId] = useState(() => localStorage.getItem('adminId'));
+
+  // ─── Record User Identity & Anti-Corruption Login Session in Supabase ───
+  useEffect(() => {
+    if (adminId || adminData?.id || adminData?._id) {
+      const uid = String(adminId || adminData?.id || adminData?._id || '').trim();
+      const uname = adminData?.username || adminData?.email?.split('@')[0] || localStorage.getItem('userHandle') || 'user';
+      if (uid) {
+        featureStorageService.recordUserLogin({
+          userId: uid,
+          username: uname,
+          email: adminData?.email || ''
+        });
+      }
+    }
+  }, [adminId, adminData]);
+
+  // ─── Ultra-Low Latency Global Realtime Live Sync (Posts, Feed, Chat, Clips) ───
+  useEffect(() => {
+    realtimeSyncService.init(adminId);
+
+    const unsubscribe = realtimeSyncService.subscribe((event) => {
+      if (event.type === 'collection_change') {
+        const col = event.collection;
+        if (col === 'news' || col === 'reels' || col === 'comments' || col === 'interactions' || col === 'visit_logs') {
+          // Zero-delay live update
+          fetchAllData();
+        }
+      } else if (event.type === 'new_message') {
+        setUnreadMessagesCount(prev => (prev || 0) + 1);
+      } else if (event.type === 'profile_updated') {
+        if (event.profile?.id === adminId) {
+          setAdminData(prev => ({ ...prev, ...event.profile }));
+        }
+      }
+    });
+
+    return () => {
+      unsubscribe();
+    };
+  }, [adminId]);
+
   // ─── Global Chat Notification System ───────────────────────────
   useEffect(() => {
     // Request notification permission on first login + subscribe to Push
@@ -831,26 +895,43 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         setIsFeedRefreshing(true);
       }
 
+      // Offline First: If network is offline, immediately present rich cached/fallback data without delay
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        console.info("⚡ Offline mode detected: Presenting offline cache and fallback feed instantly");
+        if (isMounted) {
+          setFeed(prev => (prev && prev.length > 0 ? prev : fallbackFeed));
+          setReelsFeed(prev => (prev && prev.length > 0 ? prev : fallbackReels));
+          setStatuses(prev => (prev && prev.length > 0 ? prev : fallbackStatuses));
+          setAllReelsFull(prev => (prev && prev.length > 0 ? prev : fallbackReels));
+          setAllUsers(prev => (prev && prev.length > 0 ? prev : fallbackUsers));
+          setLoadingProgress(100);
+          setLoadingStatus("Offline Cache Ready");
+          setIsFadingOutSplash(true);
+          setTimeout(() => { if (isMounted) setIsLoading(false); }, 150);
+        }
+        return;
+      }
+
       let attempts = 0;
       let success = false;
-      const MAX_ATTEMPTS = 3;
+      const MAX_ATTEMPTS = 2;
       
       while (!success && attempts < MAX_ATTEMPTS && isMounted) {
         try {
           attempts++;
           if (isMounted && !isManualRefresh) {
             setLoadingStatus(attempts > 1 ? `Connecting to Server (Retry ${attempts})...` : "Connecting to Seenly Network...");
-            setLoadingProgress(20 + (attempts * 10));
+            setLoadingProgress(20 + (attempts * 20));
           }
 
           const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 25000);
+          const timeoutId = setTimeout(() => controller.abort(), 6000);
 
           // 1. Fetch Trending Reels & Statuses
           const reelsPromise = fetchAndFilterReels().then(() => {
             if (isMounted && !isManualRefresh) {
               setLoadingStatus("Loaded Trending Clips");
-              setLoadingProgress(55);
+              setLoadingProgress(60);
             }
           }).catch(e => console.warn('Reels fetch notice:', e));
 
@@ -873,11 +954,12 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             if (isMounted) {
               // Process profiles first so identity is ready
               const list = Array.isArray(profilesData.data) ? profilesData.data : Array.isArray(profilesData) ? profilesData : [];
-              setAllUsers(list);
-              try { localStorage.setItem('SEENLY_CACHE_USERS', JSON.stringify(list)); } catch (e) {}
+              const finalUsers = list.length > 0 ? list : fallbackUsers;
+              setAllUsers(finalUsers);
+              try { localStorage.setItem('SEENLY_CACHE_USERS', JSON.stringify(finalUsers)); } catch (e) {}
 
               if (adminId) {
-                const me = list.find(a => String(a._id || a.id) === String(adminId) || String(a.uid) === String(adminId) || (a.email && a.email === localStorage.getItem('userEmail')));
+                const me = finalUsers.find(a => String(a._id || a.id) === String(adminId) || String(a.uid) === String(adminId) || (a.email && a.email === localStorage.getItem('userEmail')));
                 if (me) {
                   setAdminData(me);
                   try {
@@ -891,7 +973,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               
               // Process and rank feed
               if (newsData && Array.isArray(newsData.data)) {
-                const ranked = rankFeed(newsData.data, adminId);
+                const rawItems = newsData.data.length > 0 ? newsData.data : fallbackFeed;
+                const ranked = rankFeed(rawItems, adminId);
                 setFeed(ranked);
                 try { localStorage.setItem('SEENLY_CACHE_FEED', JSON.stringify(ranked)); } catch (e) {}
               }
@@ -907,13 +990,21 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             setIsFadingOutSplash(true);
             setTimeout(() => {
               if (isMounted) setIsLoading(false);
-            }, 300);
+            }, 250);
           }
         } catch (err) {
-          console.error("Data load notice:", err);
-          if (attempts >= MAX_ATTEMPTS && isMounted) {
-            setIsFadingOutSplash(true);
-            setTimeout(() => setIsLoading(false), 300);
+          console.warn("Data load network notice:", err);
+          if (isMounted) {
+            // Keep app fully intact with fallback data even when remote servers are sleeping or unreachable
+            setFeed(prev => (prev && prev.length > 0 ? prev : fallbackFeed));
+            setReelsFeed(prev => (prev && prev.length > 0 ? prev : fallbackReels));
+            setStatuses(prev => (prev && prev.length > 0 ? prev : fallbackStatuses));
+            setAllReelsFull(prev => (prev && prev.length > 0 ? prev : fallbackReels));
+            setAllUsers(prev => (prev && prev.length > 0 ? prev : fallbackUsers));
+            if (attempts >= MAX_ATTEMPTS) {
+              setIsFadingOutSplash(true);
+              setTimeout(() => { if (isMounted) setIsLoading(false); }, 200);
+            }
           }
         } finally {
           if (isMounted && isManualRefresh) {
@@ -1234,12 +1325,12 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       )}
       
       {(!isLoading || isFadingOutSplash) && (
-        <div className={`relative w-full mx-auto h-[100dvh] flex ${viewMode === 'desktop' ? 'flex-row w-[100dvw] bg-[#FAF7EE]' : 'flex-col md:max-w-[420px] bg-gray-100'} overflow-hidden font-sans md:shadow-2xl md:border-x md:border-gray-200 overscroll-none overscroll-y-none transition-opacity duration-500 ease-out ${isLoading ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
+        <div className={`relative w-full mx-auto h-[100dvh] flex ${viewMode === 'desktop' ? 'flex-row w-[100dvw] bg-[#FAF7EE]' : 'flex-col w-full md:max-w-[480px] bg-[#FAF7EE] md:shadow-2xl md:border-x md:border-[#2B2315]/10'} overflow-hidden font-sans overscroll-none overscroll-y-none transition-opacity duration-500 ease-out ${isLoading ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
           
           {/* DESKTOP SIDEBAR - AUTHENTIC SEENLY DESIGN */}
           {viewMode === 'desktop' && activeTab !== 'clips' && activeTab !== 'stories' && activeTab !== 'messages' && (
             <aside 
-              className="clip-desktop-sidebar w-[280px] border-r border-white/40 flex flex-col shrink-0 h-[100dvh] overflow-y-auto hidden md:flex pb-[env(safe-area-inset-bottom)] z-50 shadow-[4px_0_24px_rgba(0,10,30,0.03)]"
+              className="clip-desktop-sidebar w-[280px] border-r border-white/40 flex flex-col shrink-0 h-[100dvh] overflow-y-auto pb-[env(safe-area-inset-bottom)] z-50 shadow-[4px_0_24px_rgba(0,10,30,0.03)]"
               style={{
                 background: 'linear-gradient(140deg, rgba(224,242,254,0.85) 0%, rgba(255,255,255,0.95) 25%, rgba(252,231,243,0.85) 50%, rgba(219,234,254,0.85) 75%, rgba(15,23,42,0.08) 100%)',
                 backdropFilter: 'blur(24px)',
@@ -1334,7 +1425,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             </aside>
           )}
 
-          <div className={`flex-1 flex flex-col relative h-[100dvh] ${viewMode === 'desktop' ? 'bg-[#FAF7EE] overflow-y-auto overflow-x-hidden glassy-scrollbar' : 'bg-gray-100 overflow-hidden'}`}>
+          <div className={`flex-1 flex flex-col relative h-[100dvh] ${viewMode === 'desktop' ? 'bg-[#FAF7EE] overflow-y-auto overflow-x-hidden glassy-scrollbar' : 'bg-[#FAF7EE] overflow-hidden'}`}>
             <div className={`w-full mx-auto flex flex-col min-h-full relative ${viewMode === 'desktop' ? 'px-1 lg:px-2 pb-8 pt-2' : ''}`}>
 
       {/* 1. Global Header */}
@@ -1371,15 +1462,6 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                 className="w-9 h-9 rounded-full bg-[#FAF7EE] text-[#2B2315] font-serif font-black italic text-[11px] flex items-center justify-center border border-[#2B2315]/30 hover:bg-black/5 transition-colors cursor-pointer select-none shrink-0 shadow-sm"
               >
                 PYQ
-              </button>
-            )}
-
-            {setViewMode && !isMobileDevice && (
-              <button 
-                onClick={() => setViewMode(viewMode === 'desktop' ? 'phone' : 'desktop')}
-                className="text-[9px] bg-black/5 text-[#2B2315] px-2 py-1 rounded border border-black/5 ml-1 whitespace-nowrap font-bold"
-              >
-                {viewMode === 'desktop' ? '📱 Mobile' : '💻 PC'}
               </button>
             )}
           </div>
@@ -1437,75 +1519,78 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                 {/* Status / Trending Clips List */}
                 {statuses.length > 0 ? (
                   statuses.map((story, i) => {
-                    // Uniform Simple Minimal Grey Theme for all clips cards
-                    const theme = {
-                      wrapperClass: "p-[2px] rounded-[24px] bg-[#D4D4D4] shadow-sm border border-[#E8E8E8]",
-                      innerBg: "bg-white p-[3.5px] h-full relative rounded-[22px]",
-                      innerBorder: "border border-[#EDEDED] rounded-[18.5px] h-full w-full relative overflow-hidden flex flex-col items-center justify-start bg-[#F8F8F8]",
-                      textColor: "text-gray-800",
-                      playBtn: "bg-white/85 border border-gray-200 text-gray-700 shadow-xs"
-                    };
+                    const rawAvatar = story.creator_avatar || story.user_avatar || story.author_avatar || story.avatar_url;
+                    const creatorName = story.creator_name || story.creator_handle || 'Creator';
+                    const avatarSrc = getRefinedAvatar(creatorName, rawAvatar);
+                    const centerMediaSrc = story.cover_image_url ? resolveMediaUrl(story.cover_image_url) : avatarSrc;
 
                     return (
                       <div 
-                        key={story.id || i}
+                        key={story.id || story._id || i}
                         onClick={() => {
                           setViewingMedia('status');
                           setActiveStoryIndex(i);
                           setActiveTab('clips');
                         }}
-                        className="clip-story-item flex flex-col items-center shrink-0 cursor-pointer select-none group ultra-clip-glow rounded-[24px]"
+                        className="flex flex-col items-center shrink-0 cursor-pointer select-none group ultra-clip-glow rounded-[24px]"
                       >
-                        <div className={`clip-story-card w-[114px] h-[182px] ${theme.wrapperClass}`}>
-                          <div className={theme.innerBg}>
-                            <div className={theme.innerBorder}>
+                        <div className="w-[114px] h-[182px] p-[2px] rounded-[24px] bg-[#D4D4D4] shadow-sm border border-[#E8E8E8]">
+                          <div className="bg-white p-[3.5px] h-full relative rounded-[22px]">
+                            <div className="border border-[#EDEDED] rounded-[18.5px] h-full w-full relative overflow-hidden flex flex-col items-center justify-start bg-[#F8F8F8]">
                               {enableSmokeTheme && (
                                 <div 
                                   className="smoke-layer" 
-                                  style={{ background: getSmokeGradient(story) }}
+                                  style={{ background: getSmokeGradient(story, i) }}
                                 ></div>
                               )}
                               
-                              {/* Simple Clean Grey Circular Avatar */}
+                              {/* Mini creator avatar badge (top-left) */}
                               <div className="absolute top-2 left-2 w-7 h-7 rounded-full p-0.5 bg-[#D4D4D4] shadow-xs flex items-center justify-center z-20 aspect-square shrink-0">
                                 <div className="w-full h-full rounded-full border border-white overflow-hidden bg-white aspect-square">
                                   <img 
-                                    src={getRefinedAvatar(story.creator_handle || story.creator_name, story.creator_avatar || story.user_avatar || story.author_avatar || story.avatar_url)} 
+                                    src={avatarSrc} 
                                     alt="Creator"
                                     className="w-full h-full object-cover rounded-full aspect-square"
+                                    onError={(e) => {
+                                      e.target.onerror = null;
+                                      e.target.src = generateOfflineAvatar(creatorName);
+                                    }}
                                   />
                                 </div>
                               </div>
 
-                              {/* Center Dancer Circular Mask (100% Anti-Aliased Mathematical Circle) */}
+                              {/* Center circular avatar (72px) with Smooth Shining Signature Theme Ring */}
                               <div 
-                                className="clip-center-avatar perfect-circle w-[72px] h-[72px] overflow-hidden border-2 border-white shadow-[0_4px_16px_rgba(0,0,0,0.22)] relative mt-5 shrink-0 aspect-square isolate group-hover:scale-105 transition-transform duration-300 ease-out z-10 bg-[#150424] flex items-center justify-center"
-                                style={{
-                                  WebkitMaskImage: '-webkit-radial-gradient(white, black)',
-                                  maskImage: 'radial-gradient(white, black)',
-                                }}
+                                className="w-[74px] h-[74px] rounded-full p-[2.5px] relative mt-5 shrink-0 aspect-square isolate group-hover:scale-105 transition-transform duration-300 ease-out z-10 flex items-center justify-center bg-gradient-to-tr from-[#3A125E] via-[#FFD700] to-[#9333ea] shadow-[0_0_0_1px_rgba(58,18,94,0.25),0_4px_16px_rgba(58,18,94,0.35),0_0_12px_rgba(255,215,0,0.45),inset_0_1px_2px_rgba(255,255,255,0.7)]"
                               >
-                                <SmartMediaThumbnail
-                                  src={resolveMediaUrl(story.cover_image_url || story.thumbnail)}
-                                  videoUrl={resolveMediaUrl(story.video_url || story.media_url)}
-                                  alt={story.title || 'Clip'}
-                                  className="w-full h-full object-cover perfect-circle"
-                                  fallbackAvatar={getRefinedAvatar(story.creator_handle || story.creator_name, story.creator_avatar || story.author_avatar || story.avatar_url)}
-                                  title={story.title}
-                                  shape="circle"
-                                />
-                              </div>
-
-                              {/* Clean Play Badge - Positioned below the circle with no overlapping tear */}
-                              <div className="mt-2 z-10 flex items-center justify-center">
-                                <div className={`w-7 h-7 rounded-full flex items-center justify-center shadow-xs hover:scale-110 transition-transform ${theme.playBtn}`}>
-                                  <Play size={10} fill="currentColor" className="ml-0.5" />
+                                <div 
+                                  className="w-full h-full relative rounded-full aspect-square overflow-hidden bg-gradient-to-br from-[#1b052d] via-[#3A125E] to-[#0f0417] flex items-center justify-center select-none isolate border border-white/50"
+                                  style={{ maskImage: '-webkit-radial-gradient(center, white, black)', transform: 'translateZ(0px)', backfaceVisibility: 'hidden' }}
+                                >
+                                  <img 
+                                    src={centerMediaSrc} 
+                                    alt="Avatar" 
+                                    className="w-full h-full object-cover rounded-full aspect-square" 
+                                    loading="lazy" 
+                                    onError={(e) => {
+                                      e.target.onerror = null;
+                                      e.target.src = generateOfflineAvatar(creatorName);
+                                    }}
+                                  />
+                                  <div className="absolute inset-0 bg-black/10 pointer-events-none rounded-full"></div>
                                 </div>
                               </div>
 
-                              {/* Title / User text at the bottom */}
+                              {/* Center Play Button (glassmorphism) */}
+                              <div className="mt-2 z-10 flex items-center justify-center">
+                                <div className="w-7 h-7 rounded-full flex items-center justify-center shadow-xs hover:scale-110 transition-transform bg-white/85 border border-gray-200 text-gray-700 shadow-xs">
+                                  <Play size={10} fill="currentColor" stroke="currentColor" strokeWidth={2} className="ml-0.5" />
+                                </div>
+                              </div>
+
+                              {/* Handle label (pinned to bottom) */}
                               <div className="absolute bottom-2 left-1 right-1 flex flex-col items-center justify-center leading-[1.1] text-center z-10">
-                                <span className={`text-[9px] font-extrabold ${theme.textColor} tracking-wide text-center lowercase break-words max-w-full px-0.5 line-clamp-1`}>
+                                <span className="text-[9px] font-extrabold text-gray-800 tracking-wide text-center lowercase break-words max-w-full px-0.5 line-clamp-1">
                                   @{story.creator_handle || story.creator_name || 'admin'}
                                 </span>
                               </div>
@@ -2153,6 +2238,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               setViewingMedia={setViewingMedia}
               setActiveStoryIndex={setActiveStoryIndex}
               openEditProfileModal={openEditProfileModal}
+              onRefreshProfile={fetchAllData}
               setShowSettingsModal={(val) => { if(val) { withAsyncTransition(() => setShowSettingsModal(true)); } else { setShowSettingsModal(false); } }}
               onMessageUser={(user) => {
                 requireValidProfile(() => {

@@ -8,6 +8,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { logAIActivity } from '../utils/analyticsTracker';
+import { featureStorageService } from '../services/featureStorageService';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 
@@ -27,10 +28,15 @@ export default function SaveButton({ reelId, userId, tags = '' }) {
       if (res.ok) {
         const data = await res.json();
         setSaved(data.saved);
+        return;
       }
     } catch (err) {
-      console.error('Failed to check save status:', err);
+      // Backend fallback to Supabase
     }
+    try {
+      const savedList = await featureStorageService.getSavedReels(userId);
+      setSaved(savedList.some(r => String(r.id || r._id || r.reel_id) === String(reelId)));
+    } catch (_) {}
   };
 
   const handleSave = async () => {
@@ -56,6 +62,28 @@ export default function SaveButton({ reelId, userId, tags = '' }) {
         setSaved(data.saved);
         if (data.saved) {
           logAIActivity('save', reelId, 'reel', tags);
+          await featureStorageService.saveReel({
+            userId,
+            username: localStorage.getItem('userHandle') || 'user',
+            reelId,
+            reelData: { id: reelId, tags }
+          });
+        } else {
+          await featureStorageService.unsaveReel(userId, reelId);
+        }
+      } else {
+        // Direct Supabase fallback
+        const nextState = !saved;
+        setSaved(nextState);
+        if (nextState) {
+          await featureStorageService.saveReel({
+            userId,
+            username: localStorage.getItem('userHandle') || 'user',
+            reelId,
+            reelData: { id: reelId, tags }
+          });
+        } else {
+          await featureStorageService.unsaveReel(userId, reelId);
         }
       }
     } catch (err) {

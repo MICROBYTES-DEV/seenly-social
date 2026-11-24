@@ -7,6 +7,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { generateOfflineAvatar } from './demoData';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 
@@ -33,7 +34,7 @@ const getCommentAvatar = (authorName, authorAvatar) => {
   if (/^\d+$/.test(cleanName) || cleanName.length === 0) {
     cleanName = 'User';
   }
-  return `https://ui-avatars.com/api/?name=${encodeURIComponent(cleanName)}&background=0b0b0b&color=fff&size=32`;
+  return generateOfflineAvatar(cleanName);
 };
 
 const ReplyIcon = () => (

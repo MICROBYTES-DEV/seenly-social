@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Play, Film, Music, Image as ImageIcon } from 'lucide-react';
+import { generateOfflineAvatar } from './demoData';
 
 /**
  * Crash-Proof Ultra-Lightweight SmartMediaThumbnail:
@@ -59,11 +60,14 @@ export const SmartMediaThumbnail = ({
             alt={creatorName || 'Avatar'} 
             className="w-full h-full object-cover rounded-full aspect-square"
             loading="lazy"
-            onError={(e) => { e.target.style.display = 'none'; }}
+            onError={(e) => { 
+              e.target.onerror = null;
+              e.target.src = generateOfflineAvatar(creatorName || title || 'Clip');
+            }}
           />
         ) : (
-          <div className="flex items-center justify-center w-full h-full bg-[#3A125E]/40">
-            <Film size={20} className="text-cyan-400 opacity-90" />
+          <div className="flex items-center justify-center w-full h-full bg-gradient-to-tr from-[#3A125E] to-[#FFD700]/40">
+            <Film size={20} className="text-white opacity-90" />
           </div>
         )}
 
