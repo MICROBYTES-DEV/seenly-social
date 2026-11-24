@@ -1,0 +1,1 @@
+Global Min X of entire SVG: 0, First 50: X[122 - 798]

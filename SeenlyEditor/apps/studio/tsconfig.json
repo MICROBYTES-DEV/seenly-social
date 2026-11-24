@@ -1,0 +1,23 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
+    "jsx": "react-jsx",
+    "noEmit": true,
+    "declaration": false,
+    "declarationMap": false,
+    "sourceMap": false,
+    "baseUrl": ".",
+    "types": ["vite/client", "node"],
+    "paths": {
+      "@/*": ["./src/*"],
+      "@seenly-editor/core": ["../../packages/core/src/index.ts"],
+      "@seenly-editor/core/*": ["../../packages/core/src/*"],
+      "@seenly-editor/fxpkg": ["../../packages/fxpkg/src/index.ts"],
+      "@seenly-editor/fxpkg/*": ["../../packages/fxpkg/src/*"],
+      "@seenly-editor/ui": ["../../packages/ui/src/index.ts"],
+      "@seenly-editor/ui/*": ["../../packages/ui/src/*"]
+    }
+  },
+  "include": ["src", "vite.config.ts"]
+}

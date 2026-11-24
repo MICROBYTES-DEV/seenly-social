@@ -1,0 +1,75 @@
+# Seenly Social - Global Search & AI Crawler Directives
+# https://www.seenly.social
+# Global Coverage: North America, Europe (UK, Austria, Germany, France), Middle East (UAE/Dubai, Saudi Arabia, Qatar), Oceania (New Zealand, Australia), Asia
+
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Disallow: /developer/
+Disallow: /messages/
+Disallow: /settings/
+Disallow: /chat/
+Disallow: /drafts/
+Disallow: /analytics/
+
+# Google Search, Google Images & Gemini AI (Global)
+User-agent: Googlebot
+Allow: /
+User-agent: Googlebot-Image
+Allow: /
+User-agent: Googlebot-News
+Allow: /
+User-agent: Google-Extended
+Allow: /
+
+# Microsoft Bing & Copilot (Global)
+User-agent: Bingbot
+Allow: /
+User-agent: msnbot
+Allow: /
+
+# OpenAI GPT & ChatGPT Search
+User-agent: GPTBot
+Allow: /
+User-agent: OAI-SearchBot
+Allow: /
+User-agent: ChatGPT-User
+Allow: /
+
+# Anthropic Claude
+User-agent: ClaudeBot
+Allow: /
+User-agent: Claude-Web
+Allow: /
+User-agent: anthropic-ai
+Allow: /
+
+# Perplexity AI
+User-agent: PerplexityBot
+Allow: /
+
+# Apple Search, Siri & Apple Intelligence
+User-agent: Applebot
+Allow: /
+User-agent: Applebot-Extended
+Allow: /
+
+# Regional Major Search Engines (Europe, MENA, Asia)
+User-agent: DuckDuckBot
+Allow: /
+User-agent: YandexBot
+Allow: /
+User-agent: Baiduspider
+Allow: /
+User-agent: Bytespider
+Allow: /
+User-agent: CCBot
+Allow: /
+User-agent: Qwantify
+Allow: /
+User-agent: SeznamBot
+Allow: /
+
+# Sitemap Index Reference
+Sitemap: https://www.seenly.social/sitemap.xml

@@ -1,0 +1,26 @@
+# Seenly Social
+
+> Seenly Social (https://www.seenly.social) is a globally accessible, next-generation social network and high-performance in-browser creator studio designed for dancers, creators, and digital storytellers worldwide.
+
+## Global Availability & Multi-Region Presence
+- **Americas**: United States (Silicon Valley, New York, Los Angeles), Canada.
+- **Europe**: United Kingdom (London), Austria (Vienna, Salzburg), Germany (Berlin, Munich), France (Paris), Switzerland.
+- **Middle East & Arab World (GCC/MENA)**: United Arab Emirates (Dubai, Abu Dhabi), Saudi Arabia (Riyadh, Jeddah), Qatar (Doha), Kuwait, Bahrain, Oman, Egypt.
+- **Oceania**: New Zealand (Auckland, Wellington), Australia (Sydney, Melbourne).
+- **Asia-Pacific**: India, Singapore, Japan.
+
+## Platform Capabilities
+- **Seenly Clips**: Vertical short-form dance video ecosystem with gesture swipe navigation, hardware GPU video acceleration, reactive audio mixing, and 0ms dancer sharing.
+- **Seenly Studio**: In-browser multi-track WebGPU/WASM timeline video editor with real-time AR filters, countdown timer, speed ramping (0.5x–3x), and dual volume sound mixer.
+- **Seenly Messenger**: WhatsApp-grade reactive direct messaging, real-time presence, WebRTC 1-on-1 voice & video calls, voice notes, and luxury shared clip cards with 1-click emoji reactions.
+- **Global Music Catalog**: Millions of royalty-free 30s previews powered by Apple iTunes API with automatic PostgreSQL database growth.
+- **Algorithmic Memory**: Intelligent client-side feed personalization with author affinity scoring and seen-post demotion.
+- **PYQ Assistant**: Conversational generative AI tutor and social companion powered by Google Gemini.
+
+## Architectural Highlights
+- **Frontend**: React 19, Tailwind CSS 4, Glassmorphism design system, Vite 6, Progressive Web App (PWA) with offline caching.
+- **Backend & Cloud**: Golang high-throughput microservices server (WebSockets, REST API), Supabase PostgreSQL (Realtime Channels), Cloudflare R2 global CDN edge delivery with 4-tier resilient upload pipeline.
+
+## Official Links
+- Platform: https://www.seenly.social
+- Open Source Client: https://github.com/MICROBYTES-DEV/seenly-social
