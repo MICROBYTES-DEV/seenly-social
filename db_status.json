@@ -1,0 +1,86 @@
+{
+  "profiles": {
+    "count": 219,
+    "error": null,
+    "ms": 11326,
+    "samples": [
+      {
+        "id": "uc60ph"
+      },
+      {
+        "id": "93yc6"
+      },
+      {
+        "id": "7y89g"
+      },
+      {
+        "id": "nomvhs"
+      },
+      {
+        "id": "6a49f9310005b1abce99"
+      }
+    ]
+  },
+  "posts": {
+    "count": null,
+    "error": "Could not find the table 'public.posts' in the schema cache",
+    "ms": 281,
+    "samples": null
+  },
+  "reels": {
+    "count": null,
+    "error": "Could not find the table 'public.reels' in the schema cache",
+    "ms": 100,
+    "samples": null
+  },
+  "music": {
+    "count": null,
+    "error": "Could not find the table 'public.music' in the schema cache",
+    "ms": 100,
+    "samples": null
+  },
+  "messages": {
+    "count": 43,
+    "error": null,
+    "ms": 119,
+    "samples": [
+      {
+        "id": "5c50849d-f65f-4207-80fd-c5997a1c6fc6"
+      },
+      {
+        "id": "1004d9f1-c77d-4bde-a1d4-df5d47db1571"
+      },
+      {
+        "id": "769f39c0-0217-40ba-a87c-b18f0914fb6c"
+      },
+      {
+        "id": "9f270940-d072-4eb9-a5d9-7d53123acbc0"
+      },
+      {
+        "id": "3734aed6-ccbb-40e4-944a-881e1914dd18"
+      }
+    ]
+  },
+  "chats": {
+    "count": 14,
+    "error": null,
+    "ms": 123,
+    "samples": [
+      {
+        "id": "7d376380-7e02-4cdd-aa8d-dd939342b489"
+      },
+      {
+        "id": "3b50b562-8d51-4a81-8155-4849cc7206d0"
+      },
+      {
+        "id": "c5210e62-bae3-4789-a8bb-2786bea4533b"
+      },
+      {
+        "id": "b6436705-c34b-432a-af97-8db1458c7bb6"
+      },
+      {
+        "id": "0582a272-bb70-4d44-817b-d59ca33868eb"
+      }
+    ]
+  }
+}

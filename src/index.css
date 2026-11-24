@@ -1,0 +1,320 @@
+@import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Inter:wght@300;400;500;600;700;800&family=Roboto:wght@300;400;500;700&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Seen.Ly New Design System */
+  --bg: #F4ECD8; /* Cream/Light Beige */
+  --bg-gradient-end: #FFFFFF;
+  --bg-card: #FFFFFF;
+  --bg-card-hover: #F8F5F0;
+  
+  --bg-subtle: rgba(58, 18, 94, 0.04);
+  --border-light: rgba(58, 18, 94, 0.08);
+  --border-med: rgba(58, 18, 94, 0.12);
+  --border-strong: rgba(58, 18, 94, 0.16);
+  --border-heavy: rgba(58, 18, 94, 0.22);
+  
+  --text-primary: #1F0A33; /* Dark Purple tint for readable text */
+  --text-muted: #5A4A6B;
+  
+  --accent: #FFD700; /* Bright Gold */
+  --accent-gradient: linear-gradient(135deg, #FFD700, #F5B000);
+  
+  --primary-dark: #3A125E; /* Dark Purple */
+  --primary-dark-glow: rgba(58, 18, 94, 0.2);
+  
+  --bg-glow-1: rgba(255, 215, 0, 0.1);
+  --bg-glow-2: rgba(58, 18, 94, 0.05);
+  --bg-glow-3: rgba(255, 215, 0, 0.05);
+  
+  --header-bg: #3A125E;
+  --header-border: rgba(255, 255, 255, 0.1);
+  --nav-chip-bg: rgba(58, 18, 94, 0.06);
+  --nav-chip-hover: rgba(255, 215, 0, 0.15);
+  --mobile-nav-bg: #F8F5F2;
+  --mobile-nav-border: rgba(58, 18, 94, 0.1);
+  --mobile-nav-active-bg: rgba(255, 215, 0, 0.2);
+  --mobile-nav-active-text: #B29600;
+  
+  --font-primary: 'Inter', sans-serif;
+  --font-display: 'Inter', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+body {
+  opacity: 0;
+  animation: fadeIn 0.4s ease-in forwards;
+  animation-delay: 0.2s;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+img, video, .reel-video-el, .campaign-media-video {
+  -webkit-touch-callout: none !important;
+  -webkit-user-drag: none !important;
+  user-drag: none !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  touch-action: manipulation;
+}
+
+/* Allow text selection on specific text elements */
+p, span, h1, h2, h3, h4, h5, h6, input, textarea, .allow-select {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* Ensure buttons and links are not selectable */
+button, a {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Scrollbar Hide Utility */
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.image-skeleton-wrapper {
+  position: relative;
+  display: block;
+  overflow: hidden;
+}
+
+.image-skeleton-loader {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.image-skeleton-wrapper img {
+  position: relative;
+  z-index: 2;
+  transition: opacity 220ms ease;
+}
+
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--font-primary);
+  background: #000; /* Use black as safe fallback instead of gradient for rubber-banding */
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+textarea {
+  font-family: var(--font-primary);
+}
+
+code {
+  font-family: var(--font-mono);
+}
+
+@keyframes spin-gradient {
+  0% { --angle: 0deg; }
+  100% { --angle: 360deg; }
+}
+
+@property --angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.magic-add-wrapper {
+  position: relative;
+  width: 42px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+}
+
+.magic-add-btn {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  background: rgba(10, 10, 10, 0.7); /* glass transparent dark black */
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+/* The spinning gradient border and glow */
+.magic-add-wrapper::before,
+.magic-add-wrapper::after {
+  content: '';
+  position: absolute;
+  inset: -1.5px; /* thin border */
+  border-radius: 11px;
+  background: conic-gradient(from var(--angle), #00FFFF, #9B51E0, #3A125E, #9B51E0, #00FFFF);
+  animation: spin-gradient 3s linear infinite;
+  z-index: 0;
+}
+
+/* Glow effect that spreads around */
+.magic-add-wrapper::before {
+  filter: blur(8px);
+  opacity: 0.8;
+}
+
+body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+
+
+/* Minimal Glassy Scrollbar */
+.glassy-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.glassy-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 4px;
+}
+.glassy-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(58, 18, 94, 0.12);
+  border-radius: 10px;
+}
+.glassy-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(58, 18, 94, 0.35);
+}
+.glassy-scrollbar::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.03);
+  border-radius: 10px;
+  margin: 0 4px;
+}
+.glassy-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(58, 18, 94, 0.15);
+  border-radius: 10px;
+  backdrop-filter: blur(4px);
+}
+.glassy-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(58, 18, 94, 0.3);
+}
+
+/* ==========================================================================
+   ULTRA 4K HD VISUAL POLISH & HARDWARE ANTI-ALIASING
+   ========================================================================== */
+* {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Perfect Geometric Circle (Eliminates Broken / Oval / Subpixel Jagged Edges) */
+.perfect-circle {
+  aspect-ratio: 1 / 1;
+  border-radius: 9999px;
+  -webkit-mask-image: -webkit-radial-gradient(white, black);
+  mask-image: radial-gradient(white, black);
+  transform: translateZ(0);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  isolation: isolate;
+}
+
+/* Ultra 4K HD Ambient Glow & Soft Contrast */
+.ultra-glow-ambient {
+  box-shadow: 0 10px 30px -4px rgba(58, 18, 94, 0.06), 0 2px 10px -2px rgba(0, 0, 0, 0.04);
+}
+
+.ultra-clip-glow {
+  box-shadow: 0 6px 20px -2px rgba(58, 18, 94, 0.18), 0 2px 8px 0 rgba(0, 0, 0, 0.06);
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease-out;
+}
+.ultra-clip-glow:hover {
+  box-shadow: 0 12px 30px -2px rgba(58, 18, 94, 0.3), 0 4px 12px 0 rgba(0, 0, 0, 0.1);
+}
+
+.avatar-ring-hd {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.95), 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
+/* Stable story geometry keeps avatar rings and labels aligned on desktop and phone. */
+.clip-story-item {
+  width: 114px;
+}
+
+.clip-story-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  contain: layout paint;
+}
+
+.clip-center-avatar {
+  flex: 0 0 auto;
+  outline: 1px solid rgba(255, 255, 255, 0.78);
+  outline-offset: -3px;
+  -webkit-mask-image: -webkit-radial-gradient(white, black);
+}
+
+.clip-story-card > div:last-child {
+  min-width: 0;
+}
+
+.clip-sidebar-nav > button {
+  min-height: 52px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.clip-sidebar-nav > button > svg,
+.clip-sidebar-nav > button > div:first-child {
+  flex: 0 0 32px;
+}
+
+@media (max-width: 767px) {
+  .clip-story-item,
+  .clip-story-card {
+    width: 104px;
+  }
+
+  .clip-story-card {
+    height: 168px;
+  }
+}

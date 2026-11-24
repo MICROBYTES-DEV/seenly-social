@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Seenly Social</string>
+    <string name="title_activity_main">Seenly Social</string>
+    <string name="package_name">com.vipno.seenly</string>
+    <string name="custom_url_scheme">com.vipno.seenly</string>
+    <string name="default_web_client_id">1085904681068-kmmog0078knl4seu3l030rv279elc69u.apps.googleusercontent.com</string>
+</resources>

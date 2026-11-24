@@ -1,0 +1,6 @@
+{
+  "kind": "identitytoolkit#CreateAuthUriResponse",
+  "authUri": "https://accounts.google.com/o/oauth2/auth?response_type=id_token&client_id=1085904681068-kmmog0078knl4seu3l030rv279elc69u.apps.googleusercontent.com&redirect_uri=https://seenlysocial.firebaseapp.com/__/auth/handler&state=AMbdmDl_GKdfPNZUkTo9oAPyaUHqLnq_iLYRSIOZU1rZbvKuIvpFs4k6pQZf1NlWRh8-ko86_B-faJ1Ir0Rp0KWan9D8OnFVJm7nKsHNoqRYaG9JFMmj92KUoWDy7b-d17HF1UEMc24EjM-AP13nKIytIaBL_Plv1hg6MYKkqRLZCh88rEs99WkeHne_9aLHrCqGGYZuWOXJ-MkhfXOhm83fFsp-sEQtxtC2GgaNq99Y6_Z0bQzPhdxjBsbTFbCbnaf1Naee5Dl-ZpThCVdeBBj45_kuOqAHcU286VfZeGyTNjxVc5CQ1WAuV2WKOn7_lfnoPo8tIA&scope=openid+https://www.googleapis.com/auth/userinfo.email&nonce=31e308144fc4ef1982793d2deb6e14f4d3dcb719c5f520166b92a44424421bff&include_profile=true",
+  "providerId": "google.com",
+  "sessionId": "B_gjVHNyhPBAfEA7RZS4soNuD3k"
+}

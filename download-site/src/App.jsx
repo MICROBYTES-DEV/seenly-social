@@ -1,0 +1,113 @@
+import { Routes, Route, Link, Navigate, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import Home from './pages/Home';
+import PrivacyPolicy from './pages/PrivacyPolicy';
+import TermsOfService from './pages/TermsOfService';
+import DevUpload from './pages/DevUpload';
+import Login from './pages/Login';
+
+// Auth Guard Component
+const ProtectedRoute = ({ children }) => {
+  const isAuth = localStorage.getItem('dev_auth') === 'true';
+  return isAuth ? children : <Navigate to="/" replace />;
+};
+
+function AppContent() {
+  const navigate = useNavigate();
+  const [tapCount, setTapCount] = useState(0);
+  const keyBuffer = useRef('');
+  const hiddenInputRef = useRef(null);
+
+  useEffect(() => {
+    // Secret 6388 Keyboard Trigger
+    const handleKeyDown = (e) => {
+      // Only track numbers to prevent huge buffer
+      if (/[0-9]/.test(e.key)) {
+        keyBuffer.current += e.key;
+        if (keyBuffer.current.length > 4) {
+          keyBuffer.current = keyBuffer.current.slice(-4);
+        }
+        if (keyBuffer.current === '6388') {
+          keyBuffer.current = '';
+          if (hiddenInputRef.current) hiddenInputRef.current.blur();
+          navigate('/dev/login');
+        }
+      } else {
+        keyBuffer.current = ''; // Reset on non-number
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [navigate]);
+
+  // Secret Logo Click to bring up keyboard on mobile
+  const handleLogoTap = (e) => {
+    e.preventDefault();
+    if (hiddenInputRef.current) {
+      hiddenInputRef.current.focus();
+    }
+  };
+
+  return (
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+      <nav className="glass-nav" style={{ padding: '1rem', position: 'sticky', top: 0, zIndex: 50 }}>
+        {/* Hidden input for mobile keyboard trigger */}
+        <input 
+          ref={hiddenInputRef} 
+          type="number" 
+          style={{ position: 'absolute', opacity: 0, pointerEvents: 'none', width: '1px', height: '1px', left: '-9999px' }} 
+        />
+        <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          
+          {/* Logo with Secret Tap logic */}
+          <Link 
+            to="/" 
+            onClick={handleLogoTap}
+            style={{ display: 'flex', alignItems: 'center', color: 'white', textDecoration: 'none' }}
+          >
+            <img
+              src="/logo.png"
+              alt="Seenly"
+              style={{ height: '36px', borderRadius: '10px', objectFit: 'contain', filter: 'drop-shadow(0 1px 2px rgba(255,255,255,0.1))' }}
+            />
+          </Link>
+
+          <div style={{ display: 'flex', gap: '2rem', fontSize: '0.9rem' }}>
+            <Link to="/privacy" style={{ color: 'var(--text-muted)' }}>Privacy</Link>
+            <Link to="/terms" style={{ color: 'var(--text-muted)' }}>Terms</Link>
+          </div>
+        </div>
+      </nav>
+
+      <main style={{ flex: 1 }}>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/privacy" element={<PrivacyPolicy />} />
+          <Route path="/terms" element={<TermsOfService />} />
+          <Route path="/dev/login" element={<Login />} />
+          <Route 
+            path="/dev/upload" 
+            element={
+              <ProtectedRoute>
+                <DevUpload />
+              </ProtectedRoute>
+            } 
+          />
+        </Routes>
+      </main>
+
+      <footer style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)', borderTop: '1px solid var(--glass-border)', marginTop: 'auto' }}>
+        <p>&copy; {new Date().getFullYear()} Seenly. All rights reserved.</p>
+      </footer>
+    </div>
+  );
+}
+
+function App() {
+  return (
+    <AppContent />
+  );
+}
+
+export default App;
