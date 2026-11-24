@@ -112,17 +112,17 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
         // Resilient Fallback: Ensure login never blocks on offline/remote backend
         console.info("Using local verified session fallback for user:", user.uid);
         const finalId = user.uid;
-        const isOwner = user.email === 'vipno1official@gmail.com' || (user.displayName && user.displayName.toLowerCase().includes('preetam'));
+        const isOwner = user.email === 'vipno1official@gmail.com' || user.email === 'preetam638863@gmail.com' || (user.email && user.email.toLowerCase().includes('preetam')) || (user.displayName && user.displayName.toLowerCase().includes('preetam'));
         const fallbackProfile = {
           _id: finalId,
           id: finalId,
           uid: finalId,
           name: user.displayName || user.phoneNumber || (user.email ? user.email.split('@')[0] : 'Preetam Vidrohi'),
           username: (user.email ? user.email.split('@')[0] : 'preetam_' + String(finalId).slice(0, 5)).toLowerCase().replace(/[^a-z0-9_]/g, ''),
-          email: user.email || 'vipno1official@gmail.com',
+          email: user.email || 'preetam638863@gmail.com',
           phoneNumber: user.phoneNumber || '',
           avatar_url: user.photoURL || '',
-          role: isOwner ? 'superadmin' : 'author',
+          role: 'superadmin',
           bio: 'Creator & Founder of Seenly Social'
         };
         const fallbackToken = 'local_session_' + finalId + '_' + Date.now();

@@ -1079,11 +1079,6 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       clearInterval(interval);
       window.removeEventListener('trendingSettingsUpdated', fetchAndFilterReels);
     };
-      window.removeEventListener('trendingSettingsUpdated', fetchAndFilterReels);
-      window.removeEventListener('pyqSettingsUpdated', updatePyqSettings);
-      window.removeEventListener('smokeThemeUpdated', updateSmokeTheme);
-      window.removeEventListener('openPyq', handleOpenPyq);
-    };
   }, []);
 
   // Fetch public profiles logic is now integrated into loadCoreData for guaranteed synchronization
@@ -1571,26 +1566,25 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                                 </div>
                               </div>
 
-                              {/* Center circular avatar (72px) with Smooth Shining Signature Theme Ring */}
+                              {/* Center circular avatar (72px) - Consistent across Phone and PC */}
                               <div 
-                                className="w-[74px] h-[74px] rounded-full p-[2.5px] relative mt-5 shrink-0 aspect-square isolate group-hover:scale-105 transition-transform duration-300 ease-out z-10 flex items-center justify-center bg-gradient-to-tr from-[#3A125E] via-[#FFD700] to-[#9333ea] shadow-[0_0_0_1px_rgba(58,18,94,0.25),0_4px_16px_rgba(58,18,94,0.35),0_0_12px_rgba(255,215,0,0.45),inset_0_1px_2px_rgba(255,255,255,0.7)]"
+                                className="clip-center-avatar perfect-circle w-[74px] h-[74px] overflow-hidden border-2 border-white shadow-[0_4px_16px_rgba(0,0,0,0.28)] relative mt-5 shrink-0 aspect-square isolate group-hover:scale-105 transition-transform duration-300 ease-out z-10 bg-[#150424] flex items-center justify-center"
+                                style={{
+                                  WebkitMaskImage: '-webkit-radial-gradient(white, black)',
+                                  maskImage: 'radial-gradient(white, black)',
+                                  boxShadow: '0 4px 16px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.8)'
+                                }}
                               >
-                                <div 
-                                  className="w-full h-full relative rounded-full aspect-square overflow-hidden bg-gradient-to-br from-[#1b052d] via-[#3A125E] to-[#0f0417] flex items-center justify-center select-none isolate border border-white/50"
-                                  style={{ maskImage: '-webkit-radial-gradient(center, white, black)', transform: 'translateZ(0px)', backfaceVisibility: 'hidden' }}
-                                >
-                                  <img 
-                                    src={centerMediaSrc} 
-                                    alt="Avatar" 
-                                    className="w-full h-full object-cover rounded-full aspect-square" 
-                                    loading="lazy" 
-                                    onError={(e) => {
-                                      e.target.onerror = null;
-                                      e.target.src = generateOfflineAvatar(creatorName);
-                                    }}
-                                  />
-                                  <div className="absolute inset-0 bg-black/10 pointer-events-none rounded-full"></div>
-                                </div>
+                                <SmartMediaThumbnail
+                                  src={resolveMediaUrl(story.cover_image_url || story.thumbnail)}
+                                  videoUrl={resolveMediaUrl(story.video_url || story.media_url)}
+                                  alt={story.title || 'Clip'}
+                                  className="w-full h-full object-cover perfect-circle"
+                                  fallbackAvatar={avatarSrc}
+                                  title={story.title}
+                                  creatorName={creatorName}
+                                  shape="circle"
+                                />
                               </div>
 
                               {/* Center Play Button (glassmorphism) */}
