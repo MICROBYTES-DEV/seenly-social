@@ -1565,25 +1565,32 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                                 </div>
                               </div>
 
-                              {/* Center circular avatar (72px) - Consistent across Phone and PC */}
+                              {/* Center circular avatar (74px) with Smooth Shining Z-Black Signature Ring */}
                               <div 
-                                className="clip-center-avatar perfect-circle w-[74px] h-[74px] overflow-hidden border-2 border-white shadow-[0_4px_16px_rgba(0,0,0,0.28)] relative mt-5 shrink-0 aspect-square isolate group-hover:scale-105 transition-transform duration-300 ease-out z-10 bg-[#150424] flex items-center justify-center"
+                                className="w-[74px] h-[74px] rounded-full p-[2.5px] relative mt-5 shrink-0 aspect-square isolate group-hover:scale-105 transition-transform duration-300 ease-out z-10 flex items-center justify-center cursor-pointer"
                                 style={{
-                                  WebkitMaskImage: '-webkit-radial-gradient(white, black)',
-                                  maskImage: 'radial-gradient(white, black)',
-                                  boxShadow: '0 4px 16px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.8)'
+                                  background: 'linear-gradient(135deg, #0d0118 0%, #3A125E 42%, #140324 75%, #581c87 100%)',
+                                  boxShadow: '0 0 0 1.5px #090112, 0 3px 12px rgba(58, 18, 94, 0.45), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.65), 0 0 8px rgba(147, 51, 234, 0.35)'
                                 }}
                               >
-                                <SmartMediaThumbnail
-                                  src={resolveMediaUrl(story.cover_image_url || story.thumbnail)}
-                                  videoUrl={resolveMediaUrl(story.video_url || story.media_url)}
-                                  alt={story.title || 'Clip'}
-                                  className="w-full h-full object-cover perfect-circle"
-                                  fallbackAvatar={avatarSrc}
-                                  title={story.title}
-                                  creatorName={creatorName}
-                                  shape="circle"
-                                />
+                                <div 
+                                  className="w-full h-full relative rounded-full aspect-square overflow-hidden bg-[#100320] flex items-center justify-center select-none isolate border border-black/60"
+                                  style={{
+                                    WebkitMaskImage: '-webkit-radial-gradient(white, black)',
+                                    maskImage: 'radial-gradient(white, black)'
+                                  }}
+                                >
+                                  <SmartMediaThumbnail
+                                    src={resolveMediaUrl(story.cover_image_url || story.thumbnail)}
+                                    videoUrl={resolveMediaUrl(story.video_url || story.media_url)}
+                                    alt={story.title || 'Clip'}
+                                    className="w-full h-full object-cover perfect-circle"
+                                    fallbackAvatar={avatarSrc}
+                                    title={story.title}
+                                    creatorName={creatorName}
+                                    shape="circle"
+                                  />
+                                </div>
                               </div>
 
                               {/* Center Play Button (glassmorphism) */}
