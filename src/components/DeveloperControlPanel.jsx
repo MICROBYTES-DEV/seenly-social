@@ -531,16 +531,7 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
     setSettingsConnection('CONNECTED');
   };
 
-  const handleSaveSettings = async () => {
-    localStorage.setItem('TRENDING_REELS_LIMIT', trendingLimit);
-    localStorage.setItem('TRENDING_REELS_HOURS', trendingHours);
-    localStorage.setItem('SHOW_PYQ_BUBBLE', showPyqBubble);
-    localStorage.setItem('ENABLE_SMOKE_THEME', enableSmokeTheme);
-    localStorage.setItem('ALLOW_PUBLIC_UPLOADS', allowPublicUploads);
-    localStorage.setItem('ALLOW_COMMENTS', allowComments);
-    localStorage.setItem('ALLOW_MUSIC_HUB', allowMusicHub);
-    localStorage.setItem('MAINTENANCE_MODE', maintenanceMode);
-
+  const persistFullSiteSettings = async (overrides = {}) => {
     const payload = {
       trending_reels_limit: trendingLimit,
       trending_reels_hours: trendingHours,
@@ -549,8 +540,18 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
       allow_public_uploads: allowPublicUploads,
       allow_comments: allowComments,
       allow_music_hub: allowMusicHub,
-      maintenance_mode: maintenanceMode
+      maintenance_mode: maintenanceMode,
+      ...overrides
     };
+
+    localStorage.setItem('TRENDING_REELS_LIMIT', String(payload.trending_reels_limit));
+    localStorage.setItem('TRENDING_REELS_HOURS', String(payload.trending_reels_hours));
+    localStorage.setItem('SHOW_PYQ_BUBBLE', String(payload.pyq_enabled));
+    localStorage.setItem('ENABLE_SMOKE_THEME', String(payload.smoke_theme_enabled));
+    localStorage.setItem('ALLOW_PUBLIC_UPLOADS', String(payload.allow_public_uploads));
+    localStorage.setItem('ALLOW_COMMENTS', String(payload.allow_comments));
+    localStorage.setItem('ALLOW_MUSIC_HUB', String(payload.allow_music_hub));
+    localStorage.setItem('MAINTENANCE_MODE', String(payload.maintenance_mode));
 
     const sbSaved = await featureStorageService.saveSiteSettingsToDb(payload);
     if (sbSaved) {
@@ -564,44 +565,29 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
     }
 
     window.dispatchEvent(new Event('trendingSettingsUpdated'));
-    window.dispatchEvent(new Event('pyqSettingsUpdated'));
+    window.dispatchEvent(new CustomEvent('pyqSettingsUpdated', { detail: { enabled: payload.pyq_enabled } }));
     window.dispatchEvent(new Event('smokeThemeUpdated'));
     window.dispatchEvent(new CustomEvent('siteSettingsUpdated', { detail: payload }));
-    alert('All site settings saved to Supabase & synced live!');
+    return sbSaved;
+  };
+
+  const handleSaveSettings = async () => {
+    await persistFullSiteSettings();
+    alert('All site settings saved to Supabase & synced live across all users!');
   };
 
   const togglePyq = async () => {
     const newVal = !showPyqBubble;
     setShowPyqBubble(newVal);
-    localStorage.setItem('SHOW_PYQ_BUBBLE', String(newVal));
-    window.dispatchEvent(new Event('pyqSettingsUpdated'));
-    window.dispatchEvent(new CustomEvent('pyqSettingsUpdated', { detail: { enabled: newVal } }));
-    
-    // Save to Supabase DB collections so it is persistent across browsers & reloads
+    await persistFullSiteSettings({ pyq_enabled: newVal });
     try {
-      await supabase.from('collections').upsert([{
-        id: 'platform_settings_global',
-        collection_name: 'settings',
-        document: { pyq_enabled: newVal },
-        updated_at: new Date().toISOString()
-      }]);
-      // Log admin activity audit
       await featureStorageService.logAdminAudit({
         actionType: newVal ? 'enable_pyq_header_button' : 'disable_pyq_header_button',
         targetType: 'settings',
         targetId: 'pyq_enabled',
         details: { pyq_enabled: newVal }
       });
-      setSettingsConnection('CONNECTED');
-    } catch (e) {
-      console.warn('Supabase settings save fallback:', e);
-    }
-
-    try {
-      await saveSettingsToDatabase({ pyq_enabled: newVal });
-    } catch (error) {
-      setSettingsConnection('LOCAL FALLBACK');
-    }
+    } catch (_) {}
   };
 
   const handleDeleteDeveloperIdentity = async () => {
@@ -2114,10 +2100,10 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
                   {[
-                    { label: 'Allow Public Uploads', desc: 'Users can upload Reels & Posts', state: allowPublicUploads, set: setAllowPublicUploads, key: 'ALLOW_PUBLIC_UPLOADS' },
-                    { label: 'Allow Comments', desc: 'Enable commenting on feed & clips', state: allowComments, set: setAllowComments, key: 'ALLOW_COMMENTS' },
-                    { label: 'Enable Music Hub', desc: 'Show Music Library & Audio Picker', state: allowMusicHub, set: setAllowMusicHub, key: 'ALLOW_MUSIC_HUB' },
-                    { label: 'Maintenance Mode', desc: 'Lock site for non-admin users', state: maintenanceMode, set: setMaintenanceMode, key: 'MAINTENANCE_MODE' }
+                    { label: 'Allow Public Uploads', desc: 'Users can upload Reels & Posts', state: allowPublicUploads, set: setAllowPublicUploads, key: 'ALLOW_PUBLIC_UPLOADS', dbKey: 'allow_public_uploads' },
+                    { label: 'Allow Comments', desc: 'Enable commenting on feed & clips', state: allowComments, set: setAllowComments, key: 'ALLOW_COMMENTS', dbKey: 'allow_comments' },
+                    { label: 'Enable Music Hub', desc: 'Show Music Library & Audio Picker', state: allowMusicHub, set: setAllowMusicHub, key: 'ALLOW_MUSIC_HUB', dbKey: 'allow_music_hub' },
+                    { label: 'Maintenance Mode', desc: 'Lock site for non-admin users', state: maintenanceMode, set: setMaintenanceMode, key: 'MAINTENANCE_MODE', dbKey: 'maintenance_mode' }
                   ].map(item => (
                     <div key={item.key} className="flex items-center justify-between bg-slate-50 border border-slate-300 rounded-xl p-3.5">
                       <div>
@@ -2129,7 +2115,7 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
                         onClick={() => {
                           const next = !item.state;
                           item.set(next);
-                          localStorage.setItem(item.key, String(next));
+                          persistFullSiteSettings({ [item.dbKey]: next });
                         }}
                         className={`w-11 h-6 rounded-full relative transition-colors shadow-inner cursor-pointer shrink-0 ${item.state ? 'bg-[#3A125E]' : 'bg-slate-300'}`}
                       >

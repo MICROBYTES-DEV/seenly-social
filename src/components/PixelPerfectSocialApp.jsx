@@ -51,6 +51,8 @@ import { featureStorageService } from '../services/featureStorageService';
 import { realtimeSyncService } from '../services/realtimeSyncService';
 import { globalUsernameRegistry } from '../services/globalUsernameRegistry';
 import { ipTrackerService } from '../services/ipTrackerService';
+import { supabase } from '../supabase';
+import { isVerifiedAdminSync } from '../utils/adminAuth';
 import versionData from '../version.json';
 import ThreadsView from './ThreadsView';
 import VerifiedBadge from './VerifiedBadge';
@@ -287,25 +289,61 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
   const [isMobileDevice, setIsMobileDevice] = useState(false);
   const [showPyqBubble, setShowPyqBubble] = useState(localStorage.getItem('SHOW_PYQ_BUBBLE') === 'true');
   const [enableSmokeTheme, setEnableSmokeTheme] = useState(localStorage.getItem('ENABLE_SMOKE_THEME') !== 'false');
+  const [allowMusicHub, setAllowMusicHub] = useState(localStorage.getItem('ALLOW_MUSIC_HUB') !== 'false');
+  const [siteMaintenanceMode, setSiteMaintenanceMode] = useState(localStorage.getItem('MAINTENANCE_MODE') === 'true');
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [isGlobalLoading, setIsGlobalLoading] = useState(false);
   const withAsyncTransition = (action, duration = 800) => { action(); };
   const [showLoginModal, setShowLoginModal] = useState(false);
 
   useEffect(() => {
+    const applyGlobalSettings = (settings) => {
+      if (!settings || typeof settings !== 'object') return;
+      if (typeof settings.pyq_enabled === 'boolean') {
+        setShowPyqBubble(settings.pyq_enabled);
+        localStorage.setItem('SHOW_PYQ_BUBBLE', String(settings.pyq_enabled));
+      }
+      if (typeof settings.smoke_theme_enabled === 'boolean') {
+        setEnableSmokeTheme(settings.smoke_theme_enabled);
+        localStorage.setItem('ENABLE_SMOKE_THEME', String(settings.smoke_theme_enabled));
+      }
+      if (typeof settings.allow_public_uploads === 'boolean') {
+        localStorage.setItem('ALLOW_PUBLIC_UPLOADS', String(settings.allow_public_uploads));
+      }
+      if (typeof settings.allow_comments === 'boolean') {
+        localStorage.setItem('ALLOW_COMMENTS', String(settings.allow_comments));
+      }
+      if (typeof settings.allow_music_hub === 'boolean') {
+        setAllowMusicHub(settings.allow_music_hub);
+        localStorage.setItem('ALLOW_MUSIC_HUB', String(settings.allow_music_hub));
+      }
+      if (typeof settings.maintenance_mode === 'boolean') {
+        setSiteMaintenanceMode(settings.maintenance_mode);
+        localStorage.setItem('MAINTENANCE_MODE', String(settings.maintenance_mode));
+      }
+      if (Number.isFinite(Number(settings.trending_reels_limit))) {
+        localStorage.setItem('TRENDING_REELS_LIMIT', String(Number(settings.trending_reels_limit)));
+      }
+      if (Number.isFinite(Number(settings.trending_reels_hours))) {
+        localStorage.setItem('TRENDING_REELS_HOURS', String(Number(settings.trending_reels_hours)));
+      }
+    };
+
     const loadPlatformSettings = async () => {
       try {
-        const response = await fetch(`${SETTINGS_API_URL}/api/settings`);
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error || 'Settings request failed');
-        const settings = result.data || {};
-        if (typeof settings.pyq_enabled === 'boolean') {
-          setShowPyqBubble(settings.pyq_enabled);
-          localStorage.setItem('SHOW_PYQ_BUBBLE', String(settings.pyq_enabled));
+        // 1. Primary Source of Truth: Supabase global_site_settings (Pan-site across all devices)
+        const sbSettings = await featureStorageService.loadSiteSettingsFromDb();
+        if (sbSettings) {
+          applyGlobalSettings(sbSettings);
         }
-        if (typeof settings.smoke_theme_enabled === 'boolean') {
-          setEnableSmokeTheme(settings.smoke_theme_enabled);
-          localStorage.setItem('ENABLE_SMOKE_THEME', String(settings.smoke_theme_enabled));
+
+        // 2. Secondary Backend sync if Supabase had no record yet
+        if (!sbSettings) {
+          const response = await fetch(`${SETTINGS_API_URL}/api/settings`);
+          const result = await response.json();
+          if (response.ok && result?.data) {
+            applyGlobalSettings(result.data);
+          }
         }
       } catch (error) {
         console.warn('Platform settings database load failed; using local settings:', error);
@@ -321,6 +359,9 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       }
     };
     const updateSmokeTheme = () => setEnableSmokeTheme(localStorage.getItem('ENABLE_SMOKE_THEME') !== 'false');
+    const handleSiteSettingsEvent = (e) => {
+      if (e?.detail) applyGlobalSettings(e.detail);
+    };
     
     // Deep link check: if URL has tab=pyq or paperId, open PYQ directly
     try {
@@ -331,11 +372,29 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     } catch (_) {}
 
     loadPlatformSettings();
+
+    // 3. Realtime Pan-Site Listener: Instant push to all active users when Admin changes any setting
+    const settingsChannel = supabase
+      .channel('seenly_global_site_settings_sync')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'collections', filter: 'id=eq.global_site_settings' },
+        (payload) => {
+          if (payload?.new?.document) {
+            applyGlobalSettings(payload.new.document);
+          }
+        }
+      )
+      .subscribe();
+
     window.addEventListener('pyqSettingsUpdated', updatePyqSettings);
     window.addEventListener('smokeThemeUpdated', updateSmokeTheme);
+    window.addEventListener('siteSettingsUpdated', handleSiteSettingsEvent);
     return () => {
+      supabase.removeChannel(settingsChannel);
       window.removeEventListener('pyqSettingsUpdated', updatePyqSettings);
       window.removeEventListener('smokeThemeUpdated', updateSmokeTheme);
+      window.removeEventListener('siteSettingsUpdated', handleSiteSettingsEvent);
     };
   }, []);
 
@@ -3050,6 +3109,28 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             alert("Video successfully exported from Seenly Editor!");
           }}
         />
+      )}
+
+      {/* Global Maintenance Mode Overlay (Blocks non-admin users when Admin enables Maintenance Mode) */}
+      {siteMaintenanceMode && !isVerifiedAdminSync(adminData) && !showLoginModal && (
+        <div className="fixed inset-0 z-[9500] bg-[#0d0816] text-white flex items-center justify-center p-6">
+          <div className="max-w-md w-full rounded-3xl bg-[#181026] border border-purple-500/30 p-7 text-center shadow-2xl space-y-4">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-300">
+              <Shield size={28} />
+            </div>
+            <h2 className="text-xl font-black tracking-tight">Seenly is Under Maintenance</h2>
+            <p className="text-xs text-purple-200/80 leading-relaxed">
+              We are upgrading Seenly systems right now. Please check back in a few minutes.
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowLoginModal(true)}
+              className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-purple-200 cursor-pointer"
+            >
+              Founder / Admin Sign In
+            </button>
+          </div>
+        </div>
       )}
 
       {/* Global Login Modal Overlay */}
