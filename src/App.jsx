@@ -31,7 +31,7 @@ function App() {
         const hasAuth = Boolean(localStorage.getItem('adminToken') && localStorage.getItem('adminId'));
         const role = String(localStorage.getItem('userRole') || '').toLowerCase();
         const email = String(localStorage.getItem('userEmail') || '').toLowerCase();
-        if (hasAuth && (role === 'superadmin' || email === 'vipno1official@gmail.com' || email === 'preetam638863@gmail.com')) {
+        if (hasAuth && role === 'superadmin' && (email === 'vipno1official@gmail.com' || email === 'preetam638863@gmail.com')) {
           return 'developer';
         }
         return 'main';

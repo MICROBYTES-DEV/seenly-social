@@ -18,13 +18,40 @@ import AlgorithmTracker from './AlgorithmTracker';
 import HashtagManager from './HashtagManager';
 import GlobalAnalyticsDashboard from './GlobalAnalyticsDashboard';
 import DevAuditAndStorageHub from './DevAuditAndStorageHub';
+import { verifyAdminWithDatabase } from '../utils/adminAuth';
+import { ipTrackerService } from '../services/ipTrackerService';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 const GO_API_URL = import.meta.env.VITE_GO_API_URL || 'https://alok-backend-qyll.onrender.com';
 
 export default function DeveloperControlPanel({ token: propToken, onComplete }) {
   const token = propToken || localStorage.getItem('adminToken') || '';
+  const [adminAuthState, setAdminAuthState] = useState({ checking: true, authorized: false, reason: '', email: '' });
   const [activeMenu, setActiveMenu] = useState('dashboard');
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const res = await verifyAdminWithDatabase();
+      if (cancelled) return;
+      if (!res.authorized) {
+        ipTrackerService.recordIpActivityChain({
+          userId: localStorage.getItem('adminId') || 'guest',
+          username: localStorage.getItem('userHandle') || 'guest',
+          feature: 'security_guard',
+          action: 'blocked_dev_panel_access',
+          details: { reason: res.reason }
+        });
+      }
+      setAdminAuthState({
+        checking: false,
+        authorized: Boolean(res.authorized),
+        reason: res.reason || '',
+        email: res.email || ''
+      });
+    })();
+    return () => { cancelled = true; };
+  }, []);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   // Raw DB Integrity Inspector Modal State
@@ -819,6 +846,40 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
       </button>
     );
   };
+
+  if (adminAuthState.checking) {
+    return (
+      <div className="w-full h-screen bg-[#0c0814] flex flex-col items-center justify-center text-white gap-4 p-6">
+        <div className="w-10 h-10 border-4 border-purple-500/30 border-t-purple-400 rounded-full animate-spin" />
+        <p className="text-sm font-bold tracking-wide text-purple-200">Verifying SuperAdmin Identity...</p>
+      </div>
+    );
+  }
+
+  if (!adminAuthState.authorized) {
+    return (
+      <div className="w-full h-screen bg-[#0c0814] flex items-center justify-center p-6 text-white">
+        <div className="max-w-md w-full rounded-3xl bg-[#161024] border border-red-500/30 p-7 text-center shadow-2xl space-y-4">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-red-500/15 border border-red-500/30 flex items-center justify-center text-red-400">
+            <ShieldCheck size={28} />
+          </div>
+          <h2 className="text-xl font-black text-white">403 — Restricted Admin Terminal</h2>
+          <p className="text-xs text-red-200/80 leading-relaxed">
+            {adminAuthState.reason || 'Only verified Seenly Founders / SuperAdmins can access DevPanel.'}
+          </p>
+          <div className="flex flex-col sm:flex-row gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => { window.location.href = '/'; }}
+              className="flex-1 py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs cursor-pointer"
+            >
+              Return Home
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full h-screen bg-slate-100 flex flex-col md:flex-row overflow-hidden font-sans text-slate-900">

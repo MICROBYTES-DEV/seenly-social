@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../supabase';
 import { featureStorageService } from '../services/featureStorageService';
+import { isVerifiedAdminSync } from '../utils/adminAuth';
 import { apiClient } from '../utils/apiClient';
 
 export default function PYQAssistant({ adminData }) {
@@ -123,8 +124,14 @@ export default function PYQAssistant({ adminData }) {
     }
   };
 
+  const canUploadPyq = isVerifiedAdminSync(adminData);
+
   const handleLibraryUpload = async (e) => {
     e.preventDefault();
+    if (!canUploadPyq) {
+      alert("Unauthorized: Only verified Seenly Admins can upload PYQ papers.");
+      return;
+    }
     if (!libDept || !libCourse || !libSubject || !libFile) {
       alert("Please fill all fields and select a file.");
       return;
@@ -491,8 +498,8 @@ export default function PYQAssistant({ adminData }) {
         )}
       </div>
 
-      {/* 3. Admin Upload Terminal */}
-      {adminData && (
+      {/* 3. Admin Upload Terminal (Strictly Verified Admin Only) */}
+      {canUploadPyq && (
         <div className="p-5 rounded-2xl bg-gradient-to-br from-[#152a1e] to-[#0f1f16] border border-emerald-500/30 text-white shadow-lg">
           <div className="flex items-center gap-2 text-emerald-400 text-xs font-bold uppercase tracking-wider mb-3">
             <Upload size={14} />

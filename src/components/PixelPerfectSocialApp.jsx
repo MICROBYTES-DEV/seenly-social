@@ -201,7 +201,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         const hasAuth = Boolean(localStorage.getItem('adminToken') && localStorage.getItem('adminId'));
         const role = String(localStorage.getItem('userRole') || '').toLowerCase();
         const email = String(localStorage.getItem('userEmail') || '').toLowerCase();
-        const isAllowedFounder = role === 'superadmin' || email === 'vipno1official@gmail.com' || email === 'preetam638863@gmail.com';
+        const isAllowedFounder = role === 'superadmin' && (email === 'vipno1official@gmail.com' || email === 'preetam638863@gmail.com');
         if (hasAuth && isAllowedFounder) {
           return 'developer';
         }
@@ -2250,7 +2250,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         )}
 
         {/* Developer Control Panel - Strictly gated on verified superadmin founder identity */}
-        {activeTab === 'developer' && token && adminId && (adminData?.role === 'superadmin' || adminData?.email === 'vipno1official@gmail.com' || adminData?.email === 'preetam638863@gmail.com') && (
+        {activeTab === 'developer' && token && adminId && (adminData?.role === 'superadmin' && (adminData?.email === 'vipno1official@gmail.com' || adminData?.email === 'preetam638863@gmail.com')) && (
           <div className="p-4 pb-24 h-full animate-in fade-in duration-200">
             <DeveloperControlPanel token={token} onComplete={handleUploadPanelComplete} />
             <button 
@@ -2283,11 +2283,14 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                 } catch (e) {
                   console.error("Appwrite Session Sync Failed:", e);
                 }
-                const finalId = profile._id || profile.id || user.uid;
-                localStorage.setItem('adminToken', nodeToken);
+                const finalId = profile?._id || profile?.id || user?.uid;
+                const validToken = nodeToken || ('firebase_session_' + finalId + '_' + Date.now());
+                localStorage.setItem('adminToken', validToken);
                 localStorage.setItem('adminId', finalId);
-                localStorage.setItem('userRole', profile.role || 'user');
-                setToken(nodeToken);
+                localStorage.setItem('userRole', profile?.role || 'user');
+                localStorage.setItem('userEmail', user?.email || profile?.email || '');
+                if (profile) localStorage.setItem('SEENLY_CURRENT_USER', JSON.stringify(profile));
+                setToken(validToken);
                 setAdminId(finalId);
                 setAdminData(profile);
                 localStorage.setItem('just_logged_in_admin', 'true');
@@ -3064,15 +3067,17 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                 console.error("Appwrite Session Sync Failed:", e);
               }
               
-              const finalId = profile._id || profile.id || user.uid;
-              localStorage.setItem('adminToken', nodeToken);
+              const finalId = profile?._id || profile?.id || user?.uid;
+              const validToken = nodeToken || ('firebase_session_' + finalId + '_' + Date.now());
+              localStorage.setItem('adminToken', validToken);
               localStorage.setItem('adminId', finalId);
-              localStorage.setItem('userRole', profile.role || 'user');
-              localStorage.setItem('userEmail', user.email || profile.email || '');
-              localStorage.setItem('userName', profile.name || user.displayName || '');
-              localStorage.setItem('userHandle', profile.username || (user.email ? user.email.split('@')[0] : ''));
-              localStorage.setItem('userAvatar', profile.avatar_url || user.photoURL || '');
-              setToken(nodeToken);
+              localStorage.setItem('userRole', profile?.role || 'user');
+              localStorage.setItem('userEmail', user?.email || profile?.email || '');
+              localStorage.setItem('userName', profile?.name || user?.displayName || '');
+              localStorage.setItem('userHandle', profile?.username || (user?.email ? user.email.split('@')[0] : ''));
+              localStorage.setItem('userAvatar', profile?.avatar_url || user?.photoURL || '');
+              if (profile) localStorage.setItem('SEENLY_CURRENT_USER', JSON.stringify(profile));
+              setToken(validToken);
               setAdminId(finalId);
               setAdminData(profile);
               localStorage.setItem('just_logged_in_admin', 'true');

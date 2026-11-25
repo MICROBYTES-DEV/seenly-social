@@ -149,18 +149,23 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
           : data.profile;
 
         const finalId = mergedProfile?._id || mergedProfile?.id || user.uid;
+        const issuedToken = data.nodeToken || ('firebase_session_' + finalId + '_' + Date.now());
+        localStorage.setItem('adminToken', issuedToken);
+        localStorage.setItem('adminId', finalId);
+        localStorage.setItem('userRole', mergedProfile?.role || 'user');
         localStorage.setItem('userEmail', cleanEmail || mergedProfile?.email || '');
+        localStorage.setItem('SEENLY_CURRENT_USER', JSON.stringify(mergedProfile));
 
         // Deep Link Bridge for Chrome Mobile Web Auth
         const urlParams = new URLSearchParams(window.location.search);
         if (urlParams.get('auth_mode') === 'mobile_app_redirect' || urlParams.get('mode') === 'auth_bridge') {
-          const deepLink = `seenly://auth-callback?adminToken=${encodeURIComponent(data.nodeToken || '')}&adminId=${encodeURIComponent(finalId)}&appwriteToken=${encodeURIComponent(data.appwriteToken || '')}&userEmail=${encodeURIComponent(cleanEmail || mergedProfile?.email || '')}&userName=${encodeURIComponent(mergedProfile?.name || user.displayName || '')}&userAvatar=${encodeURIComponent(mergedProfile?.avatar_url || '')}&userRole=${encodeURIComponent(mergedProfile?.role || 'user')}`;
+          const deepLink = `seenly://auth-callback?adminToken=${encodeURIComponent(issuedToken)}&adminId=${encodeURIComponent(finalId)}&appwriteToken=${encodeURIComponent(data.appwriteToken || '')}&userEmail=${encodeURIComponent(cleanEmail || mergedProfile?.email || '')}&userName=${encodeURIComponent(mergedProfile?.name || user.displayName || '')}&userAvatar=${encodeURIComponent(mergedProfile?.avatar_url || '')}&userRole=${encodeURIComponent(mergedProfile?.role || 'user')}`;
           
           window.location.href = deepLink;
           return;
         }
 
-        onLoginSuccess && onLoginSuccess(user, data.appwriteToken, data.nodeToken, mergedProfile);
+        onLoginSuccess && onLoginSuccess(user, data.appwriteToken, issuedToken, mergedProfile);
       } else {
         // Resilient Canonical Fallback: Always resolve to existing canonical account by email if present
         const finalId = canonicalProfile?.id || user.uid;
@@ -181,20 +186,22 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
         // Ensure new user is registered in email_identity_map so future logins with any provider stay unified
         if (!canonicalProfile && cleanEmail) {
           const nowIso = new Date().toISOString();
-          supabase.from('collections').upsert([{
-            id: `email_${cleanEmail}`,
-            collection_name: 'email_identity_map',
-            document: {
-              email: cleanEmail,
-              canonical_user_id: finalId,
-              username: fallbackProfile.username,
-              name: fallbackProfile.name,
-              avatar_url: fallbackProfile.avatar_url,
-              role: fallbackProfile.role,
+          try {
+            await supabase.from('collections').upsert([{
+              id: `email_${cleanEmail}`,
+              collection_name: 'email_identity_map',
+              document: {
+                email: cleanEmail,
+                canonical_user_id: finalId,
+                username: fallbackProfile.username,
+                name: fallbackProfile.name,
+                avatar_url: fallbackProfile.avatar_url,
+                role: fallbackProfile.role,
+                updated_at: nowIso
+              },
               updated_at: nowIso
-            },
-            updated_at: nowIso
-          }], { onConflict: 'id' }).catch(() => {});
+            }], { onConflict: 'id' });
+          } catch (_) {}
         }
 
         const fallbackToken = 'local_session_' + finalId + '_' + Date.now();
