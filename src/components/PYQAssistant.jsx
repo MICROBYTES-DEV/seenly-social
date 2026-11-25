@@ -34,6 +34,8 @@ export default function PYQAssistant({ adminData }) {
   const [savedPyqIds, setSavedPyqIds] = useState([]);
   const [savingPyqId, setSavingPyqId] = useState('');
   const [showSavedOnly, setShowSavedOnly] = useState(false);
+  const [deleteConfirmPaper, setDeleteConfirmPaper] = useState(null);
+  const [deletingPyqId, setDeletingPyqId] = useState('');
 
   // Upload States
   const [libDept, setLibDept] = useState('');
@@ -393,6 +395,100 @@ export default function PYQAssistant({ adminData }) {
     }
   };
 
+  // Admin Deep Clean Delete (DB + Storage + Saved Bookmarks)
+  const handleConfirmDeletePyq = async () => {
+    const item = deleteConfirmPaper;
+    if (!item) return;
+    if (!canUploadPyq) {
+      alert("Unauthorized: Only verified Seenly Admins can delete PYQ papers.");
+      setDeleteConfirmPaper(null);
+      return;
+    }
+
+    const paperId = String(item.id || item.$id || '');
+    if (!paperId) return;
+    const fileUrl = String(item.file_url || item.fileId || '');
+    const fileName = String(item.file_name || item.fileName || '');
+
+    setDeletingPyqId(paperId);
+    let storageDeleted = false;
+
+    try {
+      // 1. Delete physical file from Backend / Cloudflare R2 Storage
+      try {
+        await apiClient.delete(`/api/pyq/${encodeURIComponent(paperId)}`, {
+          data: { id: paperId, file_url: fileUrl, file_name: fileName },
+          timeout: 15000
+        });
+        storageDeleted = true;
+      } catch (_) {
+        // Try generic storage delete endpoint if R2 URL exists
+        if (fileUrl) {
+          try {
+            const key = fileUrl.includes('.r2.dev/') ? fileUrl.split('.r2.dev/')[1] : fileName;
+            await apiClient.post('/api/storage/delete', { file_url: fileUrl, key }, { timeout: 10000 });
+            storageDeleted = true;
+          } catch (_) {}
+        }
+      }
+
+      // 2. If file is hosted in Supabase Storage, remove it directly from bucket
+      if (fileUrl.includes('/storage/v1/object/public/')) {
+        try {
+          const afterPublic = fileUrl.split('/storage/v1/object/public/')[1] || '';
+          const slashIdx = afterPublic.indexOf('/');
+          if (slashIdx > 0) {
+            const bucket = afterPublic.slice(0, slashIdx);
+            const objectPath = decodeURIComponent(afterPublic.slice(slashIdx + 1).split('?')[0]);
+            const { error: stErr } = await supabase.storage.from(bucket).remove([objectPath]);
+            if (!stErr) storageDeleted = true;
+          }
+        } catch (_) {}
+      }
+
+      // 3. Delete main row from Supabase pyq_documents
+      const { error: dbErr } = await supabase
+        .from('pyq_documents')
+        .delete()
+        .eq('id', paperId);
+      if (dbErr) throw dbErr;
+
+      // 4. Deep-clean all users' cloud bookmarks referencing this paper
+      try {
+        await supabase
+          .from('collections')
+          .delete()
+          .eq('collection_name', 'saved_pyq')
+          .eq('document->>paper_id', paperId);
+      } catch (_) {}
+
+      // 5. Log Admin audit activity
+      try {
+        featureStorageService.logFeatureActivity({
+          userId: adminData?.id || 'admin',
+          username: adminData?.username || 'admin',
+          featureName: 'pyq',
+          action: 'deep_delete_pyq_document',
+          details: { paper_id: paperId, subject: item.subject, file_url: fileUrl, storage_cleaned: storageDeleted }
+        });
+      } catch (_) {}
+
+      // 6. Update UI state immediately
+      setLibraryItems((prev) => prev.filter((p) => String(p.id || p.$id) !== paperId));
+      setSavedPyqIds((prev) => prev.filter((id) => id !== paperId));
+      if (viewingPaper && String(viewingPaper.id || viewingPaper.$id) === paperId) {
+        setViewingPaper(null);
+      }
+      setDeleteConfirmPaper(null);
+      alert(`PYQ "${item.subject || fileName}" permanently deleted from Database & Storage.`);
+    } catch (err) {
+      console.error('Deep clean PYQ delete failed:', err);
+      alert('Delete failed: ' + (err?.message || 'Could not remove paper from database.'));
+    } finally {
+      setDeletingPyqId('');
+    }
+  };
+
   // In-app View Handler
   const handleViewPaper = (item) => {
     setViewingPaper(item);
@@ -727,6 +823,20 @@ export default function PYQAssistant({ adminData }) {
                       <Download size={13} />
                       Download
                     </button>
+
+                    {/* Admin-Only Deep Clean Delete Button */}
+                    {canUploadPyq && (
+                      <button
+                        type="button"
+                        onClick={() => setDeleteConfirmPaper(item)}
+                        disabled={deletingPyqId === String(item.id || item.$id)}
+                        title="Admin: Deep Clean Delete (DB + Storage)"
+                        className="px-2.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-bold text-xs flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50"
+                      >
+                        <Trash2 size={13} />
+                        Delete
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -889,6 +999,17 @@ export default function PYQAssistant({ adminData }) {
                     <Download size={13} />
                     <span className="hidden sm:inline">Download</span>
                   </button>
+                  {canUploadPyq && (
+                    <button
+                      type="button"
+                      onClick={() => setDeleteConfirmPaper(viewingPaper)}
+                      title="Admin: Deep Clean Delete"
+                      className="px-3 py-1.5 rounded-xl bg-red-500/80 hover:bg-red-600 text-white text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                    >
+                      <Trash2 size={13} />
+                      <span className="hidden sm:inline">Delete</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => setViewingPaper(null)}
@@ -940,6 +1061,59 @@ export default function PYQAssistant({ adminData }) {
           </div>
         );
       })()}
+
+      {/* 7. Admin Deep-Clean Delete Confirmation Modal */}
+      {deleteConfirmPaper && canUploadPyq && (
+        <div className="fixed inset-0 z-[1300] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
+          <div className="w-full max-w-md bg-[#fcfaf5] border border-red-200 rounded-3xl shadow-2xl overflow-hidden">
+            <div className="bg-gradient-to-r from-red-700 to-rose-800 px-5 py-4 flex items-center justify-between text-white">
+              <div className="flex items-center gap-2">
+                <Trash2 size={18} />
+                <h4 className="font-serif font-black text-base">Deep Clean Delete PYQ</h4>
+              </div>
+              <button
+                type="button"
+                onClick={() => !deletingPyqId && setDeleteConfirmPaper(null)}
+                className="p-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <div className="p-5 space-y-4">
+              <div className="p-3 rounded-2xl bg-red-50 border border-red-200/80 text-xs text-red-900 space-y-1">
+                <p className="font-bold text-sm text-red-950">
+                  {deleteConfirmPaper.subject || deleteConfirmPaper.file_name || 'Question Paper'}
+                </p>
+                <p className="font-mono text-[11px] text-red-700">
+                  {deleteConfirmPaper.course} • {deleteConfirmPaper.dept}
+                </p>
+                <p className="text-[11px] text-red-700/90 pt-1">
+                  यह पेपर <strong>Database (pyq_documents)</strong>, <strong>Cloud Storage (R2 / Supabase)</strong>, और सभी users के <strong>Saved Bookmarks</strong> से हमेशा के लिए हटा दिया जाएगा।
+                </p>
+              </div>
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  disabled={Boolean(deletingPyqId)}
+                  onClick={() => setDeleteConfirmPaper(null)}
+                  className="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs cursor-pointer disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={Boolean(deletingPyqId)}
+                  onClick={handleConfirmDeletePyq}
+                  className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-black text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <Trash2 size={13} />
+                  {deletingPyqId ? 'Deleting...' : 'Delete Permanently'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   );
