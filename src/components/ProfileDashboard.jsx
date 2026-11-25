@@ -25,9 +25,9 @@ import { featureStorageService } from '../services/featureStorageService';
 
 const resolveMediaUrl = (url) => {
   if (!url) return '';
-  if (url.startsWith('http')) return url;
+  if (url.startsWith('http') || url.startsWith('data:') || url.startsWith('/')) return url;
   const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
-  return `${API_URL}${url.startsWith('/') ? '' : '/'}${url}`;
+  return `${API_URL}/${url}`;
 };
 
 export default function ProfileDashboard({
