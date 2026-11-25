@@ -118,13 +118,13 @@ export default function UserSettingsPage({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={`w-[42px] h-[24px] rounded-full p-[2px] transition-colors duration-200 cursor-pointer shrink-0 ${
+      className={`relative inline-flex items-center w-11 h-6 rounded-full transition-colors duration-200 cursor-pointer shrink-0 overflow-hidden ${
         checked ? 'bg-[#3A125E]' : 'bg-[#2B2315]/20'
       }`}
     >
-      <div
-        className={`w-5 h-5 rounded-full bg-white shadow-xs transition-transform duration-200 ${
-          checked ? 'translate-x-[18px]' : 'translate-x-0'
+      <span
+        className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow-sm transition-transform duration-200 ${
+          checked ? 'translate-x-5' : 'translate-x-0'
         }`}
       />
     </button>
