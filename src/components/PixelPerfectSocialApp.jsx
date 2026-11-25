@@ -567,7 +567,36 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     }
   };
 
+  const hasProfileEdits = useMemo(() => {
+    if (!showEditProfileModal) return false;
+    const origName = String(adminData?.name || '').trim();
+    const origUser = String(adminData?.username || adminData?.email?.split('@')[0] || '').trim().toLowerCase();
+    const origBio = String(adminData?.bio || '').trim();
+    const origTags = (Array.isArray(adminData?.tags) ? adminData.tags : []).map(t => String(t).trim()).filter(Boolean).join(',');
+    const origAvatar = String(adminData?.avatar_url || '');
+
+    const curName = String(editName || '').trim();
+    const curUser = String(editUsername || '').trim().toLowerCase();
+    const curBio = String(editBio || '').trim();
+    const curTags = String(editTags || '').split(',').map(t => t.trim()).filter(Boolean).join(',');
+    const curAvatar = String(editAvatar || '');
+
+    return (
+      curName !== origName ||
+      curUser !== origUser ||
+      curBio !== origBio ||
+      curTags !== origTags ||
+      curAvatar !== origAvatar
+    );
+  }, [showEditProfileModal, adminData, editName, editUsername, editBio, editTags, editAvatar]);
+
   const handleSaveEditProfile = async () => {
+    // Zero-Load Smart Guard: If user only reviewed profile and changed nothing, exit immediately with 0 DB/server calls!
+    if (!hasProfileEdits) {
+      setShowEditProfileModal(false);
+      return;
+    }
+
     const cleanUsername = editUsername.trim().toLowerCase();
     const isSameUsername = adminData?.username && adminData.username.toLowerCase() === cleanUsername;
     if (!isSameUsername && cleanUsername.length >= 3 && usernameStatus.available === false) {
@@ -578,8 +607,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     try {
       const parsedTags = editTags.split(',').map(t => t.trim()).filter(Boolean);
 
-      // 1. Atomic canonical save/review to Supabase + Dedicated Interests DB + Review/Edit Counter
-      const { profile: updatedUser, hasChanges } = await globalUsernameRegistry.saveCanonicalProfile({
+      // 1. Atomic canonical save to Supabase + Dedicated Interests DB (only runs when real changes exist)
+      const { profile: updatedUser } = await globalUsernameRegistry.saveCanonicalProfile({
         userId: adminId,
         oldUsername: adminData?.username || '',
         oldProfile: adminData,
@@ -650,9 +679,6 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         }), adminId));
 
         setShowEditProfileModal(false);
-        if (!hasChanges) {
-          console.info('Profile verified & saved with no changes (review count incremented).');
-        }
       }
     } catch (err) {
       console.error('Error saving profile:', err);
@@ -2631,18 +2657,20 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                 </div>
               </div>
 
-              {/* Primary Save CTA */}
+              {/* Primary Save / Done CTA */}
               <button
                 type="button"
                 onClick={handleSaveEditProfile}
-                disabled={isSavingProfile || (editUsername.trim().length >= 3 && usernameStatus.available === false)}
+                disabled={isSavingProfile || (hasProfileEdits && editUsername.trim().length >= 3 && usernameStatus.available === false)}
                 className={`w-full py-3 rounded-2xl font-bold text-sm transition mb-[env(safe-area-inset-bottom)] ${
-                  isSavingProfile || (editUsername.trim().length >= 3 && usernameStatus.available === false)
+                  isSavingProfile || (hasProfileEdits && editUsername.trim().length >= 3 && usernameStatus.available === false)
                     ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
-                    : 'bg-[#3A125E] text-white hover:bg-[#2a0c46] shadow-[0_8px_24px_rgba(58,18,94,0.22)] active:scale-[0.99] cursor-pointer'
+                    : !hasProfileEdits
+                      ? 'bg-[#1F0A33]/10 text-[#1F0A33] hover:bg-[#1F0A33]/15 active:scale-[0.99] cursor-pointer'
+                      : 'bg-[#3A125E] text-white hover:bg-[#2a0c46] shadow-[0_8px_24px_rgba(58,18,94,0.22)] active:scale-[0.99] cursor-pointer'
                 }`}
               >
-                {isSavingProfile ? 'Saving changes...' : 'Save changes'}
+                {isSavingProfile ? 'Saving changes...' : hasProfileEdits ? 'Save changes' : 'Done (No changes)'}
               </button>
             </div>
           </div>
