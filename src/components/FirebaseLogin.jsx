@@ -7,6 +7,7 @@
  */
 
 import React, { useState, useEffect, useRef } from 'react';
+import { supabase } from '../supabase';
 import { auth, GoogleAuthProvider, isConfigured } from '../firebase';
 import { getAuth, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, RecaptchaVerifier, signInWithPhoneNumber, browserPopupRedirectResolver } from 'firebase/auth';
 import { LogIn, UserPlus, Mail, Lock, Sparkles, Flame, Fingerprint, Phone, CheckCircle, X } from 'lucide-react';
@@ -96,39 +97,111 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
         }
       }
 
+      // 0. Email-First Canonical Identity Resolution (Unifies Email/Password, Google OAuth & Quick Login to ONE account & DP)
+      const cleanEmail = String(user.email || '').trim().toLowerCase();
+      let canonicalProfile = null;
+      if (cleanEmail) {
+        try {
+          const { data: emailMap } = await supabase
+            .from('collections')
+            .select('document')
+            .eq('collection_name', 'email_identity_map')
+            .eq('id', `email_${cleanEmail}`)
+            .maybeSingle();
+
+          const mappedId = emailMap?.document?.canonical_user_id;
+          if (mappedId) {
+            const { data: admRow } = await supabase
+              .from('collections')
+              .select('document')
+              .eq('collection_name', 'admins')
+              .eq('id', mappedId)
+              .maybeSingle();
+            if (admRow?.document) {
+              canonicalProfile = { ...admRow.document, id: mappedId, _id: mappedId };
+            }
+          }
+          if (!canonicalProfile) {
+            const { data: admByEmail } = await supabase
+              .from('collections')
+              .select('*')
+              .eq('collection_name', 'admins')
+              .eq('document->>email', cleanEmail)
+              .limit(1)
+              .maybeSingle();
+            if (admByEmail?.document) {
+              canonicalProfile = { ...admByEmail.document, id: admByEmail.id, _id: admByEmail.id };
+            }
+          }
+        } catch (e) {
+          console.warn('Canonical email lookup notice:', e);
+        }
+      }
+
       if (data && data.success) {
+        const mergedProfile = canonicalProfile
+          ? {
+              ...data.profile,
+              ...canonicalProfile,
+              // Never overwrite user's existing custom avatar/username with Google's default when email matches
+              avatar_url: canonicalProfile.avatar_url || data.profile?.avatar_url || user.photoURL || ''
+            }
+          : data.profile;
+
+        const finalId = mergedProfile?._id || mergedProfile?.id || user.uid;
+        localStorage.setItem('userEmail', cleanEmail || mergedProfile?.email || '');
+
         // Deep Link Bridge for Chrome Mobile Web Auth
         const urlParams = new URLSearchParams(window.location.search);
         if (urlParams.get('auth_mode') === 'mobile_app_redirect' || urlParams.get('mode') === 'auth_bridge') {
-          const finalId = data.profile?._id || data.profile?.id || user.uid;
-          const deepLink = `seenly://auth-callback?adminToken=${encodeURIComponent(data.nodeToken || '')}&adminId=${encodeURIComponent(finalId)}&appwriteToken=${encodeURIComponent(data.appwriteToken || '')}&userEmail=${encodeURIComponent(user.email || data.profile?.email || '')}&userName=${encodeURIComponent(user.displayName || data.profile?.name || '')}&userAvatar=${encodeURIComponent(user.photoURL || data.profile?.avatar_url || '')}&userRole=${encodeURIComponent(data.profile?.role || 'user')}`;
+          const deepLink = `seenly://auth-callback?adminToken=${encodeURIComponent(data.nodeToken || '')}&adminId=${encodeURIComponent(finalId)}&appwriteToken=${encodeURIComponent(data.appwriteToken || '')}&userEmail=${encodeURIComponent(cleanEmail || mergedProfile?.email || '')}&userName=${encodeURIComponent(mergedProfile?.name || user.displayName || '')}&userAvatar=${encodeURIComponent(mergedProfile?.avatar_url || '')}&userRole=${encodeURIComponent(mergedProfile?.role || 'user')}`;
           
           window.location.href = deepLink;
           return;
         }
 
-        onLoginSuccess && onLoginSuccess(user, data.appwriteToken, data.nodeToken, data.profile);
+        onLoginSuccess && onLoginSuccess(user, data.appwriteToken, data.nodeToken, mergedProfile);
       } else {
-        // Resilient Fallback: Ensure login never blocks on offline/remote backend
-        console.info("Using local verified session fallback for user:", user.uid);
-        const finalId = user.uid;
-        const isOwner = user.email === 'vipno1official@gmail.com' || user.email === 'preetam638863@gmail.com' || (user.email && user.email.toLowerCase().includes('preetam')) || (user.displayName && user.displayName.toLowerCase().includes('preetam'));
-        const fallbackProfile = {
+        // Resilient Canonical Fallback: Always resolve to existing canonical account by email if present
+        const finalId = canonicalProfile?.id || user.uid;
+        const isOwner = cleanEmail === 'vipno1official@gmail.com' || cleanEmail === 'preetam638863@gmail.com';
+        const fallbackProfile = canonicalProfile || {
           _id: finalId,
           id: finalId,
           uid: finalId,
-          name: user.displayName || user.phoneNumber || (user.email ? user.email.split('@')[0] : 'Preetam Vidrohi'),
-          username: (user.email ? user.email.split('@')[0] : 'preetam_' + String(finalId).slice(0, 5)).toLowerCase().replace(/[^a-z0-9_]/g, ''),
-          email: user.email || 'preetam638863@gmail.com',
+          name: user.displayName || user.phoneNumber || (cleanEmail ? cleanEmail.split('@')[0] : 'Seenly User'),
+          username: (cleanEmail ? cleanEmail.split('@')[0] : 'user_' + String(finalId).slice(0, 5)).toLowerCase().replace(/[^a-z0-9_]/g, ''),
+          email: cleanEmail,
           phoneNumber: user.phoneNumber || '',
           avatar_url: user.photoURL || '',
           role: isOwner ? 'superadmin' : 'user',
           bio: isOwner ? 'Creator & Founder of Seenly Social' : ''
         };
+
+        // Ensure new user is registered in email_identity_map so future logins with any provider stay unified
+        if (!canonicalProfile && cleanEmail) {
+          const nowIso = new Date().toISOString();
+          supabase.from('collections').upsert([{
+            id: `email_${cleanEmail}`,
+            collection_name: 'email_identity_map',
+            document: {
+              email: cleanEmail,
+              canonical_user_id: finalId,
+              username: fallbackProfile.username,
+              name: fallbackProfile.name,
+              avatar_url: fallbackProfile.avatar_url,
+              role: fallbackProfile.role,
+              updated_at: nowIso
+            },
+            updated_at: nowIso
+          }], { onConflict: 'id' }).catch(() => {});
+        }
+
         const fallbackToken = 'local_session_' + finalId + '_' + Date.now();
         localStorage.setItem('adminToken', fallbackToken);
         localStorage.setItem('adminId', finalId);
         localStorage.setItem('userRole', fallbackProfile.role);
+        localStorage.setItem('userEmail', fallbackProfile.email || cleanEmail);
         localStorage.setItem('SEENLY_CURRENT_USER', JSON.stringify(fallbackProfile));
         localStorage.setItem('userName', fallbackProfile.name);
         localStorage.setItem('userHandle', fallbackProfile.username);
@@ -146,11 +219,11 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
   const handleQuickDevLogin = () => {
     setLoading(true);
     const devUser = {
-      uid: 'superadmin_preetam_vidrohi',
+      uid: '69d663c300013ae31bb4',
       email: 'vipno1official@gmail.com',
-      displayName: 'Preetam Vidrohi',
+      displayName: 'Preetam Yadav',
       phoneNumber: '+919999999999',
-      photoURL: '/seenly-logo.png'
+      photoURL: ''
     };
     syncWithBackend(devUser);
   };

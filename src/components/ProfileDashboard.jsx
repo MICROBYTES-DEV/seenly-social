@@ -14,7 +14,7 @@ import {
   Play, Pause, UserCog, Settings, Music, Image as ImageIcon, Video, 
   MoreHorizontal, MessageCircle, Heart, Share2, RotateCw, Bookmark, 
   Archive, ShieldCheck, HardDrive, Check, Trash2, Smartphone, Volume2, 
-  Plus, ExternalLink, Sparkles 
+  Plus, ExternalLink, Sparkles, UserPlus, UserCheck, X 
 } from 'lucide-react';
 import VerifiedBadge from './VerifiedBadge';
 import PostCaption from './PostCaption';
@@ -23,6 +23,7 @@ import AdvancedVideoPlayer from './AdvancedVideoPlayer';
 import StorageManager from './StorageManager';
 import UserSettingsPage from './UserSettingsPage';
 import { featureStorageService } from '../services/featureStorageService';
+import { socialFollowService } from '../services/socialFollowService';
 
 const resolveMediaUrl = (url) => {
   if (!url) return '';
@@ -52,6 +53,9 @@ export default function ProfileDashboard({
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [showStorageModal, setShowStorageModal] = useState(false);
   const [showFullSettingsPage, setShowFullSettingsPage] = useState(false);
+  const [followSummary, setFollowSummary] = useState({ followersCount: 0, followingCount: 0, isFollowing: false, followers: [], following: [] });
+  const [followLoading, setFollowLoading] = useState(false);
+  const [followListModal, setFollowListModal] = useState(null); // { title, items }
 
   // Feature Storage States
   const [savedReels, setSavedReels] = useState([]);
@@ -83,12 +87,13 @@ export default function ProfileDashboard({
 
   const loadUserFeatures = async () => {
     try {
-      const [reels, music, archived, logins, settings] = await Promise.all([
+      const [reels, music, archived, logins, settings, follows] = await Promise.all([
         featureStorageService.getSavedReels(effectiveUserId),
         featureStorageService.getSavedMusic(effectiveUserId),
         featureStorageService.getArchivedPosts(effectiveUserId),
         featureStorageService.getUserLoginRecords(effectiveUserId),
-        featureStorageService.getUserSettings(effectiveUserId, effectiveUsername)
+        featureStorageService.getUserSettings(effectiveUserId, effectiveUsername),
+        socialFollowService.getFollowSummary(effectiveUserId, adminId)
       ]);
       setSavedReels(reels || []);
       setSavedMusic(music || []);
@@ -96,6 +101,7 @@ export default function ProfileDashboard({
       setLoginRecords(logins || []);
       setUserSettings(settings || featureStorageService.getDefaultSettings());
       setAppliedMusic(featureStorageService.getAppliedMusicTrack());
+      if (follows) setFollowSummary(follows);
     } catch (e) {
       console.warn('Failed to load user features:', e);
     }
@@ -329,15 +335,23 @@ export default function ProfileDashboard({
               <span className="text-[8.5px] font-mono text-[#8fae9b] uppercase tracking-widest mt-0.5">Clips</span>
             </div>
             <div className="w-px bg-black/30"></div>
-            <div className="flex-1 flex flex-col items-center">
-              <span className="text-[13px] font-serif text-[#d4af37] drop-shadow">{savedReels.length}</span>
-              <span className="text-[8.5px] font-mono text-[#8fae9b] uppercase tracking-widest mt-0.5">Saved</span>
-            </div>
+            <button
+              type="button"
+              onClick={() => setFollowListModal({ title: 'Followers', items: followSummary.followers || [] })}
+              className="flex-1 flex flex-col items-center cursor-pointer hover:opacity-80"
+            >
+              <span className="text-[13px] font-serif text-[#d4af37] drop-shadow">{followSummary.followersCount}</span>
+              <span className="text-[8.5px] font-mono text-[#8fae9b] uppercase tracking-widest mt-0.5">Followers</span>
+            </button>
             <div className="w-px bg-black/30"></div>
-            <div className="flex-1 flex flex-col items-center">
-              <span className="text-[13px] font-serif text-pink-300 drop-shadow">{savedMusic.length}</span>
-              <span className="text-[8.5px] font-mono text-[#8fae9b] uppercase tracking-widest mt-0.5">Music</span>
-            </div>
+            <button
+              type="button"
+              onClick={() => setFollowListModal({ title: 'Following', items: followSummary.following || [] })}
+              className="flex-1 flex flex-col items-center cursor-pointer hover:opacity-80"
+            >
+              <span className="text-[13px] font-serif text-[#f5ebd8] drop-shadow">{followSummary.followingCount}</span>
+              <span className="text-[8.5px] font-mono text-[#8fae9b] uppercase tracking-widest mt-0.5">Following</span>
+            </button>
           </div>
         </div>
 
@@ -374,6 +388,32 @@ export default function ProfileDashboard({
           </div>
         ) : (
           <div className="grid grid-cols-3 gap-2 shrink-0">
+            <button
+              disabled={followLoading}
+              onClick={async () => {
+                if (!adminId) return;
+                setFollowLoading(true);
+                const res = await socialFollowService.toggleFollow({
+                  followerId: adminId,
+                  followerProfile: adminData,
+                  targetUserId: effectiveUserId,
+                  targetProfile: displayProfile
+                });
+                if (res.ok) {
+                  const updated = await socialFollowService.getFollowSummary(effectiveUserId, adminId);
+                  setFollowSummary(updated);
+                  showFeedback(res.isFollowing ? `Following @${effectiveUsername}` : `Unfollowed @${effectiveUsername}`);
+                }
+                setFollowLoading(false);
+              }}
+              style={followSummary.isFollowing ? embossedButtonStyle : { background: '#d4af37', border: '1px solid #b59124' }}
+              className={`flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-[11px] font-extrabold tracking-wide active:scale-95 transition-transform cursor-pointer ${
+                followSummary.isFollowing ? 'text-[#d4af37]' : 'text-[#11261c]'
+              }`}
+            >
+              {followSummary.isFollowing ? <UserCheck size={13} /> : <UserPlus size={13} />}
+              {followSummary.isFollowing ? 'Following' : 'Follow'}
+            </button>
             <button 
               onClick={() => {
                 if (onMessageUser) onMessageUser(displayProfile);
@@ -383,19 +423,10 @@ export default function ProfileDashboard({
                 }
               }}
               style={embossedButtonStyle}
-              className="flex items-center justify-center gap-1.5 py-3 rounded-xl text-[#f5ebd8] text-[10px] font-extrabold uppercase tracking-wider active:scale-95 transition-transform cursor-pointer"
+              className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-[#f5ebd8] text-[11px] font-bold tracking-wide active:scale-95 transition-transform cursor-pointer"
             >
               <MessageCircle size={13} className="text-[#d4af37]" />
               Message
-            </button>
-            <button 
-              onClick={handleRefresh}
-              disabled={isRefreshing}
-              style={embossedButtonStyle}
-              className="flex items-center justify-center gap-1.5 py-3 rounded-xl text-[#f5ebd8] text-[10px] font-bold uppercase tracking-wider cursor-pointer"
-            >
-              <RotateCw size={12} className={`text-[#c8b48c] ${isRefreshing ? 'animate-spin' : ''}`} />
-              Sync
             </button>
             <button 
               onClick={() => {
@@ -403,7 +434,7 @@ export default function ProfileDashboard({
                 else { navigator.clipboard?.writeText(window.location.href); showFeedback("Profile link copied!"); }
               }}
               style={embossedButtonStyle}
-              className="flex items-center justify-center gap-1.5 py-3 rounded-xl text-[#f5ebd8] text-[10px] font-bold uppercase tracking-wider cursor-pointer"
+              className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-[#f5ebd8] text-[11px] font-bold tracking-wide cursor-pointer"
             >
               <Share2 size={12} className="text-[#c8b48c]" />
               Share
@@ -812,6 +843,49 @@ export default function ProfileDashboard({
             window.location.href = '/';
           }}
         />
+      )}
+
+      {/* Followers / Following Modal */}
+      {followListModal && (
+        <div
+          className="fixed inset-0 z-[999] bg-black/55 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4"
+          onClick={() => setFollowListModal(null)}
+        >
+          <div
+            className="w-full sm:max-w-sm bg-[#FAF7EE] rounded-t-[26px] sm:rounded-[24px] border border-black/10 shadow-2xl overflow-hidden max-h-[75dvh] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-3.5 border-b border-black/10 flex items-center justify-between bg-white">
+              <h3 className="text-[15px] font-bold text-[#2B2315]">{followListModal.title} ({followListModal.items.length})</h3>
+              <button onClick={() => setFollowListModal(null)} className="text-gray-500 hover:text-black cursor-pointer">
+                <X size={16} />
+              </button>
+            </div>
+            <div className="overflow-y-auto p-3 space-y-2">
+              {followListModal.items.length > 0 ? followListModal.items.map((item, idx) => {
+                const isFollowersList = followListModal.title === 'Followers';
+                const handle = isFollowersList ? item.follower_username : item.following_username;
+                const name = isFollowersList ? item.follower_name : item.following_name;
+                const av = isFollowersList ? item.follower_avatar : item.following_avatar;
+                return (
+                  <div key={idx} className="bg-white rounded-xl p-3 border border-black/[0.06] flex items-center gap-3">
+                    <img
+                      src={getRefinedAvatar(name || handle || 'User', av)}
+                      alt={handle}
+                      className="w-10 h-10 rounded-full object-cover border border-black/10"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-[#2B2315] truncate">{name || handle || 'User'}</p>
+                      <p className="text-xs text-[#2B2315]/55 truncate">@{handle || 'user'}</p>
+                    </div>
+                  </div>
+                );
+              }) : (
+                <p className="text-center py-8 text-xs text-[#2B2315]/55">No {followListModal.title.toLowerCase()} yet.</p>
+              )}
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Avatar Modal */}
