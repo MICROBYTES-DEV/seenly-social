@@ -164,9 +164,15 @@ const SeenlyClipsIcon = ({ size = 24, className = '', isActive = false }) => (
 
 export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMode }) {
   const { rankFeed } = useAlgorithmMemory();
+  const isFakeOrDemoAvatar = (url) => {
+    if (!url || typeof url !== 'string') return true;
+    const trimmed = url.trim();
+    if (!trimmed || trimmed === 'null' || trimmed === 'undefined') return true;
+    return /(ui-avatars\.com|placeholder|pravatar|dicebear|robohash|picsum)/i.test(trimmed);
+  };
+
   const getRefinedAvatar = (nameOrHandle, avatarUrl) => {
-    if (avatarUrl && typeof avatarUrl === 'string' && avatarUrl.trim() !== '' && 
-        !avatarUrl.includes('placeholder') && avatarUrl !== 'null' && avatarUrl !== 'undefined') {
+    if (!isFakeOrDemoAvatar(avatarUrl)) {
       return resolveMediaUrl(avatarUrl);
     }
     let cleanName = String(nameOrHandle || '').trim();
@@ -178,10 +184,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     } else {
       cleanName = nameOrHandle;
     }
-    if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      return generateOfflineAvatar(cleanName);
-    }
-    return `https://ui-avatars.com/api/?name=${encodeURIComponent(cleanName)}&background=random&size=256&bold=true`;
+    return generateOfflineAvatar(cleanName);
   };
 
   const [activeTab, setActiveTab] = useState(() => {
@@ -423,27 +426,50 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
   const [shareSearchQuery, setShareSearchQuery] = useState('');
   const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
 
-  // Dynamic verification lookup
+  // Strict Canonical Identity & Avatar Lookup
   const getUserProfile = (userId, fallbackObj = {}) => {
-    if (!userId) return fallbackObj;
+    const cleanFallbackAvatar = !isFakeOrDemoAvatar(fallbackObj.avatar) ? fallbackObj.avatar : '';
+    const fallbackHandle = String(fallbackObj.username || '').trim().toLowerCase();
 
-    // 1. If post belongs to the currently logged-in user, prioritize adminData
-    if (adminData && (userId === adminData.id || userId === adminData._id || userId === adminId)) {
+    // 1. If item belongs to the currently logged-in user, strictly prioritize canonical adminData
+    const isCurrentUser = adminData && (
+      (userId && (String(userId) === String(adminData.id) || String(userId) === String(adminData._id) || String(userId) === String(adminData.uid) || String(userId) === String(adminId))) ||
+      (fallbackHandle && adminData.username && fallbackHandle === String(adminData.username).trim().toLowerCase())
+    );
+
+    if (isCurrentUser) {
+      const resolvedName = adminData.name || adminData.display_name || fallbackObj.name || 'User';
+      const rawAvatar = !isFakeOrDemoAvatar(adminData.avatar_url) ? adminData.avatar_url : cleanFallbackAvatar;
       return {
-        name: adminData.name || fallbackObj.name,
-        username: adminData.username || fallbackObj.username,
-        avatar: adminData.avatar_url || fallbackObj.avatar,
+        name: resolvedName,
+        username: adminData.username || fallbackObj.username || 'user',
+        avatar: getRefinedAvatar(resolvedName, rawAvatar),
         badge: adminData.badge_type || (adminData.is_verified ? 'blue' : fallbackObj.badge)
       };
     }
 
-    // 2. Otherwise use the global allUsers list
-    const user = allUsers.find(u => u.id === userId || u._id === userId);
-    if (!user) return fallbackObj;
+    // 2. Otherwise strictly match from canonical allUsers list (by ID first, then exact username)
+    const user = (allUsers || []).find(u =>
+      (userId && (String(u.id) === String(userId) || String(u._id) === String(userId) || String(u.uid) === String(userId))) ||
+      (fallbackHandle && u.username && String(u.username).trim().toLowerCase() === fallbackHandle)
+    );
+
+    if (!user) {
+      const resolvedName = fallbackObj.name || fallbackObj.username || 'User';
+      return {
+        ...fallbackObj,
+        name: resolvedName,
+        username: fallbackObj.username || 'user',
+        avatar: getRefinedAvatar(resolvedName, cleanFallbackAvatar)
+      };
+    }
+
+    const resolvedName = user.name || user.display_name || fallbackObj.name || user.username || 'User';
+    const rawAvatar = !isFakeOrDemoAvatar(user.avatar_url) ? user.avatar_url : cleanFallbackAvatar;
     return {
-      name: user.name || fallbackObj.name,
-      username: user.username || fallbackObj.username,
-      avatar: user.avatar_url || fallbackObj.avatar,
+      name: resolvedName,
+      username: user.username || fallbackObj.username || 'user',
+      avatar: getRefinedAvatar(resolvedName, rawAvatar),
       badge: user.badge_type || (user.is_verified ? 'blue' : fallbackObj.badge)
     };
   };
@@ -590,12 +616,31 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         const updatedUser = result.data;
         if (updatedUser) {
           setAdminData(updatedUser);
-          localStorage.setItem('userName', updatedUser.name || '');
-          localStorage.setItem('userHandle', updatedUser.username || updatedUser.email?.split('@')[0] || '');
-          localStorage.setItem('userAvatar', updatedUser.avatar_url || '');
-          
-          setReelsFeed(prev => (prev || []).map(reel => {
-            if (reel.creator_id === adminId) {
+          try {
+            localStorage.setItem('SEENLY_CURRENT_USER', JSON.stringify(updatedUser));
+            localStorage.setItem('userName', updatedUser.name || '');
+            localStorage.setItem('userHandle', updatedUser.username || updatedUser.email?.split('@')[0] || '');
+            localStorage.setItem('userAvatar', updatedUser.avatar_url || '');
+          } catch (e) {}
+
+          // Sync canonical Supabase profiles table so all users see the exact updated avatar & name in real time
+          if (supabase && adminId) {
+            supabase.from('profiles').upsert({
+              id: adminId,
+              username: updatedUser.username || updatedUser.email?.split('@')[0] || adminId,
+              display_name: updatedUser.name || updatedUser.username || 'Seenly User',
+              avatar_url: updatedUser.avatar_url || ''
+            }, { onConflict: 'id' }).catch(() => {});
+          }
+
+          setAllUsers(prev => (prev || []).map(u => 
+            (String(u.id) === String(adminId) || String(u._id) === String(adminId))
+              ? { ...u, ...updatedUser }
+              : u
+          ));
+
+          const applyReelUpdate = (reel) => {
+            if (String(reel.creator_id) === String(adminId)) {
               return {
                 ...reel,
                 creator_name: updatedUser.name,
@@ -604,19 +649,24 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               };
             }
             return reel;
-          }));
-          
+          };
+
+          setReelsFeed(prev => (prev || []).map(applyReelUpdate));
+          setAllReelsFull(prev => (prev || []).map(applyReelUpdate));
+          setStatuses(prev => (prev || []).map(applyReelUpdate));
+
           setFeed(prev => (prev || []).map(post => {
-            if (post.author_id === adminId) {
+            if (String(post.author_id) === String(adminId)) {
               return {
                 ...post,
                 author_name: updatedUser.name,
-                source: updatedUser.avatar_url
+                author_handle: updatedUser.username,
+                author_avatar: updatedUser.avatar_url
               };
             }
             return post;
           }));
-          
+
           setShowEditProfileModal(false);
         }
       } else {
@@ -1525,9 +1575,13 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                 {/* Status / Trending Clips List */}
                 {statuses.length > 0 ? (
                   statuses.map((story, i) => {
-                    const rawAvatar = story.creator_avatar || story.user_avatar || story.author_avatar || story.avatar_url;
-                    const creatorName = story.creator_name || story.creator_handle || 'Creator';
-                    const avatarSrc = getRefinedAvatar(creatorName, rawAvatar);
+                    const creatorProfile = getUserProfile(story.creator_id || story.author_id, {
+                      name: story.creator_name || story.creator_handle || 'Creator',
+                      username: story.creator_handle || story.author_handle,
+                      avatar: story.creator_avatar || story.user_avatar || story.author_avatar || story.avatar_url
+                    });
+                    const creatorName = creatorProfile.name;
+                    const avatarSrc = creatorProfile.avatar;
                     const centerMediaSrc = story.cover_image_url ? resolveMediaUrl(story.cover_image_url) : avatarSrc;
 
                     return (
@@ -1628,7 +1682,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                   const profile = getUserProfile(authorId, {
                     name: post.author_name || 'User',
                     username: post.author_handle || post.author_username || fallbackHandle,
-                    avatar: post.author_avatar || post.avatar_url || getRefinedAvatar(post.author_name, post.source),
+                    avatar: post.author_avatar || post.avatar_url || '',
                     badge: post.badge_type || null
                   });
 
@@ -2807,7 +2861,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <img 
-                            src={user.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name || 'U')}`} 
+                            src={getRefinedAvatar(user.name || user.username || 'User', user.avatar_url)} 
                             alt={user.name} 
                             className="w-9 h-9 rounded-full object-cover border border-white shrink-0 shadow-xs" 
                           />

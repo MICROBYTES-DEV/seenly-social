@@ -6,8 +6,9 @@
  * This client is designed to interface exclusively with the official Seenly infrastructure.
  */
 
+import { generateOfflineAvatar } from '../components/demoData';
+
 export const getAvatarUrl = (id, name) => {
   const seedName = name || 'User';
-  // Return a super clean, professional initial-based avatar
-  return `https://ui-avatars.com/api/?name=${encodeURIComponent(seedName)}&background=3A125E&color=fff&bold=true&size=128`;
+  return generateOfflineAvatar(seedName);
 };

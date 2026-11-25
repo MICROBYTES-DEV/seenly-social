@@ -129,7 +129,7 @@ export const buildCreatorIdentity = ({
       creator_id: stableName ? customId : genericId,
       creator_name: displayName,
       creator_handle: handle || slugify(displayName, 'denceboy'),
-      creator_avatar: avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=random`,
+      creator_avatar: avatar || '',
     };
   }
 
@@ -141,7 +141,7 @@ export const buildCreatorIdentity = ({
       creator_id: stableName ? customId : genericId,
       creator_name: displayName,
       creator_handle: handle || slugify(displayName, 'dencegirl'),
-      creator_avatar: avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=random`,
+      creator_avatar: avatar || '',
     };
   }
 

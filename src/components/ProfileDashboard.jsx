@@ -9,6 +9,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { generateOfflineAvatar } from './demoData';
 import { 
   Play, Pause, UserCog, Settings, Music, Image as ImageIcon, Video, 
   MoreHorizontal, MessageCircle, Heart, Share2, RotateCw, Bookmark, 
@@ -112,16 +113,18 @@ export default function ProfileDashboard({
     }
   };
 
-  // Helper for rendering Avatar
+  // Strict Avatar Resolution (Rejects fake/demo PNGs)
   const getRefinedAvatar = (nameOrHandle, avatarUrl) => {
-    if (avatarUrl && typeof avatarUrl === 'string' && avatarUrl.trim() !== '' && 
-        !avatarUrl.includes('placeholder') && avatarUrl !== 'null' && avatarUrl !== 'undefined') {
+    const isFake = !avatarUrl || typeof avatarUrl !== 'string' || avatarUrl.trim() === '' ||
+      avatarUrl === 'null' || avatarUrl === 'undefined' ||
+      /(ui-avatars\.com|placeholder|pravatar|dicebear|robohash|picsum)/i.test(avatarUrl);
+    if (!isFake) {
       return resolveMediaUrl(avatarUrl);
     }
     let cleanName = String(nameOrHandle || '').trim();
     if (cleanName.startsWith('+')) cleanName = cleanName.replace(/^\+/, '');
     if (/^\d+$/.test(cleanName) || cleanName.length === 0) cleanName = 'User';
-    return `https://ui-avatars.com/api/?name=${encodeURIComponent(cleanName || 'U')}&background=random`;
+    return generateOfflineAvatar(cleanName);
   };
 
   const myReels = allReelsFull.filter(r => {

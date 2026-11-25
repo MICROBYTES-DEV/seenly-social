@@ -9,6 +9,7 @@ import { supabase } from '../supabase.js';
 
 import { useAlgorithmMemory } from '../hooks/useAlgorithmMemory';
 import React, { useState, useEffect, useRef } from 'react';
+import { generateOfflineAvatar } from './demoData';
 import { Heart, Share2, MoreVertical, Volume2, VolumeX, Settings, MessageSquare, Bookmark, Home, Film, PlusSquare, Search, User } from 'lucide-react';
 
 import './ReelsViewer.css';
@@ -203,8 +204,10 @@ const getViewerAvatar = (creatorHandle, creatorName, creatorAvatar) => {
   if (cleanNameStr.includes('preetam') || cleanNameStr.includes('seenly') || cleanNameStr.includes('vipno') || cleanNameStr.includes('admin') || cleanNameStr.includes('vidrohi')) {
     return REAL_ADMIN_AVATAR;
   }
-  if (creatorAvatar && typeof creatorAvatar === 'string' && creatorAvatar.trim() !== '' && 
-      !creatorAvatar.includes('placeholder') && creatorAvatar !== 'null' && creatorAvatar !== 'undefined') {
+  const isFakeAvatar = !creatorAvatar || typeof creatorAvatar !== 'string' || creatorAvatar.trim() === '' ||
+    creatorAvatar === 'null' || creatorAvatar === 'undefined' ||
+    /(ui-avatars\.com|placeholder|pravatar|dicebear|robohash|picsum)/i.test(creatorAvatar);
+  if (!isFakeAvatar) {
     return resolveMediaUrl(creatorAvatar);
   }
   let cleanName = String(creatorHandle || creatorName || 'User').trim();
@@ -214,7 +217,7 @@ const getViewerAvatar = (creatorHandle, creatorName, creatorAvatar) => {
   if (/^\d+$/.test(cleanName) || cleanName.length === 0) {
     cleanName = 'User';
   }
-  return `https://ui-avatars.com/api/?name=${encodeURIComponent(cleanName)}&background=random`;
+  return generateOfflineAvatar(cleanName);
 };
 
 const postSeenlyVideoCommand = (iframe, command) => {
