@@ -53,6 +53,7 @@ import { globalUsernameRegistry } from '../services/globalUsernameRegistry';
 import { ipTrackerService } from '../services/ipTrackerService';
 import { supabase } from '../supabase';
 import { isVerifiedAdminSync } from '../utils/adminAuth';
+import { resolveCanonicalUser, syncCanonicalUserFields } from '../services/canonicalIdentityService';
 import versionData from '../version.json';
 import ThreadsView from './ThreadsView';
 import VerifiedBadge from './VerifiedBadge';
@@ -705,6 +706,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
 
       if (updatedUser) {
         setAdminData(updatedUser);
+        syncCanonicalUserFields(adminId, updatedUser);
         try {
           localStorage.setItem('SEENLY_CURRENT_USER', JSON.stringify(updatedUser));
           if (changedFields?.nameChanged) localStorage.setItem('userName', updatedUser.name || '');
@@ -839,10 +841,22 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         const list = Array.isArray(profData?.data) ? profData.data : Array.isArray(profData) ? profData : [];
         if (list.length > 0) {
           setAllUsers(list);
-          if (adminId) {
-            const me = list.find(a => String(a._id || a.id) === String(adminId) || String(a.uid) === String(adminId));
-            if (me) setAdminData(me);
-          }
+        }
+      }
+      // Refresh current user's identity strictly from Supabase canonical source (never overwrite from /api/profiles)
+      if (adminId) {
+        const canonicalMe = await resolveCanonicalUser({
+          uid: adminId,
+          email: localStorage.getItem('userEmail') || ''
+        });
+        if (canonicalMe) {
+          setAdminData(canonicalMe);
+          try {
+            localStorage.setItem('SEENLY_CURRENT_USER', JSON.stringify(canonicalMe));
+            localStorage.setItem('userHandle', canonicalMe.username || '');
+            localStorage.setItem('userName', canonicalMe.name || '');
+            localStorage.setItem('userAvatar', canonicalMe.avatar_url || '');
+          } catch (_) {}
         }
       }
     } catch (err) {
@@ -1144,14 +1158,17 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               try { localStorage.setItem('SEENLY_CACHE_USERS', JSON.stringify(finalUsers)); } catch (e) {}
 
               if (adminId) {
-                const me = finalUsers.find(a => String(a._id || a.id) === String(adminId) || String(a.uid) === String(adminId) || (a.email && a.email === localStorage.getItem('userEmail')));
-                if (me) {
-                  setAdminData(me);
+                const canonicalMe = await resolveCanonicalUser({
+                  uid: adminId,
+                  email: localStorage.getItem('userEmail') || ''
+                });
+                if (canonicalMe) {
+                  setAdminData(canonicalMe);
                   try {
-                    localStorage.setItem('SEENLY_CURRENT_USER', JSON.stringify(me));
-                    localStorage.setItem('userName', me.name || '');
-                    localStorage.setItem('userHandle', me.username || me.email?.split('@')[0] || '');
-                    localStorage.setItem('userAvatar', me.avatar_url || '');
+                    localStorage.setItem('SEENLY_CURRENT_USER', JSON.stringify(canonicalMe));
+                    localStorage.setItem('userName', canonicalMe.name || '');
+                    localStorage.setItem('userHandle', canonicalMe.username || '');
+                    localStorage.setItem('userAvatar', canonicalMe.avatar_url || '');
                   } catch (e) {}
                 }
               }

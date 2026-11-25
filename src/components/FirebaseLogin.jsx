@@ -8,6 +8,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '../supabase';
+import { resolveCanonicalUser } from '../services/canonicalIdentityService';
 import { auth, GoogleAuthProvider, isConfigured } from '../firebase';
 import { getAuth, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, RecaptchaVerifier, signInWithPhoneNumber, browserPopupRedirectResolver } from 'firebase/auth';
 import { LogIn, UserPlus, Mail, Lock, Sparkles, Flame, Fingerprint, Phone, CheckCircle, X } from 'lucide-react';
@@ -97,56 +98,19 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
         }
       }
 
-      // 0. Email-First Canonical Identity Resolution (Unifies Email/Password, Google OAuth & Quick Login to ONE account & DP)
+      // 0. Authoritative Supabase Canonical Identity Resolution (Never overwritten by legacy Render /api/profiles)
       const cleanEmail = String(user.email || '').trim().toLowerCase();
-      let canonicalProfile = null;
-      if (cleanEmail) {
-        try {
-          const { data: emailMap } = await supabase
-            .from('collections')
-            .select('document')
-            .eq('collection_name', 'email_identity_map')
-            .eq('id', `email_${cleanEmail}`)
-            .maybeSingle();
-
-          const mappedId = emailMap?.document?.canonical_user_id;
-          if (mappedId) {
-            const { data: admRow } = await supabase
-              .from('collections')
-              .select('document')
-              .eq('collection_name', 'admins')
-              .eq('id', mappedId)
-              .maybeSingle();
-            if (admRow?.document) {
-              canonicalProfile = { ...admRow.document, id: mappedId, _id: mappedId };
-            }
-          }
-          if (!canonicalProfile) {
-            const { data: admByEmail } = await supabase
-              .from('collections')
-              .select('*')
-              .eq('collection_name', 'admins')
-              .eq('document->>email', cleanEmail)
-              .limit(1)
-              .maybeSingle();
-            if (admByEmail?.document) {
-              canonicalProfile = { ...admByEmail.document, id: admByEmail.id, _id: admByEmail.id };
-            }
-          }
-        } catch (e) {
-          console.warn('Canonical email lookup notice:', e);
-        }
-      }
+      const canonicalProfile = await resolveCanonicalUser({
+        uid: user.uid,
+        email: cleanEmail,
+        displayName: user.displayName || '',
+        photoURL: user.photoURL || '',
+        phoneNumber: user.phoneNumber || ''
+      });
 
       if (data && data.success) {
-        const mergedProfile = canonicalProfile
-          ? {
-              ...data.profile,
-              ...canonicalProfile,
-              // Never overwrite user's existing custom avatar/username with Google's default when email matches
-              avatar_url: canonicalProfile.avatar_url || data.profile?.avatar_url || user.photoURL || ''
-            }
-          : data.profile;
+        // Backend is only used for session tokens; canonicalProfile is ALWAYS authoritative for id, username, name, avatar_url
+        const mergedProfile = canonicalProfile || data.profile;
 
         const finalId = mergedProfile?._id || mergedProfile?.id || user.uid;
         const issuedToken = data.nodeToken || ('firebase_session_' + finalId + '_' + Date.now());
@@ -154,6 +118,9 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
         localStorage.setItem('adminId', finalId);
         localStorage.setItem('userRole', mergedProfile?.role || 'user');
         localStorage.setItem('userEmail', cleanEmail || mergedProfile?.email || '');
+        localStorage.setItem('userName', mergedProfile?.name || '');
+        localStorage.setItem('userHandle', mergedProfile?.username || '');
+        localStorage.setItem('userAvatar', mergedProfile?.avatar_url || '');
         localStorage.setItem('SEENLY_CURRENT_USER', JSON.stringify(mergedProfile));
 
         // Deep Link Bridge for Chrome Mobile Web Auth
