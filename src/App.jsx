@@ -15,6 +15,7 @@ import PixelPerfectSocialApp from './components/PixelPerfectSocialApp';
 import AnalyticsDashboard from './components/AnalyticsDashboard';
 import { useNativeSetup } from './hooks/useNativeSetup';
 import GlobalNetworkMonitor from './components/GlobalNetworkMonitor';
+import SeenlyGlobalNotifier from './components/SeenlyGlobalNotifier';
 import { initVisitorTracking } from './utils/visitorTracker';
 
 function App() {
@@ -26,11 +27,14 @@ function App() {
       const tab = (params.get('tab') || params.get('page') || '').toLowerCase();
       const isAdmin = params.get('admin') === 'true' || params.get('admin') === '1' || params.get('dev') === 'true' || params.get('dev') === '1';
 
-      if (isAdmin || tab === 'developer' || tab === 'dev' || tab === 'admin' || tab === 'panel' || path === '/admin' || path === '/dev' || path === '/developer') {
-        return 'developer';
-      }
-      if (tab === 'analytics' || params.get('analytics') === 'true') {
-        return 'developer';
+      if (isAdmin || tab === 'developer' || tab === 'dev' || tab === 'admin' || tab === 'panel' || path === '/admin' || path === '/dev' || path === '/developer' || tab === 'analytics' || params.get('analytics') === 'true') {
+        const hasAuth = Boolean(localStorage.getItem('adminToken') && localStorage.getItem('adminId'));
+        const role = String(localStorage.getItem('userRole') || '').toLowerCase();
+        const email = String(localStorage.getItem('userEmail') || '').toLowerCase();
+        if (hasAuth && (role === 'superadmin' || email === 'vipno1official@gmail.com' || email === 'preetam638863@gmail.com')) {
+          return 'developer';
+        }
+        return 'main';
       }
       if (params.get('auth_mode') === 'mobile_app_redirect' || params.get('mode') === 'auth_bridge') {
         return 'auth_bridge';
@@ -160,6 +164,7 @@ function App() {
 
   return (
     <>
+      <SeenlyGlobalNotifier />
       <GlobalNetworkMonitor />
       <div style={{ position: 'relative', zIndex: 1 }} className={`app-root-container ${viewMode === 'phone' ? 'use-phone-layout' : 'use-desktop-layout'}`}>
         <PixelPerfectSocialApp viewMode={viewMode} setViewMode={handleToggleViewMode} />

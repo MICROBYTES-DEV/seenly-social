@@ -25,6 +25,7 @@ export default function UserSettingsPage({
   onLogout
 }) {
   const [activeSection, setActiveSection] = useState(null);
+  const [pickerSheet, setPickerSheet] = useState(null); // { key, title, value, options: [{ value, label, desc }] }
   const [localSettings, setLocalSettings] = useState(userSettings || featureStorageService.getDefaultSettings());
   const [ipHistory, setIpHistory] = useState([]);
   const [savingKey, setSavingKey] = useState('');
@@ -268,17 +269,27 @@ export default function UserSettingsPage({
               </button>
             </div>
 
-            <div className="px-4 py-3.5 flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => setPickerSheet({
+                key: 'language',
+                title: 'App language',
+                value: localSettings.language || 'en',
+                options: [
+                  { value: 'en', label: 'English', desc: 'Default interface language' },
+                  { value: 'hi', label: 'Hindi (हिन्दी)', desc: 'हिन्दी भाषा इंटरफ़ेस' }
+                ]
+              })}
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-[#FAF7EE]/60 transition-colors text-left cursor-pointer"
+            >
               <p className="text-[14px] font-semibold text-[#2B2315]">Language</p>
-              <select
-                value={localSettings.language || 'en'}
-                onChange={(e) => updateSetting('language', e.target.value, 'Language')}
-                className="text-[13px] font-semibold text-[#3A125E] bg-transparent focus:outline-none cursor-pointer"
-              >
-                <option value="en">English</option>
-                <option value="hi">Hindi (हिन्दी)</option>
-              </select>
-            </div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[13px] font-semibold text-[#3A125E]">
+                  {localSettings.language === 'hi' ? 'Hindi (हिन्दी)' : 'English'}
+                </span>
+                <ChevronRight size={16} strokeWidth={1.75} className="text-[#2B2315]/35" />
+              </div>
+            </button>
           </div>
         )}
 
@@ -286,37 +297,57 @@ export default function UserSettingsPage({
         {activeSection === 'privacy' && (
           <div className="space-y-5">
             <div className="bg-white rounded-2xl border border-[#2B2315]/10 divide-y divide-[#2B2315]/[0.07] overflow-hidden">
-              <div className="px-4 py-3.5 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setPickerSheet({
+                  key: 'privacy_mode',
+                  title: 'Account visibility',
+                  value: localSettings.privacy_mode || 'public',
+                  options: [
+                    { value: 'public', label: 'Public', desc: 'Anyone on Seenly can view your posts and clips' },
+                    { value: 'followers', label: 'Followers', desc: 'Only people who follow you can view' },
+                    { value: 'private', label: 'Private', desc: 'Only you can view your profile content' }
+                  ]
+                })}
+                className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-[#FAF7EE]/60 transition-colors text-left cursor-pointer"
+              >
                 <div>
                   <p className="text-[14px] font-semibold text-[#2B2315]">Account visibility</p>
                   <p className="text-[12px] text-[#2B2315]/55">Who can view your posts and clips</p>
                 </div>
-                <select
-                  value={localSettings.privacy_mode || 'public'}
-                  onChange={(e) => updateSetting('privacy_mode', e.target.value, 'Visibility')}
-                  className="text-[13px] font-semibold text-[#3A125E] bg-transparent focus:outline-none cursor-pointer"
-                >
-                  <option value="public">Public</option>
-                  <option value="followers">Followers</option>
-                  <option value="private">Private</option>
-                </select>
-              </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="text-[13px] font-semibold text-[#3A125E] capitalize">
+                    {localSettings.privacy_mode || 'public'}
+                  </span>
+                  <ChevronRight size={16} strokeWidth={1.75} className="text-[#2B2315]/35" />
+                </div>
+              </button>
 
-              <div className="px-4 py-3.5 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setPickerSheet({
+                  key: 'allow_messages_from',
+                  title: 'Direct messages',
+                  value: localSettings.allow_messages_from || 'everyone',
+                  options: [
+                    { value: 'everyone', label: 'Everyone', desc: 'Anyone can send you encrypted messages' },
+                    { value: 'following', label: 'Following', desc: 'Only people you follow can message you' },
+                    { value: 'nobody', label: 'Nobody', desc: 'Turn off incoming direct messages' }
+                  ]
+                })}
+                className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-[#FAF7EE]/60 transition-colors text-left cursor-pointer"
+              >
                 <div>
                   <p className="text-[14px] font-semibold text-[#2B2315]">Direct messages</p>
                   <p className="text-[12px] text-[#2B2315]/55">Who can message you</p>
                 </div>
-                <select
-                  value={localSettings.allow_messages_from || 'everyone'}
-                  onChange={(e) => updateSetting('allow_messages_from', e.target.value, 'Messages')}
-                  className="text-[13px] font-semibold text-[#3A125E] bg-transparent focus:outline-none cursor-pointer"
-                >
-                  <option value="everyone">Everyone</option>
-                  <option value="following">Following</option>
-                  <option value="nobody">Nobody</option>
-                </select>
-              </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="text-[13px] font-semibold text-[#3A125E] capitalize">
+                    {localSettings.allow_messages_from || 'everyone'}
+                  </span>
+                  <ChevronRight size={16} strokeWidth={1.75} className="text-[#2B2315]/35" />
+                </div>
+              </button>
 
               <div className="px-4 py-3.5 flex items-center justify-between gap-3">
                 <div>
@@ -428,6 +459,59 @@ export default function UserSettingsPage({
           </div>
         )}
       </div>
+
+      {/* Bespoke Seenly Option Picker Sheet (Replaces raw black browser <select>) */}
+      {pickerSheet && (
+        <div
+          className="fixed inset-0 z-[9999] bg-black/45 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4 animate-in fade-in duration-150"
+          onClick={() => setPickerSheet(null)}
+        >
+          <div
+            className="w-full sm:max-w-sm bg-[#FAF7EE] rounded-t-[26px] sm:rounded-[24px] border border-[#2B2315]/10 shadow-2xl overflow-hidden animate-in slide-in-from-bottom-5 duration-150"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="sm:hidden flex justify-center pt-2.5">
+              <div className="w-9 h-1 rounded-full bg-[#2B2315]/15" />
+            </div>
+            <div className="px-5 py-3.5 border-b border-[#2B2315]/10 flex items-center justify-between">
+              <h3 className="text-[15px] font-bold text-[#2B2315]">{pickerSheet.title}</h3>
+              <button
+                type="button"
+                onClick={() => setPickerSheet(null)}
+                className="text-xs font-semibold text-[#2B2315]/60 hover:text-[#2B2315] cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+            <div className="p-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              <div className="bg-white rounded-2xl border border-[#2B2315]/10 divide-y divide-[#2B2315]/[0.06] overflow-hidden">
+                {pickerSheet.options.map(opt => {
+                  const selected = pickerSheet.value === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => {
+                        updateSetting(pickerSheet.key, opt.value, pickerSheet.title);
+                        setPickerSheet(null);
+                      }}
+                      className="w-full px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-[#FAF7EE]/60 transition-colors text-left cursor-pointer"
+                    >
+                      <div>
+                        <p className={`text-[14px] font-semibold ${selected ? 'text-[#3A125E]' : 'text-[#2B2315]'}`}>
+                          {opt.label}
+                        </p>
+                        {opt.desc && <p className="text-[11.5px] text-[#2B2315]/55 mt-0.5">{opt.desc}</p>}
+                      </div>
+                      {selected && <Check size={17} strokeWidth={2.5} className="text-[#3A125E] shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
