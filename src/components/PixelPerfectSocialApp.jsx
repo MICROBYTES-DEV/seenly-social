@@ -2432,270 +2432,212 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
 
           </div>
 
-      {/* Redesigned Adaptive & Dynamic Edit Profile Studio */}
+      {/* Sleek Modern Edit Profile Sheet */}
       {showEditProfileModal && (
         <div
-          className="fixed inset-0 z-[999] flex items-end sm:items-center justify-center bg-[#150424]/70 backdrop-blur-md animate-in fade-in duration-200 sm:p-4"
+          className="fixed inset-0 z-[999] flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-md animate-in fade-in duration-200 sm:p-4"
           onClick={() => setShowEditProfileModal(false)}
         >
           <div
-            className="bg-[#FAF7EE] w-full sm:max-w-lg rounded-t-[28px] sm:rounded-[28px] max-h-[92dvh] flex flex-col shadow-[0_24px_60px_rgba(21,4,36,0.45)] border border-[#3A125E]/15 overflow-hidden animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-200"
+            className="bg-[#FAF7EE] w-full sm:max-w-[440px] rounded-t-[30px] sm:rounded-[28px] max-h-[92dvh] flex flex-col shadow-[0_24px_70px_rgba(0,0,0,0.32)] border border-black/10 overflow-hidden animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Mobile Drag Handle */}
-            <div className="sm:hidden flex justify-center pt-2.5 pb-1 bg-white">
-              <div className="w-10 h-1 rounded-full bg-[#3A125E]/20" />
+            {/* Mobile Sheet Handle */}
+            <div className="sm:hidden flex justify-center pt-2.5 pb-0.5">
+              <div className="w-9 h-1 rounded-full bg-black/15" />
             </div>
 
-            {/* Sticky Studio Header */}
-            <div className="px-5 py-3.5 bg-white border-b border-[#3A125E]/10 flex items-center justify-between shrink-0">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#3A125E] to-[#9333ea] flex items-center justify-center text-[#FFD700] shadow-xs">
-                  <UserCog size={16} />
-                </div>
-                <div>
-                  <h2 className="text-[#1F0A33] text-base font-black tracking-tight leading-tight">Edit Profile</h2>
-                  <p className="text-[11px] text-[#5A4A6B] font-medium">Instant live sync across Seenly</p>
-                </div>
-              </div>
-              <button
-                onClick={() => setShowEditProfileModal(false)}
-                className="w-8 h-8 rounded-full bg-[#FAF7EE] hover:bg-[#3A125E]/10 text-[#3A125E] flex items-center justify-center transition-colors cursor-pointer"
-                aria-label="Close Edit Profile"
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            {/* Scrollable Body */}
-            <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4 glassy-scrollbar">
-              {/* Live Mini Profile Preview + Interactive Avatar Studio */}
-              <div className="p-4 rounded-2xl bg-gradient-to-br from-[#3A125E] via-[#260942] to-[#150424] text-white shadow-md relative overflow-hidden">
-                <div className="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-[#FFD700]/15 blur-2xl pointer-events-none" />
-                <div className="flex items-center gap-4 relative z-10">
-                  <div className="relative shrink-0 group">
-                    <div
-                      className="w-20 h-20 rounded-full p-[2.5px] cursor-pointer transition-transform group-hover:scale-105"
-                      style={{ background: 'linear-gradient(135deg, #FFD700 0%, #9333ea 50%, #FFD700 100%)' }}
-                      onClick={() => editAvatarInputRef.current?.click()}
-                    >
-                      <div className="w-full h-full rounded-full overflow-hidden bg-[#150424] border-[1.5px] border-[#FAF7EE]">
-                        <img
-                          src={getRefinedAvatar(editName || editUsername || 'User', editAvatar)}
-                          alt="Avatar Preview"
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => editAvatarInputRef.current?.click()}
-                      className="absolute -bottom-0.5 -right-0.5 w-7 h-7 rounded-full bg-[#FFD700] text-[#3A125E] border-2 border-[#260942] flex items-center justify-center shadow-md hover:scale-110 transition-transform cursor-pointer"
-                      title="Upload New Photo"
-                    >
-                      <Camera size={13} strokeWidth={2.5} />
-                    </button>
-                    <input
-                      type="file"
-                      ref={editAvatarInputRef}
-                      className="hidden"
-                      accept="image/*"
-                      onChange={handleEditAvatarUpload}
-                    />
-                  </div>
-
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <h3 className="font-black text-base text-white truncate">
-                        {editName.trim() || 'Your Name'}
-                      </h3>
-                      {(adminData?.is_verified || adminData?.badge_type) && (
-                        <BadgeCheck size={15} className="text-[#FFD700] shrink-0" />
-                      )}
-                    </div>
-                    <p className="text-xs font-mono text-[#FFD700]/90 truncate">
-                      @{editUsername.trim().toLowerCase() || 'username'}
-                    </p>
-                    <p className="text-[11px] text-white/75 line-clamp-2 mt-1 leading-snug">
-                      {editBio.trim() || 'Add a short bio so people know what you create.'}
-                    </p>
-                    <div className="flex items-center gap-2 mt-2">
-                      <button
-                        type="button"
-                        onClick={() => editAvatarInputRef.current?.click()}
-                        className="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[10.5px] font-bold transition-colors cursor-pointer"
-                      >
-                        {isSavingProfile ? 'Uploading...' : 'Change Photo'}
-                      </button>
-                      {editAvatar && (
-                        <button
-                          type="button"
-                          onClick={() => setEditAvatar('')}
-                          className="px-2 py-1 rounded-lg bg-red-500/20 hover:bg-red-500/35 text-red-200 text-[10.5px] font-bold transition-colors cursor-pointer"
-                        >
-                          Remove
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Display Name */}
-              <div className="bg-white rounded-2xl p-3.5 border border-[#3A125E]/10 shadow-2xs">
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-[11px] text-[#3A125E] font-extrabold uppercase tracking-wider">Display Name</label>
-                  <span className="text-[10px] font-mono text-[#5A4A6B]">{editName.length}/40</span>
-                </div>
-                <input
-                  type="text"
-                  maxLength={40}
-                  placeholder="Enter your full name"
-                  className="bg-[#FAF7EE] border border-[#3A125E]/15 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-[#1F0A33] w-full focus:outline-none focus:border-[#3A125E] focus:ring-2 focus:ring-[#3A125E]/10 transition"
-                  value={editName}
-                  onChange={(e) => setEditName(e.target.value)}
-                />
-              </div>
-
-              {/* Username / Handle with O(1) Global Availability Badge */}
-              <div className="bg-white rounded-2xl p-3.5 border border-[#3A125E]/10 shadow-2xs">
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-[11px] text-[#3A125E] font-extrabold uppercase tracking-wider">Username Handle</label>
-                  {usernameStatus.checking ? (
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-[#3A125E] flex items-center gap-1">
-                      <RefreshCw size={10} className="animate-spin" /> Checking
-                    </span>
-                  ) : usernameStatus.available === true ? (
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 flex items-center gap-1">
-                      <Check size={10} strokeWidth={3} /> Available
-                    </span>
-                  ) : usernameStatus.available === false ? (
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700 flex items-center gap-1">
-                      <X size={10} strokeWidth={3} /> Unavailable
-                    </span>
-                  ) : null}
-                </div>
-                <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#3A125E]/60 font-bold text-sm">@</span>
-                  <input
-                    type="text"
-                    placeholder="your_unique_handle"
-                    className={`bg-[#FAF7EE] border rounded-xl py-2.5 pl-8 pr-9 text-sm font-mono font-bold text-[#1F0A33] w-full focus:outline-none transition ${
-                      usernameStatus.available === true
-                        ? 'border-emerald-500 focus:ring-2 focus:ring-emerald-500/15'
-                        : usernameStatus.available === false
-                          ? 'border-red-500 focus:ring-2 focus:ring-red-500/15'
-                          : 'border-[#3A125E]/15 focus:border-[#3A125E]'
-                    }`}
-                    value={editUsername}
-                    onChange={(e) => checkUsernameAvailability(e.target.value.toLowerCase())}
-                    maxLength={20}
-                  />
-                </div>
-                <div className="flex items-center justify-between mt-1.5 gap-2">
-                  <p className={`text-[11px] font-semibold ${
-                    usernameStatus.available === true ? 'text-emerald-700' :
-                    usernameStatus.available === false ? 'text-red-600' :
-                    'text-[#5A4A6B]'
-                  }`}>
-                    {usernameStatus.reason || '3-20 lowercase letters, numbers & underscores'}
-                  </p>
-                  <span className="text-[10px] font-mono text-[#5A4A6B] shrink-0">{editUsername.length}/20</span>
-                </div>
-              </div>
-
-              {/* Bio with Live Progress */}
-              <div className="bg-white rounded-2xl p-3.5 border border-[#3A125E]/10 shadow-2xs">
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-[11px] text-[#3A125E] font-extrabold uppercase tracking-wider">Bio</label>
-                  <span className={`text-[10px] font-mono ${editBio.length > 145 ? 'text-amber-600 font-bold' : 'text-[#5A4A6B]'}`}>
-                    {editBio.length}/160
-                  </span>
-                </div>
-                <textarea
-                  maxLength={160}
-                  placeholder="Share your vibe, role, or what you create..."
-                  className="bg-[#FAF7EE] border border-[#3A125E]/15 rounded-xl p-3 text-sm text-[#1F0A33] w-full focus:outline-none focus:border-[#3A125E] focus:ring-2 focus:ring-[#3A125E]/10 transition min-h-[78px] resize-none"
-                  value={editBio}
-                  onChange={(e) => setEditBio(e.target.value)}
-                />
-                <div className="w-full h-1 bg-[#3A125E]/10 rounded-full overflow-hidden mt-2">
-                  <div
-                    className="h-full bg-gradient-to-r from-[#3A125E] to-[#FFD700] transition-all duration-200"
-                    style={{ width: `${Math.min(100, (editBio.length / 160) * 100)}%` }}
-                  />
-                </div>
-              </div>
-
-              {/* Interactive Creator Tags */}
-              <div className="bg-white rounded-2xl p-3.5 border border-[#3A125E]/10 shadow-2xs">
-                <label className="text-[11px] text-[#3A125E] font-extrabold uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                  <Sparkles size={12} className="text-[#d4af37]" /> Creator & Interest Tags
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. Creator, Music, Photography, DU Student"
-                  className="bg-[#FAF7EE] border border-[#3A125E]/15 rounded-xl px-3.5 py-2.5 text-sm text-[#1F0A33] w-full focus:outline-none focus:border-[#3A125E] transition"
-                  value={editTags}
-                  onChange={(e) => setEditTags(e.target.value)}
-                />
-                <div className="flex flex-wrap gap-1.5 mt-2.5">
-                  {['Creator', 'Dancer', 'Music', 'Photography', 'Tech', 'DU Student'].map((preset) => {
-                    const activeList = editTags.split(',').map(t => t.trim()).filter(Boolean);
-                    const isSelected = activeList.some(t => t.toLowerCase() === preset.toLowerCase());
-                    return (
-                      <button
-                        key={preset}
-                        type="button"
-                        onClick={() => {
-                          if (isSelected) {
-                            setEditTags(activeList.filter(t => t.toLowerCase() !== preset.toLowerCase()).join(', '));
-                          } else {
-                            setEditTags([...activeList, preset].join(', '));
-                          }
-                        }}
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all cursor-pointer ${
-                          isSelected
-                            ? 'bg-[#3A125E] text-[#FFD700] border-[#3A125E]'
-                            : 'bg-[#FAF7EE] text-[#3A125E]/80 border-[#3A125E]/15 hover:border-[#3A125E]/40'
-                        }`}
-                      >
-                        {isSelected ? '✓ ' : '+ '}{preset}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            {/* Sticky Footer */}
-            <div className="px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-white border-t border-[#3A125E]/10 flex items-center gap-3 shrink-0">
+            {/* Minimal Header */}
+            <div className="px-5 pt-3.5 pb-3 flex items-center justify-between shrink-0">
               <button
                 type="button"
                 onClick={() => setShowEditProfileModal(false)}
-                className="flex-1 py-2.5 rounded-xl border border-[#3A125E]/20 text-[#3A125E] font-bold text-sm hover:bg-[#FAF7EE] transition cursor-pointer"
+                className="text-[13px] font-semibold text-[#5A4A6B] hover:text-[#1F0A33] transition-colors cursor-pointer"
               >
                 Cancel
               </button>
+              <h2 className="text-[15px] font-extrabold text-[#1F0A33] tracking-tight">Edit profile</h2>
               <button
                 type="button"
                 onClick={handleSaveEditProfile}
                 disabled={isSavingProfile || (editUsername.trim().length >= 3 && usernameStatus.available === false)}
-                className={`flex-[2] py-2.5 rounded-xl font-extrabold text-sm transition flex items-center justify-center gap-2 ${
+                className={`text-[13px] font-extrabold transition-colors ${
                   isSavingProfile || (editUsername.trim().length >= 3 && usernameStatus.available === false)
-                    ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                    : 'bg-gradient-to-r from-[#3A125E] via-[#581c87] to-[#3A125E] text-[#FFD700] shadow-[0_6px_20px_rgba(58,18,94,0.3)] hover:opacity-95 active:scale-[0.99] cursor-pointer'
+                    ? 'text-gray-400 cursor-not-allowed'
+                    : 'text-[#3A125E] hover:opacity-75 cursor-pointer'
                 }`}
               >
-                {isSavingProfile ? (
-                  <>
-                    <RefreshCw size={15} className="animate-spin" /> Saving...
-                  </>
-                ) : (
-                  <>
-                    <Check size={15} strokeWidth={3} /> Save Profile
-                  </>
-                )}
+                {isSavingProfile ? 'Saving...' : 'Done'}
+              </button>
+            </div>
+
+            {/* Scrollable Body */}
+            <div className="flex-1 overflow-y-auto px-5 pb-6 space-y-5 glassy-scrollbar">
+              {/* Centered Minimal Avatar */}
+              <div className="flex flex-col items-center pt-1">
+                <div className="relative group cursor-pointer" onClick={() => editAvatarInputRef.current?.click()}>
+                  <div
+                    className="w-[88px] h-[88px] rounded-full p-[2.5px] transition-transform duration-200 group-hover:scale-105"
+                    style={{ background: 'linear-gradient(135deg, #3A125E 0%, #FFD700 50%, #3A125E 100%)' }}
+                  >
+                    <div className="w-full h-full rounded-full overflow-hidden bg-white p-[2px]">
+                      <img
+                        src={getRefinedAvatar(editName || editUsername || 'User', editAvatar)}
+                        alt="Avatar"
+                        className="w-full h-full object-cover rounded-full"
+                      />
+                    </div>
+                  </div>
+                  <div className="absolute bottom-0 right-0 w-7 h-7 rounded-full bg-[#1F0A33] text-white border-2 border-[#FAF7EE] flex items-center justify-center shadow-sm">
+                    <Camera size={12} />
+                  </div>
+                  <input
+                    type="file"
+                    ref={editAvatarInputRef}
+                    className="hidden"
+                    accept="image/*"
+                    onChange={handleEditAvatarUpload}
+                  />
+                </div>
+                <div className="flex items-center gap-3 mt-2.5">
+                  <button
+                    type="button"
+                    onClick={() => editAvatarInputRef.current?.click()}
+                    className="text-xs font-bold text-[#3A125E] hover:underline cursor-pointer"
+                  >
+                    {isSavingProfile ? 'Uploading...' : 'Change photo'}
+                  </button>
+                  {editAvatar && (
+                    <>
+                      <span className="text-black/20 text-xs">•</span>
+                      <button
+                        type="button"
+                        onClick={() => setEditAvatar('')}
+                        className="text-xs font-semibold text-red-600 hover:underline cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {/* Unified Sleek Grouped Form */}
+              <div className="bg-white rounded-2xl border border-black/[0.07] shadow-[0_2px_12px_rgba(0,0,0,0.03)] divide-y divide-black/[0.06] overflow-hidden">
+                {/* Name Row */}
+                <div className="px-4 py-3 flex flex-col gap-1">
+                  <div className="flex items-center justify-between">
+                    <label className="text-[11px] font-bold text-[#5A4A6B] uppercase tracking-wider">Name</label>
+                    <span className="text-[10px] text-gray-400 font-medium">{editName.length}/40</span>
+                  </div>
+                  <input
+                    type="text"
+                    maxLength={40}
+                    placeholder="Your name"
+                    className="w-full bg-transparent text-[14px] font-semibold text-[#1F0A33] placeholder:text-gray-400 focus:outline-none"
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                  />
+                </div>
+
+                {/* Username Row */}
+                <div className="px-4 py-3 flex flex-col gap-1">
+                  <div className="flex items-center justify-between">
+                    <label className="text-[11px] font-bold text-[#5A4A6B] uppercase tracking-wider">Username</label>
+                    {usernameStatus.checking ? (
+                      <span className="text-[10px] font-semibold text-[#3A125E] flex items-center gap-1">
+                        <RefreshCw size={10} className="animate-spin" /> Checking
+                      </span>
+                    ) : usernameStatus.available === true ? (
+                      <span className="text-[10px] font-bold text-emerald-600 flex items-center gap-0.5">
+                        <Check size={11} strokeWidth={2.5} /> {usernameStatus.reason === 'This is your current handle' ? 'Current' : 'Available'}
+                      </span>
+                    ) : usernameStatus.available === false ? (
+                      <span className="text-[10px] font-bold text-red-600 flex items-center gap-0.5">
+                        <X size={11} strokeWidth={2.5} /> {usernameStatus.reason || 'Unavailable'}
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="flex items-center gap-0.5">
+                    <span className="text-[14px] font-semibold text-gray-400 select-none">@</span>
+                    <input
+                      type="text"
+                      placeholder="username"
+                      maxLength={20}
+                      className="w-full bg-transparent text-[14px] font-semibold text-[#1F0A33] placeholder:text-gray-400 focus:outline-none"
+                      value={editUsername}
+                      onChange={(e) => checkUsernameAvailability(e.target.value.toLowerCase())}
+                    />
+                  </div>
+                </div>
+
+                {/* Bio Row */}
+                <div className="px-4 py-3 flex flex-col gap-1">
+                  <div className="flex items-center justify-between">
+                    <label className="text-[11px] font-bold text-[#5A4A6B] uppercase tracking-wider">Bio</label>
+                    <span className="text-[10px] text-gray-400 font-medium">{editBio.length}/160</span>
+                  </div>
+                  <textarea
+                    maxLength={160}
+                    rows={2}
+                    placeholder="Write a short bio..."
+                    className="w-full bg-transparent text-[14px] text-[#1F0A33] placeholder:text-gray-400 focus:outline-none resize-none leading-snug"
+                    value={editBio}
+                    onChange={(e) => setEditBio(e.target.value)}
+                  />
+                </div>
+
+                {/* Interests Row */}
+                <div className="px-4 py-3 flex flex-col gap-2">
+                  <label className="text-[11px] font-bold text-[#5A4A6B] uppercase tracking-wider">Interests</label>
+                  <input
+                    type="text"
+                    placeholder="Creator, Music, Photography..."
+                    className="w-full bg-transparent text-[13.5px] text-[#1F0A33] placeholder:text-gray-400 focus:outline-none"
+                    value={editTags}
+                    onChange={(e) => setEditTags(e.target.value)}
+                  />
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    {['Creator', 'Dancer', 'Music', 'Photography', 'Tech', 'DU Student'].map((preset) => {
+                      const activeList = editTags.split(',').map(t => t.trim()).filter(Boolean);
+                      const isSelected = activeList.some(t => t.toLowerCase() === preset.toLowerCase());
+                      return (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => {
+                            if (isSelected) {
+                              setEditTags(activeList.filter(t => t.toLowerCase() !== preset.toLowerCase()).join(', '));
+                            } else {
+                              setEditTags([...activeList, preset].join(', '));
+                            }
+                          }}
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
+                            isSelected
+                              ? 'bg-[#3A125E] text-white'
+                              : 'bg-[#FAF7EE] text-[#5A4A6B] hover:bg-black/5'
+                          }`}
+                        >
+                          {preset}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Primary Save CTA */}
+              <button
+                type="button"
+                onClick={handleSaveEditProfile}
+                disabled={isSavingProfile || (editUsername.trim().length >= 3 && usernameStatus.available === false)}
+                className={`w-full py-3 rounded-2xl font-bold text-sm transition mb-[env(safe-area-inset-bottom)] ${
+                  isSavingProfile || (editUsername.trim().length >= 3 && usernameStatus.available === false)
+                    ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                    : 'bg-[#3A125E] text-white hover:bg-[#2a0c46] shadow-[0_8px_24px_rgba(58,18,94,0.22)] active:scale-[0.99] cursor-pointer'
+                }`}
+              >
+                {isSavingProfile ? 'Saving changes...' : 'Save changes'}
               </button>
             </div>
           </div>
