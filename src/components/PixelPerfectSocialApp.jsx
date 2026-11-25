@@ -707,6 +707,45 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     }
   }, [adminId, adminData]);
 
+  // Canonical live refresh helper (used by Realtime Sync and ProfileDashboard)
+  const fetchAllData = useCallback(async () => {
+    try {
+      const now = Date.now();
+      const [newsRes, reelsRes, profilesRes] = await Promise.all([
+        fetch(`${API_URL}/api/news?_t=${now}`),
+        fetch(`${API_URL}/api/reels?_t=${now}`),
+        fetch(`${API_URL}/api/profiles?_t=${now}`)
+      ]);
+      if (newsRes.ok) {
+        const newsData = await newsRes.json();
+        if (Array.isArray(newsData?.data)) {
+          setFeed(rankFeed(newsData.data, adminId));
+        }
+      }
+      if (reelsRes.ok) {
+        const reelsData = await reelsRes.json();
+        if (Array.isArray(reelsData?.data)) {
+          const norm = reelsData.data.map(normalizeReelData);
+          setAllReelsFull(norm);
+          setReelsFeed(norm);
+        }
+      }
+      if (profilesRes.ok) {
+        const profData = await profilesRes.json();
+        const list = Array.isArray(profData?.data) ? profData.data : Array.isArray(profData) ? profData : [];
+        if (list.length > 0) {
+          setAllUsers(list);
+          if (adminId) {
+            const me = list.find(a => String(a._id || a.id) === String(adminId) || String(a.uid) === String(adminId));
+            if (me) setAdminData(me);
+          }
+        }
+      }
+    } catch (err) {
+      console.warn('Live refresh notice:', err);
+    }
+  }, [adminId, rankFeed]);
+
   // ─── Ultra-Low Latency Global Realtime Live Sync (Posts, Feed, Chat, Clips) ───
   useEffect(() => {
     realtimeSyncService.init(adminId);
