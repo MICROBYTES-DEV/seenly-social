@@ -290,25 +290,34 @@ export const featureStorageService = {
     }
   },
 
-  applyMusicTrack(userId, username, track) {
+  async applyMusicTrack(userId, username, track) {
     try {
       const payload = {
-        id: track.id || track._id,
+        id: track.id || track._id || track.track_id,
         title: track.title,
         artist: track.artist || 'Artist',
         audio_url: track.audio_url || track.url,
+        cover_url: track.cover_url || track.thumbnail || '',
         applied_at: new Date().toISOString()
       };
-      localStorage.setItem('seenly_applied_music_track', JSON.stringify(payload));
 
       if (userId) {
-        this.logFeatureActivity({
-          userId: String(userId).trim(),
-          username,
-          featureName: 'music',
-          action: 'apply_music_to_media',
-          details: payload
-        });
+        const cleanUid = String(userId).trim();
+        await Promise.all([
+          supabase.from('collections').upsert([{
+            id: `applied_music_${cleanUid}`,
+            collection_name: 'user_applied_music',
+            document: { user_id: cleanUid, username, ...payload },
+            updated_at: payload.applied_at
+          }], { onConflict: 'id' }),
+          this.logFeatureActivity({
+            userId: cleanUid,
+            username,
+            featureName: 'music',
+            action: 'apply_music_to_media',
+            details: payload
+          })
+        ]);
       }
       return true;
     } catch (e) {
@@ -316,13 +325,23 @@ export const featureStorageService = {
     }
   },
 
-  getAppliedMusicTrack() {
+  async getAppliedMusicTrackCloud(userId) {
+    if (!userId) return null;
     try {
-      const item = localStorage.getItem('seenly_applied_music_track');
-      return item ? JSON.parse(item) : null;
+      const { data } = await supabase
+        .from('collections')
+        .select('document')
+        .eq('collection_name', 'user_applied_music')
+        .eq('id', `applied_music_${String(userId).trim()}`)
+        .maybeSingle();
+      return data?.document || null;
     } catch (e) {
       return null;
     }
+  },
+
+  getAppliedMusicTrack() {
+    return null;
   },
 
   // ----------------------------------------------------

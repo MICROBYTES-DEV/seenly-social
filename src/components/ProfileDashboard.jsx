@@ -87,20 +87,21 @@ export default function ProfileDashboard({
 
   const loadUserFeatures = async () => {
     try {
-      const [reels, music, archived, logins, settings, follows] = await Promise.all([
+      const [reels, music, archived, logins, settings, follows, appliedCloud] = await Promise.all([
         featureStorageService.getSavedReels(effectiveUserId),
         featureStorageService.getSavedMusic(effectiveUserId),
         featureStorageService.getArchivedPosts(effectiveUserId),
         featureStorageService.getUserLoginRecords(effectiveUserId),
         featureStorageService.getUserSettings(effectiveUserId, effectiveUsername),
-        socialFollowService.getFollowSummary(effectiveUserId, adminId)
+        socialFollowService.getFollowSummary(effectiveUserId, adminId),
+        featureStorageService.getAppliedMusicTrackCloud(effectiveUserId)
       ]);
       setSavedReels(reels || []);
       setSavedMusic(music || []);
       setArchivedPosts(archived || []);
       setLoginRecords(logins || []);
       setUserSettings(settings || featureStorageService.getDefaultSettings());
-      setAppliedMusic(featureStorageService.getAppliedMusicTrack());
+      setAppliedMusic(appliedCloud);
       if (follows) setFollowSummary(follows);
     } catch (e) {
       console.warn('Failed to load user features:', e);

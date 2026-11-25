@@ -8,9 +8,10 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { 
   Play, Pause, Search, Music, X, Globe, Database, Heart, Volume2, 
-  Check, Flame, Sparkles, Disc3, ShieldCheck, Pin, PinOff, Sliders, ChevronRight, ChevronDown, Radio, Zap, Layers, RefreshCw, PlusCircle, SkipBack, SkipForward, Repeat, Repeat1, Video
+  Check, Flame, Sparkles, Disc3, ShieldCheck, Pin, PinOff, Sliders, ChevronRight, ChevronDown, Radio, Zap, Layers, RefreshCw, PlusCircle, SkipBack, SkipForward, Repeat, Repeat1, Video, Bookmark
 } from 'lucide-react';
 import { supabase } from '../supabase';
+import { featureStorageService } from '../services/featureStorageService';
 import { 
   getUserMusicVector, recordMusicActivity, getAdminTrendingPins, 
   fetchMasterAdminTrendingPins, saveAdminTrendingPins,
@@ -107,14 +108,9 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
   const [editingPinTrack, setEditingPinTrack] = useState(null);
   const [pinRankInput, setPinRankInput] = useState(1);
 
-  const [favoriteTrackIds, setFavoriteTrackIds] = useState(() => {
-    try {
-      const saved = localStorage.getItem('seenly_favorite_tracks');
-      return saved ? JSON.parse(saved) : [];
-    } catch (e) {
-      return [];
-    }
-  });
+  const [favoriteTrackIds, setFavoriteTrackIds] = useState([]);
+  const [savedCloudIds, setSavedCloudIds] = useState([]);
+  const [savingTrackId, setSavingTrackId] = useState('');
 
   const audioRef = useRef(new Audio());
   const debounceTimerRef = useRef(null);
@@ -122,19 +118,27 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
 
   useEffect(() => { sessionStorage.setItem('music_lib_loop', loopMode); }, [loopMode]);
 
-  // Check Admin Status & Load Admin Pins with Cloud Sync
+  // Check Admin Status & Load Admin Pins + Cloud Saved Music
   useEffect(() => {
-    const adminToken = localStorage.getItem('adminToken');
-    const devSecret = localStorage.getItem('developerToken') || localStorage.getItem('adminToken');
-    setIsAdmin(!!(adminToken || devSecret));
+    const userRole = String(localStorage.getItem('userRole') || '').toLowerCase();
+    const userEmail = String(localStorage.getItem('userEmail') || '').toLowerCase();
+    setIsAdmin(userRole === 'superadmin' || userEmail === 'vipno1official@gmail.com' || userEmail === 'preetam638863@gmail.com');
     setAdminPins(getAdminTrendingPins());
     
-    // Asynchronously fetch latest master pins from cloud DB
     fetchMasterAdminTrendingPins().then(cloudPins => {
       if (Array.isArray(cloudPins) && cloudPins.length > 0) {
         setAdminPins(cloudPins);
       }
     });
+
+    const uid = localStorage.getItem('adminId');
+    if (isOpen && uid) {
+      featureStorageService.getSavedMusic(uid).then(rows => {
+        const ids = (rows || []).map(r => String(r.track_id || r.id));
+        setSavedCloudIds(ids);
+        setFavoriteTrackIds(ids);
+      }).catch(() => {});
+    }
   }, [isOpen]);
 
   // Smart RAM Cache & Memory Cleanup (Prevents Chrome Tab Lag / Crash)
@@ -252,27 +256,38 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
     recordMusicActivity(track, action === 'heart' ? 'favorite' : 'use_in_clips');
   };
 
-  // Toggle Favorite
+  // Toggle Cloud Save Music (100% Cloud-side Supabase `saved_music`, zero localStorage reliance)
   const toggleFavorite = async (e, track) => {
     e.stopPropagation();
-    const trackId = track._id || track.id || track.audio_url;
-    let updated;
-    if (favoriteTrackIds.includes(trackId)) {
-      updated = favoriteTrackIds.filter(id => id !== trackId);
-    } else {
-      updated = [...favoriteTrackIds, trackId];
-      await persistTrackToDatabase(track, 'heart');
-
-      try {
-        const storedFavorites = JSON.parse(localStorage.getItem('seenly_favorite_objects') || '[]');
-        if (!storedFavorites.some(t => (t._id || t.id || t.audio_url) === trackId)) {
-          storedFavorites.push(track);
-          localStorage.setItem('seenly_favorite_objects', JSON.stringify(storedFavorites));
-        }
-      } catch (err) {}
+    const uid = localStorage.getItem('adminId');
+    const uname = localStorage.getItem('userHandle') || 'user';
+    if (!uid) {
+      window.alert('Please sign in to save music to your cloud account.');
+      return;
     }
-    setFavoriteTrackIds(updated);
-    localStorage.setItem('seenly_favorite_tracks', JSON.stringify(updated));
+
+    const trackId = String(track._id || track.id || track.audio_url || track.title);
+    const isAlreadySaved = savedCloudIds.includes(trackId) || favoriteTrackIds.includes(trackId);
+    setSavingTrackId(trackId);
+
+    try {
+      if (isAlreadySaved) {
+        const ok = await featureStorageService.unsaveMusic(uid, trackId, uname);
+        if (ok) {
+          setSavedCloudIds(prev => prev.filter(id => id !== trackId));
+          setFavoriteTrackIds(prev => prev.filter(id => id !== trackId));
+        }
+      } else {
+        const ok = await featureStorageService.saveMusic({ userId: uid, username: uname, track });
+        await persistTrackToDatabase(track, 'heart');
+        if (ok) {
+          setSavedCloudIds(prev => [...prev, trackId]);
+          setFavoriteTrackIds(prev => [...prev, trackId]);
+        }
+      }
+    } finally {
+      setSavingTrackId('');
+    }
   };
 
   // Admin Pin / Unpin to Trending
@@ -999,10 +1014,16 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
 
                       <button 
                         onClick={(e) => toggleFavorite(e, track)}
-                        title={isFav ? "Saved to Favorites" : "Save to Favorites"}
-                        className={`p-2 rounded-full transition-all active:scale-90 ${isFav ? 'bg-red-50 text-red-500' : 'bg-gray-50 hover:bg-gray-100 text-gray-400 hover:text-red-400'}`}
+                        disabled={savingTrackId === String(track._id || track.id || track.audio_url || track.title)}
+                        title={isFav ? "Saved to your Cloud Music" : "Save Music to Cloud"}
+                        className={`px-2.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1 transition-all active:scale-90 cursor-pointer ${
+                          isFav
+                            ? 'bg-[#3A125E] text-[#FFD700]'
+                            : 'bg-gray-100 hover:bg-purple-50 text-gray-600 hover:text-[#3A125E]'
+                        }`}
                       >
-                        <Heart size={16} fill={isFav ? "currentColor" : "none"} />
+                        <Bookmark size={13} fill={isFav ? "currentColor" : "none"} />
+                        <span>{isFav ? 'Saved' : 'Save'}</span>
                       </button>
                       
                       <button 
