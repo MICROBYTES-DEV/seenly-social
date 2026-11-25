@@ -607,8 +607,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     try {
       const parsedTags = editTags.split(',').map(t => t.trim()).filter(Boolean);
 
-      // 1. Atomic canonical save to Supabase + Dedicated Interests DB (only runs when real changes exist)
-      const { profile: updatedUser } = await globalUsernameRegistry.saveCanonicalProfile({
+      // 1. True Delta Patch Save (only writes the exact changed fields/tables; unchanged DP/username/etc. are untouched)
+      const { profile: updatedUser, deltaPatch, changedFields } = await globalUsernameRegistry.saveCanonicalProfile({
         userId: adminId,
         oldUsername: adminData?.username || '',
         oldProfile: adminData,
@@ -619,29 +619,25 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         avatar_url: editAvatar
       });
 
-      // 2. Non-blocking sync to Render backend if online
-      fetch(`${API_URL}/api/profile`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify({
-          name: updatedUser.name,
-          bio: editBio,
-          tags: parsedTags,
-          username: updatedUser.username,
-          avatar_url: updatedUser.avatar_url
-        })
-      }).catch(() => {});
+      // 2. Non-blocking delta sync to Render backend ONLY with the changed fields
+      if (deltaPatch && Object.keys(deltaPatch).length > 0) {
+        fetch(`${API_URL}/api/profile`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+          },
+          body: JSON.stringify(deltaPatch)
+        }).catch(() => {});
+      }
 
       if (updatedUser) {
         setAdminData(updatedUser);
         try {
           localStorage.setItem('SEENLY_CURRENT_USER', JSON.stringify(updatedUser));
-          localStorage.setItem('userName', updatedUser.name || '');
-          localStorage.setItem('userHandle', updatedUser.username || '');
-          localStorage.setItem('userAvatar', updatedUser.avatar_url || '');
+          if (changedFields?.nameChanged) localStorage.setItem('userName', updatedUser.name || '');
+          if (changedFields?.usernameChanged) localStorage.setItem('userHandle', updatedUser.username || '');
+          if (changedFields?.avatarChanged) localStorage.setItem('userAvatar', updatedUser.avatar_url || '');
         } catch (e) {}
 
         setAllUsers(prev => (prev || []).map(u => 
@@ -650,33 +646,38 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             : u
         ));
 
-        const applyReelUpdate = (reel) => {
-          if (String(reel.creator_id) === String(adminId)) {
-            return {
-              ...reel,
-              creator_name: updatedUser.name,
-              creator_handle: updatedUser.username,
-              creator_avatar: updatedUser.avatar_url
-            };
-          }
-          return reel;
-        };
+        // Only update reels/posts in UI memory if identity/avatar/name/handle actually changed
+        if (changedFields?.nameChanged || changedFields?.usernameChanged || changedFields?.avatarChanged) {
+          const applyReelUpdate = (reel) => {
+            if (String(reel.creator_id) === String(adminId)) {
+              return {
+                ...reel,
+                creator_name: updatedUser.name,
+                creator_handle: updatedUser.username,
+                creator_avatar: updatedUser.avatar_url
+              };
+            }
+            return reel;
+          };
 
-        setReelsFeed(prev => (prev || []).map(applyReelUpdate));
-        setAllReelsFull(prev => (prev || []).map(applyReelUpdate));
-        setStatuses(prev => (prev || []).map(applyReelUpdate));
+          setReelsFeed(prev => (prev || []).map(applyReelUpdate));
+          setAllReelsFull(prev => (prev || []).map(applyReelUpdate));
+          setStatuses(prev => (prev || []).map(applyReelUpdate));
+        }
 
-        setFeed(prev => rankFeed((prev || []).map(post => {
-          if (String(post.author_id) === String(adminId)) {
-            return {
-              ...post,
-              author_name: updatedUser.name,
-              author_handle: updatedUser.username,
-              author_avatar: updatedUser.avatar_url
-            };
-          }
-          return post;
-        }), adminId));
+        if (changedFields?.nameChanged || changedFields?.usernameChanged || changedFields?.avatarChanged || changedFields?.tagsChanged) {
+          setFeed(prev => rankFeed((prev || []).map(post => {
+            if (String(post.author_id) === String(adminId)) {
+              return {
+                ...post,
+                author_name: updatedUser.name,
+                author_handle: updatedUser.username,
+                author_avatar: updatedUser.avatar_url
+              };
+            }
+            return post;
+          }), adminId));
+        }
 
         setShowEditProfileModal(false);
       }
