@@ -705,7 +705,7 @@ export default function ProfileDashboard({
             {profileActiveTab === 'tools' && (
               <div className="flex flex-col gap-4 text-xs">
                 
-                {/* Account Overview Card */}
+                {/* Account Overview & Deep Settings Card */}
                 <div className="p-3.5 rounded-xl bg-[#11261c] border border-white/10 flex items-center justify-between gap-3">
                   <div>
                     <div className="text-[11px] font-bold text-[#d4af37] flex items-center gap-1.5">
@@ -716,12 +716,13 @@ export default function ProfileDashboard({
                       Signed in as <span className="text-white font-semibold">@{effectiveUsername}</span>
                     </p>
                   </div>
-                  {isOwnProfile && openEditProfileModal && (
+                  {isOwnProfile && (
                     <button
-                      onClick={() => openEditProfileModal()}
-                      className="px-3 py-1.5 rounded-lg bg-[#d4af37] text-[#11261c] font-bold text-[11px] cursor-pointer hover:opacity-90 transition-opacity"
+                      onClick={() => setShowFullSettingsPage(true)}
+                      className="px-3.5 py-2 rounded-xl bg-[#d4af37] text-[#11261c] font-black text-[11px] flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity shrink-0 shadow-sm"
                     >
-                      Edit Profile
+                      <Settings size={13} />
+                      Deep Settings
                     </button>
                   )}
                 </div>
@@ -793,12 +794,12 @@ export default function ProfileDashboard({
                   {loginRecords.length > 0 ? (
                     <div className="divide-y divide-white/5">
                       {loginRecords.slice(0, 3).map((l, i) => (
-                        <div key={l.id || i} className="py-1.5 flex items-center justify-between text-[11px]">
-                          <span className="text-white/85 truncate flex items-center gap-1.5">
-                            <Smartphone size={12} className="text-[#d4af37]" />
-                            {l.device_info || 'Web Browser'}
+                        <div key={l.id || i} className="py-1.5 flex items-center justify-between gap-3 text-[11px]">
+                          <span className="text-white/85 truncate flex items-center gap-1.5 min-w-0">
+                            <Smartphone size={12} className="text-[#d4af37] shrink-0" />
+                            <span className="truncate">{l.device_info || 'Web Browser'}</span>
                           </span>
-                          <span className="text-white/45 text-[10px]">
+                          <span className="text-white/45 text-[10px] shrink-0">
                             {new Date(l.created_at).toLocaleDateString()}
                           </span>
                         </div>
@@ -808,17 +809,6 @@ export default function ProfileDashboard({
                     <div className="text-white/50 text-[11px]">Current session active.</div>
                   )}
                 </div>
-
-                {/* Open Full Deep Settings Page */}
-                {isOwnProfile && (
-                  <button
-                    onClick={() => setShowFullSettingsPage(true)}
-                    className="w-full py-3 rounded-xl bg-[#d4af37] text-[#11261c] font-black text-xs flex items-center justify-center gap-2 cursor-pointer hover:opacity-95 transition-opacity shadow-md"
-                  >
-                    <Settings size={15} />
-                    Open Full Settings & Privacy Center
-                  </button>
-                )}
 
               </div>
             )}
