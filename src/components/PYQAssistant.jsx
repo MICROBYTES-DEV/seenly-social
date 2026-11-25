@@ -11,7 +11,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { 
   FileText, Download, Share2, Copy, Check, Search, Upload, Trash2, 
-  Sparkles, ExternalLink, GraduationCap, X, Send, Eye, ShieldCheck, RefreshCw 
+  Sparkles, ExternalLink, GraduationCap, X, Send, Eye, ShieldCheck, RefreshCw, Bookmark 
 } from 'lucide-react';
 import { supabase } from '../supabase';
 import { featureStorageService } from '../services/featureStorageService';
@@ -27,6 +27,12 @@ export default function PYQAssistant({ adminData }) {
   const [highlightedPaperId, setHighlightedPaperId] = useState(null);
   const [activeSharePaper, setActiveSharePaper] = useState(null);
   const [copiedLink, setCopiedLink] = useState(false);
+
+  // In-app viewer & Cloud-saved PYQs
+  const [viewingPaper, setViewingPaper] = useState(null);
+  const [savedPyqIds, setSavedPyqIds] = useState([]);
+  const [savingPyqId, setSavingPyqId] = useState('');
+  const [showSavedOnly, setShowSavedOnly] = useState(false);
 
   // Upload States
   const [libDept, setLibDept] = useState('');
@@ -284,8 +290,119 @@ export default function PYQAssistant({ adminData }) {
     }
   };
 
+  // Load user's Cloud-Saved PYQs from Supabase collections
+  useEffect(() => {
+    const uid = adminData?.id || (typeof window !== 'undefined' ? localStorage.getItem('adminId') : '');
+    if (!uid) {
+      setSavedPyqIds([]);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const { data, error } = await supabase
+          .from('collections')
+          .select('document')
+          .eq('collection_name', 'saved_pyq')
+          .eq('document->>user_id', String(uid));
+        if (!error && Array.isArray(data) && !cancelled) {
+          const ids = data
+            .map((row) => String(row?.document?.paper_id || ''))
+            .filter(Boolean);
+          setSavedPyqIds(ids);
+        }
+      } catch (err) {
+        console.warn('Could not load saved PYQs:', err);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [adminData?.id]);
+
+  // Cloud Save / Unsave PYQ Paper
+  const toggleSavePyq = async (item) => {
+    const uid = adminData?.id || (typeof window !== 'undefined' ? localStorage.getItem('adminId') : '');
+    if (!uid) {
+      alert('Please sign in to save PYQs to your cloud library.');
+      return;
+    }
+    const paperId = String(item.id || item.$id || '');
+    if (!paperId) return;
+    const docId = `pyq_${uid}__${paperId}`;
+    const alreadySaved = savedPyqIds.includes(paperId);
+
+    setSavingPyqId(paperId);
+    try {
+      if (alreadySaved) {
+        const { error } = await supabase
+          .from('collections')
+          .delete()
+          .eq('id', docId);
+        if (error) throw error;
+        setSavedPyqIds((prev) => prev.filter((id) => id !== paperId));
+        featureStorageService.logFeatureActivity({
+          userId: uid,
+          username: adminData?.username || 'user',
+          featureName: 'pyq',
+          action: 'unsave_pyq_document',
+          details: { paper_id: paperId, subject: item.subject }
+        });
+      } else {
+        const nowIso = new Date().toISOString();
+        const { error } = await supabase
+          .from('collections')
+          .upsert(
+            [
+              {
+                id: docId,
+                collection_name: 'saved_pyq',
+                document: {
+                  user_id: String(uid),
+                  paper_id: paperId,
+                  paper_data: item,
+                  saved_at: nowIso
+                },
+                updated_at: nowIso
+              }
+            ],
+            { onConflict: 'id' }
+          );
+        if (error) throw error;
+        setSavedPyqIds((prev) => (prev.includes(paperId) ? prev : [...prev, paperId]));
+        featureStorageService.logFeatureActivity({
+          userId: uid,
+          username: adminData?.username || 'user',
+          featureName: 'pyq',
+          action: 'save_pyq_document',
+          details: { paper_id: paperId, subject: item.subject }
+        });
+      }
+    } catch (err) {
+      console.error('PYQ cloud save error:', err);
+      alert('Could not update saved PYQ in cloud. Please try again.');
+    } finally {
+      setSavingPyqId('');
+    }
+  };
+
+  // In-app View Handler
+  const handleViewPaper = (item) => {
+    setViewingPaper(item);
+    try {
+      featureStorageService.logFeatureActivity({
+        userId: adminData?.id || 'guest',
+        username: adminData?.username || 'user',
+        featureName: 'pyq',
+        action: 'view_pyq_document',
+        details: { paper_id: item.id || item.$id, subject: item.subject }
+      });
+    } catch (_) {}
+  };
+
   // Filter Items
   const filteredItems = libraryItems.filter(item => {
+    if (showSavedOnly && !savedPyqIds.includes(String(item.id || item.$id))) return false;
     if (selectedDept !== 'ALL' && item.dept !== selectedDept) return false;
     if (!searchQuery.trim()) return true;
     const searchTerms = searchQuery.toLowerCase().trim().split(/\s+/);
@@ -448,10 +565,35 @@ export default function PYQAssistant({ adminData }) {
       )}
 
       {/* 4. Directory Papers List */}
-      <div className="flex items-center justify-between border-b border-gray-200 pb-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 pb-2">
         <h3 className="font-serif font-black text-lg text-[#2B2315]">
           Question Papers <span className="text-[#9333ea] text-sm font-sans font-bold">({filteredItems.length} Available)</span>
         </h3>
+        <div className="flex items-center gap-1.5 bg-[#f7f3eb] p-1 rounded-xl border border-[#e5d9c3]">
+          <button
+            type="button"
+            onClick={() => setShowSavedOnly(false)}
+            className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              !showSavedOnly
+                ? 'bg-[#3A125E] text-white shadow-sm'
+                : 'text-[#5b4d37] hover:bg-white/60'
+            }`}
+          >
+            All Papers
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowSavedOnly(true)}
+            className={`px-3 py-1 rounded-lg text-xs font-bold flex items-center gap-1 transition-all cursor-pointer ${
+              showSavedOnly
+                ? 'bg-[#3A125E] text-white shadow-sm'
+                : 'text-[#5b4d37] hover:bg-white/60'
+            }`}
+          >
+            <Bookmark size={12} className={showSavedOnly ? 'fill-current' : ''} />
+            Saved ({savedPyqIds.length})
+          </button>
+        </div>
         {highlightedPaperId && (
           <span className="text-[10px] px-2 py-0.5 rounded-full bg-purple-100 text-[#3A125E] font-bold animate-pulse">
             ★ Shared Paper Targeted
@@ -523,9 +665,44 @@ export default function PYQAssistant({ adminData }) {
                     {new Date(item.created_at || item.$createdAt || Date.now()).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
                   </div>
 
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center justify-end gap-1.5">
+                    {/* Cloud Save / Bookmark Button */}
+                    {(() => {
+                      const paperKey = String(item.id || item.$id);
+                      const isSaved = savedPyqIds.includes(paperKey);
+                      const isSaving = savingPyqId === paperKey;
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => toggleSavePyq(item)}
+                          disabled={isSaving}
+                          title={isSaved ? "Saved in Cloud" : "Save PYQ to Cloud"}
+                          className={`px-2.5 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1 cursor-pointer transition-colors ${
+                            isSaved
+                              ? 'bg-amber-100 text-amber-800 border border-amber-300'
+                              : 'bg-gray-100 hover:bg-amber-50 text-gray-700 hover:text-amber-800'
+                          }`}
+                        >
+                          <Bookmark size={13} className={isSaved ? 'fill-amber-600 text-amber-600' : ''} />
+                          {isSaving ? '...' : isSaved ? 'Saved' : 'Save'}
+                        </button>
+                      );
+                    })()}
+
+                    {/* In-App View Button */}
+                    <button
+                      type="button"
+                      onClick={() => handleViewPaper(item)}
+                      title="View Paper Inside App"
+                      className="px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center gap-1 cursor-pointer transition-colors"
+                    >
+                      <Eye size={13} />
+                      View
+                    </button>
+
                     {/* Sundar Share Button */}
                     <button
+                      type="button"
                       onClick={() => handleOpenShareModal(item)}
                       title="Share Beautiful Link"
                       className="px-2.5 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-[#3A125E] font-bold text-xs flex items-center gap-1 cursor-pointer transition-colors"
@@ -536,6 +713,7 @@ export default function PYQAssistant({ adminData }) {
 
                     {/* Download Button */}
                     <button
+                      type="button"
                       onClick={() => handleDownload(item)}
                       className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#1b3b2c] to-[#11261c] hover:opacity-90 text-[#d4af37] font-black text-xs flex items-center gap-1.5 shadow-sm cursor-pointer active:scale-95 transition-transform"
                     >
@@ -650,6 +828,111 @@ export default function PYQAssistant({ adminData }) {
           </div>
         </div>
       )}
+
+      {/* 6. In-App PYQ Document Viewer Modal */}
+      {viewingPaper && (() => {
+        const paperKey = String(viewingPaper.id || viewingPaper.$id || '');
+        const isSaved = savedPyqIds.includes(paperKey);
+        const isSaving = savingPyqId === paperKey;
+        const fileUrl = viewingPaper.file_url || viewingPaper.fileId || '';
+        const fileName = viewingPaper.file_name || viewingPaper.fileName || `${viewingPaper.subject || 'PYQ'}.pdf`;
+        const isImage = /\.(png|jpe?g|gif|webp|bmp|svg)(\?|$)/i.test(fileUrl) || /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(fileName);
+
+        return (
+          <div className="fixed inset-0 z-[1200] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 animate-fade-in">
+            <div className="w-full max-w-4xl h-[88vh] bg-[#fcfaf5] border border-[#e5d9c3] rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+              {/* Viewer Header */}
+              <div className="bg-gradient-to-r from-[#1b3b2c] to-[#11261c] px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-white shrink-0">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 text-[11px] font-mono text-[#d4af37] uppercase">
+                    <span className="px-2 py-0.5 rounded bg-white/10 font-bold">{viewingPaper.dept || 'DU'}</span>
+                    <span className="truncate">{viewingPaper.course || 'Question Paper'}</span>
+                  </div>
+                  <h4 className="font-serif font-black text-base sm:text-lg truncate mt-0.5">
+                    {viewingPaper.subject || fileName}
+                  </h4>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => toggleSavePyq(viewingPaper)}
+                    disabled={isSaving}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors ${
+                      isSaved
+                        ? 'bg-[#d4af37] text-[#11261c]'
+                        : 'bg-white/15 hover:bg-white/25 text-white'
+                    }`}
+                  >
+                    <Bookmark size={13} className={isSaved ? 'fill-current' : ''} />
+                    {isSaving ? '...' : isSaved ? 'Saved' : 'Save'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleOpenShareModal(viewingPaper)}
+                    className="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                  >
+                    <Share2 size={13} />
+                    <span className="hidden sm:inline">Share</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDownload(viewingPaper)}
+                    className="px-3 py-1.5 rounded-xl bg-[#d4af37] hover:bg-[#e3be46] text-[#11261c] text-xs font-black flex items-center gap-1 cursor-pointer transition-colors"
+                  >
+                    <Download size={13} />
+                    <span className="hidden sm:inline">Download</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewingPaper(null)}
+                    aria-label="Close document viewer"
+                    className="p-2 rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer transition-colors"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Viewer Body */}
+              <div className="flex-1 bg-[#f0ece1] relative overflow-auto flex items-center justify-center">
+                {!fileUrl ? (
+                  <div className="text-center p-6 text-gray-600 text-sm">
+                    Document file URL is unavailable for this paper.
+                  </div>
+                ) : isImage ? (
+                  <img
+                    src={fileUrl}
+                    alt={viewingPaper.subject || fileName}
+                    className="max-w-full max-h-full object-contain p-3"
+                  />
+                ) : (
+                  <iframe
+                    src={fileUrl}
+                    title={viewingPaper.subject || fileName}
+                    className="w-full h-full border-0 bg-white"
+                  />
+                )}
+              </div>
+
+              {/* Viewer Footer */}
+              {fileUrl && (
+                <div className="px-4 py-2.5 bg-white border-t border-gray-200 flex items-center justify-between gap-2 text-xs text-gray-600 shrink-0">
+                  <span className="font-mono truncate">📄 {fileName}</span>
+                  <a
+                    href={fileUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-bold text-[#3A125E] hover:underline shrink-0"
+                  >
+                    <ExternalLink size={12} />
+                    Open in New Tab
+                  </a>
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })()}
 
     </div>
   );
