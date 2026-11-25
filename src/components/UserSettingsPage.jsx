@@ -1,5 +1,5 @@
 /**
- * @project Seenly Social - Deep Structured User Settings Page
+ * @project Seenly Social - Deep Structured User Settings Page (Vertical Drill-Down List)
  * @license GPL-3.0
  * Deeply wired to Supabase (`user_account_settings`, `user_preferences_interests`, `ip_activity_chain`, `useAlgorithmMemory`).
  */
@@ -7,16 +7,36 @@
 import React, { useState, useEffect } from 'react';
 import {
   ArrowLeft, User, Shield, Bell, PlayCircle, Smartphone, LogOut,
-  ChevronRight, Check, Lock, Eye, Globe, Sparkles, RefreshCw, Trash2, MapPin
+  ChevronRight, Check, Lock, Sparkles, Trash2, MapPin
 } from 'lucide-react';
 import { featureStorageService } from '../services/featureStorageService';
 import { ipTrackerService } from '../services/ipTrackerService';
 
-const SETTING_TABS = [
-  { id: 'account', label: 'Account', icon: User },
-  { id: 'privacy', label: 'Privacy & Security', icon: Shield },
-  { id: 'notifications', label: 'Notifications', icon: Bell },
-  { id: 'playback', label: 'Playback & Feed', icon: PlayCircle }
+const SETTING_SECTIONS = [
+  {
+    id: 'account',
+    label: 'Account',
+    desc: 'Edit profile, username, creator interests & language',
+    icon: User
+  },
+  {
+    id: 'privacy',
+    label: 'Privacy & Security',
+    desc: 'Account visibility, messages, active devices & IP history',
+    icon: Shield
+  },
+  {
+    id: 'notifications',
+    label: 'Notifications',
+    desc: 'Push alerts, likes, comments & encrypted messages',
+    icon: Bell
+  },
+  {
+    id: 'playback',
+    label: 'Playback & Feed',
+    desc: 'Auto-play clips, HD quality, data saver & recommendations',
+    icon: PlayCircle
+  }
 ];
 
 export default function UserSettingsPage({
@@ -31,7 +51,7 @@ export default function UserSettingsPage({
   onOpenEditProfile,
   onLogout
 }) {
-  const [activeSection, setActiveSection] = useState('account');
+  const [activeSection, setActiveSection] = useState(null); // null = vertical root list
   const [localSettings, setLocalSettings] = useState(userSettings || featureStorageService.getDefaultSettings());
   const [ipHistory, setIpHistory] = useState([]);
   const [savingKey, setSavingKey] = useState('');
@@ -42,8 +62,11 @@ export default function UserSettingsPage({
   }, [userSettings]);
 
   useEffect(() => {
-    if (open && userId) {
-      ipTrackerService.getUserIpHistory(userId, 10).then(setIpHistory).catch(() => {});
+    if (open) {
+      setActiveSection(null);
+      if (userId) {
+        ipTrackerService.getUserIpHistory(userId, 10).then(setIpHistory).catch(() => {});
+      }
     }
   }, [open, userId]);
 
@@ -75,9 +98,11 @@ export default function UserSettingsPage({
     try {
       localStorage.removeItem(`seenly_algo_memory_${userId}`);
       window.dispatchEvent(new CustomEvent('algorithmMemoryUpdated', { detail: { userId, data: { seenPosts: [], affinities: {} } } }));
-      notify('Feed algorithm memory cleared');
+      notify('Feed recommendation history cleared');
     } catch (e) {}
   };
+
+  const currentMeta = SETTING_SECTIONS.find(s => s.id === activeSection);
 
   return (
     <div className="fixed inset-0 z-[998] bg-[#FAF7EE] flex flex-col animate-in fade-in slide-in-from-right-4 duration-200">
@@ -85,13 +110,16 @@ export default function UserSettingsPage({
       <header className="bg-white border-b border-black/10 px-4 py-3 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-3">
           <button
-            onClick={onClose}
+            onClick={() => (activeSection ? setActiveSection(null) : onClose())}
             className="w-9 h-9 rounded-full bg-[#FAF7EE] hover:bg-black/5 flex items-center justify-center text-[#1F0A33] cursor-pointer"
+            aria-label="Back"
           >
             <ArrowLeft size={18} />
           </button>
           <div>
-            <h1 className="text-base font-black text-[#1F0A33] leading-tight">Settings & Privacy</h1>
+            <h1 className="text-base font-black text-[#1F0A33] leading-tight">
+              {currentMeta ? currentMeta.label : 'Settings & Privacy'}
+            </h1>
             <p className="text-[11px] text-[#5A4A6B] font-medium">@{username}</p>
           </div>
         </div>
@@ -102,33 +130,49 @@ export default function UserSettingsPage({
         )}
       </header>
 
-      {/* Section Tabs */}
-      <div className="bg-white border-b border-black/5 px-4 py-2.5 flex gap-2 overflow-x-auto scrollbar-hide shrink-0">
-        {SETTING_TABS.map(tab => {
-          const Icon = tab.icon;
-          const active = activeSection === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveSection(tab.id)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
-                active
-                  ? 'bg-[#3A125E] text-white shadow-xs'
-                  : 'bg-[#FAF7EE] text-[#5A4A6B] hover:bg-black/5'
-              }`}
-            >
-              <Icon size={14} />
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
-
       {/* Main Content */}
       <div className="flex-1 overflow-y-auto p-4 sm:p-6 max-w-2xl w-full mx-auto space-y-5 pb-20">
+        {/* ROOT VERTICAL SETTINGS LIST */}
+        {!activeSection && (
+          <div className="space-y-4 animate-in fade-in duration-150">
+            <div className="bg-white rounded-2xl border border-black/[0.07] divide-y divide-black/[0.06] overflow-hidden shadow-[0_2px_12px_rgba(0,0,0,0.03)]">
+              {SETTING_SECTIONS.map(sec => {
+                const Icon = sec.icon;
+                return (
+                  <button
+                    key={sec.id}
+                    onClick={() => setActiveSection(sec.id)}
+                    className="w-full px-4 py-4 flex items-center justify-between gap-3 hover:bg-black/[0.02] active:bg-black/[0.04] transition text-left cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div className="w-10 h-10 rounded-xl bg-[#FAF7EE] border border-black/5 flex items-center justify-center text-[#3A125E] shrink-0">
+                        <Icon size={18} />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-extrabold text-[#1F0A33]">{sec.label}</p>
+                        <p className="text-xs text-[#5A4A6B] truncate">{sec.desc}</p>
+                      </div>
+                    </div>
+                    <ChevronRight size={18} className="text-gray-400 shrink-0" />
+                  </button>
+                );
+              })}
+            </div>
+
+            {onLogout && (
+              <button
+                onClick={onLogout}
+                className="w-full py-3.5 rounded-2xl bg-white hover:bg-red-50 text-red-600 border border-black/[0.07] font-bold text-sm flex items-center justify-center gap-2 cursor-pointer transition-colors"
+              >
+                <LogOut size={16} /> Log Out
+              </button>
+            )}
+          </div>
+        )}
+
         {/* 1. ACCOUNT */}
         {activeSection === 'account' && (
-          <div className="space-y-4">
+          <div className="space-y-4 animate-in fade-in slide-in-from-right-3 duration-150">
             <div className="bg-white rounded-2xl border border-black/[0.07] divide-y divide-black/[0.06] overflow-hidden">
               <button
                 onClick={() => {
@@ -144,16 +188,16 @@ export default function UserSettingsPage({
                 <ChevronRight size={16} className="text-gray-400" />
               </button>
 
-              <div className="px-4 py-3.5 flex items-center justify-between">
-                <div>
+              <div className="px-4 py-3.5 flex items-center justify-between gap-3">
+                <div className="min-w-0">
                   <p className="text-sm font-bold text-[#1F0A33]">Creator Interests</p>
-                  <p className="text-xs text-[#5A4A6B]">
+                  <p className="text-xs text-[#5A4A6B] truncate">
                     {Array.isArray(displayProfile?.tags) && displayProfile.tags.length > 0
                       ? displayProfile.tags.join(', ')
                       : 'No interests selected yet'}
                   </p>
                 </div>
-                <Sparkles size={16} className="text-[#3A125E]" />
+                <Sparkles size={16} className="text-[#3A125E] shrink-0" />
               </div>
 
               <div className="px-4 py-3.5 flex items-center justify-between">
@@ -171,21 +215,12 @@ export default function UserSettingsPage({
                 </select>
               </div>
             </div>
-
-            {onLogout && (
-              <button
-                onClick={onLogout}
-                className="w-full py-3 rounded-2xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <LogOut size={16} /> Log Out
-              </button>
-            )}
           </div>
         )}
 
         {/* 2. PRIVACY & SECURITY */}
         {activeSection === 'privacy' && (
-          <div className="space-y-4">
+          <div className="space-y-4 animate-in fade-in slide-in-from-right-3 duration-150">
             <div className="bg-white rounded-2xl border border-black/[0.07] divide-y divide-black/[0.06] overflow-hidden">
               <div className="px-4 py-3.5 flex items-center justify-between">
                 <div>
@@ -254,9 +289,11 @@ export default function UserSettingsPage({
                           {item.device || item.device_info || 'Web Client'} • {item.action || 'login'}
                         </p>
                         <p className="text-[11px] text-[#5A4A6B] flex items-center gap-1 truncate">
-                          <MapPin size={10} />
-                          {item.ip_address ? `${item.ip_address}` : 'Verified session'}
-                          {item.city || item.country ? ` (${[item.city, item.country].filter(Boolean).join(', ')})` : ''}
+                          <MapPin size={10} className="shrink-0" />
+                          <span className="truncate">
+                            {item.ip_address ? `${item.ip_address}` : 'Verified session'}
+                            {item.city || item.country ? ` (${[item.city, item.country].filter(Boolean).join(', ')})` : ''}
+                          </span>
                         </p>
                       </div>
                     </div>
@@ -275,7 +312,7 @@ export default function UserSettingsPage({
 
         {/* 3. NOTIFICATIONS */}
         {activeSection === 'notifications' && (
-          <div className="bg-white rounded-2xl border border-black/[0.07] divide-y divide-black/[0.06] overflow-hidden">
+          <div className="bg-white rounded-2xl border border-black/[0.07] divide-y divide-black/[0.06] overflow-hidden animate-in fade-in slide-in-from-right-3 duration-150">
             {[
               { key: 'notifications_enabled', label: 'Push Notifications', desc: 'Receive real-time alerts on this device' },
               { key: 'notify_likes_comments', label: 'Likes & Comments', desc: 'Notify when someone interacts with your posts or clips' },
@@ -304,7 +341,7 @@ export default function UserSettingsPage({
 
         {/* 4. PLAYBACK & FEED */}
         {activeSection === 'playback' && (
-          <div className="space-y-4">
+          <div className="space-y-4 animate-in fade-in slide-in-from-right-3 duration-150">
             <div className="bg-white rounded-2xl border border-black/[0.07] divide-y divide-black/[0.06] overflow-hidden">
               {[
                 { key: 'auto_play_reels', label: 'Auto-Play Clips', desc: 'Automatically play short videos while scrolling' },
