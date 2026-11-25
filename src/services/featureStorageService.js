@@ -403,28 +403,38 @@ export const featureStorageService = {
     if (!userId) return this.getDefaultSettings();
     const cleanUid = String(userId).trim();
     try {
-      const { data, error } = await supabase
-        .from('user_account_settings')
-        .select('*')
-        .eq('user_id', cleanUid)
-        .maybeSingle();
+      const [{ data }, { data: ext }] = await Promise.all([
+        supabase.from('user_account_settings').select('*').eq('user_id', cleanUid).maybeSingle(),
+        supabase.from('collections').select('document').eq('collection_name', 'user_account_settings_ext').eq('id', cleanUid).maybeSingle()
+      ]);
 
-      if (data) return data;
-
-      // Initialize default settings if not exists
-      const defaults = {
+      const merged = {
+        ...this.getDefaultSettings(),
+        ...(data || {}),
+        ...(ext?.document || {}),
         user_id: cleanUid,
-        username: username || 'user',
-        privacy_mode: 'public',
-        save_watch_history: true,
-        auto_play_reels: true,
-        high_quality_media: true,
-        preferred_storage: 'cloudflare_r2',
-        notifications_enabled: true
+        username: data?.username || username || 'user'
       };
-      await supabase.from('user_account_settings').upsert([defaults]);
-      return defaults;
+
+      if (!data) {
+        await supabase.from('user_account_settings').upsert([{
+          user_id: cleanUid,
+          username: merged.username,
+          privacy_mode: merged.privacy_mode,
+          save_watch_history: merged.save_watch_history,
+          auto_play_reels: merged.auto_play_reels,
+          high_quality_media: merged.high_quality_media,
+          preferred_storage: merged.preferred_storage,
+          notifications_enabled: merged.notifications_enabled,
+          updated_at: new Date().toISOString()
+        }], { onConflict: 'user_id' });
+      }
+      return merged;
     } catch (e) {
+      try {
+        const cached = localStorage.getItem(`seenly_user_settings_${cleanUid}`);
+        if (cached) return { ...this.getDefaultSettings(), ...JSON.parse(cached) };
+      } catch (err) {}
       return this.getDefaultSettings();
     }
   },
@@ -432,18 +442,48 @@ export const featureStorageService = {
   async updateUserSettings(userId, settings, username = '') {
     if (!userId) return false;
     const cleanUid = String(userId).trim();
-    try {
-      const payload = {
-        ...settings,
-        user_id: cleanUid,
-        username: username || settings.username,
-        updated_at: new Date().toISOString()
-      };
-      const { error } = await supabase
-        .from('user_account_settings')
-        .upsert([payload]);
+    const nowIso = new Date().toISOString();
+    const fullSettings = { ...this.getDefaultSettings(), ...settings };
 
-      if (!error) {
+    try {
+      localStorage.setItem(`seenly_user_settings_${cleanUid}`, JSON.stringify(fullSettings));
+    } catch (e) {}
+
+    try {
+      const corePayload = {
+        user_id: cleanUid,
+        username: username || fullSettings.username || 'user',
+        privacy_mode: fullSettings.privacy_mode || 'public',
+        save_watch_history: Boolean(fullSettings.save_watch_history),
+        auto_play_reels: Boolean(fullSettings.auto_play_reels),
+        high_quality_media: Boolean(fullSettings.high_quality_media),
+        preferred_storage: fullSettings.preferred_storage || 'cloudflare_r2',
+        notifications_enabled: Boolean(fullSettings.notifications_enabled),
+        updated_at: nowIso
+      };
+
+      const extPayload = {
+        language: fullSettings.language || 'en',
+        allow_messages_from: fullSettings.allow_messages_from || 'everyone',
+        show_activity_status: fullSettings.show_activity_status ?? true,
+        data_saver: Boolean(fullSettings.data_saver),
+        notify_likes_comments: fullSettings.notify_likes_comments ?? true,
+        notify_messages: fullSettings.notify_messages ?? true,
+        notify_trending: fullSettings.notify_trending ?? true,
+        updated_at: nowIso
+      };
+
+      const [coreRes, extRes] = await Promise.all([
+        supabase.from('user_account_settings').upsert([corePayload], { onConflict: 'user_id' }),
+        supabase.from('collections').upsert([{
+          id: cleanUid,
+          collection_name: 'user_account_settings_ext',
+          document: extPayload,
+          updated_at: nowIso
+        }], { onConflict: 'id' })
+      ]);
+
+      if (!coreRes.error && !extRes.error) {
         await this.logFeatureActivity({
           userId: cleanUid,
           username,
@@ -453,7 +493,7 @@ export const featureStorageService = {
         });
         return true;
       }
-      return false;
+      return !coreRes.error;
     } catch (e) {
       return false;
     }
@@ -466,7 +506,14 @@ export const featureStorageService = {
       auto_play_reels: true,
       high_quality_media: true,
       preferred_storage: 'cloudflare_r2',
-      notifications_enabled: true
+      notifications_enabled: true,
+      language: 'en',
+      allow_messages_from: 'everyone',
+      show_activity_status: true,
+      data_saver: false,
+      notify_likes_comments: true,
+      notify_messages: true,
+      notify_trending: true
     };
   },
 

@@ -6,7 +6,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   ArrowLeft, User, Shield, Bell, PlayCircle, Smartphone, LogOut,
-  ChevronRight, Check, Trash2
+  ChevronRight, Check, Trash2, Archive, RotateCw
 } from 'lucide-react';
 import { featureStorageService } from '../services/featureStorageService';
 import { ipTrackerService } from '../services/ipTrackerService';
@@ -21,6 +21,8 @@ export default function UserSettingsPage({
   userSettings,
   onUpdateSettings,
   loginRecords = [],
+  archivedPosts = [],
+  onRestorePost,
   onOpenEditProfile,
   onLogout
 }) {
@@ -84,7 +86,8 @@ export default function UserSettingsPage({
     account: 'Account',
     privacy: 'Privacy & security',
     notifications: 'Notifications',
-    playback: 'Playback & feed'
+    playback: 'Playback & feed',
+    archive: 'Archive'
   };
 
   const menuRows = [
@@ -111,6 +114,12 @@ export default function UserSettingsPage({
       label: 'Playback & feed',
       value: localSettings.high_quality_media ? 'HD' : 'Standard',
       icon: PlayCircle
+    },
+    {
+      id: 'archive',
+      label: 'Archive',
+      value: `${archivedPosts.length}`,
+      icon: Archive
     }
   ];
 
@@ -456,6 +465,45 @@ export default function UserSettingsPage({
                 <span className="text-[14px] font-semibold">Reset feed recommendation history</span>
               </button>
             </div>
+          </div>
+        )}
+
+        {/* 5. ARCHIVE */}
+        {activeSection === 'archive' && (
+          <div className="space-y-3">
+            {archivedPosts.length > 0 ? (
+              <div className="bg-white rounded-2xl border border-[#2B2315]/10 divide-y divide-[#2B2315]/[0.07] overflow-hidden">
+                {archivedPosts.map((post, i) => (
+                  <div key={post.id || post.post_id || i} className="px-4 py-3.5 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-[13.5px] font-semibold text-[#2B2315] line-clamp-2">
+                        {post.content || post.excerpt || post.caption || 'Archived post'}
+                      </p>
+                      <p className="text-[11px] text-[#2B2315]/50 mt-0.5">
+                        Archived · {new Date(post.created_at || Date.now()).toLocaleDateString()}
+                      </p>
+                    </div>
+                    {onRestorePost && (
+                      <button
+                        type="button"
+                        onClick={() => onRestorePost(post.id || post.post_id)}
+                        className="px-3 py-1.5 rounded-xl bg-[#3A125E] text-white text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer hover:opacity-90"
+                      >
+                        <RotateCw size={12} /> Restore
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="bg-white rounded-2xl border border-[#2B2315]/10 p-8 text-center">
+                <Archive size={26} strokeWidth={1.5} className="mx-auto text-[#2B2315]/30 mb-2" />
+                <p className="text-[14px] font-semibold text-[#2B2315]">No archived posts</p>
+                <p className="text-[12px] text-[#2B2315]/55 mt-1">
+                  Posts you archive will be stored safely here in your account.
+                </p>
+              </div>
+            )}
           </div>
         )}
       </div>

@@ -419,7 +419,6 @@ export default function ProfileDashboard({
               { id: 'clips', label: 'Clips', icon: Video },
               { id: 'saved', label: `Saved (${savedReels.length})`, icon: Bookmark },
               { id: 'music', label: `Music (${savedMusic.length})`, icon: Music },
-              { id: 'archive', label: `Archive (${archivedPosts.length})`, icon: Archive },
               { id: 'tools', label: 'Settings', icon: Settings },
             ].map(tab => {
               const Icon = tab.icon;
@@ -665,42 +664,6 @@ export default function ProfileDashboard({
               </div>
             )}
 
-            {/* TAB: ARCHIVED POSTS */}
-            {profileActiveTab === 'archive' && (
-              <div className="flex flex-col gap-3">
-                <div className="text-[11px] text-[#8fae9b] font-mono flex items-center justify-between border-b border-white/5 pb-2">
-                  <span>Archived Posts ({archivedPosts.length})</span>
-                  <span className="text-amber-300">Hidden from Public Feed</span>
-                </div>
-
-                {archivedPosts.length > 0 ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {archivedPosts.map((post, i) => (
-                      <div key={post.id || post.post_id || i} className="p-3 rounded-xl bg-[#11261c] border border-white/10 flex flex-col gap-2">
-                        <div className="text-xs text-[#f5ebd8] line-clamp-2 italic font-serif">
-                          "{post.content || post.excerpt || post.caption || 'Archived Post'}"
-                        </div>
-                        <div className="flex items-center justify-between pt-2 border-t border-white/5 mt-auto text-[10px] font-mono">
-                          <span className="text-white/40">{new Date(post.created_at || Date.now()).toLocaleDateString()}</span>
-                          <button
-                            onClick={() => handleRestorePost(post.id || post.post_id)}
-                            className="px-2.5 py-1 rounded bg-[#d4af37] text-[#1b3b2c] font-bold text-[10px] flex items-center gap-1 cursor-pointer active:scale-95"
-                          >
-                            <RotateCw size={10} />
-                            Restore
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="text-center py-12 text-[#8fae9b] font-mono text-xs">
-                    No archived posts. When you archive a post, it stays safely here.
-                  </div>
-                )}
-              </div>
-            )}
-
             {/* TAB: ACCOUNT PREFERENCES & PRIVACY */}
             {profileActiveTab === 'tools' && (
               <div className="flex flex-col gap-4 text-xs">
@@ -838,6 +801,8 @@ export default function ProfileDashboard({
           userSettings={userSettings}
           onUpdateSettings={(next) => setUserSettings(next)}
           loginRecords={loginRecords}
+          archivedPosts={archivedPosts}
+          onRestorePost={handleRestorePost}
           onOpenEditProfile={openEditProfileModal}
           onLogout={() => {
             localStorage.removeItem('adminToken');
