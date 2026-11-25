@@ -49,6 +49,7 @@ import { uploadMediaToAppwrite } from '../utils/appwriteClient';
 import { buildCreatorIdentity, getPreferredCreatorMode } from '../utils/creatorIdentity';
 import { featureStorageService } from '../services/featureStorageService';
 import { realtimeSyncService } from '../services/realtimeSyncService';
+import { globalUsernameRegistry } from '../services/globalUsernameRegistry';
 import versionData from '../version.json';
 import ThreadsView from './ThreadsView';
 import VerifiedBadge from './VerifiedBadge';
@@ -504,56 +505,33 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       clearTimeout(usernameCheckTimerRef.current);
     }
     
-    const cleanVal = username.trim();
+    const cleanVal = username.trim().toLowerCase();
     if (!cleanVal) {
       setUsernameStatus({ checking: false, available: null, reason: '' });
       return;
     }
-    
-    // Strict pattern: 3-20 characters, lowercase letters, numbers, and underscores
-    const isValidFormat = /^[a-z0-9_]{3,20}$/.test(cleanVal);
-    if (!isValidFormat) {
-      let reason = 'Invalid format.';
-      if (cleanVal.length < 3) reason = 'Too short (min 3 chars).';
-      else if (cleanVal.length > 20) reason = 'Too long (max 20 chars).';
-      else if (/[A-Z]/.test(cleanVal)) reason = 'Lowercase letters only.';
-      else reason = 'Letters, numbers, and underscores only.';
-      
-      setUsernameStatus({ checking: false, available: false, reason });
-      return;
-    }
 
-    if (adminData && adminData.username && adminData.username.toLowerCase() === cleanVal.toLowerCase()) {
+    if (adminData && adminData.username && adminData.username.toLowerCase() === cleanVal) {
       setUsernameStatus({ checking: false, available: true, reason: 'This is your current handle' });
       return;
     }
     
     setUsernameStatus({ checking: true, available: null, reason: 'Checking availability...' });
     
+    // O(1) indexed Supabase lookup + local cache (zero load on Render server even at 100M+ users)
     usernameCheckTimerRef.current = setTimeout(async () => {
       try {
-        const headers = {};
-        if (token) {
-          headers['Authorization'] = `Bearer ${token}`;
-        }
-        const res = await fetch(`${API_URL}/api/auth/check-username?username=${encodeURIComponent(cleanVal)}`, {
-          headers
+        const result = await globalUsernameRegistry.checkAvailability(cleanVal, adminId);
+        setUsernameStatus({
+          checking: false,
+          available: result.available,
+          reason: result.reason
         });
-        if (res.ok) {
-          const data = await res.json();
-          if (data.available) {
-            setUsernameStatus({ checking: false, available: true, reason: '✓ Username is available!' });
-          } else {
-            setUsernameStatus({ checking: false, available: false, reason: '✗ Username is already taken.' });
-          }
-        } else {
-          setUsernameStatus({ checking: false, available: false, reason: 'Failed to verify username.' });
-        }
       } catch (err) {
         console.error('Error checking username:', err);
         setUsernameStatus({ checking: false, available: false, reason: 'Connection error checking availability.' });
       }
-    }, 400);
+    }, 350);
   };
 
   const handleEditAvatarUpload = async (e) => {
@@ -590,92 +568,90 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
   };
 
   const handleSaveEditProfile = async () => {
-    if (editUsername.length >= 3 && usernameStatus.available === false) {
+    if (editUsername.trim().length >= 3 && usernameStatus.available === false) {
       return;
     }
     
     setIsSavingProfile(true);
     try {
-      const res = await fetch(`${API_URL}/api/profile`, {
+      const parsedTags = editTags.split(',').map(t => t.trim()).filter(Boolean);
+      const cleanUsername = editUsername.trim().toLowerCase();
+
+      // 1. Atomic canonical save to Supabase + Global Username Registry + Storage Folder lock
+      const { profile: updatedUser } = await globalUsernameRegistry.saveCanonicalProfile({
+        userId: adminId,
+        oldUsername: adminData?.username || '',
+        name: editName,
+        username: cleanUsername,
+        bio: editBio,
+        tags: parsedTags,
+        avatar_url: editAvatar
+      });
+
+      // 2. Non-blocking sync to Render backend if online
+      fetch(`${API_URL}/api/profile`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
         },
         body: JSON.stringify({
-          name: editName,
+          name: updatedUser.name,
           bio: editBio,
-          tags: editTags.split(',').map(t => t.trim()).filter(Boolean),
-          username: editUsername.trim().toLowerCase(),
-          avatar_url: editAvatar
+          tags: parsedTags,
+          username: updatedUser.username,
+          avatar_url: updatedUser.avatar_url
         })
-      });
-      
-      if (res.ok) {
-        const result = await res.json();
-        const updatedUser = result.data;
-        if (updatedUser) {
-          setAdminData(updatedUser);
-          try {
-            localStorage.setItem('SEENLY_CURRENT_USER', JSON.stringify(updatedUser));
-            localStorage.setItem('userName', updatedUser.name || '');
-            localStorage.setItem('userHandle', updatedUser.username || updatedUser.email?.split('@')[0] || '');
-            localStorage.setItem('userAvatar', updatedUser.avatar_url || '');
-          } catch (e) {}
+      }).catch(() => {});
 
-          // Sync canonical Supabase profiles table so all users see the exact updated avatar & name in real time
-          if (supabase && adminId) {
-            supabase.from('profiles').upsert({
-              id: adminId,
-              username: updatedUser.username || updatedUser.email?.split('@')[0] || adminId,
-              display_name: updatedUser.name || updatedUser.username || 'Seenly User',
-              avatar_url: updatedUser.avatar_url || ''
-            }, { onConflict: 'id' }).catch(() => {});
+      if (updatedUser) {
+        setAdminData(updatedUser);
+        try {
+          localStorage.setItem('SEENLY_CURRENT_USER', JSON.stringify(updatedUser));
+          localStorage.setItem('userName', updatedUser.name || '');
+          localStorage.setItem('userHandle', updatedUser.username || '');
+          localStorage.setItem('userAvatar', updatedUser.avatar_url || '');
+        } catch (e) {}
+
+        setAllUsers(prev => (prev || []).map(u => 
+          (String(u.id) === String(adminId) || String(u._id) === String(adminId))
+            ? { ...u, ...updatedUser }
+            : u
+        ));
+
+        const applyReelUpdate = (reel) => {
+          if (String(reel.creator_id) === String(adminId)) {
+            return {
+              ...reel,
+              creator_name: updatedUser.name,
+              creator_handle: updatedUser.username,
+              creator_avatar: updatedUser.avatar_url
+            };
           }
+          return reel;
+        };
 
-          setAllUsers(prev => (prev || []).map(u => 
-            (String(u.id) === String(adminId) || String(u._id) === String(adminId))
-              ? { ...u, ...updatedUser }
-              : u
-          ));
+        setReelsFeed(prev => (prev || []).map(applyReelUpdate));
+        setAllReelsFull(prev => (prev || []).map(applyReelUpdate));
+        setStatuses(prev => (prev || []).map(applyReelUpdate));
 
-          const applyReelUpdate = (reel) => {
-            if (String(reel.creator_id) === String(adminId)) {
-              return {
-                ...reel,
-                creator_name: updatedUser.name,
-                creator_handle: updatedUser.username,
-                creator_avatar: updatedUser.avatar_url
-              };
-            }
-            return reel;
-          };
+        setFeed(prev => (prev || []).map(post => {
+          if (String(post.author_id) === String(adminId)) {
+            return {
+              ...post,
+              author_name: updatedUser.name,
+              author_handle: updatedUser.username,
+              author_avatar: updatedUser.avatar_url
+            };
+          }
+          return post;
+        }));
 
-          setReelsFeed(prev => (prev || []).map(applyReelUpdate));
-          setAllReelsFull(prev => (prev || []).map(applyReelUpdate));
-          setStatuses(prev => (prev || []).map(applyReelUpdate));
-
-          setFeed(prev => (prev || []).map(post => {
-            if (String(post.author_id) === String(adminId)) {
-              return {
-                ...post,
-                author_name: updatedUser.name,
-                author_handle: updatedUser.username,
-                author_avatar: updatedUser.avatar_url
-              };
-            }
-            return post;
-          }));
-
-          setShowEditProfileModal(false);
-        }
-      } else {
-        const errorData = await res.json();
-        alert(errorData.error || 'Failed to update profile.');
+        setShowEditProfileModal(false);
       }
     } catch (err) {
       console.error('Error saving profile:', err);
-      alert('Error saving profile.');
+      alert(err.message || 'Error saving profile.');
     } finally {
       setIsSavingProfile(false);
     }
@@ -2263,8 +2239,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
 
         {/* Profile Tab */}
         {activeTab === 'profile' && (
-          !token || !adminId ? (
-            <div className="fixed inset-0 z-[100] h-[100dvh] w-[100dvw] bg-black animate-in slide-in-from-bottom-full duration-300 touch-none">
+          (!token || token === 'null' || token === 'undefined' || !adminId || adminId === 'null' || adminId === 'undefined') ? (
+            <div className="fixed inset-0 z-[100] h-[100dvh] w-[100dvw] bg-[#1b052d] animate-in slide-in-from-bottom-full duration-300 touch-none overflow-y-auto">
               <FirebaseLogin 
                 onClose={() => setActiveTab('home')}
                 onLoginSuccess={async (user, appwriteToken, nodeToken, profile) => {
@@ -2276,11 +2252,18 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                   } catch (e) {
                     console.error("Appwrite Session Sync Failed:", e);
                   }
-                  const finalId = profile._id || profile.id || user.uid;
-                  localStorage.setItem('adminToken', nodeToken);
+                  const finalId = profile?._id || profile?.id || user?.uid;
+                  const validToken = nodeToken || ('local_session_' + finalId + '_' + Date.now());
+                  localStorage.setItem('adminToken', validToken);
                   localStorage.setItem('adminId', finalId);
-                  localStorage.setItem('userRole', profile.role || 'user');
-                  setToken(nodeToken);
+                  localStorage.setItem('userRole', profile?.role || 'user');
+                  if (profile) {
+                    localStorage.setItem('SEENLY_CURRENT_USER', JSON.stringify(profile));
+                    localStorage.setItem('userName', profile.name || '');
+                    localStorage.setItem('userHandle', profile.username || '');
+                    localStorage.setItem('userAvatar', profile.avatar_url || '');
+                  }
+                  setToken(validToken);
                   setAdminId(finalId);
                   setAdminData(profile);
                   localStorage.setItem('just_logged_in_admin', 'true');
@@ -2289,26 +2272,28 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               />
             </div>
           ) : (
-            <ProfileDashboard 
-              profileToShow={(selectedProfileId && selectedProfileId !== adminId) ? (allUsers.find(u => String(u._id || u.id) === String(selectedProfileId)) || { _id: selectedProfileId, id: selectedProfileId, username: 'Loading...', full_name: 'Loading...' }) : adminData}
-              adminId={adminId}
-              adminData={adminData}
-              allReelsFull={allReelsFull}
-              feed={feed}
-              allUsers={allUsers}
-              setActiveTab={setActiveTab}
-              setViewingMedia={setViewingMedia}
-              setActiveStoryIndex={setActiveStoryIndex}
-              openEditProfileModal={openEditProfileModal}
-              onRefreshProfile={fetchAllData}
-              setShowSettingsModal={(val) => { if(val) { withAsyncTransition(() => setShowSettingsModal(true)); } else { setShowSettingsModal(false); } }}
-              onMessageUser={(user) => {
-                requireValidProfile(() => {
-                  setInitialChatUser(user);
-                  setActiveTab('messages');
-                });
-              }}
-            />
+            <div className="w-full min-h-[calc(100dvh-96px)] flex-1">
+              <ProfileDashboard 
+                profileToShow={(selectedProfileId && selectedProfileId !== adminId) ? (allUsers.find(u => String(u._id || u.id) === String(selectedProfileId)) || { _id: selectedProfileId, id: selectedProfileId, username: 'Loading...', name: 'Loading...' }) : (adminData || { id: adminId, name: localStorage.getItem('userName') || 'Creator', username: localStorage.getItem('userHandle') || 'user', avatar_url: localStorage.getItem('userAvatar') || '' })}
+                adminId={adminId}
+                adminData={adminData}
+                allReelsFull={allReelsFull || []}
+                feed={feed || []}
+                allUsers={allUsers || []}
+                setActiveTab={setActiveTab}
+                setViewingMedia={setViewingMedia}
+                setActiveStoryIndex={setActiveStoryIndex}
+                openEditProfileModal={openEditProfileModal}
+                onRefreshProfile={fetchAllData}
+                setShowSettingsModal={(val) => { if(val) { withAsyncTransition(() => setShowSettingsModal(true)); } else { setShowSettingsModal(false); } }}
+                onMessageUser={(user) => {
+                  requireValidProfile(() => {
+                    setInitialChatUser(user);
+                    setActiveTab('messages');
+                  });
+                }}
+              />
+            </div>
           )
         )}
       </main>

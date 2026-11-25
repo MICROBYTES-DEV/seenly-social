@@ -63,7 +63,12 @@ export default function ProfileDashboard({
   const [featureActionMsg, setFeatureActionMsg] = useState('');
 
   const isOwnProfile = !profileToShow || String(profileToShow._id || profileToShow.id) === String(adminId);
-  const displayProfile = profileToShow || adminData;
+  const displayProfile = profileToShow || adminData || {
+    id: adminId,
+    name: localStorage.getItem('userName') || 'Creator',
+    username: localStorage.getItem('userHandle') || 'user',
+    avatar_url: localStorage.getItem('userAvatar') || ''
+  };
   const effectiveUserId = String(displayProfile?.id || displayProfile?._id || adminId || '').trim();
   const effectiveUsername = displayProfile?.username || displayProfile?.email?.split('@')[0] || 'user';
 
@@ -127,13 +132,13 @@ export default function ProfileDashboard({
     return generateOfflineAvatar(cleanName);
   };
 
-  const myReels = allReelsFull.filter(r => {
-    const cId = String(r.creator_id || r.user_id || '').trim();
+  const myReels = (allReelsFull || []).filter(r => {
+    const cId = String(r?.creator_id || r?.user_id || '').trim();
     return cId && effectiveUserId && cId === effectiveUserId;
   });
 
-  const myPosts = feed.filter(p => {
-    const aId = String(p.author_id || '').trim();
+  const myPosts = (feed || []).filter(p => {
+    const aId = String(p?.author_id || '').trim();
     return aId && effectiveUserId && aId === effectiveUserId;
   });
 
@@ -242,7 +247,7 @@ export default function ProfileDashboard({
   };
 
   return (
-    <div className="w-full h-full overflow-y-auto pb-24" style={leatherStyle}>
+    <div className="w-full min-h-[calc(100dvh-96px)] overflow-y-auto pb-24" style={leatherStyle}>
       <div style={stitchesStyle} className="p-3 sm:p-4 min-h-full flex flex-col gap-5">
         
         {/* Floating feedback message */}
