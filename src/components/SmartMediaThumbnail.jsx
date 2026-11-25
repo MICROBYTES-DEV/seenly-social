@@ -37,14 +37,7 @@ export const SmartMediaThumbnail = ({
 
     return (
       <div 
-        className="w-full h-full relative rounded-full aspect-square overflow-hidden bg-gradient-to-br from-[#1b052d] via-[#3A125E] to-[#0f0417] flex items-center justify-center select-none isolate"
-        style={{
-          WebkitMaskImage: '-webkit-radial-gradient(white, black)',
-          maskImage: 'radial-gradient(white, black)',
-          transform: 'translateZ(0)',
-          backfaceVisibility: 'hidden',
-          WebkitBackfaceVisibility: 'hidden',
-        }}
+        className="w-full h-full relative rounded-full aspect-square overflow-hidden bg-[#1b052d] flex items-center justify-center select-none"
       >
         {hasValidImage ? (
           <img
@@ -70,9 +63,6 @@ export const SmartMediaThumbnail = ({
             <Film size={20} className="text-white opacity-90" />
           </div>
         )}
-
-        {/* Soft Ambient Overlay */}
-        <div className="absolute inset-0 bg-black/10 pointer-events-none rounded-full" />
       </div>
     );
   }

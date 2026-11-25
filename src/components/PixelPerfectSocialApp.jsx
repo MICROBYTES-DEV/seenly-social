@@ -1574,17 +1574,13 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                                 }}
                               >
                                 <div 
-                                  className="w-full h-full relative rounded-full aspect-square overflow-hidden bg-[#3A125E] flex items-center justify-center select-none isolate border-[1.5px] border-[#FAF7EE]"
-                                  style={{
-                                    WebkitMaskImage: '-webkit-radial-gradient(white, black)',
-                                    maskImage: 'radial-gradient(white, black)'
-                                  }}
+                                  className="w-full h-full relative rounded-full aspect-square overflow-hidden bg-[#3A125E] flex items-center justify-center select-none border-[1.5px] border-[#FAF7EE]"
                                 >
                                   <SmartMediaThumbnail
                                     src={resolveMediaUrl(story.cover_image_url || story.thumbnail)}
                                     videoUrl={resolveMediaUrl(story.video_url || story.media_url)}
                                     alt={story.title || 'Clip'}
-                                    className="w-full h-full object-cover perfect-circle"
+                                    className="w-full h-full object-cover rounded-full"
                                     fallbackAvatar={avatarSrc}
                                     title={story.title}
                                     creatorName={creatorName}
