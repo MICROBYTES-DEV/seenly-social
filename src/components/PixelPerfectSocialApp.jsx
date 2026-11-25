@@ -1565,16 +1565,16 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                                 </div>
                               </div>
 
-                              {/* Center circular avatar (74px) with Smooth Shining Z-Black Signature Ring */}
+                              {/* Center circular avatar (74px) with Seenly Signature Theme Ring (#3A125E Royal Purple & #FFD700 Gold) */}
                               <div 
                                 className="w-[74px] h-[74px] rounded-full p-[2.5px] relative mt-5 shrink-0 aspect-square isolate group-hover:scale-105 transition-transform duration-300 ease-out z-10 flex items-center justify-center cursor-pointer"
                                 style={{
-                                  background: 'linear-gradient(135deg, #0d0118 0%, #3A125E 42%, #140324 75%, #581c87 100%)',
-                                  boxShadow: '0 0 0 1.5px #090112, 0 3px 12px rgba(58, 18, 94, 0.45), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.65), 0 0 8px rgba(147, 51, 234, 0.35)'
+                                  background: 'linear-gradient(135deg, #3A125E 0%, #FFD700 50%, #3A125E 100%)',
+                                  boxShadow: '0 0 0 1px rgba(58, 18, 94, 0.22), 0 4px 12px rgba(58, 18, 94, 0.28), 0 0 10px rgba(255, 215, 0, 0.35), inset 0 1px 1.5px rgba(255, 255, 255, 0.7)'
                                 }}
                               >
                                 <div 
-                                  className="w-full h-full relative rounded-full aspect-square overflow-hidden bg-[#100320] flex items-center justify-center select-none isolate border border-black/60"
+                                  className="w-full h-full relative rounded-full aspect-square overflow-hidden bg-[#3A125E] flex items-center justify-center select-none isolate border-[1.5px] border-[#FAF7EE]"
                                   style={{
                                     WebkitMaskImage: '-webkit-radial-gradient(white, black)',
                                     maskImage: 'radial-gradient(white, black)'
