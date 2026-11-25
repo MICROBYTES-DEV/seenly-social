@@ -91,6 +91,23 @@ export function useAlgorithmMemory() {
       geo = JSON.parse(localStorage.getItem('seenly_current_user_session') || localStorage.getItem('seenly_geo_cache') || 'null');
     } catch (e) {}
 
+    // Load User's Synced Interests (from Dedicated Preferences DB / Local Sync)
+    let userInterests = [];
+    try {
+      if (userId) {
+        const storedInterests = localStorage.getItem(`seenly_user_interests_${userId}`);
+        if (storedInterests) {
+          userInterests = JSON.parse(storedInterests);
+        } else {
+          const curUser = JSON.parse(localStorage.getItem('SEENLY_CURRENT_USER') || 'null');
+          if (curUser && Array.isArray(curUser.tags)) userInterests = curUser.tags;
+        }
+      }
+    } catch (e) {}
+    const cleanInterests = Array.isArray(userInterests)
+      ? userInterests.map(t => String(t).trim().toLowerCase()).filter(Boolean)
+      : [];
+
     const rankedFeed = [...feedItems].map(post => {
       const postId = post.id || post._id;
       const authorId = post.author_id;
@@ -102,7 +119,19 @@ export function useAlgorithmMemory() {
         score += Math.min(memory.affinities[authorId], 50);
       }
 
-      // 2. Geo & Regional Relevance Boost (+20 pts for matching country/city tags)
+      // 2. Dedicated User Interests Match Boost (+35 pts per matching interest, max +105)
+      if (cleanInterests.length > 0) {
+        const searchableText = `${post.title || ''} ${post.content || ''} ${post.caption || ''} ${post.category || ''} ${Array.isArray(post.tags) ? post.tags.join(' ') : (post.tags || '')}`.toLowerCase();
+        let matchCount = 0;
+        for (const interest of cleanInterests) {
+          if (searchableText.includes(interest)) matchCount++;
+        }
+        if (matchCount > 0) {
+          score += Math.min(matchCount * 35, 105);
+        }
+      }
+
+      // 3. Geo & Regional Relevance Boost (+20 pts for matching country/city tags)
       if (geo && geo.country_name && post.content) {
         const contentLower = (post.content || '').toLowerCase();
         if (contentLower.includes(geo.country_name.toLowerCase()) || (geo.city && contentLower.includes(geo.city.toLowerCase()))) {

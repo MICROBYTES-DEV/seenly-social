@@ -568,19 +568,21 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
   };
 
   const handleSaveEditProfile = async () => {
-    if (editUsername.trim().length >= 3 && usernameStatus.available === false) {
+    const cleanUsername = editUsername.trim().toLowerCase();
+    const isSameUsername = adminData?.username && adminData.username.toLowerCase() === cleanUsername;
+    if (!isSameUsername && cleanUsername.length >= 3 && usernameStatus.available === false) {
       return;
     }
     
     setIsSavingProfile(true);
     try {
       const parsedTags = editTags.split(',').map(t => t.trim()).filter(Boolean);
-      const cleanUsername = editUsername.trim().toLowerCase();
 
-      // 1. Atomic canonical save to Supabase + Global Username Registry + Storage Folder lock
-      const { profile: updatedUser } = await globalUsernameRegistry.saveCanonicalProfile({
+      // 1. Atomic canonical save/review to Supabase + Dedicated Interests DB + Review/Edit Counter
+      const { profile: updatedUser, hasChanges } = await globalUsernameRegistry.saveCanonicalProfile({
         userId: adminId,
         oldUsername: adminData?.username || '',
+        oldProfile: adminData,
         name: editName,
         username: cleanUsername,
         bio: editBio,
@@ -635,7 +637,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         setAllReelsFull(prev => (prev || []).map(applyReelUpdate));
         setStatuses(prev => (prev || []).map(applyReelUpdate));
 
-        setFeed(prev => (prev || []).map(post => {
+        setFeed(prev => rankFeed((prev || []).map(post => {
           if (String(post.author_id) === String(adminId)) {
             return {
               ...post,
@@ -645,9 +647,12 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             };
           }
           return post;
-        }));
+        }), adminId));
 
         setShowEditProfileModal(false);
+        if (!hasChanges) {
+          console.info('Profile verified & saved with no changes (review count incremented).');
+        }
       }
     } catch (err) {
       console.error('Error saving profile:', err);

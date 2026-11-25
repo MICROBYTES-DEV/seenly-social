@@ -121,69 +121,148 @@ export const globalUsernameRegistry = {
   },
 
   /**
-   * Atomically saves profile & locks username + global storage folder in Supabase.
+   * Atomically saves or reviews profile, tracks review/edit counts,
+   * locks username + global storage folder, and syncs dedicated Interests DB for Feed Algorithm.
    */
-  async saveCanonicalProfile({ userId, oldUsername = '', name, username, bio = '', tags = [], avatar_url = '' }) {
+  async saveCanonicalProfile({
+    userId,
+    oldUsername = '',
+    oldProfile = null,
+    name,
+    username,
+    bio = '',
+    tags = [],
+    avatar_url = ''
+  }) {
     const uid = String(userId || '').trim();
     if (!uid) throw new Error('Missing user ID');
 
     const cleanUsername = normalizeUsername(username);
-    const check = await this.checkAvailability(cleanUsername, uid);
-    if (!check.available) {
-      throw new Error(check.reason || 'Username is not available');
+    const cleanOld = normalizeUsername(oldUsername);
+    const isSameUsername = Boolean(cleanOld && cleanOld === cleanUsername);
+
+    if (!isSameUsername) {
+      const check = await this.checkAvailability(cleanUsername, uid);
+      if (!check.available) {
+        throw new Error(check.reason || 'Username is not available');
+      }
     }
 
     const storageFolder = getUserGlobalStorageFolder(uid, cleanUsername);
+    const cleanName = (name || cleanUsername).trim();
+    const cleanTags = Array.isArray(tags) ? tags.map(t => String(t).trim()).filter(Boolean) : [];
+    const cleanAvatar = avatar_url || '';
 
-    // 1. Upsert canonical profile in `public.profiles` (triggers DB sync across reels/news/admins)
+    // 1. Fetch existing admin & dedicated preferences records to detect changes & increment counters
+    const [{ data: existingAdm }, { data: existingPref }] = await Promise.all([
+      supabase.from('collections').select('document').eq('collection_name', 'admins').eq('id', uid).maybeSingle(),
+      supabase.from('collections').select('document').eq('collection_name', 'user_preferences_interests').eq('id', uid).maybeSingle()
+    ]);
+
+    const prevDoc = existingAdm?.document || oldProfile || {};
+    const prevPref = existingPref?.document || {};
+
+    const prevTagsStr = Array.isArray(prevDoc.tags) ? prevDoc.tags.join(',') : '';
+    const hasChanges = (
+      cleanName !== String(prevDoc.name || '').trim() ||
+      !isSameUsername ||
+      String(bio || '') !== String(prevDoc.bio || '') ||
+      cleanTags.join(',') !== prevTagsStr ||
+      cleanAvatar !== String(prevDoc.avatar_url || '')
+    );
+
+    const nextReviewCount = Number(prevPref.profile_review_count || prevDoc.profile_review_count || 0) + 1;
+    const nextEditCount = Number(prevPref.profile_edit_count || prevDoc.profile_edit_count || 0) + (hasChanges ? 1 : 0);
+    const nowIso = new Date().toISOString();
+
+    // Generate stable numeric user_number if not already assigned
+    let numericId = prevPref.user_number || prevDoc.user_number;
+    if (!numericId) {
+      let hash = 0;
+      for (let i = 0; i < uid.length; i++) {
+        hash = ((hash << 5) - hash) + uid.charCodeAt(i);
+        hash |= 0;
+      }
+      numericId = 100000 + (Math.abs(hash) % 899999);
+    }
+
+    // 2. Upsert canonical profile in `public.profiles` (safe against legacy duplicate username rows when handle is unchanged)
     const { error: profErr } = await supabase
       .from('profiles')
       .upsert([{
         id: uid,
         username: cleanUsername,
-        display_name: (name || cleanUsername).trim(),
-        avatar_url: avatar_url || ''
+        display_name: cleanName,
+        avatar_url: cleanAvatar
       }], { onConflict: 'id' });
 
     if (profErr) {
       if (profErr.code === '23505') {
-        availabilityCache.set(cleanUsername, { available: false, ownerId: 'taken', ts: Date.now() });
-        throw new Error('Username was just claimed by another user.');
+        if (!isSameUsername) {
+          availabilityCache.set(cleanUsername, { available: false, ownerId: 'taken', ts: Date.now() });
+          throw new Error('Username was just claimed by another user.');
+        }
+        // Same unchanged handle held by another legacy ID for this account: update display_name & avatar cleanly
+        await supabase
+          .from('profiles')
+          .update({ display_name: cleanName, avatar_url: cleanAvatar })
+          .eq('username', cleanUsername);
+      } else {
+        throw profErr;
       }
-      throw profErr;
     }
 
-    // 2. Update `collections(admins)` with canonical profile + storage folder metadata
-    const { data: existingAdm } = await supabase
-      .from('collections')
-      .select('document')
-      .eq('collection_name', 'admins')
-      .eq('id', uid)
-      .maybeSingle();
-
+    // 3. Update `collections(admins)` with canonical profile, counters & storage folder
     const mergedDoc = {
-      ...(existingAdm?.document || {}),
+      ...prevDoc,
       id: uid,
       _id: uid,
-      name: (name || cleanUsername).trim(),
+      user_number: numericId,
+      name: cleanName,
       username: cleanUsername,
       bio,
-      tags: Array.isArray(tags) ? tags : [],
-      avatar_url: avatar_url || existingAdm?.document?.avatar_url || '',
+      tags: cleanTags,
+      avatar_url: cleanAvatar,
       storage_folder: storageFolder.rootFolder,
-      updated_at: new Date().toISOString()
+      profile_review_count: nextReviewCount,
+      profile_edit_count: nextEditCount,
+      last_reviewed_at: nowIso,
+      last_edited_at: hasChanges ? nowIso : (prevDoc.last_edited_at || nowIso),
+      updated_at: nowIso
     };
 
     await supabase.from('collections').upsert([{
       id: uid,
       collection_name: 'admins',
       document: mergedDoc,
-      updated_at: new Date().toISOString()
+      updated_at: nowIso
     }], { onConflict: 'id' });
 
-    // 3. Maintain Global Username-to-Storage Folder Registry in `collections(username_registry)`
-    const cleanOld = normalizeUsername(oldUsername);
-    if (cleanOld && cleanOld !== cleanUsername) {
+    // 4. Dedicated User Preferences & Interests DB Record (linked to user_id, user_number & username)
+    const prefDoc = {
+      user_id: uid,
+      user_number: numericId,
+      username: cleanUsername,
+      display_name: cleanName,
+      interests: cleanTags,
+      profile_review_count: nextReviewCount,
+      profile_edit_count: nextEditCount,
+      last_reviewed_at: nowIso,
+      last_edited_at: hasChanges ? nowIso : (prevPref.last_edited_at || nowIso),
+      storage_folder: storageFolder.rootFolder,
+      algorithm_synced: true,
+      updated_at: nowIso
+    };
+
+    await supabase.from('collections').upsert([{
+      id: uid,
+      collection_name: 'user_preferences_interests',
+      document: prefDoc,
+      updated_at: nowIso
+    }], { onConflict: 'id' });
+
+    // 5. Maintain Global Username-to-Storage Folder Registry in `collections(username_registry)`
+    if (cleanOld && !isSameUsername) {
       await supabase
         .from('collections')
         .delete()
@@ -198,20 +277,51 @@ export const globalUsernameRegistry = {
       document: {
         username: cleanUsername,
         user_id: uid,
-        display_name: mergedDoc.name,
-        avatar_url: mergedDoc.avatar_url,
+        user_number: numericId,
+        display_name: cleanName,
+        avatar_url: cleanAvatar,
         storage_folder: storageFolder.rootFolder,
         avatar_folder: storageFolder.avatarFolder,
         reels_folder: storageFolder.reelsFolder,
         posts_folder: storageFolder.postsFolder,
         libraries_folder: storageFolder.librariesFolder,
-        updated_at: new Date().toISOString()
+        updated_at: nowIso
       },
-      updated_at: new Date().toISOString()
+      updated_at: nowIso
     }], { onConflict: 'id' });
+
+    // 6. Audit Log for Review/Edit Counter
+    try {
+      await supabase.from('feature_activity_logs').insert([{
+        user_id: uid,
+        username: cleanUsername,
+        feature_name: 'profile_audit',
+        action: hasChanges ? 'profile_edited' : 'profile_reviewed_no_changes',
+        details: {
+          user_number: numericId,
+          has_changes: hasChanges,
+          profile_review_count: nextReviewCount,
+          profile_edit_count: nextEditCount,
+          interests: cleanTags
+        }
+      }]);
+    } catch (e) {}
+
+    // 7. Sync interests locally & notify Feed Algorithm immediately
+    try {
+      localStorage.setItem(`seenly_user_interests_${uid}`, JSON.stringify(cleanTags));
+      window.dispatchEvent(new CustomEvent('userInterestsUpdated', { detail: { userId: uid, interests: cleanTags } }));
+    } catch (e) {}
 
     availabilityCache.set(cleanUsername, { available: false, ownerId: uid, ts: Date.now() });
 
-    return { profile: mergedDoc, storageFolder };
+    return {
+      profile: mergedDoc,
+      preferences: prefDoc,
+      storageFolder,
+      hasChanges,
+      reviewCount: nextReviewCount,
+      editCount: nextEditCount
+    };
   }
 };
