@@ -181,7 +181,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       return generateOfflineAvatar(cleanName);
     }
-    return `https://ui-avatars.com/api/?name=${encodeURIComponent(cleanName)}&background=random`;
+    return `https://ui-avatars.com/api/?name=${encodeURIComponent(cleanName)}&background=random&size=256&bold=true`;
   };
 
   const [activeTab, setActiveTab] = useState(() => {
@@ -1565,16 +1565,16 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                                 </div>
                               </div>
 
-                              {/* Center circular avatar (74px) with Seenly Signature Theme Ring (#3A125E Royal Purple & #FFD700 Gold) */}
+                              {/* Center circular avatar (74px) with crisp Seenly Signature Theme Ring */}
                               <div 
-                                className="w-[74px] h-[74px] rounded-full p-[2.5px] relative mt-5 shrink-0 aspect-square isolate group-hover:scale-105 transition-transform duration-300 ease-out z-10 flex items-center justify-center cursor-pointer"
+                                className="w-[74px] h-[74px] rounded-full p-[2.5px] relative mt-5 shrink-0 aspect-square group-hover:scale-105 transition-transform duration-300 ease-out z-10 flex items-center justify-center cursor-pointer"
                                 style={{
                                   background: 'linear-gradient(135deg, #3A125E 0%, #FFD700 50%, #3A125E 100%)',
-                                  boxShadow: '0 0 0 1px rgba(58, 18, 94, 0.22), 0 4px 12px rgba(58, 18, 94, 0.28), 0 0 10px rgba(255, 215, 0, 0.35), inset 0 1px 1.5px rgba(255, 255, 255, 0.7)'
+                                  boxShadow: '0 4px 10px rgba(58, 18, 94, 0.25)'
                                 }}
                               >
                                 <div 
-                                  className="w-full h-full relative rounded-full aspect-square overflow-hidden bg-[#3A125E] flex items-center justify-center select-none border-[1.5px] border-[#FAF7EE]"
+                                  className="w-full h-full rounded-full overflow-hidden bg-white p-[1.5px] flex items-center justify-center select-none"
                                 >
                                   <SmartMediaThumbnail
                                     src={resolveMediaUrl(story.cover_image_url || story.thumbnail)}

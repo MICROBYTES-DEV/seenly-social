@@ -35,34 +35,36 @@ export const SmartMediaThumbnail = ({
   if (shape === 'circle') {
     const hasValidImage = mediaUrl && !loadError;
 
+    if (hasValidImage) {
+      return (
+        <img
+          src={mediaUrl}
+          alt={alt}
+          className="w-full h-full object-cover rounded-full block select-none"
+          loading="lazy"
+          onError={() => setLoadError(true)}
+        />
+      );
+    }
+
+    if (fallbackAvatar) {
+      return (
+        <img 
+          src={fallbackAvatar} 
+          alt={creatorName || 'Avatar'} 
+          className="w-full h-full object-cover rounded-full block select-none"
+          loading="lazy"
+          onError={(e) => { 
+            e.target.onerror = null;
+            e.target.src = generateOfflineAvatar(creatorName || title || 'Clip');
+          }}
+        />
+      );
+    }
+
     return (
-      <div 
-        className="w-full h-full relative rounded-full aspect-square overflow-hidden bg-[#1b052d] flex items-center justify-center select-none"
-      >
-        {hasValidImage ? (
-          <img
-            src={mediaUrl}
-            alt={alt}
-            className="w-full h-full object-cover rounded-full aspect-square"
-            loading="lazy"
-            onError={() => setLoadError(true)}
-          />
-        ) : fallbackAvatar ? (
-          <img 
-            src={fallbackAvatar} 
-            alt={creatorName || 'Avatar'} 
-            className="w-full h-full object-cover rounded-full aspect-square"
-            loading="lazy"
-            onError={(e) => { 
-              e.target.onerror = null;
-              e.target.src = generateOfflineAvatar(creatorName || title || 'Clip');
-            }}
-          />
-        ) : (
-          <div className="flex items-center justify-center w-full h-full bg-gradient-to-tr from-[#3A125E] to-[#FFD700]/40">
-            <Film size={20} className="text-white opacity-90" />
-          </div>
-        )}
+      <div className="flex items-center justify-center w-full h-full rounded-full bg-gradient-to-tr from-[#3A125E] to-[#FFD700]/40 select-none">
+        <Film size={20} className="text-white opacity-90" />
       </div>
     );
   }
