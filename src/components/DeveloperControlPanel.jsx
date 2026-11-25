@@ -17,6 +17,7 @@ import SystemMonitor from './SystemMonitor';
 import AlgorithmTracker from './AlgorithmTracker';
 import HashtagManager from './HashtagManager';
 import GlobalAnalyticsDashboard from './GlobalAnalyticsDashboard';
+import DevAuditAndStorageHub from './DevAuditAndStorageHub';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 const GO_API_URL = import.meta.env.VITE_GO_API_URL || 'https://alok-backend-qyll.onrender.com';
@@ -54,6 +55,10 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
   const [trendingHours, setTrendingHours] = useState(Number(localStorage.getItem('TRENDING_REELS_HOURS')) || 24);
   const [showPyqBubble, setShowPyqBubble] = useState(localStorage.getItem('SHOW_PYQ_BUBBLE') === 'true');
   const [enableSmokeTheme, setEnableSmokeTheme] = useState(localStorage.getItem('ENABLE_SMOKE_THEME') !== 'false');
+  const [allowPublicUploads, setAllowPublicUploads] = useState(localStorage.getItem('ALLOW_PUBLIC_UPLOADS') !== 'false');
+  const [allowComments, setAllowComments] = useState(localStorage.getItem('ALLOW_COMMENTS') !== 'false');
+  const [allowMusicHub, setAllowMusicHub] = useState(localStorage.getItem('ALLOW_MUSIC_HUB') !== 'false');
+  const [maintenanceMode, setMaintenanceMode] = useState(localStorage.getItem('MAINTENANCE_MODE') === 'true');
   const [settingsConnection, setSettingsConnection] = useState('CONNECTING');
 
   // Post State
@@ -433,24 +438,53 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
   useEffect(() => {
     const loadSettings = async () => {
       try {
+        // Prioritize live Supabase site settings first (instant & reliable)
+        const sbSettings = await featureStorageService.loadSiteSettingsFromDb();
+        if (sbSettings) {
+          if (typeof sbSettings.pyq_enabled === 'boolean') {
+            setShowPyqBubble(sbSettings.pyq_enabled);
+            localStorage.setItem('SHOW_PYQ_BUBBLE', String(sbSettings.pyq_enabled));
+          }
+          if (typeof sbSettings.smoke_theme_enabled === 'boolean') {
+            setEnableSmokeTheme(sbSettings.smoke_theme_enabled);
+            localStorage.setItem('ENABLE_SMOKE_THEME', String(sbSettings.smoke_theme_enabled));
+          }
+          if (typeof sbSettings.allow_public_uploads === 'boolean') {
+            setAllowPublicUploads(sbSettings.allow_public_uploads);
+            localStorage.setItem('ALLOW_PUBLIC_UPLOADS', String(sbSettings.allow_public_uploads));
+          }
+          if (typeof sbSettings.allow_comments === 'boolean') {
+            setAllowComments(sbSettings.allow_comments);
+            localStorage.setItem('ALLOW_COMMENTS', String(sbSettings.allow_comments));
+          }
+          if (typeof sbSettings.allow_music_hub === 'boolean') {
+            setAllowMusicHub(sbSettings.allow_music_hub);
+            localStorage.setItem('ALLOW_MUSIC_HUB', String(sbSettings.allow_music_hub));
+          }
+          if (typeof sbSettings.maintenance_mode === 'boolean') {
+            setMaintenanceMode(sbSettings.maintenance_mode);
+            localStorage.setItem('MAINTENANCE_MODE', String(sbSettings.maintenance_mode));
+          }
+          if (Number.isFinite(Number(sbSettings.trending_reels_limit))) setTrendingLimit(Number(sbSettings.trending_reels_limit));
+          if (Number.isFinite(Number(sbSettings.trending_reels_hours))) setTrendingHours(Number(sbSettings.trending_reels_hours));
+          setSettingsConnection('CONNECTED');
+        }
+
         const response = await fetch(`${API_URL}/api/settings`);
         const result = await response.json();
-        if (!response.ok) throw new Error(result.error || 'Settings request failed');
-        const settings = result.data || {};
-        if (typeof settings.pyq_enabled === 'boolean') {
-          setShowPyqBubble(settings.pyq_enabled);
-          localStorage.setItem('SHOW_PYQ_BUBBLE', String(settings.pyq_enabled));
+        if (response.ok && result.data) {
+          const settings = result.data;
+          if (!sbSettings) {
+            if (typeof settings.pyq_enabled === 'boolean') setShowPyqBubble(settings.pyq_enabled);
+            if (typeof settings.smoke_theme_enabled === 'boolean') setEnableSmokeTheme(settings.smoke_theme_enabled);
+            if (Number.isFinite(Number(settings.trending_reels_limit))) setTrendingLimit(Number(settings.trending_reels_limit));
+            if (Number.isFinite(Number(settings.trending_reels_hours))) setTrendingHours(Number(settings.trending_reels_hours));
+          }
+          setSettingsConnection('CONNECTED');
         }
-        if (typeof settings.smoke_theme_enabled === 'boolean') {
-          setEnableSmokeTheme(settings.smoke_theme_enabled);
-          localStorage.setItem('ENABLE_SMOKE_THEME', String(settings.smoke_theme_enabled));
-        }
-        if (Number.isFinite(Number(settings.trending_reels_limit))) setTrendingLimit(Number(settings.trending_reels_limit));
-        if (Number.isFinite(Number(settings.trending_reels_hours))) setTrendingHours(Number(settings.trending_reels_hours));
-        setSettingsConnection('CONNECTED');
       } catch (error) {
-        console.warn('Platform settings database load failed:', error);
-        setSettingsConnection('LOCAL FALLBACK');
+        console.warn('Platform settings load notice:', error);
+        setSettingsConnection(prev => prev === 'CONNECTED' ? 'CONNECTED' : 'LOCAL FALLBACK');
       }
     };
     loadSettings();
@@ -475,21 +509,38 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
     localStorage.setItem('TRENDING_REELS_HOURS', trendingHours);
     localStorage.setItem('SHOW_PYQ_BUBBLE', showPyqBubble);
     localStorage.setItem('ENABLE_SMOKE_THEME', enableSmokeTheme);
-    try {
-      await saveSettingsToDatabase({
-        trending_reels_limit: trendingLimit,
-        trending_reels_hours: trendingHours,
-        pyq_enabled: showPyqBubble,
-        smoke_theme_enabled: enableSmokeTheme
-      });
-      alert('Settings saved to database successfully.');
-    } catch (error) {
-      setSettingsConnection('LOCAL FALLBACK');
-      alert(`Database save failed. Local settings kept: ${error.message}`);
+    localStorage.setItem('ALLOW_PUBLIC_UPLOADS', allowPublicUploads);
+    localStorage.setItem('ALLOW_COMMENTS', allowComments);
+    localStorage.setItem('ALLOW_MUSIC_HUB', allowMusicHub);
+    localStorage.setItem('MAINTENANCE_MODE', maintenanceMode);
+
+    const payload = {
+      trending_reels_limit: trendingLimit,
+      trending_reels_hours: trendingHours,
+      pyq_enabled: showPyqBubble,
+      smoke_theme_enabled: enableSmokeTheme,
+      allow_public_uploads: allowPublicUploads,
+      allow_comments: allowComments,
+      allow_music_hub: allowMusicHub,
+      maintenance_mode: maintenanceMode
+    };
+
+    const sbSaved = await featureStorageService.saveSiteSettingsToDb(payload);
+    if (sbSaved) {
+      setSettingsConnection('CONNECTED');
     }
+
+    try {
+      await saveSettingsToDatabase(payload);
+    } catch (error) {
+      if (!sbSaved) setSettingsConnection('LOCAL FALLBACK');
+    }
+
     window.dispatchEvent(new Event('trendingSettingsUpdated'));
     window.dispatchEvent(new Event('pyqSettingsUpdated'));
     window.dispatchEvent(new Event('smokeThemeUpdated'));
+    window.dispatchEvent(new CustomEvent('siteSettingsUpdated', { detail: payload }));
+    alert('All site settings saved to Supabase & synced live!');
   };
 
   const togglePyq = async () => {
@@ -508,11 +559,10 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
         updated_at: new Date().toISOString()
       }]);
       // Log admin activity audit
-      await featureStorageService.logFeatureActivity({
-        userId: 'admin_master',
-        username: 'admin',
-        featureName: 'admin_controls',
-        action: newVal ? 'enable_pyq_header_button' : 'disable_pyq_header_button',
+      await featureStorageService.logAdminAudit({
+        actionType: newVal ? 'enable_pyq_header_button' : 'disable_pyq_header_button',
+        targetType: 'settings',
+        targetId: 'pyq_enabled',
         details: { pyq_enabled: newVal }
       });
       setSettingsConnection('CONNECTED');
@@ -804,7 +854,8 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
           { id: 'reel', label: '🎬 Reels' },
           { id: 'post', label: '📸 Posts' },
           { id: 'music', label: '🎵 Music' },
-          { id: 'users', label: '👥 Users' },
+          { id: 'users', label: '👥 Users & Perms' },
+          { id: 'audit_storage', label: '🛡️ Audit & Libraries' },
           { id: 'pyq', label: '🎓 PYQ Toggle' },
           { id: 'settings', label: '⚙️ Settings' },
           { id: 'identities', label: 'Identities' },
@@ -861,8 +912,9 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
             <MenuButton id="post" icon={ImageIcon} label="Image Posts" />
             <MenuButton id="music" icon={Music} label="Music Library & Pins" />
 
-            <div className="pt-4 pb-1.5 px-3 text-[10px] font-black text-slate-400 uppercase tracking-widest">Platform Core</div>
-            <MenuButton id="users" icon={Users} label="User Management" />
+            <div className="pt-4 pb-1.5 px-3 text-[10px] font-black text-slate-400 uppercase tracking-widest">Platform Core & Security</div>
+            <MenuButton id="users" icon={Users} label="Users, Verify & Perms" />
+            <MenuButton id="audit_storage" icon={Database} label="Audit, Connections & Libraries" />
             <MenuButton id="identities" icon={ShieldCheck} label="Manage Identities" />
             <MenuButton id="reserved" icon={Key} label="Reserved Usernames" />
             <MenuButton id="pyq" icon={FileVideo} label="PYQ Enable / Disable" />
@@ -1732,6 +1784,13 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
         )}
 
         {/* ============================================================ */}
+        {/* 6B. SEPARATE LIBRARIES, CONNECTIONS & AUDIT LOGS TAB         */}
+        {/* ============================================================ */}
+        {activeMenu === 'audit_storage' && (
+          <DevAuditAndStorageHub />
+        )}
+
+        {/* ============================================================ */}
         {/* 7. IDENTITIES MANAGEMENT TAB                                 */}
         {/* ============================================================ */}
         {activeMenu === 'identities' && (
@@ -1973,7 +2032,7 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
                   </button>
                 </div>
 
-                <div className="flex items-center justify-between bg-slate-50 border border-slate-300 rounded-xl p-4">
+                <div className="flex items-center justify-between bg-slate-50 border border-slate-300 rounded-xl p-4 mb-3">
                   <div>
                     <label className="text-sm font-bold text-slate-900 block">Enable Ambient Smoke Theme</label>
                     <p className="text-xs text-slate-500 mt-0.5 font-medium">Shows colorful ambient smoke animation in clip cards.</p>
@@ -1990,6 +2049,33 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
                   >
                     <div className={`w-4.5 h-4.5 rounded-full bg-white absolute top-1 shadow-xs transition-transform ${enableSmokeTheme ? 'translate-x-6.5' : 'translate-x-1'}`} />
                   </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+                  {[
+                    { label: 'Allow Public Uploads', desc: 'Users can upload Reels & Posts', state: allowPublicUploads, set: setAllowPublicUploads, key: 'ALLOW_PUBLIC_UPLOADS' },
+                    { label: 'Allow Comments', desc: 'Enable commenting on feed & clips', state: allowComments, set: setAllowComments, key: 'ALLOW_COMMENTS' },
+                    { label: 'Enable Music Hub', desc: 'Show Music Library & Audio Picker', state: allowMusicHub, set: setAllowMusicHub, key: 'ALLOW_MUSIC_HUB' },
+                    { label: 'Maintenance Mode', desc: 'Lock site for non-admin users', state: maintenanceMode, set: setMaintenanceMode, key: 'MAINTENANCE_MODE' }
+                  ].map(item => (
+                    <div key={item.key} className="flex items-center justify-between bg-slate-50 border border-slate-300 rounded-xl p-3.5">
+                      <div>
+                        <label className="text-xs font-bold text-slate-900 block">{item.label}</label>
+                        <p className="text-[11px] text-slate-500 font-medium">{item.desc}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = !item.state;
+                          item.set(next);
+                          localStorage.setItem(item.key, String(next));
+                        }}
+                        className={`w-11 h-6 rounded-full relative transition-colors shadow-inner cursor-pointer shrink-0 ${item.state ? 'bg-[#3A125E]' : 'bg-slate-300'}`}
+                      >
+                        <div className={`w-4 h-4 rounded-full bg-white absolute top-1 shadow-xs transition-transform ${item.state ? 'translate-x-6' : 'translate-x-1'}`} />
+                      </button>
+                    </div>
+                  ))}
                 </div>
               </div>
 

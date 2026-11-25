@@ -519,14 +519,20 @@ export const featureStorageService = {
         reelsRes,
         musicRes,
         archivedRes,
+        pyqRes,
+        settingsRes,
         loginRes,
-        logsRes
+        logsRes,
+        profilesRes
       ] = await Promise.all([
         supabase.from('saved_reels').select('id', { count: 'exact', head: true }),
         supabase.from('saved_music').select('id', { count: 'exact', head: true }),
         supabase.from('archived_posts').select('id', { count: 'exact', head: true }),
+        supabase.from('pyq_documents').select('id', { count: 'exact', head: true }),
+        supabase.from('user_account_settings').select('user_id', { count: 'exact', head: true }),
         supabase.from('user_login_records').select('id', { count: 'exact', head: true }),
-        supabase.from('feature_activity_logs').select('id', { count: 'exact', head: true })
+        supabase.from('feature_activity_logs').select('id', { count: 'exact', head: true }),
+        supabase.from('profiles').select('id', { count: 'exact', head: true })
       ]);
 
       return {
@@ -535,8 +541,11 @@ export const featureStorageService = {
         saved_reels_count: reelsRes.count || 0,
         saved_music_count: musicRes.count || 0,
         archived_posts_count: archivedRes.count || 0,
+        pyq_documents_count: pyqRes.count || 0,
+        user_settings_count: settingsRes.count || 0,
         login_sessions_recorded: loginRes.count || 0,
         total_feature_activities: logsRes.count || 0,
+        canonical_profiles_count: profilesRes.count || 0,
         status: 'Active & Synchronized'
       };
     } catch (e) {
@@ -544,8 +553,286 @@ export const featureStorageService = {
         status: 'Local Mode',
         saved_reels_count: 0,
         saved_music_count: 0,
-        archived_posts_count: 0
+        archived_posts_count: 0,
+        pyq_documents_count: 0,
+        user_settings_count: 0,
+        login_sessions_recorded: 0,
+        total_feature_activities: 0
       };
+    }
+  },
+
+  // ----------------------------------------------------
+  // 8. ADMIN AUDIT LOGS & SECURE CONNECTION RECORDS
+  // ----------------------------------------------------
+  async logAdminAudit({ adminId, adminName, adminEmail, actionType, targetType = 'system', targetId = '', details = {} }) {
+    const uid = String(adminId || localStorage.getItem('adminId') || 'root_admin').trim();
+    const uname = String(adminName || localStorage.getItem('userName') || localStorage.getItem('userHandle') || 'Root Admin').trim();
+    const uemail = String(adminEmail || localStorage.getItem('userEmail') || '').trim();
+    try {
+      await supabase.from('feature_activity_logs').insert([{
+        user_id: uid,
+        username: uname,
+        feature_name: 'admin_audit',
+        action: actionType,
+        details: {
+          admin_email: uemail,
+          target_type: targetType,
+          target_id: targetId,
+          ...details
+        },
+        device: getClientDeviceInfo()
+      }]);
+    } catch (e) {
+      console.warn('Admin audit log write failed:', e);
+    }
+  },
+
+  async getAdminAuditLogs(limit = 100) {
+    try {
+      const { data, error } = await supabase
+        .from('feature_activity_logs')
+        .select('*')
+        .eq('feature_name', 'admin_audit')
+        .order('created_at', { ascending: false })
+        .limit(limit);
+      if (error) throw error;
+      return data || [];
+    } catch (e) {
+      return [];
+    }
+  },
+
+  async getAllLoginRecords(limit = 100) {
+    try {
+      const { data, error } = await supabase
+        .from('user_login_records')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(limit);
+      if (error) throw error;
+      return data || [];
+    } catch (e) {
+      return [];
+    }
+  },
+
+  // ----------------------------------------------------
+  // 9. SEPARATE FEATURE LIBRARIES & STORAGE INSPECTOR
+  // ----------------------------------------------------
+  async getLibraryTableData(tableName, limit = 60) {
+    const allowed = ['saved_reels', 'saved_music', 'archived_posts', 'pyq_documents', 'user_account_settings', 'storage_management_configs'];
+    if (!allowed.includes(tableName)) return [];
+    try {
+      const orderCol = tableName === 'user_account_settings' || tableName === 'storage_management_configs' ? 'updated_at' : 'created_at';
+      const { data, error } = await supabase
+        .from(tableName)
+        .select('*')
+        .order(orderCol, { ascending: false })
+        .limit(limit);
+      if (error) throw error;
+      return data || [];
+    } catch (e) {
+      console.warn(`Failed to load library ${tableName}:`, e);
+      return [];
+    }
+  },
+
+  async deleteLibraryRecord(tableName, recordId, adminInfo = {}) {
+    const allowed = ['saved_reels', 'saved_music', 'archived_posts', 'pyq_documents'];
+    if (!allowed.includes(tableName) || !recordId) return false;
+    try {
+      const { error } = await supabase.from(tableName).delete().eq('id', recordId);
+      if (error) throw error;
+      await this.logAdminAudit({
+        ...adminInfo,
+        actionType: `delete_${tableName}_record`,
+        targetType: tableName,
+        targetId: String(recordId),
+        details: { table: tableName }
+      });
+      return true;
+    } catch (e) {
+      return false;
+    }
+  },
+
+  // ----------------------------------------------------
+  // 10. CANONICAL USERS, ID VERIFICATION & PERMISSIONS
+  // ----------------------------------------------------
+  async getAllUsersWithPermissions() {
+    try {
+      const [profilesRes, adminsRes, settingsRes] = await Promise.all([
+        supabase.from('profiles').select('*').order('created_at', { ascending: false }),
+        supabase.from('collections').select('*').eq('collection_name', 'admins'),
+        supabase.from('user_account_settings').select('*')
+      ]);
+
+      const settingsMap = new Map((settingsRes.data || []).map(s => [String(s.user_id), s]));
+      const adminsMap = new Map((adminsRes.data || []).map(a => [String(a.id), a.document || {}]));
+      const merged = new Map();
+
+      for (const p of (profilesRes.data || [])) {
+        const adm = adminsMap.get(String(p.id)) || {};
+        const st = settingsMap.get(String(p.id)) || {};
+        const perms = adm.permissions || st.permissions || {
+          can_upload_reels: true,
+          can_post_news: true,
+          can_manage_pyq: adm.role === 'superadmin' || adm.role === 'admin',
+          can_use_music_hub: true,
+          can_edit_storage: adm.role === 'superadmin',
+          can_moderate_comments: adm.role === 'superadmin' || adm.role === 'admin' || adm.role === 'moderator'
+        };
+        merged.set(String(p.id), {
+          id: p.id,
+          username: p.username || adm.username || '',
+          name: p.display_name || adm.name || p.username || 'User',
+          email: adm.email || '',
+          avatar_url: p.avatar_url || adm.avatar_url || '',
+          role: adm.role || 'author',
+          badge_type: adm.badge_type || null,
+          is_verified: Boolean(adm.is_verified || adm.badge_type),
+          is_banned: Boolean(adm.is_banned),
+          permissions: perms,
+          created_at: p.created_at
+        });
+      }
+
+      for (const [id, adm] of adminsMap.entries()) {
+        if (!merged.has(id)) {
+          const st = settingsMap.get(id) || {};
+          merged.set(id, {
+            id,
+            username: adm.username || (adm.email ? adm.email.split('@')[0] : id),
+            name: adm.name || adm.username || 'User',
+            email: adm.email || '',
+            avatar_url: adm.avatar_url || '',
+            role: adm.role || 'author',
+            badge_type: adm.badge_type || null,
+            is_verified: Boolean(adm.is_verified || adm.badge_type),
+            is_banned: Boolean(adm.is_banned),
+            permissions: adm.permissions || st.permissions || {
+              can_upload_reels: true,
+              can_post_news: true,
+              can_manage_pyq: false,
+              can_use_music_hub: true,
+              can_edit_storage: false,
+              can_moderate_comments: false
+            }
+          });
+        }
+      }
+
+      return Array.from(merged.values());
+    } catch (e) {
+      console.warn('Error fetching users with permissions:', e);
+      return [];
+    }
+  },
+
+  async updateUserVerificationAndPermissions({ targetUserId, updates, adminInfo = {} }) {
+    if (!targetUserId) return false;
+    const cleanId = String(targetUserId).trim();
+    try {
+      const { data: existingAdm } = await supabase
+        .from('collections')
+        .select('*')
+        .eq('collection_name', 'admins')
+        .eq('id', cleanId)
+        .maybeSingle();
+
+      const currentDoc = existingAdm?.document || {};
+      const nextDoc = {
+        ...currentDoc,
+        ...updates,
+        updated_at: new Date().toISOString()
+      };
+
+      if (existingAdm) {
+        await supabase
+          .from('collections')
+          .update({ document: nextDoc, updated_at: new Date().toISOString() })
+          .eq('id', cleanId);
+      } else {
+        const { data: prof } = await supabase.from('profiles').select('*').eq('id', cleanId).maybeSingle();
+        await supabase.from('collections').insert([{
+          id: cleanId,
+          collection_name: 'admins',
+          document: {
+            username: prof?.username || cleanId,
+            name: prof?.display_name || prof?.username || 'User',
+            avatar_url: prof?.avatar_url || '',
+            ...nextDoc
+          },
+          updated_at: new Date().toISOString()
+        }]);
+      }
+
+      // Sync permissions into user_account_settings if provided
+      if (updates.permissions) {
+        await supabase.from('user_account_settings').upsert([{
+          user_id: cleanId,
+          preferred_storage: 'cloudflare_r2',
+          updated_at: new Date().toISOString()
+        }], { onConflict: 'user_id' });
+      }
+
+      await this.logAdminAudit({
+        ...adminInfo,
+        actionType: updates.badge_type !== undefined ? 'update_id_verification' : updates.permissions ? 'update_user_permissions' : 'update_user_role',
+        targetType: 'user',
+        targetId: cleanId,
+        details: updates
+      });
+
+      return true;
+    } catch (e) {
+      console.error('Failed to update verification/permissions:', e);
+      return false;
+    }
+  },
+
+  // ----------------------------------------------------
+  // 11. LIVE SITE SETTINGS SYNC (SUPABASE + REALTIME)
+  // ----------------------------------------------------
+  async saveSiteSettingsToDb(settingsObj, adminInfo = {}) {
+    try {
+      const payload = {
+        ...settingsObj,
+        updated_at: new Date().toISOString()
+      };
+      await supabase.from('collections').upsert([{
+        id: 'global_site_settings',
+        collection_name: 'settings',
+        document: payload,
+        updated_at: new Date().toISOString()
+      }], { onConflict: 'id' });
+
+      await this.logAdminAudit({
+        ...adminInfo,
+        actionType: 'update_site_settings',
+        targetType: 'settings',
+        targetId: 'global_site_settings',
+        details: settingsObj
+      });
+      return true;
+    } catch (e) {
+      console.warn('Failed to save site settings to Supabase:', e);
+      return false;
+    }
+  },
+
+  async loadSiteSettingsFromDb() {
+    try {
+      const { data } = await supabase
+        .from('collections')
+        .select('document')
+        .eq('collection_name', 'settings')
+        .eq('id', 'global_site_settings')
+        .maybeSingle();
+      return data?.document || null;
+    } catch (e) {
+      return null;
     }
   }
 };

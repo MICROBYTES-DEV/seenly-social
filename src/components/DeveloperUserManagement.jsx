@@ -1,37 +1,49 @@
 /**
  * @project Seenly Social (Dencewance) Open Source Client
  * @license GPL-3.0
- * @copyright (c) 2026 Microbytes / Seenly Social.
- * @notice The core backend services, algorithms, and databases are proprietary.
- * This client is designed to interface exclusively with the official Seenly infrastructure.
+ * Live User Identity Verification, Role & Granular Permissions Manager (Supabase + API Synced)
  */
 
 import React, { useState, useEffect } from 'react';
-import { 
-  ShieldCheck, AlertTriangle, ShieldBan, Trash2, ShieldAlert,
-  ArrowUpCircle, Activity, Verified, RefreshCw, MoreVertical,
-  CheckCircle2, Flame, User
+import {
+  ShieldCheck, ShieldBan, RefreshCw, CheckCircle2, User, Key, Search, BadgeCheck
 } from 'lucide-react';
+import { featureStorageService } from '../services/featureStorageService';
+import { generateOfflineAvatar } from './demoData';
 
-const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
+const PERMISSION_KEYS = [
+  { key: 'can_upload_reels', label: 'Upload Clips/Reels' },
+  { key: 'can_post_news', label: 'Publish Posts' },
+  { key: 'can_manage_pyq', label: 'Manage PYQ Archive' },
+  { key: 'can_use_music_hub', label: 'Use Music Hub' },
+  { key: 'can_edit_storage', label: 'Modify Storage' },
+  { key: 'can_moderate_comments', label: 'Moderate Comments' }
+];
+
+const BADGE_OPTIONS = [
+  { value: '', label: 'Unverified' },
+  { value: 'blue', label: 'Verified (Blue)' },
+  { value: 'gold', label: 'Founder / VIP (Gold)' },
+  { value: 'creator', label: 'Creator Badge' },
+  { value: 'official', label: 'Official Seenly' }
+];
+
+const ROLE_OPTIONS = ['superadmin', 'admin', 'moderator', 'creator', 'author', 'restricted'];
 
 export default function DeveloperUserManagement({ token }) {
   const [users, setUsers] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [actionUserId, setActionUserId] = useState(null); // Which user's dropdown is open
+  const [search, setSearch] = useState('');
+  const [savingId, setSavingId] = useState(null);
+  const [statusMsg, setStatusMsg] = useState('');
 
   const loadUsers = async () => {
     setIsLoading(true);
     try {
-      const res = await fetch(`${API_URL}/api/admin/users`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      const data = await res.json();
-      if (data.success) {
-        setUsers(data.data || []);
-      }
+      const data = await featureStorageService.getAllUsersWithPermissions();
+      setUsers(data);
     } catch (e) {
-      console.error(e);
+      console.error('Failed to load users:', e);
     } finally {
       setIsLoading(false);
     }
@@ -41,199 +53,186 @@ export default function DeveloperUserManagement({ token }) {
     loadUsers();
   }, []);
 
-  const handleUpdateUser = async (id, updates, confirmMessage = null) => {
-    if (confirmMessage && !window.confirm(confirmMessage)) return;
-    try {
-      const res = await fetch(`${API_URL}/api/admin/users/${id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify(updates)
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Update failed');
-      loadUsers();
-      setActionUserId(null);
-    } catch (err) {
-      alert(err.message);
+  const applyUserUpdate = async (userId, updates, label) => {
+    setSavingId(userId);
+    const ok = await featureStorageService.updateUserVerificationAndPermissions({
+      targetUserId: userId,
+      updates
+    });
+    if (ok) {
+      setStatusMsg(`Updated ${label} & recorded Admin Audit Log.`);
+      setTimeout(() => setStatusMsg(''), 3000);
+      await loadUsers();
+    } else {
+      alert('Failed to update user in Supabase.');
     }
+    setSavingId(null);
   };
 
-  const handleDeleteUser = async (id) => {
-    if (!window.confirm("WARNING: Are you sure you want to permanently delete this user account?")) return;
-    try {
-      const res = await fetch(`${API_URL}/api/admin/users/${id}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Delete failed');
-      loadUsers();
-      setActionUserId(null);
-    } catch (err) {
-      alert(err.message);
-    }
+  const handleTogglePermission = async (user, permKey) => {
+    const currentPerms = user.permissions || {};
+    const nextPerms = { ...currentPerms, [permKey]: !currentPerms[permKey] };
+    await applyUserUpdate(user.id, { permissions: nextPerms }, `@${user.username} (${permKey})`);
   };
 
-  const handleUserAction = async (id, action, payload = {}) => {
-    if (action === 'warn' && !payload.message) {
-      const msg = window.prompt("Enter warning message:");
-      if (!msg) return;
-      payload.message = msg;
-    }
-    
-    try {
-      const res = await fetch(`${API_URL}/api/admin/users/${id}/action`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ action, payload })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Action failed');
-      loadUsers();
-      setActionUserId(null);
-      alert(data.message || 'Action successful');
-    } catch (err) {
-      alert(err.message);
-    }
-  };
+  const filtered = users.filter(u => {
+    const q = search.trim().toLowerCase();
+    if (!q) return true;
+    return `${u.name} ${u.username} ${u.email} ${u.id} ${u.role}`.toLowerCase().includes(q);
+  });
 
   return (
-    <div className="flex flex-col w-full bg-white rounded-2xl border border-slate-200 shadow-sm overflow-visible">
-      <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-white rounded-t-2xl">
+    <div className="max-w-6xl mx-auto space-y-5 animate-in fade-in duration-300">
+      <div className="bg-white rounded-2xl border-2 border-slate-300 p-5 shadow-xs flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-            User Management <span className="px-2 py-0.5 bg-indigo-50 text-indigo-700 text-xs font-semibold rounded-full">Active</span>
+          <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
+            <ShieldCheck size={22} className="text-[#3A125E]" />
+            Users, ID Verification & Granular Permissions ({users.length})
           </h2>
-          <p className="text-xs text-slate-500 mt-1">Manage all accounts, assign categories, permissions, and platform access.</p>
+          <p className="text-xs text-slate-500 font-semibold mt-0.5">
+            Verify identities, assign roles, and grant feature permissions. Every action is logged in Admin Audit.
+          </p>
         </div>
-        <button 
-          onClick={loadUsers} 
-          className="p-2.5 bg-slate-100 rounded-xl hover:bg-slate-200 text-slate-600 transition-colors"
-          title="Refresh Users"
-        >
-          <RefreshCw size={18} className={isLoading ? "animate-spin text-indigo-600" : ""} />
-        </button>
+
+        <div className="flex items-center gap-2.5">
+          <div className="relative">
+            <Search size={14} className="absolute left-3 top-2.5 text-slate-400" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search user, @handle, email..."
+              className="pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:border-[#3A125E]"
+            />
+          </div>
+          <button
+            onClick={loadUsers}
+            disabled={isLoading}
+            className="px-3.5 py-2 bg-[#3A125E] hover:bg-[#250b3d] text-white text-xs font-bold rounded-xl flex items-center gap-1.5 cursor-pointer"
+          >
+            <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} /> Refresh
+          </button>
+        </div>
       </div>
 
-      <div className="p-4 md:p-6 bg-slate-50/50 rounded-b-2xl">
-        {isLoading ? (
-          <div className="flex flex-col items-center justify-center h-48 text-gray-400">
-            <RefreshCw className="animate-spin mb-3" size={24} />
-            <span className="font-bold uppercase tracking-wider text-xs">Loading Users...</span>
-          </div>
-        ) : users.length === 0 ? (
-          <div className="text-center p-8 text-gray-500 font-bold">No users found.</div>
-        ) : (
-          <div className="flex flex-col gap-3">
-            {users.map(u => (
-              <div key={u.id || u._id} className="bg-white border border-gray-100 p-4 rounded-2xl shadow-sm hover:shadow-md transition-shadow relative">
-                
-                <div className="flex items-center gap-4">
-                  {/* Avatar */}
-                  <div className="w-12 h-12 rounded-full overflow-hidden shrink-0 border border-gray-100 relative bg-gray-50 flex items-center justify-center">
-                    {u.avatar_url ? (
-                      <img src={u.avatar_url} alt="" className="w-full h-full object-cover" />
-                    ) : (
-                      <User className="text-gray-300" size={24} />
-                    )}
-                    {u.status === 'banned' && (
-                      <div className="absolute inset-0 bg-red-500/30 flex items-center justify-center">
-                        <ShieldBan size={16} className="text-white" />
-                      </div>
-                    )}
-                  </div>
+      {statusMsg && (
+        <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-bold flex items-center gap-2">
+          <CheckCircle2 size={16} /> {statusMsg}
+        </div>
+      )}
 
-                  {/* Info */}
-                  <div className="flex-1 min-w-0">
+      <div className="space-y-4">
+        {filtered.map(u => {
+          const avatarSrc = u.avatar_url && !/(ui-avatars|placeholder)/i.test(u.avatar_url)
+            ? u.avatar_url
+            : generateOfflineAvatar(u.name || u.username || 'U');
+
+          return (
+            <div key={u.id} className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <img
+                    src={avatarSrc}
+                    alt={u.name}
+                    className="w-12 h-12 rounded-full object-cover border-2 border-[#3A125E]/20"
+                  />
+                  <div>
                     <div className="flex items-center gap-2">
-                      <h3 className="font-black text-gray-800 truncate">{u.name || 'Unnamed User'}</h3>
-                      {u.is_verified && <Verified size={14} className="text-blue-500 shrink-0" fill="currentColor" />}
-                      {u.role === 'superadmin' && <ShieldCheck size={14} className="text-[#00FFFF] shrink-0" />}
-                    </div>
-                    <p className="text-xs font-bold text-gray-500 truncate lowercase">@{u.username || u.email?.split('@')[0] || 'unknown'}</p>
-                    
-                    <div className="flex items-center gap-3 mt-1.5 flex-wrap">
-                      <span className={`text-[9px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider ${
-                        u.status === 'banned' ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-700'
-                      }`}>
-                        {u.status || 'Active'}
-                      </span>
-                      {u.category && (
-                        <span className="text-[9px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider bg-purple-100 text-purple-700">
-                          {u.category}
+                      <h3 className="text-sm font-black text-slate-900">{u.name}</h3>
+                      {u.badge_type && (
+                        <span className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[10px] font-bold flex items-center gap-1">
+                          <BadgeCheck size={12} /> {u.badge_type.toUpperCase()}
                         </span>
                       )}
-                      {(u.warnings?.length > 0) && (
-                        <span className="text-[9px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider bg-orange-100 text-orange-700 flex items-center gap-1">
-                          <AlertTriangle size={10} /> {u.warnings.length}
-                        </span>
-                      )}
-                      {(u.boost_score > 0) && (
-                        <span className="text-[9px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider bg-blue-100 text-blue-700 flex items-center gap-1">
-                          <Flame size={10} /> {u.boost_score} Boost
-                        </span>
+                      {u.is_banned && (
+                        <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-bold">BANNED</span>
                       )}
                     </div>
+                    <p className="text-xs text-slate-500 font-semibold">
+                      @{u.username} {u.email ? `• ${u.email}` : ''} • <span className="font-mono text-[10px]">{u.id}</span>
+                    </p>
                   </div>
-
-                  {/* Actions Toggle */}
-                  <button 
-                    onClick={() => setActionUserId(actionUserId === u.id ? null : (u.id || u._id))}
-                    className={`p-2 rounded-xl transition-colors ${actionUserId === (u.id || u._id) ? 'bg-[#3A125E] text-white' : 'bg-gray-50 text-gray-600 hover:bg-gray-100'}`}
-                  >
-                    <MoreVertical size={20} />
-                  </button>
                 </div>
 
-                {/* Expanded Actions Panel */}
-                {actionUserId === (u.id || u._id) && (
-                  <div className="mt-4 pt-4 border-t border-gray-100 grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    
-                    {u.status === 'banned' ? (
-                      <button onClick={() => handleUpdateUser(u.id || u._id, { status: 'active' })} className="flex items-center gap-2 p-2 rounded-lg bg-green-50 text-green-700 text-xs font-bold hover:bg-green-100 transition-colors justify-center">
-                        <CheckCircle2 size={14} /> Unban ID
-                      </button>
-                    ) : (
-                      <button onClick={() => handleUpdateUser(u.id || u._id, { status: 'banned' }, "Ban this user?")} className="flex items-center gap-2 p-2 rounded-lg bg-red-50 text-red-700 text-xs font-bold hover:bg-red-100 transition-colors justify-center">
-                        <ShieldBan size={14} /> Ban ID
-                      </button>
-                    )}
-
-                    <button onClick={() => handleUpdateUser(u.id || u._id, { is_verified: !u.is_verified })} className={`flex items-center gap-2 p-2 rounded-lg text-xs font-bold transition-colors justify-center ${u.is_verified ? 'bg-gray-100 text-gray-700 hover:bg-gray-200' : 'bg-blue-50 text-blue-600 hover:bg-blue-100'}`}>
-                      <Verified size={14} /> {u.is_verified ? 'Remove Badge' : 'Add Blue Tick'}
-                    </button>
-
-                    <button onClick={() => handleUserAction(u.id || u._id, 'warn')} className="flex items-center gap-2 p-2 rounded-lg bg-orange-50 text-orange-700 text-xs font-bold hover:bg-orange-100 transition-colors justify-center">
-                      <ShieldAlert size={14} /> Send Warning
-                    </button>
-
-                    <button onClick={() => handleUserAction(u.id || u._id, 'boost')} className="flex items-center gap-2 p-2 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold hover:bg-indigo-100 transition-colors justify-center">
-                      <ArrowUpCircle size={14} /> Growth Boost
-                    </button>
-
-                    <button onClick={() => {
-                        const cat = window.prompt("Enter category (e.g. Creator, Brand, VIP):", u.category || '');
-                        if (cat !== null) handleUpdateUser(u.id || u._id, { category: cat });
-                      }} 
-                      className="flex items-center gap-2 p-2 rounded-lg bg-purple-50 text-purple-700 text-xs font-bold hover:bg-purple-100 transition-colors justify-center"
+                {/* Role & Verification Selectors */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <div>
+                    <label className="text-[10px] font-bold text-slate-400 block uppercase">Role</label>
+                    <select
+                      disabled={savingId === u.id}
+                      value={u.role || 'author'}
+                      onChange={(e) => applyUserUpdate(u.id, { role: e.target.value }, `@${u.username} role`)}
+                      className="text-xs font-bold bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-[#3A125E]"
                     >
-                      <Activity size={14} /> Categorize
-                    </button>
-
-                    <button onClick={() => handleUpdateUser(u.id || u._id, { role: u.role === 'superadmin' ? 'user' : 'superadmin' }, `Change role to ${u.role === 'superadmin' ? 'user' : 'superadmin'}?`)} className="flex items-center gap-2 p-2 rounded-lg bg-slate-50 text-slate-700 text-xs font-bold hover:bg-slate-200 transition-colors justify-center">
-                      <ShieldCheck size={14} /> {u.role === 'superadmin' ? 'Demote' : 'Promote'}
-                    </button>
-
-                    <button onClick={() => handleDeleteUser(u.id || u._id)} className="col-span-2 sm:col-span-2 flex items-center gap-2 p-2 rounded-lg bg-red-500 text-white text-xs font-bold hover:bg-red-600 transition-colors justify-center shadow-sm">
-                      <Trash2 size={14} /> Delete Account
-                    </button>
-
+                      {ROLE_OPTIONS.map(r => (
+                        <option key={r} value={r}>{r.toUpperCase()}</option>
+                      ))}
+                    </select>
                   </div>
-                )}
+
+                  <div>
+                    <label className="text-[10px] font-bold text-slate-400 block uppercase">ID Verification</label>
+                    <select
+                      disabled={savingId === u.id}
+                      value={u.badge_type || ''}
+                      onChange={(e) => {
+                        const val = e.target.value || null;
+                        applyUserUpdate(u.id, { badge_type: val, is_verified: Boolean(val) }, `@${u.username} verification`);
+                      }}
+                      className="text-xs font-bold bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-[#3A125E]"
+                    >
+                      {BADGE_OPTIONS.map(b => (
+                        <option key={b.value} value={b.value}>{b.label}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="pt-3.5">
+                    <button
+                      disabled={savingId === u.id}
+                      onClick={() => applyUserUpdate(u.id, { is_banned: !u.is_banned }, `@${u.username} ban status`)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer ${
+                        u.is_banned
+                          ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
+                          : 'bg-red-50 text-red-700 hover:bg-red-100 border border-red-200'
+                      }`}
+                    >
+                      <ShieldBan size={13} />
+                      {u.is_banned ? 'Unban' : 'Restrict'}
+                    </button>
+                  </div>
+                </div>
               </div>
-            ))}
-          </div>
-        )}
+
+              {/* Granular Permissions Grid */}
+              <div className="pt-3 border-t border-slate-100">
+                <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1">
+                  <Key size={11} /> Granted Feature Permissions
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+                  {PERMISSION_KEYS.map(perm => {
+                    const active = Boolean(u.permissions?.[perm.key]);
+                    return (
+                      <button
+                        key={perm.key}
+                        disabled={savingId === u.id}
+                        onClick={() => handleTogglePermission(u, perm.key)}
+                        className={`px-2.5 py-2 rounded-xl border text-[11px] font-bold transition-all text-left flex items-center justify-between cursor-pointer ${
+                          active
+                            ? 'bg-purple-50 border-purple-300 text-[#3A125E]'
+                            : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100'
+                        }`}
+                      >
+                        <span className="truncate pr-1">{perm.label}</span>
+                        <span className={`w-2 h-2 rounded-full shrink-0 ${active ? 'bg-emerald-500' : 'bg-slate-300'}`} />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
