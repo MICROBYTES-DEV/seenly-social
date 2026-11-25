@@ -277,8 +277,8 @@ export default function ProfileDashboard({
               </div>
               
               {/* Embossed Nameplate */}
-              <div className="bg-[#11261c] px-3 py-1.5 rounded-md border-b border-white/10 shadow-[inset_0_2px_4px_rgba(0,0,0,0.5)] w-full text-center">
-                <span className="text-[#c8b48c] font-mono text-[10px] tracking-widest uppercase">
+              <div className="bg-[#11261c] px-2 py-1 rounded-md border-b border-white/10 shadow-[inset_0_2px_4px_rgba(0,0,0,0.5)] w-full text-center overflow-hidden">
+                <span className="text-[#c8b48c] font-mono text-[9.5px] tracking-wider lowercase truncate block">
                   @{displayProfile?.username || displayProfile?.email?.split('@')[0] || 'username'}
                 </span>
               </div>
@@ -298,9 +298,8 @@ export default function ProfileDashboard({
                 )}
               </div>
               
-              <p className="text-[#a0c2af] font-mono text-[9px] uppercase tracking-wider mt-1 opacity-80 flex items-center gap-1">
-                <ShieldCheck size={11} className="text-[#d4af37]" />
-                ID: {displayProfile?.id || displayProfile?._id || '000-XXX'}
+              <p className="text-[#a0c2af] text-[11px] font-medium mt-0.5 opacity-90">
+                @{displayProfile?.username || displayProfile?.email?.split('@')[0] || 'user'}
               </p>
               
               {displayProfile?.bio && (
@@ -340,41 +339,35 @@ export default function ProfileDashboard({
           </div>
         </div>
 
-        {/* 2. Quick Actions */}
+        {/* 2. Quick Actions (Clean Consumer Social UI) */}
         {isOwnProfile ? (
-          <div className="grid grid-cols-4 gap-2 shrink-0">
+          <div className="grid grid-cols-3 gap-2 shrink-0">
             <button 
-              onClick={handleRefresh}
-              disabled={isRefreshing}
+              onClick={() => openEditProfileModal && openEditProfileModal()}
               style={embossedButtonStyle}
-              className="flex items-center justify-center gap-1.5 py-3 rounded-xl text-[#f5ebd8] text-[9.5px] font-bold uppercase tracking-wider active:scale-95 transition-transform cursor-pointer"
+              className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-[#f5ebd8] text-[11px] font-bold tracking-wide active:scale-95 transition-transform cursor-pointer"
             >
-              <RotateCw size={12} className={`text-[#c8b48c] ${isRefreshing ? 'animate-spin' : ''}`} />
-              Sync
+              <UserCog size={13} className="text-[#d4af37]" />
+              Edit Profile
             </button>
             <button 
               onClick={() => setActiveTab('add')}
               style={embossedButtonStyle}
-              className="flex items-center justify-center gap-1.5 py-3 rounded-xl text-[#f5ebd8] text-[9.5px] font-bold uppercase tracking-wider active:scale-95 transition-transform cursor-pointer"
+              className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-[#f5ebd8] text-[11px] font-bold tracking-wide active:scale-95 transition-transform cursor-pointer"
             >
-              <Play size={12} fill="#c8b48c" className="text-[#c8b48c]" />
-              New
+              <Plus size={14} className="text-[#c8b48c]" />
+              Create
             </button>
             <button 
-              onClick={() => setShowStorageModal(true)}
+              onClick={() => {
+                if (navigator.share) navigator.share({ title: displayProfile.name, url: window.location.href }).catch(() => {});
+                else { navigator.clipboard?.writeText(window.location.href); showFeedback("Profile link copied!"); }
+              }}
               style={embossedButtonStyle}
-              className="flex items-center justify-center gap-1.5 py-3 rounded-xl text-[#d4af37] text-[9.5px] font-bold uppercase tracking-wider active:scale-95 transition-transform cursor-pointer"
+              className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-[#f5ebd8] text-[11px] font-bold tracking-wide active:scale-95 transition-transform cursor-pointer"
             >
-              <HardDrive size={12} className="text-[#d4af37]" />
-              Storage
-            </button>
-            <button 
-              onClick={() => setProfileActiveTab('tools')}
-              style={embossedButtonStyle}
-              className="flex items-center justify-center gap-1.5 py-3 rounded-xl text-[#f5ebd8] text-[9.5px] font-bold uppercase tracking-wider active:scale-95 transition-transform cursor-pointer"
-            >
-              <Settings size={12} className="text-[#c8b48c]" />
-              Tools
+              <Share2 size={13} className="text-[#c8b48c]" />
+              Share
             </button>
           </div>
         ) : (
@@ -706,35 +699,45 @@ export default function ProfileDashboard({
               </div>
             )}
 
-            {/* TAB: ACCOUNT TOOLS & SETTINGS */}
+            {/* TAB: ACCOUNT PREFERENCES & PRIVACY */}
             {profileActiveTab === 'tools' && (
               <div className="flex flex-col gap-4 text-xs">
                 
-                {/* Identity Anti-Corruption Card */}
-                <div className="p-3.5 rounded-xl bg-[#11261c] border border-white/10 flex flex-col gap-2">
-                  <div className="text-[10px] font-mono uppercase text-[#d4af37] font-bold flex items-center gap-1.5">
-                    <ShieldCheck size={13} />
-                    Verified User Identity (Immutable DB Record)
+                {/* Account Overview Card */}
+                <div className="p-3.5 rounded-xl bg-[#11261c] border border-white/10 flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-[11px] font-bold text-[#d4af37] flex items-center gap-1.5">
+                      <ShieldCheck size={14} />
+                      Account & Privacy
+                    </div>
+                    <p className="text-[11px] text-white/75 mt-1">
+                      Signed in as <span className="text-white font-semibold">@{effectiveUsername}</span>
+                    </p>
                   </div>
-                  <div className="grid grid-cols-2 gap-2 text-[11px] font-mono text-white/80">
-                    <div>User ID: <span className="text-white">{effectiveUserId || 'Verified'}</span></div>
-                    <div>Handle: <span className="text-white">@{effectiveUsername}</span></div>
-                    <div>Sync Engine: <span className="text-emerald-400">Supabase + R2</span></div>
-                    <div>Status: <span className="text-emerald-400">Consistent & Protected</span></div>
-                  </div>
+                  {isOwnProfile && openEditProfileModal && (
+                    <button
+                      onClick={() => openEditProfileModal()}
+                      className="px-3 py-1.5 rounded-lg bg-[#d4af37] text-[#11261c] font-bold text-[11px] cursor-pointer hover:opacity-90 transition-opacity"
+                    >
+                      Edit Profile
+                    </button>
+                  )}
                 </div>
 
-                {/* Feature Toggles */}
+                {/* Consumer Preferences */}
                 <div className="p-3.5 rounded-xl bg-[#11261c] border border-white/10 flex flex-col gap-2.5">
-                  <div className="text-[10px] font-mono uppercase text-[#8fae9b] font-bold">
-                    Feature & Storage Preferences
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#8fae9b]">
+                    Playback & Feed Preferences
                   </div>
                   
                   <div className="flex items-center justify-between py-1">
-                    <span className="text-white/80">Auto-Play Reels on Scroll</span>
+                    <div>
+                      <span className="text-white/90 font-medium block">Auto-Play Clips</span>
+                      <span className="text-[10px] text-white/50">Play videos automatically while scrolling</span>
+                    </div>
                     <button
                       onClick={() => handleToggleSetting('auto_play_reels')}
-                      className={`w-10 h-5 rounded-full p-0.5 transition-colors cursor-pointer ${
+                      className={`w-10 h-5 rounded-full p-0.5 transition-colors cursor-pointer shrink-0 ${
                         userSettings?.auto_play_reels ? 'bg-[#d4af37]' : 'bg-white/20'
                       }`}
                     >
@@ -745,10 +748,13 @@ export default function ProfileDashboard({
                   </div>
 
                   <div className="flex items-center justify-between py-1">
-                    <span className="text-white/80">Cloudflare R2 High-Quality Media</span>
+                    <div>
+                      <span className="text-white/90 font-medium block">HD Media Quality</span>
+                      <span className="text-[10px] text-white/50">Stream clips and photos in high definition</span>
+                    </div>
                     <button
                       onClick={() => handleToggleSetting('high_quality_media')}
-                      className={`w-10 h-5 rounded-full p-0.5 transition-colors cursor-pointer ${
+                      className={`w-10 h-5 rounded-full p-0.5 transition-colors cursor-pointer shrink-0 ${
                         userSettings?.high_quality_media ? 'bg-[#d4af37]' : 'bg-white/20'
                       }`}
                     >
@@ -759,10 +765,13 @@ export default function ProfileDashboard({
                   </div>
 
                   <div className="flex items-center justify-between py-1">
-                    <span className="text-white/80">Save Watch History for Algorithms</span>
+                    <div>
+                      <span className="text-white/90 font-medium block">Personalized Recommendations</span>
+                      <span className="text-[10px] text-white/50">Tailor trending clips based on your activity</span>
+                    </div>
                     <button
                       onClick={() => handleToggleSetting('save_watch_history')}
-                      className={`w-10 h-5 rounded-full p-0.5 transition-colors cursor-pointer ${
+                      className={`w-10 h-5 rounded-full p-0.5 transition-colors cursor-pointer shrink-0 ${
                         userSettings?.save_watch_history ? 'bg-[#d4af37]' : 'bg-white/20'
                       }`}
                     >
@@ -773,39 +782,41 @@ export default function ProfileDashboard({
                   </div>
                 </div>
 
-                {/* Login Devices Audit Log */}
+                {/* Active Devices */}
                 <div className="p-3.5 rounded-xl bg-[#11261c] border border-white/10 flex flex-col gap-2">
-                  <div className="text-[10px] font-mono uppercase text-[#8fae9b] font-bold flex items-center justify-between">
-                    <span>Recent Login Sessions ({loginRecords.length})</span>
-                    <span className="text-emerald-400">Zero Corruption</span>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#8fae9b] flex items-center justify-between">
+                    <span>Active Devices</span>
+                    <span className="text-emerald-400">Protected</span>
                   </div>
                   {loginRecords.length > 0 ? (
                     <div className="divide-y divide-white/5">
                       {loginRecords.slice(0, 3).map((l, i) => (
-                        <div key={l.id || i} className="py-1.5 flex items-center justify-between font-mono text-[10px]">
-                          <span className="text-white/80 truncate flex items-center gap-1.5">
-                            <Smartphone size={11} className="text-[#d4af37]" />
-                            {l.device_info || 'Web Client'}
+                        <div key={l.id || i} className="py-1.5 flex items-center justify-between text-[11px]">
+                          <span className="text-white/85 truncate flex items-center gap-1.5">
+                            <Smartphone size={12} className="text-[#d4af37]" />
+                            {l.device_info || 'Web Browser'}
                           </span>
-                          <span className="text-white/40">
-                            {new Date(l.created_at).toLocaleDateString()} {new Date(l.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          <span className="text-white/45 text-[10px]">
+                            {new Date(l.created_at).toLocaleDateString()}
                           </span>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <div className="text-white/40 font-mono text-[10px]">Session logged securely.</div>
+                    <div className="text-white/50 text-[11px]">Current session active.</div>
                   )}
                 </div>
 
-                {/* Master Storage Manager Button */}
-                <button
-                  onClick={() => setShowStorageModal(true)}
-                  className="w-full py-3 rounded-xl bg-gradient-to-r from-purple-800 to-amber-700 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg cursor-pointer active:scale-95 transition-transform"
-                >
-                  <HardDrive size={14} />
-                  Open Admin Storage Manager & Activity Inspector
-                </button>
+                {/* SuperAdmin-Only Developer Console Link */}
+                {isOwnProfile && adminData?.role === 'superadmin' && (
+                  <button
+                    onClick={() => setActiveTab('developer')}
+                    className="w-full py-2.5 rounded-xl bg-[#1b3b2c] border border-[#d4af37]/40 text-[#d4af37] font-bold text-xs flex items-center justify-center gap-2 cursor-pointer hover:bg-[#224d38] transition-colors"
+                  >
+                    <ShieldCheck size={14} />
+                    Open Developer Console
+                  </button>
+                )}
 
               </div>
             )}

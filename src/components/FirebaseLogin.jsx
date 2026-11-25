@@ -122,8 +122,8 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
           email: user.email || 'preetam638863@gmail.com',
           phoneNumber: user.phoneNumber || '',
           avatar_url: user.photoURL || '',
-          role: 'superadmin',
-          bio: 'Creator & Founder of Seenly Social'
+          role: isOwner ? 'superadmin' : 'user',
+          bio: isOwner ? 'Creator & Founder of Seenly Social' : ''
         };
         const fallbackToken = 'local_session_' + finalId + '_' + Date.now();
         localStorage.setItem('adminToken', fallbackToken);
