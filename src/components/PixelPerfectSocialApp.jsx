@@ -50,6 +50,7 @@ import { buildCreatorIdentity, getPreferredCreatorMode } from '../utils/creatorI
 import { featureStorageService } from '../services/featureStorageService';
 import { realtimeSyncService } from '../services/realtimeSyncService';
 import { globalUsernameRegistry } from '../services/globalUsernameRegistry';
+import { ipTrackerService } from '../services/ipTrackerService';
 import versionData from '../version.json';
 import ThreadsView from './ThreadsView';
 import VerifiedBadge from './VerifiedBadge';
@@ -196,11 +197,23 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       const isAdmin = urlParams.get('admin') === 'true' || urlParams.get('dev') === 'true' || urlParams.get('dev') === '1' || urlParams.get('admin') === '1';
       const path = (window.location.pathname || '').toLowerCase();
 
-      if (isAdmin || tabParam === 'developer' || tabParam === 'dev' || tabParam === 'admin' || tabParam === 'panel' || path === '/admin' || path === '/dev' || path === '/developer') {
-        return 'developer';
-      }
-      if (tabParam === 'analytics' || urlParams.get('analytics') === 'true') {
-        return 'developer';
+      if (isAdmin || tabParam === 'developer' || tabParam === 'dev' || tabParam === 'admin' || tabParam === 'panel' || path === '/admin' || path === '/dev' || path === '/developer' || tabParam === 'analytics' || urlParams.get('analytics') === 'true') {
+        const hasAuth = Boolean(localStorage.getItem('adminToken') && localStorage.getItem('adminId'));
+        const role = String(localStorage.getItem('userRole') || '').toLowerCase();
+        const email = String(localStorage.getItem('userEmail') || '').toLowerCase();
+        const isAllowedFounder = role === 'superadmin' || email === 'vipno1official@gmail.com' || email === 'preetam638863@gmail.com';
+        if (hasAuth && isAllowedFounder) {
+          return 'developer';
+        }
+        // Log unauthorized developer access attempt with IP and force redirect to home
+        ipTrackerService.recordIpActivityChain({
+          userId: localStorage.getItem('adminId') || 'guest',
+          username: localStorage.getItem('userHandle') || 'guest',
+          feature: 'security_guard',
+          action: 'unauthorized_dev_panel_attempt',
+          details: { path, tabParam }
+        });
+        return 'home';
       }
       if (['stories', 'clips', 'reels'].includes(tabParam)) return 'clips';
       if (['messages', 'chat', 'chats'].includes(tabParam)) {
@@ -2236,8 +2249,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           />
         )}
 
-        {/* Developer Control Panel - Strictly gated on genuine token and verified admin/superadmin role */}
-        {activeTab === 'developer' && token && adminId && (adminData?.role === 'superadmin' || adminData?.role === 'admin' || adminData?.role === 'developer' || adminData?.email === 'vipno1official@gmail.com') && (
+        {/* Developer Control Panel - Strictly gated on verified superadmin founder identity */}
+        {activeTab === 'developer' && token && adminId && (adminData?.role === 'superadmin' || adminData?.email === 'vipno1official@gmail.com' || adminData?.email === 'preetam638863@gmail.com') && (
           <div className="p-4 pb-24 h-full animate-in fade-in duration-200">
             <DeveloperControlPanel token={token} onComplete={handleUploadPanelComplete} />
             <button 

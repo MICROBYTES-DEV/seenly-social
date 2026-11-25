@@ -6,9 +6,10 @@
 import React, { useState, useEffect } from 'react';
 import {
   Database, HardDrive, ShieldCheck, Activity, RefreshCw, Save, CheckCircle,
-  Music, Video, Archive, FileText, Settings, Key, Trash2, Search, Lock
+  Music, Video, Archive, FileText, Settings, Key, Trash2, Search, Lock, Globe, MapPin
 } from 'lucide-react';
 import { featureStorageService } from '../services/featureStorageService';
+import { ipTrackerService } from '../services/ipTrackerService';
 
 const LIBRARIES = [
   { id: 'saved_reels', label: 'Saved Reels Library', icon: Video, color: 'text-purple-600 bg-purple-50 border-purple-200' },
@@ -28,6 +29,7 @@ export default function DevAuditAndStorageHub() {
   const [loginRecords, setLoginRecords] = useState([]);
   const [adminLogs, setAdminLogs] = useState([]);
   const [featureLogs, setFeatureLogs] = useState([]);
+  const [ipChain, setIpChain] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [storageConfig, setStorageConfig] = useState(null);
   const [savedBanner, setSavedBanner] = useState(false);
@@ -35,13 +37,14 @@ export default function DevAuditAndStorageHub() {
   const loadHub = async () => {
     setLoading(true);
     try {
-      const [st, cfg, logins, admins, feats, rows] = await Promise.all([
+      const [st, cfg, logins, admins, feats, rows, ips] = await Promise.all([
         featureStorageService.getFeatureStorageStats(),
         featureStorageService.getStorageManagementConfig(),
         featureStorageService.getAllLoginRecords(100),
         featureStorageService.getAdminAuditLogs(100),
         featureStorageService.getAllFeatureActivityLogs(100),
-        featureStorageService.getLibraryTableData(selectedLib, 60)
+        featureStorageService.getLibraryTableData(selectedLib, 60),
+        ipTrackerService.getIpActivityChain(120)
       ]);
       setStats(st);
       if (cfg) setStorageConfig(cfg);
@@ -49,6 +52,7 @@ export default function DevAuditAndStorageHub() {
       setAdminLogs(admins);
       setFeatureLogs(feats.filter(l => l.feature_name !== 'admin_audit'));
       setLibRows(rows);
+      setIpChain(ips);
     } catch (e) {
       console.warn('Error loading Audit & Storage Hub:', e);
     } finally {
@@ -142,6 +146,7 @@ export default function DevAuditAndStorageHub() {
         <div className="flex flex-wrap gap-2">
           {[
             { id: 'libraries', label: '📚 Separate Libraries & R2' },
+            { id: 'ip_chain', label: `🌐 IP Address & Chain (${ipChain.length})` },
             { id: 'connections', label: `🔐 Secure Connections (${loginRecords.length})` },
             { id: 'admin_audit', label: `🛡️ Admin Audit Logs (${adminLogs.length})` },
             { id: 'activity_audit', label: `⚡ Saved Feature Activity (${featureLogs.length})` }
@@ -301,6 +306,69 @@ export default function DevAuditAndStorageHub() {
                   ))
               )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* 2B. IP ADDRESS & ACTIVITY CHAIN */}
+      {subTab === 'ip_chain' && (
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
+              <Globe size={16} className="text-[#3A125E]" />
+              Live IP Address → User ID → Full Activity Chain ({ipChain.length})
+            </h3>
+            <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-purple-100 text-[#3A125E]">
+              Supabase Linked Chain
+            </span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+                  <th className="py-2 px-3">IP Address</th>
+                  <th className="py-2 px-3">Location / ISP</th>
+                  <th className="py-2 px-3">Linked User</th>
+                  <th className="py-2 px-3">User ID</th>
+                  <th className="py-2 px-3">Feature / Action</th>
+                  <th className="py-2 px-3">Device</th>
+                  <th className="py-2 px-3">Time</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {ipChain
+                  .filter(item => !q || JSON.stringify(item).toLowerCase().includes(q))
+                  .map((item, idx) => (
+                    <tr key={item.id || idx} className="hover:bg-slate-50">
+                      <td className="py-2.5 px-3 font-mono font-bold text-[#3A125E]">{item.ip_address || 'masked'}</td>
+                      <td className="py-2.5 px-3 text-slate-600">
+                        <span className="flex items-center gap-1">
+                          <MapPin size={11} className="text-slate-400 shrink-0" />
+                          {[item.city, item.country].filter(Boolean).join(', ') || 'Unknown'}
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-3 font-bold text-slate-900">@{item.username || 'guest'}</td>
+                      <td className="py-2.5 px-3 font-mono text-[10.5px] text-slate-500">{item.user_id}</td>
+                      <td className="py-2.5 px-3">
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                          String(item.action || '').includes('unauthorized')
+                            ? 'bg-red-100 text-red-700'
+                            : 'bg-emerald-100 text-emerald-800'
+                        }`}>
+                          {item.feature}: {item.action}
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-3 text-slate-600">{item.device || 'Web'}</td>
+                      <td className="py-2.5 px-3 text-slate-400 whitespace-nowrap">
+                        {item.timestamp ? new Date(item.timestamp).toLocaleString() : ''}
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+            {ipChain.length === 0 && (
+              <p className="text-xs text-slate-400 py-8 text-center">No IP chain activity recorded yet.</p>
+            )}
           </div>
         </div>
       )}

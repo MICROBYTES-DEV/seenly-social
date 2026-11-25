@@ -5,6 +5,7 @@
  */
 
 import { supabase } from '../supabase';
+import { ipTrackerService } from './ipTrackerService';
 
 const CLOUDFLARE_R2_PUBLIC_URL = 'https://pub-08619822795846bca32d9bb9bf054717.r2.dev';
 const CLOUDFLARE_R2_BUCKET = 'videostories';
@@ -32,12 +33,13 @@ export const featureStorageService = {
     const userAgent = typeof window !== 'undefined' ? window.navigator.userAgent : '';
 
     try {
+      const ipMeta = await ipTrackerService.getClientIpMeta().catch(() => ({ ip_address: 'unknown' }));
       const { data, error } = await supabase
         .from('user_login_records')
         .insert([{
           user_id: cleanUid,
           username: cleanUsername,
-          device_info: deviceInfo,
+          device_info: `${deviceInfo} • IP: ${ipMeta.ip_address || 'verified'}`,
           user_agent: userAgent,
           login_status: 'success'
         }])
@@ -45,13 +47,12 @@ export const featureStorageService = {
         .single();
 
       if (!error) {
-        // Also log to unified activity logs
-        await this.logFeatureActivity({
+        await ipTrackerService.recordIpActivityChain({
           userId: cleanUid,
           username: cleanUsername,
-          featureName: 'auth_security',
+          feature: 'auth_security',
           action: 'user_login',
-          details: { device: deviceInfo, email }
+          details: { device: deviceInfo, email, ip_address: ipMeta.ip_address }
         });
       }
       return data;

@@ -21,6 +21,7 @@ import PostCaption from './PostCaption';
 import FullScreenAvatarModal from './FullScreenAvatarModal';
 import AdvancedVideoPlayer from './AdvancedVideoPlayer';
 import StorageManager from './StorageManager';
+import UserSettingsPage from './UserSettingsPage';
 import { featureStorageService } from '../services/featureStorageService';
 
 const resolveMediaUrl = (url) => {
@@ -50,6 +51,7 @@ export default function ProfileDashboard({
   const [fullScreenAvatar, setFullScreenAvatar] = useState(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [showStorageModal, setShowStorageModal] = useState(false);
+  const [showFullSettingsPage, setShowFullSettingsPage] = useState(false);
 
   // Feature Storage States
   const [savedReels, setSavedReels] = useState([]);
@@ -807,14 +809,14 @@ export default function ProfileDashboard({
                   )}
                 </div>
 
-                {/* SuperAdmin-Only Developer Console Link */}
-                {isOwnProfile && adminData?.role === 'superadmin' && (
+                {/* Open Full Deep Settings Page */}
+                {isOwnProfile && (
                   <button
-                    onClick={() => setActiveTab('developer')}
-                    className="w-full py-2.5 rounded-xl bg-[#1b3b2c] border border-[#d4af37]/40 text-[#d4af37] font-bold text-xs flex items-center justify-center gap-2 cursor-pointer hover:bg-[#224d38] transition-colors"
+                    onClick={() => setShowFullSettingsPage(true)}
+                    className="w-full py-3 rounded-xl bg-[#d4af37] text-[#11261c] font-black text-xs flex items-center justify-center gap-2 cursor-pointer hover:opacity-95 transition-opacity shadow-md"
                   >
-                    <ShieldCheck size={14} />
-                    Open Developer Console
+                    <Settings size={15} />
+                    Open Full Settings & Privacy Center
                   </button>
                 )}
 
@@ -832,6 +834,28 @@ export default function ProfileDashboard({
           open={showStorageModal} 
           onClose={() => setShowStorageModal(false)} 
           adminToken={localStorage.getItem('adminToken') || 'admin_token'} 
+        />
+      )}
+
+      {/* Full Deep User Settings Page */}
+      {showFullSettingsPage && (
+        <UserSettingsPage
+          open={showFullSettingsPage}
+          onClose={() => setShowFullSettingsPage(false)}
+          userId={effectiveUserId}
+          username={effectiveUsername}
+          displayProfile={displayProfile}
+          userSettings={userSettings}
+          onUpdateSettings={(next) => setUserSettings(next)}
+          loginRecords={loginRecords}
+          onOpenEditProfile={openEditProfileModal}
+          onLogout={() => {
+            localStorage.removeItem('adminToken');
+            localStorage.removeItem('adminId');
+            localStorage.removeItem('userRole');
+            localStorage.removeItem('SEENLY_CURRENT_USER');
+            window.location.href = '/';
+          }}
         />
       )}
 
