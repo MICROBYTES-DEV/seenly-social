@@ -235,6 +235,78 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     return 'home';
   });
 
+  const isPopStateNavRef = useRef(false);
+
+  // Sync activeTab with Browser History & URL (?tab=...) so Refresh keeps exact page & Back button navigates tabs/modals
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (isPopStateNavRef.current) {
+      isPopStateNavRef.current = false;
+      return;
+    }
+    try {
+      const url = new URL(window.location.href);
+      const currentTabParam = (url.searchParams.get('tab') || '').toLowerCase();
+      if (activeTab === 'home') {
+        if (currentTabParam) {
+          url.searchParams.delete('tab');
+          window.history.pushState({ tab: 'home' }, '', url.pathname + (url.search || ''));
+        } else if (!window.history.state?.tab) {
+          window.history.replaceState({ tab: 'home' }, '', url.pathname + (url.search || ''));
+        }
+      } else if (currentTabParam !== activeTab) {
+        url.searchParams.set('tab', activeTab);
+        window.history.pushState({ tab: activeTab }, '', url.pathname + '?' + url.searchParams.toString());
+      }
+      sessionStorage.setItem('SEENLY_ACTIVE_TAB', activeTab);
+    } catch (_) {}
+  }, [activeTab]);
+
+  // Native Browser Back Button / Gesture Support
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handlePopState = () => {
+      if (window.__SEENLY_PYQ_MODAL_OPEN__) {
+        return; // Let PYQAssistant close its open modal first
+      }
+      if (docsModalTab) {
+        setDocsModalTab(null);
+        return;
+      }
+      if (showGlobalMusicModal) {
+        setShowGlobalMusicModal(false);
+        return;
+      }
+      if (showLoginModal) {
+        setShowLoginModal(false);
+        return;
+      }
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const tabParam = (params.get('tab') || params.get('page') || '').toLowerCase();
+        const nextTab = ['clips', 'stories', 'reels'].includes(tabParam)
+          ? 'clips'
+          : ['explore', 'discovery'].includes(tabParam)
+          ? 'explore'
+          : ['threads'].includes(tabParam)
+          ? 'threads'
+          : ['add', 'create', 'studio'].includes(tabParam)
+          ? 'add'
+          : ['profile', 'account'].includes(tabParam)
+          ? 'profile'
+          : ['messages', 'chat', 'chats'].includes(tabParam)
+          ? 'messages'
+          : tabParam === 'pyq' || params.get('paperId') || params.get('pyqId')
+          ? 'pyq'
+          : 'home';
+        isPopStateNavRef.current = true;
+        setActiveTab(nextTab);
+      } catch (_) {}
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [docsModalTab, showGlobalMusicModal, showLoginModal]);
+
   // Documentation, Privacy & Legal Modal State
   const [docsModalTab, setDocsModalTab] = useState(() => {
     try {

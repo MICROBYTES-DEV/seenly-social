@@ -55,6 +55,33 @@ export default function PYQAssistant({ adminData }) {
     startRenderKeepAlive();
   }, []);
 
+  // Native Browser Back support for PYQ modals (Viewer / Share / Delete)
+  useEffect(() => {
+    const anyModalOpen = Boolean(viewingPaper || activeSharePaper || deleteConfirmPaper);
+    if (typeof window === 'undefined') return;
+    window.__SEENLY_PYQ_MODAL_OPEN__ = anyModalOpen;
+    if (anyModalOpen && !window.history.state?.pyqModal) {
+      window.history.pushState({ ...(window.history.state || {}), pyqModal: true }, '');
+    }
+    const onPopState = () => {
+      if (deleteConfirmPaper) {
+        setDeleteConfirmPaper(null);
+      } else if (activeSharePaper) {
+        setActiveSharePaper(null);
+      } else if (viewingPaper) {
+        setViewingPaper(null);
+      }
+      window.__SEENLY_PYQ_MODAL_OPEN__ = false;
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      if (!viewingPaper && !activeSharePaper && !deleteConfirmPaper) {
+        window.__SEENLY_PYQ_MODAL_OPEN__ = false;
+      }
+    };
+  }, [viewingPaper, activeSharePaper, deleteConfirmPaper]);
+
   // Upload States
   const [libDept, setLibDept] = useState('');
   const [libCourse, setLibCourse] = useState('');
@@ -1099,15 +1126,15 @@ export default function PYQAssistant({ adminData }) {
 
         return (
           <div className="fixed inset-0 z-[1200] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 animate-fade-in">
-            <div className="w-full max-w-4xl h-[88vh] bg-[#fcfaf5] border border-[#e5d9c3] rounded-3xl shadow-2xl overflow-hidden flex flex-col">
-              {/* Viewer Header */}
-              <div className="bg-gradient-to-r from-[#1b3b2c] to-[#11261c] px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-white shrink-0">
+            <div className="w-full max-w-4xl h-[88vh] bg-[#fcfaf5] border border-[#e5d9c3] rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+              {/* Viewer Header (Solid high-contrast dark green so text & buttons are always crystal clear) */}
+              <div className="bg-[#142a20] px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-white shrink-0 border-b border-[#244737]">
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2 text-[11px] font-mono text-[#d4af37] uppercase">
-                    <span className="px-2 py-0.5 rounded bg-white/10 font-bold">{viewingPaper.dept || 'DU'}</span>
+                  <div className="flex items-center gap-2 text-[11px] font-mono text-[#e7c766] uppercase">
+                    <span className="px-2 py-0.5 rounded bg-white/15 font-bold text-[#f5ebd8]">{viewingPaper.dept || 'PYQ'}</span>
                     <span className="truncate">{viewingPaper.course || 'Question Paper'}</span>
                   </div>
-                  <h4 className="font-serif font-black text-base sm:text-lg truncate mt-0.5">
+                  <h4 className="font-serif font-black text-base sm:text-lg text-white truncate mt-0.5">
                     {viewingPaper.subject || fileName}
                   </h4>
                 </div>
@@ -1118,8 +1145,8 @@ export default function PYQAssistant({ adminData }) {
                     disabled={isSaving}
                     className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors ${
                       isSaved
-                        ? 'bg-[#d4af37] text-[#11261c]'
-                        : 'bg-white/15 hover:bg-white/25 text-white'
+                        ? 'bg-[#d4af37] text-[#142a20]'
+                        : 'bg-white/15 hover:bg-white/25 text-white border border-white/15'
                     }`}
                   >
                     <Bookmark size={13} className={isSaved ? 'fill-current' : ''} />
@@ -1128,7 +1155,7 @@ export default function PYQAssistant({ adminData }) {
                   <button
                     type="button"
                     onClick={() => handleOpenShareModal(viewingPaper)}
-                    className="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                    className="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/15 text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors"
                   >
                     <Share2 size={13} />
                     <span className="hidden sm:inline">Share</span>
@@ -1136,7 +1163,7 @@ export default function PYQAssistant({ adminData }) {
                   <button
                     type="button"
                     onClick={() => handleDownload(viewingPaper)}
-                    className="px-3 py-1.5 rounded-xl bg-[#d4af37] hover:bg-[#e3be46] text-[#11261c] text-xs font-black flex items-center gap-1 cursor-pointer transition-colors"
+                    className="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-[#d4af37] hover:bg-[#e3be46] text-[#142a20] text-xs font-black flex items-center gap-1 cursor-pointer transition-colors"
                   >
                     <Download size={13} />
                     <span className="hidden sm:inline">Download</span>
@@ -1146,7 +1173,7 @@ export default function PYQAssistant({ adminData }) {
                       type="button"
                       onClick={() => setDeleteConfirmPaper(viewingPaper)}
                       title="Admin: Deep Clean Delete"
-                      className="px-3 py-1.5 rounded-xl bg-red-500/80 hover:bg-red-600 text-white text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                      className="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors"
                     >
                       <Trash2 size={13} />
                       <span className="hidden sm:inline">Delete</span>
@@ -1156,7 +1183,7 @@ export default function PYQAssistant({ adminData }) {
                     type="button"
                     onClick={() => setViewingPaper(null)}
                     aria-label="Close document viewer"
-                    className="p-2 rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer transition-colors"
+                    className="p-2 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/15 cursor-pointer transition-colors"
                   >
                     <X size={16} />
                   </button>
@@ -1242,7 +1269,7 @@ export default function PYQAssistant({ adminData }) {
       {deleteConfirmPaper && canUploadPyq && (
         <div className="fixed inset-0 z-[1300] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
           <div className="w-full max-w-md bg-[#fcfaf5] border border-red-200 rounded-3xl shadow-2xl overflow-hidden">
-            <div className="bg-gradient-to-r from-red-700 to-rose-800 px-5 py-4 flex items-center justify-between text-white">
+            <div className="bg-[#991b1b] px-5 py-4 flex items-center justify-between text-white">
               <div className="flex items-center gap-2">
                 <Trash2 size={18} />
                 <h4 className="font-serif font-black text-base">Deep Clean Delete PYQ</h4>
