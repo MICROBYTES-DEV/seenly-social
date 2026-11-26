@@ -10,6 +10,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '../supabase';
 import { resolveCanonicalUser } from '../services/canonicalIdentityService';
 import { checkClientRateLimit } from '../utils/rateLimiter';
+import { triggerGoogleOneTap } from '../utils/googleOneTap';
 import { auth, GoogleAuthProvider, isConfigured } from '../firebase';
 import { getAuth, signInWithPopup, signInWithRedirect, getRedirectResult, signInWithEmailAndPassword, createUserWithEmailAndPassword, RecaptchaVerifier, signInWithPhoneNumber, browserPopupRedirectResolver } from 'firebase/auth';
 import { LogIn, UserPlus, Mail, Lock, Sparkles, Flame, Fingerprint, Phone, CheckCircle, X } from 'lucide-react';
@@ -51,6 +52,20 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
         }
       });
     return () => { mounted = false; };
+  }, []);
+
+  // Trigger Google One-Tap Auto Sign-In in browser when Login screen opens
+  useEffect(() => {
+    triggerGoogleOneTap({
+      onUserSignedIn: async (user) => {
+        setLoading(true);
+        await syncWithBackend(user);
+      },
+      onError: (err) => {
+        setErrorMsg(err?.message?.replace('Firebase: ', '') || 'Google auto sign-in failed');
+        setLoading(false);
+      }
+    });
   }, []);
 
   // Floating particles background effect

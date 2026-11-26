@@ -55,6 +55,7 @@ import { supabase } from '../supabase';
 import { isVerifiedAdminSync } from '../utils/adminAuth';
 import { resolveCanonicalUser, syncCanonicalUserFields } from '../services/canonicalIdentityService';
 import { startRenderKeepAlive } from '../utils/renderKeepAlive';
+import { triggerGoogleOneTap } from '../utils/googleOneTap';
 import versionData from '../version.json';
 import ThreadsView from './ThreadsView';
 import VerifiedBadge from './VerifiedBadge';
@@ -376,6 +377,40 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     loadPlatformSettings();
     startRenderKeepAlive();
 
+    // Auto Google One-Tap Sign-In when user is not logged in yet
+    let oneTapTimer = null;
+    const hasAuthSession = Boolean(localStorage.getItem('adminToken') && localStorage.getItem('adminId'));
+    if (!hasAuthSession && !window.location.hostname.includes('localhost')) {
+      oneTapTimer = setTimeout(() => {
+        triggerGoogleOneTap({
+          onUserSignedIn: async (fbUser) => {
+            const canonical = await resolveCanonicalUser({
+              uid: fbUser.uid,
+              email: fbUser.email || '',
+              displayName: fbUser.displayName || '',
+              photoURL: fbUser.photoURL || '',
+              phoneNumber: fbUser.phoneNumber || ''
+            });
+            if (canonical) {
+              const finalId = canonical.id || canonical._id || fbUser.uid;
+              const validToken = 'firebase_onetap_' + finalId + '_' + Date.now();
+              localStorage.setItem('adminToken', validToken);
+              localStorage.setItem('adminId', finalId);
+              localStorage.setItem('userRole', canonical.role || 'user');
+              localStorage.setItem('userEmail', canonical.email || fbUser.email || '');
+              localStorage.setItem('userName', canonical.name || '');
+              localStorage.setItem('userHandle', canonical.username || '');
+              localStorage.setItem('userAvatar', canonical.avatar_url || '');
+              localStorage.setItem('SEENLY_CURRENT_USER', JSON.stringify(canonical));
+              setToken(validToken);
+              setAdminId(finalId);
+              setAdminData(canonical);
+            }
+          }
+        });
+      }, 1200);
+    }
+
     // 3. Realtime Pan-Site Listener: Instant push to all active users when Admin changes any setting
     const settingsChannel = supabase
       .channel('seenly_global_site_settings_sync')
@@ -398,6 +433,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     };
     window.addEventListener('openSeenlyDocs', handleOpenDocsEvent);
     return () => {
+      if (oneTapTimer) clearTimeout(oneTapTimer);
       supabase.removeChannel(settingsChannel);
       window.removeEventListener('pyqSettingsUpdated', updatePyqSettings);
       window.removeEventListener('smokeThemeUpdated', updateSmokeTheme);
