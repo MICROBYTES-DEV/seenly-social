@@ -1026,7 +1026,7 @@ export default function PYQAssistant({ adminData }) {
           <p className="text-xs text-gray-500 mt-1">Try searching another subject or clear filter</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div className="grid grid-cols-1 gap-3.5">
           {filteredItems.map(item => {
             const itemId = String(item.id || item.$id);
             const isTargeted = highlightedPaperId && itemId === String(highlightedPaperId);
@@ -1036,46 +1036,50 @@ export default function PYQAssistant({ adminData }) {
                 key={itemId}
                 ref={el => (paperRefs.current[itemId] = el)}
                 onClick={selectMode ? () => toggleSelectPaper(itemId) : undefined}
-                className={`p-4 rounded-2xl bg-white border transition-all duration-200 flex flex-col justify-between shadow-sm relative overflow-hidden ${
+                style={{
+                  backgroundImage:
+                    'radial-gradient(circle at 100% 0%, rgba(212, 175, 55, 0.16) 0%, transparent 45%), repeating-linear-gradient(45deg, rgba(212, 175, 55, 0.035) 0px, rgba(212, 175, 55, 0.035) 1px, transparent 1px, transparent 10px)'
+                }}
+                className={`p-4 rounded-2xl bg-[#5c0d1b] text-[#fdf8ee] border transition-all duration-200 flex flex-col justify-between shadow-md relative overflow-hidden ${
                   selectMode ? 'cursor-pointer ' : ''
                 }${
                   isSelected
-                    ? 'border-[#3A125E] ring-2 ring-[#3A125E]/30 bg-purple-50/30'
+                    ? 'border-[#f3d678] ring-2 ring-[#d4af37]/60 shadow-lg'
                     : isTargeted 
-                    ? 'border-purple-600 ring-4 ring-purple-300/40 shadow-lg -translate-y-0.5' 
-                    : 'border-gray-200 hover:border-[#d4af37] hover:shadow-md'
+                    ? 'border-[#f3d678] ring-4 ring-[#d4af37]/40 shadow-xl -translate-y-0.5' 
+                    : 'border-[#d4af37]/40 hover:border-[#f3d678] hover:shadow-lg'
                 }`}
               >
                 {isTargeted && (
-                  <div className="absolute top-0 right-0 bg-gradient-to-l from-purple-600 to-indigo-600 text-white text-[9px] font-black uppercase px-3 py-0.5 rounded-bl-lg tracking-wider shadow">
+                  <div className="absolute top-0 right-0 bg-[#d4af37] text-[#3a0710] text-[9px] font-black uppercase px-3 py-0.5 rounded-bl-lg tracking-wider shadow">
                     Shared Paper
                   </div>
                 )}
 
                 <div className="flex items-start gap-3">
-                  {/* Left Document Icon Badge */}
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#3A125E]/10 to-[#d4af37]/20 border border-[#3A125E]/15 flex items-center justify-center text-[#3A125E] shrink-0 mt-0.5">
+                  {/* Left Royal Gold Document Icon Badge */}
+                  <div className="w-10 h-10 rounded-xl bg-[#d4af37]/20 border border-[#d4af37]/45 flex items-center justify-center text-[#f3d678] shrink-0 mt-0.5 shadow-inner">
                     <FileText size={18} />
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    {/* Badges & Single-Line Date */}
+                    {/* Badges & Single-Line Date + Inline Checkbox */}
                     <div className="flex items-center justify-between gap-2 mb-1">
-                      <div className="flex items-center gap-1 flex-wrap min-w-0">
-                        <span className="px-1.5 py-0.5 rounded bg-[#d4af37]/20 text-[#7a5a03] font-black text-[10px] uppercase font-mono">
+                      <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                        <span className="px-2 py-0.5 rounded-md bg-[#d4af37]/20 text-[#f7de88] border border-[#d4af37]/35 font-black text-[10px] uppercase font-mono">
                           {item.dept}
                         </span>
-                        <span className="px-1.5 py-0.5 rounded bg-[#3A125E]/10 text-[#3A125E] font-extrabold text-[10px] uppercase font-mono">
+                        <span className="px-2 py-0.5 rounded-md bg-white/10 text-[#fdf8ee] border border-white/15 font-extrabold text-[10px] uppercase font-mono">
                           {item.course}
                         </span>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-[10px] text-gray-400 font-mono whitespace-nowrap">
+                        <span className="text-[10px] text-[#e7c766]/85 font-mono whitespace-nowrap">
                           {new Date(item.created_at || item.$createdAt || Date.now()).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
                         </span>
                         {selectMode && (
                           <span className={`w-5 h-5 rounded-md flex items-center justify-center border transition-colors ${
-                            isSelected ? 'bg-[#3A125E] border-[#3A125E] text-white' : 'bg-white border-gray-300'
+                            isSelected ? 'bg-[#d4af37] border-[#f3d678] text-[#3a0710]' : 'bg-white/15 border-white/40'
                           }`}>
                             {isSelected && <Check size={12} strokeWidth={3} />}
                           </span>
@@ -1084,12 +1088,12 @@ export default function PYQAssistant({ adminData }) {
                     </div>
 
                     {/* Subject Title */}
-                    <h4 className="font-bold text-[15px] text-[#2B2315] leading-snug line-clamp-2">
+                    <h4 className="font-serif font-bold text-[15px] sm:text-base text-white leading-snug line-clamp-2">
                       {item.subject?.split('//SEO//')[0].trim()}
                     </h4>
 
                     {/* Clean File Name & Keywords */}
-                    <p className="text-[11px] text-gray-500 font-mono mt-0.5 truncate">
+                    <p className="text-[11px] text-[#f5ebd8]/75 font-mono mt-0.5 truncate">
                       {item.file_name || item.fileName || 'Question_Paper.pdf'}
                       {item.keywords ? ` • ${item.keywords}` : ''}
                     </p>
@@ -1097,8 +1101,8 @@ export default function PYQAssistant({ adminData }) {
                 </div>
 
                 {/* Clean Unified Action Bar */}
-                <div className="flex items-center justify-between gap-1.5 pt-3 mt-3 border-t border-gray-100">
-                  <div className="flex items-center gap-1">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-3 mt-3 border-t border-[#d4af37]/20">
+                  <div className="flex items-center gap-1.5">
                     {/* Cloud Save / Bookmark Button */}
                     {(() => {
                       const paperKey = String(item.id || item.$id);
@@ -1107,16 +1111,16 @@ export default function PYQAssistant({ adminData }) {
                       return (
                         <button
                           type="button"
-                          onClick={() => toggleSavePyq(item)}
+                          onClick={(e) => { e.stopPropagation(); toggleSavePyq(item); }}
                           disabled={isSaving}
                           title={isSaved ? "Saved in Cloud" : "Save PYQ to Cloud"}
-                          className={`px-2 py-1.5 rounded-xl font-bold text-[11px] flex items-center gap-1 cursor-pointer transition-colors ${
+                          className={`px-2.5 py-1.5 rounded-xl font-bold text-[11px] flex items-center gap-1 cursor-pointer transition-colors border ${
                             isSaved
-                              ? 'bg-amber-100 text-amber-800 border border-amber-300'
-                              : 'bg-gray-100 hover:bg-amber-50 text-gray-700 hover:text-amber-800'
+                              ? 'bg-[#d4af37] text-[#3a0710] border-[#f3d678]'
+                              : 'bg-white/12 hover:bg-white/20 text-[#fdf8ee] border-white/15'
                           }`}
                         >
-                          <Bookmark size={12} className={isSaved ? 'fill-amber-600 text-amber-600' : ''} />
+                          <Bookmark size={12} className={isSaved ? 'fill-current' : ''} />
                           <span className="hidden xs:inline">{isSaving ? '...' : isSaved ? 'Saved' : 'Save'}</span>
                         </button>
                       );
@@ -1125,9 +1129,9 @@ export default function PYQAssistant({ adminData }) {
                     {/* In-App View Button */}
                     <button
                       type="button"
-                      onClick={() => handleViewPaper(item)}
+                      onClick={(e) => { e.stopPropagation(); handleViewPaper(item); }}
                       title="View Paper Inside App"
-                      className="px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[11px] flex items-center gap-1 cursor-pointer transition-colors"
+                      className="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/20 font-bold text-[11px] flex items-center gap-1 cursor-pointer transition-colors"
                     >
                       <Eye size={12} />
                       View
@@ -1136,9 +1140,9 @@ export default function PYQAssistant({ adminData }) {
                     {/* Sundar Share Button */}
                     <button
                       type="button"
-                      onClick={() => handleOpenShareModal(item)}
+                      onClick={(e) => { e.stopPropagation(); handleOpenShareModal(item); }}
                       title="Share Link"
-                      className="px-2 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-[#3A125E] font-bold text-[11px] flex items-center gap-1 cursor-pointer transition-colors"
+                      className="px-2 py-1.5 rounded-xl bg-white/12 hover:bg-white/20 text-[#f3d678] border border-[#d4af37]/30 font-bold text-[11px] flex items-center gap-1 cursor-pointer transition-colors"
                     >
                       <Share2 size={12} />
                     </button>
@@ -1147,21 +1151,21 @@ export default function PYQAssistant({ adminData }) {
                     {canUploadPyq && (
                       <button
                         type="button"
-                        onClick={() => setDeleteConfirmPaper(item)}
+                        onClick={(e) => { e.stopPropagation(); setDeleteConfirmPaper(item); }}
                         disabled={deletingPyqId === String(item.id || item.$id)}
                         title="Admin: Deep Clean Delete (DB + Storage)"
-                        className="px-2 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-bold text-[11px] flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50"
+                        className="px-2 py-1.5 rounded-xl bg-black/30 hover:bg-black/50 text-red-200 border border-red-300/30 font-bold text-[11px] flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50"
                       >
                         <Trash2 size={12} />
                       </button>
                     )}
                   </div>
 
-                  {/* Primary Download CTA (solid dark green for crisp high contrast) */}
+                  {/* Primary Download CTA (Royal Emerald Green + Royal Gold) */}
                   <button
                     type="button"
-                    onClick={() => handleDownload(item)}
-                    className="px-3.5 py-1.5 rounded-xl bg-[#142a20] hover:bg-[#1e3d2f] text-[#e7c766] font-black text-[11px] flex items-center gap-1.5 shadow-sm cursor-pointer active:scale-95 transition-all shrink-0"
+                    onClick={(e) => { e.stopPropagation(); handleDownload(item); }}
+                    className="px-3.5 py-1.5 rounded-xl bg-[#123524] hover:bg-[#194731] text-[#f3d678] border border-[#d4af37]/65 font-black text-[11px] flex items-center gap-1.5 shadow-md cursor-pointer active:scale-95 transition-all shrink-0"
                   >
                     <Download size={12} />
                     Download
