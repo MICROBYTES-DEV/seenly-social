@@ -862,14 +862,14 @@ export default function PYQAssistant({ adminData }) {
         </div>
 
         {/* Dept + Year + Semester Filter Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           {allDepts.length > 1 && (
-            <div className="flex gap-1.5 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] py-0.5 flex-1 min-w-0">
+            <div className="flex gap-1.5 overflow-x-auto hide-scrollbar pb-0.5 flex-1 min-w-0">
               {allDepts.map(dept => (
                 <button
                   key={dept}
                   onClick={() => setSelectedDept(dept)}
-                  className={`px-3 py-1.5 rounded-full text-[11px] font-bold uppercase transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`px-3 py-1 rounded-full text-[11px] font-bold uppercase transition-all whitespace-nowrap cursor-pointer ${
                     selectedDept === dept 
                       ? 'bg-[#3A125E] text-white shadow-xs' 
                       : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
@@ -882,12 +882,12 @@ export default function PYQAssistant({ adminData }) {
           )}
 
           {(allYears.length > 1 || allSems.length > 1) && (
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
               {allYears.length > 1 && (
                 <select
                   value={selectedYear}
                   onChange={(e) => setSelectedYear(e.target.value)}
-                  className="px-2.5 py-1.5 rounded-xl bg-white border border-gray-200 text-[11px] font-bold text-[#2B2315] outline-none cursor-pointer shadow-2xs"
+                  className="px-2.5 py-1 rounded-xl bg-white border border-gray-200 text-[11px] font-bold text-[#2B2315] outline-none cursor-pointer"
                 >
                   {allYears.map((y) => (
                     <option key={y} value={y}>{y === 'ALL' ? 'All Years' : y}</option>
@@ -898,7 +898,7 @@ export default function PYQAssistant({ adminData }) {
                 <select
                   value={selectedSem}
                   onChange={(e) => setSelectedSem(e.target.value)}
-                  className="px-2.5 py-1.5 rounded-xl bg-white border border-gray-200 text-[11px] font-bold text-[#2B2315] outline-none cursor-pointer shadow-2xs"
+                  className="px-2.5 py-1 rounded-xl bg-white border border-gray-200 text-[11px] font-bold text-[#2B2315] outline-none cursor-pointer"
                 >
                   {allSems.map((s) => (
                     <option key={s} value={s}>{s === 'ALL' ? 'All Semesters' : s}</option>
@@ -1132,17 +1132,17 @@ export default function PYQAssistant({ adminData }) {
                 ref={el => (paperRefs.current[itemId] = el)}
                 onClick={selectMode ? () => toggleSelectPaper(itemId) : undefined}
                 style={{
-                  backgroundImage: `radial-gradient(circle at 95% 5%, rgba(212, 175, 55, 0.16) 0%, transparent 48%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%23d4af37' stroke-width='0.8' stroke-opacity='0.14'%3E%3Cpath d='M24 14c1.8 3.2 1.8 6.8 0 10c-1.8-3.2-1.8-6.8 0-10zm0 10c1.8 3.2 1.8 6.8 0 10c-1.8-3.2-1.8-6.8 0-10zm-10 0c3.2-1.8 6.8-1.8 10 0c-3.2 1.8-6.8 1.8-10 0zm10 0c3.2-1.8 6.8-1.8 10 0c-3.2 1.8-6.8 1.8-10 0z'/%3E%3Cpath d='M17 17c3 1.5 5.5 4 7 7c-3-1.5-5.5-4-7-7zm14 0c-1.5 3-4 5.5-7 7c1.5-3 4-5.5 7-7zm-14 14c1.5-3 4-5.5 7-7c-1.5 3-4 5.5-7 7zm14 0c-3-1.5-5.5-4-7-7c3 1.5 5.5 4 7 7z' stroke-opacity='0.09'/%3E%3Ccircle cx='24' cy='24' r='1.4' fill='%23d4af37' fill-opacity='0.22' stroke='none'/%3E%3Ccircle cx='0' cy='0' r='1' fill='%23d4af37' fill-opacity='0.14' stroke='none'/%3E%3Ccircle cx='48' cy='0' r='1' fill='%23d4af37' fill-opacity='0.14' stroke='none'/%3E%3Ccircle cx='0' cy='48' r='1' fill='%23d4af37' fill-opacity='0.14' stroke='none'/%3E%3Ccircle cx='48' cy='48' r='1' fill='%23d4af37' fill-opacity='0.14' stroke='none'/%3E%3C/g%3E%3C/svg%3E")`,
-                  backgroundSize: 'auto, 48px 48px'
+                  backgroundImage:
+                    'radial-gradient(circle at 100% 0%, rgba(212, 175, 55, 0.16) 0%, transparent 45%), repeating-linear-gradient(45deg, rgba(212, 175, 55, 0.035) 0px, rgba(212, 175, 55, 0.035) 1px, transparent 1px, transparent 10px)'
                 }}
-                className={`p-4 rounded-2xl bg-[#5c0d1b] text-[#fdf8ee] border ring-1 ring-inset ring-[#d4af37]/15 transition-all duration-200 flex flex-col justify-between shadow-md relative overflow-hidden ${
+                className={`p-4 rounded-2xl bg-[#5c0d1b] text-[#fdf8ee] border transition-all duration-200 flex flex-col justify-between shadow-md relative overflow-hidden ${
                   selectMode ? 'cursor-pointer ' : ''
                 }${
                   isSelected
                     ? 'border-[#f3d678] ring-2 ring-[#d4af37]/60 shadow-lg'
                     : isTargeted 
                     ? 'border-[#f3d678] ring-4 ring-[#d4af37]/40 shadow-xl -translate-y-0.5' 
-                    : 'border-[#d4af37]/45 hover:border-[#f3d678] hover:shadow-lg'
+                    : 'border-[#d4af37]/40 hover:border-[#f3d678] hover:shadow-lg'
                 }`}
               >
                 {isTargeted && (
@@ -1153,64 +1153,65 @@ export default function PYQAssistant({ adminData }) {
 
                 <div className="flex items-start gap-3">
                   {/* Left Royal Gold Document Icon Badge */}
-                  <div className="w-10 h-10 rounded-xl bg-[#d4af37]/20 border border-[#d4af37]/50 flex items-center justify-center text-[#f3d678] shrink-0 mt-0.5 shadow-inner">
+                  <div className="w-10 h-10 rounded-xl bg-[#d4af37]/20 border border-[#d4af37]/45 flex items-center justify-center text-[#f3d678] shrink-0 mt-0.5 shadow-inner">
                     <FileText size={18} />
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    {/* Top Row: Subject Title + Date + Inline Checkbox */}
-                    <div className="flex items-start justify-between gap-2">
-                      <h4 className="font-serif font-bold text-[15px] sm:text-base text-white leading-snug line-clamp-2">
-                        {item.subject?.split('//SEO//')[0].trim()}
-                      </h4>
-                      <div className="flex items-center gap-2 shrink-0 pt-0.5">
-                        <span className="text-[10px] text-[#e7c766]/90 font-mono whitespace-nowrap">
-                          {new Date(item.created_at || item.$createdAt || Date.now()).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
-                        </span>
-                        {selectMode && (
-                          <span className={`w-5 h-5 rounded-md flex items-center justify-center border transition-colors ${
-                            isSelected ? 'bg-[#d4af37] border-[#f3d678] text-[#3a0710]' : 'bg-white/15 border-white/40'
-                          }`}>
-                            {isSelected && <Check size={12} strokeWidth={3} />}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Clean File Name */}
-                    <p className="text-[11px] text-[#f5ebd8]/75 font-mono mt-0.5 truncate">
-                      {item.file_name || item.fileName || 'Question_Paper.pdf'}
-                    </p>
-
-                    {/* Organized Compact Badges (Dept, Course, UPC, Sem, Year) */}
+                    {/* Badges (Dept, Course, UPC, Sem, Year) & Single-Line Date + Inline Checkbox */}
                     {(() => {
                       const meta = extractDuMeta(item);
                       return (
-                        <div className="flex items-center gap-1.5 flex-wrap mt-2">
-                          <span className="px-2 py-0.5 rounded-md bg-[#d4af37]/20 text-[#f7de88] border border-[#d4af37]/40 font-black text-[10px] uppercase font-mono">
-                            {item.dept}
-                          </span>
-                          <span className="px-2 py-0.5 rounded-md bg-white/10 text-[#fdf8ee] border border-white/15 font-extrabold text-[10px] uppercase font-mono">
-                            {item.course}
-                          </span>
-                          {meta.upc && (
-                            <span className="px-2 py-0.5 rounded-md bg-black/30 text-[#e7c766] border border-[#d4af37]/30 font-mono text-[10px]">
-                              #{meta.upc}
+                        <div className="flex items-center justify-between gap-2 mb-1">
+                          <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                            <span className="px-2 py-0.5 rounded-md bg-[#d4af37]/20 text-[#f7de88] border border-[#d4af37]/35 font-black text-[10px] uppercase font-mono">
+                              {item.dept}
                             </span>
-                          )}
-                          {meta.sem && (
-                            <span className="px-2 py-0.5 rounded-md bg-white/10 text-white/95 font-mono text-[10px]">
-                              {meta.sem}
+                            <span className="px-2 py-0.5 rounded-md bg-white/10 text-[#fdf8ee] border border-white/15 font-extrabold text-[10px] uppercase font-mono">
+                              {item.course}
                             </span>
-                          )}
-                          {meta.year && (
-                            <span className="px-2 py-0.5 rounded-md bg-[#123524] text-[#b7e4c7] border border-emerald-400/30 font-mono text-[10px] font-bold">
-                              {meta.year}
+                            {meta.upc && (
+                              <span className="px-1.5 py-0.5 rounded-md bg-black/30 text-[#e7c766] border border-[#d4af37]/25 font-mono text-[9.5px]">
+                                #{meta.upc}
+                              </span>
+                            )}
+                            {meta.sem && (
+                              <span className="px-1.5 py-0.5 rounded-md bg-white/10 text-white/90 font-mono text-[9.5px]">
+                                {meta.sem}
+                              </span>
+                            )}
+                            {meta.year && (
+                              <span className="px-1.5 py-0.5 rounded-md bg-[#123524] text-[#b7e4c7] border border-emerald-400/25 font-mono text-[9.5px] font-bold">
+                                {meta.year}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="text-[10px] text-[#e7c766]/85 font-mono whitespace-nowrap">
+                              {new Date(item.created_at || item.$createdAt || Date.now()).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
                             </span>
-                          )}
+                            {selectMode && (
+                              <span className={`w-5 h-5 rounded-md flex items-center justify-center border transition-colors ${
+                                isSelected ? 'bg-[#d4af37] border-[#f3d678] text-[#3a0710]' : 'bg-white/15 border-white/40'
+                              }`}>
+                                {isSelected && <Check size={12} strokeWidth={3} />}
+                              </span>
+                            )}
+                          </div>
                         </div>
                       );
                     })()}
+
+                    {/* Subject Title */}
+                    <h4 className="font-serif font-bold text-[15px] sm:text-base text-white leading-snug line-clamp-2">
+                      {item.subject?.split('//SEO//')[0].trim()}
+                    </h4>
+
+                    {/* Clean File Name & Keywords */}
+                    <p className="text-[11px] text-[#f5ebd8]/75 font-mono mt-0.5 truncate">
+                      {item.file_name || item.fileName || 'Question_Paper.pdf'}
+                      {item.keywords ? ` • ${item.keywords}` : ''}
+                    </p>
                   </div>
                 </div>
 
