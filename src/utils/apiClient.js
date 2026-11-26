@@ -7,6 +7,7 @@
  */
 
 import axios from 'axios';
+import { checkClientRateLimit } from './rateLimiter';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 
@@ -20,6 +21,13 @@ export const apiClient = axios.create({
 });
 
 apiClient.interceptors.request.use((config) => {
+  const method = String(config.method || 'get').toUpperCase();
+  if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') {
+    const rl = checkClientRateLimit('api_mutation');
+    if (!rl.allowed) {
+      return Promise.reject(new Error(rl.message));
+    }
+  }
   const token = localStorage.getItem('adminToken') || '';
   const headers = { ...(config.headers || {}) };
 

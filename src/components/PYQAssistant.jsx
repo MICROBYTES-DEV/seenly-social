@@ -19,6 +19,7 @@ import { featureStorageService } from '../services/featureStorageService';
 import { isVerifiedAdminSync } from '../utils/adminAuth';
 import { uploadMediaToAppwrite } from '../utils/appwriteClient';
 import { startRenderKeepAlive } from '../utils/renderKeepAlive';
+import { checkClientRateLimit } from '../utils/rateLimiter';
 
 export default function PYQAssistant({ adminData }) {
   const [libraryItems, setLibraryItems] = useState([]);
@@ -136,6 +137,11 @@ export default function PYQAssistant({ adminData }) {
       alert("Unauthorized: Only verified Seenly Admins can upload PYQ papers.");
       return;
     }
+    const rl = checkClientRateLimit('pyq_upload');
+    if (!rl.allowed) {
+      alert(rl.message);
+      return;
+    }
     if (!libDept || !libCourse || !libSubject || !libFile) {
       alert("Please fill all fields and select a file.");
       return;
@@ -249,6 +255,11 @@ export default function PYQAssistant({ adminData }) {
   };
 
   const handleDownload = async (item) => {
+    const rl = checkClientRateLimit('pyq_download');
+    if (!rl.allowed) {
+      alert(rl.message);
+      return;
+    }
     const url = item.file_url || item.fileId;
     if (!url) {
       alert('Download link is not available for this paper.');

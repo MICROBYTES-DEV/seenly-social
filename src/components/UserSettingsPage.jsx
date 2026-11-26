@@ -372,6 +372,32 @@ export default function UserSettingsPage({
             </div>
 
             <div>
+              <p className="px-1 mb-2 text-[12px] font-semibold text-[#2B2315]/55">Privacy policy, E2EE & legal</p>
+              <div className="bg-white rounded-2xl border border-[#2B2315]/10 divide-y divide-[#2B2315]/[0.07] overflow-hidden">
+                {[
+                  { tab: 'privacy', title: 'Privacy Policy', desc: 'How Seenly collects, encrypts & protects your data' },
+                  { tab: 'e2ee', title: 'End-to-End Encryption (E2EE)', desc: 'WebCrypto ECDH P-256 + AES-GCM-256 charter' },
+                  { tab: 'terms', title: 'Terms & Conditions', desc: 'Community rules, GPL-3.0 client & usage terms' },
+                  { tab: 'security', title: 'Security & Data Export', desc: 'Vulnerability disclosure & download your data' },
+                  { tab: 'architecture', title: 'Platform Architecture', desc: 'Cloudflare Pages, Supabase & R2 infrastructure' }
+                ].map((doc) => (
+                  <button
+                    key={doc.tab}
+                    type="button"
+                    onClick={() => window.dispatchEvent(new CustomEvent('openSeenlyDocs', { detail: doc.tab }))}
+                    className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-[#FAF7EE]/60 transition-colors text-left cursor-pointer"
+                  >
+                    <div className="min-w-0 pr-3">
+                      <p className="text-[14px] font-semibold text-[#2B2315]">{doc.title}</p>
+                      <p className="text-[12px] text-[#2B2315]/55 truncate">{doc.desc}</p>
+                    </div>
+                    <ChevronRight size={16} strokeWidth={1.75} className="text-[#2B2315]/35 shrink-0" />
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
               <p className="px-1 mb-2 text-[12px] font-semibold text-[#2B2315]/55">Where you're logged in</p>
               <div className="bg-white rounded-2xl border border-[#2B2315]/10 divide-y divide-[#2B2315]/[0.07] overflow-hidden">
                 {(ipHistory.length > 0 ? ipHistory : loginRecords).slice(0, 6).map((item, idx) => (

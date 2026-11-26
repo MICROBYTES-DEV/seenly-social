@@ -393,11 +393,16 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     window.addEventListener('pyqSettingsUpdated', updatePyqSettings);
     window.addEventListener('smokeThemeUpdated', updateSmokeTheme);
     window.addEventListener('siteSettingsUpdated', handleSiteSettingsEvent);
+    const handleOpenDocsEvent = (e) => {
+      setDocsModalTab(typeof e?.detail === 'string' && e.detail ? e.detail : 'privacy');
+    };
+    window.addEventListener('openSeenlyDocs', handleOpenDocsEvent);
     return () => {
       supabase.removeChannel(settingsChannel);
       window.removeEventListener('pyqSettingsUpdated', updatePyqSettings);
       window.removeEventListener('smokeThemeUpdated', updateSmokeTheme);
       window.removeEventListener('siteSettingsUpdated', handleSiteSettingsEvent);
+      window.removeEventListener('openSeenlyDocs', handleOpenDocsEvent);
     };
   }, []);
 

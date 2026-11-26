@@ -9,6 +9,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '../supabase';
 import { resolveCanonicalUser } from '../services/canonicalIdentityService';
+import { checkClientRateLimit } from '../utils/rateLimiter';
 import { auth, GoogleAuthProvider, isConfigured } from '../firebase';
 import { getAuth, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, RecaptchaVerifier, signInWithPhoneNumber, browserPopupRedirectResolver } from 'firebase/auth';
 import { LogIn, UserPlus, Mail, Lock, Sparkles, Flame, Fingerprint, Phone, CheckCircle, X } from 'lucide-react';
@@ -205,6 +206,8 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
   const handleEmailAuth = async (e) => {
     e.preventDefault();
     setErrorMsg('');
+    const rl = checkClientRateLimit('auth_attempt');
+    if (!rl.allowed) return setErrorMsg(rl.message);
     if (!isConfigured) return setErrorMsg("Firebase is not configured!");
     setLoading(true);
     try {
