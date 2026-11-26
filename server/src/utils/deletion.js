@@ -49,55 +49,59 @@ export const extractAppwriteFileId = (value) => {
   return '';
 };
 
-// Enhanced R2 key extraction
-export const extractR2Key = (value) => {
-  if (!value || typeof value !== 'string') return '';
-  
+// Enhanced R2 key extraction across ALL Seenly R2 buckets (modebook, videostories, pyq-parking-storage)
+export const extractR2Target = (value) => {
+  if (!value || typeof value !== 'string') return null;
+
   try {
     const url = new URL(value);
-    
-    // Check against custom R2_PUBLIC_URL
+    const host = url.hostname.toLowerCase();
+    const pathnameKey = decodeURIComponent(url.pathname.replace(/^\/+/, ''));
+
+    if (host.includes('pub-f318f227f2464969905ca4cee570d998') && pathnameKey) {
+      return { key: pathnameKey, bucketName: 'modebook' };
+    }
+    if (host.includes('pub-08619822795846bca32d9bb9bf054717') && pathnameKey) {
+      return { key: pathnameKey, bucketName: 'videostories' };
+    }
+
     if (R2_PUBLIC_URL) {
       try {
         const publicUrl = new URL(R2_PUBLIC_URL);
         if (url.origin === publicUrl.origin) {
-          const key = url.pathname
-            .slice(publicUrl.pathname.length)
-            .replace(/^\/+/, '');
-          if (key) return decodeURIComponent(key);
+          const key = url.pathname.slice(publicUrl.pathname.length).replace(/^\/+/, '');
+          if (key) return { key: decodeURIComponent(key), bucketName: process.env.R2_BUCKET_NAME?.trim() || 'videostories' };
         }
       } catch (e) {
-        // Fallback to string matching
         if (value.startsWith(R2_PUBLIC_URL)) {
-          return decodeURIComponent(value.slice(R2_PUBLIC_URL.length).replace(/^\/+/, ''));
+          return { key: decodeURIComponent(value.slice(R2_PUBLIC_URL.length).replace(/^\/+/, '')), bucketName: process.env.R2_BUCKET_NAME?.trim() || 'videostories' };
         }
       }
     }
-    
-    // Check for r2.cloudflarestorage.com domain
-    if (url.hostname.includes('.r2.cloudflarestorage.com')) {
-      const key = url.pathname.replace(/^\/+/, '');
-      return decodeURIComponent(key);
+
+    if (host.endsWith('.r2.dev') && pathnameKey) {
+      return { key: pathnameKey, bucketName: '' };
     }
-    
-    // Check for custom domain with account ID
-    if (R2_ACCOUNT_ID && url.hostname.includes(R2_ACCOUNT_ID)) {
-      const key = url.pathname.replace(/^\/+/, '');
-      return decodeURIComponent(key);
+
+    if (host.includes('.r2.cloudflarestorage.com') && pathnameKey) {
+      return { key: pathnameKey, bucketName: '' };
+    }
+
+    if (R2_ACCOUNT_ID && host.includes(R2_ACCOUNT_ID) && pathnameKey) {
+      return { key: pathnameKey, bucketName: '' };
     }
   } catch {
-    // String-based extraction
     if (R2_PUBLIC_URL && value.startsWith(R2_PUBLIC_URL)) {
-      return decodeURIComponent(value.slice(R2_PUBLIC_URL.length).replace(/^\/+/, ''));
+      return { key: decodeURIComponent(value.slice(R2_PUBLIC_URL.length).replace(/^\/+/, '')), bucketName: '' };
     }
-    
-    // Try to match r2.cloudflarestorage.com pattern
     const match = value.match(/\.r2\.cloudflarestorage\.com\/(.+?)(?:\?|$)/i);
-    if (match) return decodeURIComponent(match[1]);
+    if (match) return { key: decodeURIComponent(match[1]), bucketName: '' };
   }
-  
-  return '';
+
+  return null;
 };
+
+export const extractR2Key = (value) => extractR2Target(value)?.key || '';
 
 // Delete single stored media file with detailed logging
 export const deleteStoredMedia = async (value, options = {}) => {
@@ -107,15 +111,14 @@ export const deleteStoredMedia = async (value, options = {}) => {
     return { deleted: true, type: 'empty', ref: '', reason: 'Empty value' };
   }
 
-  // Try Appwrite
-  // Prefer R2 deletion first (Cloudflare R2)
-  const r2Key = extractR2Key(value);
-  if (r2Key) {
+  // Prefer R2 deletion first (Cloudflare R2 across modebook, videostories, pyq-parking-storage)
+  const r2Target = extractR2Target(value);
+  if (r2Target?.key) {
     for (let attempt = 0; attempt <= retries; attempt++) {
       try {
-        await deleteR2ObjectByKey(r2Key);
-        onLog(`✓ R2 file deleted: ${r2Key}`);
-        return { deleted: true, type: 'r2', ref: r2Key, attempts: attempt + 1 };
+        await deleteR2ObjectByKey(r2Target.key, r2Target.bucketName || '');
+        onLog(`✓ R2 file deleted (${r2Target.bucketName || 'auto'}): ${r2Target.key}`);
+        return { deleted: true, type: 'r2', bucket: r2Target.bucketName || 'auto', ref: r2Target.key, attempts: attempt + 1 };
       } catch (error) {
         onLog(`✗ R2 attempt ${attempt + 1} failed: ${error.message}`);
         if (attempt < retries) {
@@ -123,7 +126,7 @@ export const deleteStoredMedia = async (value, options = {}) => {
         }
       }
     }
-    return { deleted: false, type: 'r2', ref: r2Key, error: 'Failed after retries' };
+    return { deleted: false, type: 'r2', ref: r2Target.key, error: 'Failed after retries' };
   }
 
   // Fallback to Appwrite storage deletion

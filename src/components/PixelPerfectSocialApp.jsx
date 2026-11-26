@@ -79,6 +79,7 @@ import seenlyLogoSvg from '../assets/seenly-logo.svg';
 import seenlyLogoHd from '../assets/seenly-logo-hd.png';
 import SmartMediaThumbnail from './SmartMediaThumbnail';
 import { useSEO } from '../hooks/useSEO';
+import { canUserDeleteItem, permanentlyDeleteMediaItem, getRecentlyDeletedIdsSet } from '../utils/permanentDelete';
 
 // Detect whether a media URL points to a video stream/file (ignoring hash/query params)
 const isVideoMediaUrl = (url) => {
@@ -100,10 +101,12 @@ const isLeakedReelItem = (item, reelIdsSet) => {
 
 const sanitizeFeedPosts = (items, reelIdsSet) => {
   if (!Array.isArray(items)) return [];
+  const deletedIds = getRecentlyDeletedIdsSet();
   const seen = new Set();
   return items.filter(item => {
     if (isLeakedReelItem(item, reelIdsSet)) return false;
     const id = String(item.id || item._id || item.$id || '').trim();
+    if (deletedIds.has(id)) return false;
     if (seen.has(id)) return false;
     seen.add(id);
     return true;
@@ -1628,44 +1631,49 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
   };
 
   const handleDeletePost = async (postId) => {
-    if (!window.confirm("Are you sure you want to delete this post?")) return;
+    if (!window.confirm("Are you sure you want to permanently delete this post and its media from database & storage?")) return;
     try {
-      const res = await fetch(`${API_URL}/api/news/${postId}`, {
-         method: 'DELETE',
-         headers: { Authorization: `Bearer ${token}` }
+      const targetPost = (feed || []).find(p => String(p.id || p._id || p.$id) === String(postId)) || null;
+      await permanentlyDeleteMediaItem({
+        id: postId,
+        type: 'news',
+        item: targetPost,
+        token,
+        adminId,
+        adminData,
       });
-      if (res.ok) {
-        setFeed(prev => prev.filter(p => (p.id || p._id) !== postId));
-        alert("Post deleted successfully.");
-      } else {
-        alert("Failed to delete post.");
-      }
+      setFeed(prev => prev.filter(p => String(p.id || p._id || p.$id) !== String(postId)));
+      alert("Post & media permanently deleted from database and storage.");
     } catch (err) {
-      console.error(err);
+      console.error('Post delete error:', err);
+      alert("Failed to delete post: " + (err?.message || 'Permission or network error.'));
     }
   };
 
   const handleDeleteReel = async (reelId) => {
-    if (!window.confirm("Are you sure you want to delete this clip?")) return;
+    if (!window.confirm("Are you sure you want to permanently delete this clip and its video from database & storage?")) return;
     try {
-      const res = await fetch(`${API_URL}/api/reels/${reelId}`, {
-         method: 'DELETE',
-         headers: { 
-           Authorization: `Bearer ${token}`,
-           'X-Developer-Secret': import.meta.env.VITE_DEVELOPER_SECRET
-         }
+      const targetReel =
+        (allReelsFull || []).find(r => String(r.id || r._id || r.$id) === String(reelId)) ||
+        (reelsFeed || []).find(r => String(r.id || r._id || r.$id) === String(reelId)) ||
+        (statuses || []).find(s => String(s.id || s._id || s.$id) === String(reelId)) ||
+        null;
+      await permanentlyDeleteMediaItem({
+        id: reelId,
+        type: 'reels',
+        item: targetReel,
+        token,
+        adminId,
+        adminData,
       });
-      if (res.ok) {
-        setStatuses(prev => prev.filter(s => (s.id || s._id) !== reelId));
-        setReelsFeed(prev => prev.filter(r => (r.id || r._id) !== reelId));
-        setAllReelsFull(prev => prev.filter(r => (r.id || r._id) !== reelId));
-        alert("Clip deleted successfully.");
-        setActiveTab('home');
-      } else {
-        alert("Failed to delete clip.");
-      }
+      setStatuses(prev => prev.filter(s => String(s.id || s._id || s.$id) !== String(reelId)));
+      setReelsFeed(prev => prev.filter(r => String(r.id || r._id || r.$id) !== String(reelId)));
+      setAllReelsFull(prev => prev.filter(r => String(r.id || r._id || r.$id) !== String(reelId)));
+      alert("Clip & video permanently deleted from database and storage.");
+      setActiveTab('home');
     } catch (err) {
-      console.error(err);
+      console.error('Clip delete error:', err);
+      alert("Failed to delete clip: " + (err?.message || 'Permission or network error.'));
     }
   };
 
@@ -2326,7 +2334,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                           })()}
 
                           {/* Post Settings Menu */}
-                          {adminId && ((adminData?.role || localStorage.getItem('userRole')) === 'admin' || (adminData?.role || localStorage.getItem('userRole')) === 'superadmin' || (adminData?.role || localStorage.getItem('userRole')) === 'developer' || String(post.author_id) === String(adminId)) && (
+                          {canUserDeleteItem(post, adminId, adminData) && (
                             <>
                               <button 
                                 className="text-gray-500 hover:text-[#2B2315] p-1 rounded-full hover:bg-gray-50 transition-colors cursor-pointer"

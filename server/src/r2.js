@@ -1,4 +1,4 @@
-import { S3Client, PutObjectCommand, ListObjectsV2Command, DeleteObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, ListObjectsV2Command, DeleteObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 const R2_ACCOUNT_ID = process.env.R2_ACCOUNT_ID?.replace(/\\n/g, '')?.trim() || '';
@@ -52,9 +52,37 @@ export const listAllR2Files = async () => {
   });
 };
 
-export const deleteR2ObjectByKey = async (key) => {
+export const KNOWN_R2_BUCKETS = [
+  R2_BUCKET_NAME,
+  'modebook',
+  'videostories',
+  'pyq-parking-storage',
+].filter((v, i, arr) => Boolean(v) && arr.indexOf(v) === i);
+
+export const deleteR2ObjectByKey = async (key, bucketOverride = '') => {
   if (!s3Client || !key) return false;
-  await s3Client.send(new DeleteObjectCommand({ Bucket: R2_BUCKET_NAME, Key: key }));
+  const cleanKey = String(key).replace(/^\/+/, '');
+  if (!cleanKey) return false;
+
+  const candidates = bucketOverride
+    ? [bucketOverride, ...KNOWN_R2_BUCKETS.filter(b => b !== bucketOverride)]
+    : KNOWN_R2_BUCKETS;
+
+  for (const bucket of candidates) {
+    try {
+      await s3Client.send(new HeadObjectCommand({ Bucket: bucket, Key: cleanKey }));
+      await s3Client.send(new DeleteObjectCommand({ Bucket: bucket, Key: cleanKey }));
+      return true;
+    } catch (err) {
+      if (err?.name === 'NotFound' || err?.$metadata?.httpStatusCode === 404) {
+        continue;
+      }
+      throw err;
+    }
+  }
+
+  // Fallback idempotent delete on primary bucket if head failed non-fatally
+  await s3Client.send(new DeleteObjectCommand({ Bucket: bucketOverride || R2_BUCKET_NAME, Key: cleanKey }));
   return true;
 };
 

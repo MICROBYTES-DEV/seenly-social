@@ -21,6 +21,14 @@
     {
       "binding": "PYQ_BUCKET",
       "bucket_name": "pyq-parking-storage"
+    },
+    {
+      "binding": "MODEBOOK_BUCKET",
+      "bucket_name": "modebook"
+    },
+    {
+      "binding": "VIDEOSTORIES_BUCKET",
+      "bucket_name": "videostories"
     }
   ]
 }

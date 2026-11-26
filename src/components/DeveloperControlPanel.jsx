@@ -20,6 +20,7 @@ import GlobalAnalyticsDashboard from './GlobalAnalyticsDashboard';
 import DevAuditAndStorageHub from './DevAuditAndStorageHub';
 import { verifyAdminWithDatabase } from '../utils/adminAuth';
 import { ipTrackerService } from '../services/ipTrackerService';
+import { permanentlyDeleteMediaItem } from '../utils/permanentDelete';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 const GO_API_URL = import.meta.env.VITE_GO_API_URL || 'https://alok-backend-qyll.onrender.com';
@@ -602,7 +603,7 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
           const myReels = (reelsData.data || []).filter(r => r.creator_id === developerId || (r.creator && (r.creator.id === developerId || r.creator._id === developerId)));
           for (const reel of myReels) {
             const rId = reel._id || reel.id;
-            await fetch(`${API_URL}/api/reels/${rId}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
+            await permanentlyDeleteMediaItem({ id: rId, type: 'reels', item: reel, token, adminId: developerId }).catch(() => {});
           }
         }
         
@@ -612,7 +613,7 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
           const myPosts = (postsData.data || []).filter(p => p.creator_id === developerId || (p.creator && (p.creator.id === developerId || p.creator._id === developerId)));
           for (const post of myPosts) {
             const pId = post._id || post.id;
-            await fetch(`${API_URL}/api/posts/${pId}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
+            await permanentlyDeleteMediaItem({ id: pId, type: 'news', item: post, token, adminId: developerId }).catch(() => {});
           }
         }
       } catch (error) {
@@ -694,7 +695,7 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
         const myReels = (reelsData.data || []).filter(r => r.creator_id === identityId || (r.creator && (r.creator.id === identityId || r.creator._id === identityId)));
         for (const reel of myReels) {
           const rId = reel._id || reel.id;
-          await fetch(`${API_URL}/api/reels/${rId}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
+          await permanentlyDeleteMediaItem({ id: rId, type: 'reels', item: reel, token }).catch(() => {});
         }
       }
       if (postsRes.ok) {
@@ -702,7 +703,7 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
         const myPosts = (postsData.data || []).filter(p => p.creator_id === identityId || (p.creator && (p.creator.id === identityId || p.creator._id === identityId)));
         for (const post of myPosts) {
           const pId = post._id || post.id;
-          await fetch(`${API_URL}/api/posts/${pId}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
+          await permanentlyDeleteMediaItem({ id: pId, type: 'news', item: post, token }).catch(() => {});
         }
       }
       alert('Content deleted for identity ' + identityId);

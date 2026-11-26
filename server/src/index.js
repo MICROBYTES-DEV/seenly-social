@@ -272,14 +272,14 @@ app.use(cors({
   origin: true,
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Developer-Secret'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Developer-Secret', 'X-Firebase-Token'],
 }));
 app.use('/uploads', express.static(path.resolve(process.cwd(), 'uploads')));
 app.options('*', cors({
   origin: true,
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Developer-Secret'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Developer-Secret', 'X-Firebase-Token'],
 }));
 app.use(express.json({ limit: '500mb' }));
 app.use(express.urlencoded({ limit: '500mb', extended: true }));
@@ -2179,14 +2179,31 @@ app.delete('/api/reels/:id', requireAuth, async (req, res) => {
       return res.status(404).json({ error: 'Reel not found.' });
     }
 
-    const reelOwnerId = String(reel.creator_id || reel.creatorId || reel.uploaderId || '').trim();
-    const reelOwnerHandle = String(reel.creator_handle || '').trim().toLowerCase();
-    const currentUserId = String(currentUser._id || req.adminId || '').trim();
-    const currentUserHandle = String(currentUser.handle || currentUser.username || currentUser.name || '').trim().toLowerCase();
-    const ownsReel = reelOwnerId && reelOwnerId === currentUserId;
-    const matchesLegacyIdentity = !reelOwnerId && (reelOwnerHandle && reelOwnerHandle === currentUserHandle);
+    const reelOwnerIds = [
+      reel.creator_id,
+      reel.creatorId,
+      reel.uploader_id,
+      reel.uploaderId,
+      reel.author_id,
+      reel.user_id,
+    ].map(v => String(v || '').trim()).filter(Boolean);
+    const reelOwnerHandle = String(reel.creator_handle || reel.author_handle || '').trim().toLowerCase();
+    const callerIds = new Set([
+      ...(Array.isArray(req.allUserIds) ? req.allUserIds : []),
+      String(currentUser._id || ''),
+      String(currentUser.id || ''),
+      String(req.adminId || ''),
+    ].filter(Boolean));
+    const callerHandles = new Set([
+      ...(Array.isArray(req.userHandles) ? req.userHandles : []),
+      String(currentUser.handle || currentUser.username || currentUser.name || '').trim().toLowerCase(),
+    ].filter(Boolean));
+    const effectiveRole = String(req.userRole || currentUser.role || '').toLowerCase();
+    const isAdminUser = isDeveloperOverride || ['admin', 'superadmin', 'developer'].includes(effectiveRole) || ['vipno1official@gmail.com', 'preetam638863@gmail.com'].includes(String(req.userEmail || currentUser.email || '').toLowerCase());
+    const ownsReel = reelOwnerIds.some(id => callerIds.has(id));
+    const matchesHandle = Boolean(reelOwnerHandle && callerHandles.has(reelOwnerHandle));
 
-    if (!isDeveloperOverride && currentUser.role !== 'admin' && currentUser.role !== 'superadmin' && currentUser.role !== 'developer' && !ownsReel && !matchesLegacyIdentity) {
+    if (!isAdminUser && !ownsReel && !matchesHandle) {
       return res.status(403).json({ error: 'Permission denied to delete this reel.' });
     }
 
@@ -2492,24 +2509,59 @@ app.put('/api/news/:id', requireAuth, async (req, res) => {
 app.delete('/api/news/:id', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
-    let currentUser = await Admin.findById(req.adminId);
+    let currentUser = null;
+    try {
+      currentUser = await Admin.findById(req.adminId);
+    } catch (_) {}
     if (!currentUser) {
-      // Fallback for users without Admin records
-      currentUser = { _id: req.adminId, role: 'user' };
+      currentUser = { _id: req.adminId, role: req.userRole || 'user', email: req.userEmail || '' };
     }
-    
-    // Check ownership
+
     const news = await News.findById(id);
     if (!news) return res.status(404).json({ error: 'News not found.' });
 
-    // admin role can delete anything, others can only delete their own posts
-    if (currentUser.role !== 'admin' && currentUser.role !== 'superadmin' && news.author_id !== currentUser._id.toString()) {
-      return res.status(403).json({ error: 'Permission denied to delete this news.' });
+    const effectiveRole = String(req.userRole || currentUser.role || '').toLowerCase();
+    const callerEmail = String(req.userEmail || currentUser.email || '').trim().toLowerCase();
+    const isAdminUser = ['admin', 'superadmin', 'developer'].includes(effectiveRole) || ['vipno1official@gmail.com', 'preetam638863@gmail.com'].includes(callerEmail);
+
+    const callerIds = new Set([
+      ...(Array.isArray(req.allUserIds) ? req.allUserIds : []),
+      String(currentUser._id || ''),
+      String(currentUser.id || ''),
+      String(req.adminId || ''),
+    ].filter(Boolean));
+    const callerHandles = new Set([
+      ...(Array.isArray(req.userHandles) ? req.userHandles : []),
+      String(currentUser.username || currentUser.handle || '').trim().toLowerCase(),
+    ].filter(Boolean));
+
+    const postOwnerIds = [news.author_id, news.creator_id, news.user_id, news.uploader_id].map(v => String(v || '').trim()).filter(Boolean);
+    const postOwnerHandle = String(news.creator_handle || news.author_handle || news.author_username || '').trim().toLowerCase();
+    const ownsPost = postOwnerIds.some(oid => callerIds.has(oid)) || (postOwnerHandle && callerHandles.has(postOwnerHandle));
+
+    if (!isAdminUser && !ownsPost) {
+      return res.status(403).json({ error: 'Permission denied to delete this post.' });
     }
 
+    // Permanently delete associated media assets from R2/Appwrite storage
+    const storageUrls = [
+      news.video_url,
+      news.image_url,
+      news.cover_image_url,
+      news.media_url,
+      news.thumbnail_url,
+      news.file_url,
+    ].filter(Boolean);
+
+    const storageResult = await deleteMultipleFiles(storageUrls, {
+      retries: 2,
+      delay: 250,
+      onLog: (msg) => console.log('[NEWS_DELETE_STORAGE]', msg),
+    });
+
     await News.findByIdAndDelete(id);
-      await clearCache('news');
-    return res.status(204).send();
+    await clearCache('news');
+    return res.json({ success: true, id, storage: storageResult });
   } catch (error) {
     console.error('News delete error:', error);
     return res.status(500).json({ error: 'Failed to delete news.' });

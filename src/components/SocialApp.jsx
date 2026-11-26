@@ -18,6 +18,7 @@ import { uploadMediaToAppwrite } from '../utils/appwriteClient';
 import { buildCreatorIdentity, getPreferredCreatorMode } from '../utils/creatorIdentity';
 import PYQAssistant from './PYQAssistant';
 import StorageManager from './StorageManager';
+import { permanentlyDeleteMediaItem } from '../utils/permanentDelete';
 
 // Vintage/Historical Custom SVG Icons
 export const HomeIcon = () => (
@@ -675,19 +676,14 @@ export default function SocialApp({ viewMode = 'desktop', setViewMode }) {
   }, []);
 
   const handleDeletePost = async (postId) => {
-    if (!window.confirm("Are you sure you want to delete this post?")) return;
+    if (!window.confirm("Are you sure you want to permanently delete this post?")) return;
     try {
-      const res = await fetch(`${API_URL}/api/news/${postId}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      if (res.ok) {
-        setFeed(prev => prev.filter(p => (p.id || p._id) !== postId));
-      } else {
-        alert("Failed to delete post.");
-      }
-    } catch(err) {
+      const targetPost = (feed || []).find(p => String(p.id || p._id) === String(postId)) || null;
+      await permanentlyDeleteMediaItem({ id: postId, type: 'news', item: targetPost, token, adminId, adminData });
+      setFeed(prev => prev.filter(p => String(p.id || p._id) !== String(postId)));
+    } catch (err) {
       console.error(err);
+      alert("Failed to delete post: " + (err?.message || 'Permission or network error.'));
     }
   };
 
@@ -739,44 +735,14 @@ export default function SocialApp({ viewMode = 'desktop', setViewMode }) {
     };
 
     try {
-      const res = await fetch(`${API_URL}/api/reels/${reelId}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      if (res.ok) {
-        removeLocally();
-        alert("Reel deleted.");
-        
-        // Force refresh with cache buster to ensure deleted reel doesn't come back
-        await new Promise(r => setTimeout(r, 500));
-        const now = Date.now();
-        
-        // Refresh all reel sources with forced cache bust
-        Promise.all([
-          fetchWithRetry(`${API_URL}/api/global-status?_t=${now}`),
-          fetchWithRetry(`${API_URL}/api/reels?limit=100&_t=${now}`),
-        ]).then(async ([statusRes, reelsRes]) => {
-          try {
-            if (statusRes.ok) {
-              const latestData = await statusRes.json();
-              const normalizedStatuses = (latestData.data || []).map(normalizeReelData);
-              setStatuses(normalizedStatuses);
-            }
-            if (reelsRes.ok) {
-              const reelsData = await reelsRes.json();
-              const normalizedReels = (reelsData.data || []).map(normalizeReelData);
-              setReelsFeed(normalizedReels);
-            }
-          } catch (e) {
-            console.warn('Background refresh after delete failed', e);
-          }
-        });
-      } else {
-        let data = {};
-        try { data = await res.json(); } catch(e) {}
-        alert((data.error ? `Delete failed: ${data.error}` : "Failed to delete reel.") + (data.detail ? `\nDetail: ${data.detail}` : ''));
-      }
-    } catch(err) {
+      const targetReel =
+        (reelsFeed || []).find(r => String(r.id || r._id) === String(reelId)) ||
+        (statuses || []).find(s => String(s.id || s._id) === String(reelId)) ||
+        null;
+      await permanentlyDeleteMediaItem({ id: reelId, type: 'reels', item: targetReel, token, adminId, adminData });
+      removeLocally();
+      alert("Reel permanently deleted from database and storage.");
+    } catch (err) {
       console.error(err);
       alert("Delete request failed: " + (err?.message || err));
     }

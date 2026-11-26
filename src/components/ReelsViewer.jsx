@@ -20,6 +20,7 @@ import LikeButton from './LikeButton';
 import VerifiedBadge from './VerifiedBadge';
 import { CLIPS_ICON_WHITE } from './SeenlyClipsIcon';
 import { trackEvent, sendContentReport, sendDeveloperReport } from '../utils/analyticsTracker';
+import { canUserDeleteItem } from '../utils/permanentDelete';
 
 const REEL_KEEP_BEHIND = 1; 
 const REEL_PRELOAD_AHEAD = 2;
@@ -1820,7 +1821,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                   if (!item) return null;
                   
                   const userRole = adminData?.role || localStorage.getItem('userRole');
-                  const canDelete = ((userRole === 'admin' || userRole === 'superadmin' || userRole === 'developer') || (item.creator_id && (item.creator_id === adminId || item.creator_id === localStorage.getItem('adminId'))) || (adminData && (item.creator_id === adminData.id || item.creator_id === adminData._id || (item.creator_name && item.creator_name === adminData.name))));
+                  const canDelete = canUserDeleteItem(item, adminId, adminData);
                   
                   return (
                     <>
