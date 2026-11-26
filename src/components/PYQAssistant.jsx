@@ -11,7 +11,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { 
   FileText, Download, Share2, Copy, Check, Search, Upload, Trash2, 
-  Sparkles, ExternalLink, GraduationCap, X, Send, Eye, ShieldCheck, RefreshCw, Bookmark 
+  Sparkles, ExternalLink, GraduationCap, X, Send, Eye, ShieldCheck, RefreshCw, Bookmark, ArrowUpRight 
 } from 'lucide-react';
 import { supabase } from '../supabase';
 import { auth } from '../firebase';
@@ -677,7 +677,7 @@ export default function PYQAssistant({ adminData }) {
                   <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
                 </svg>
                 <span className="truncate">Follow @preetam_vidrohi</span>
-                <ExternalLink size={11} className="shrink-0 text-pink-300" />
+                <ArrowUpRight size={13} className="shrink-0 text-pink-300" />
               </a>
             </div>
           </div>

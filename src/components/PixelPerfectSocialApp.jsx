@@ -220,16 +220,16 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         });
         return 'home';
       }
-      if (['stories', 'clips', 'reels'].includes(tabParam)) return 'clips';
-      if (['messages', 'chat', 'chats'].includes(tabParam)) {
+      if (['stories', 'clips', 'reels'].includes(tabParam) || path === '/clips' || path === '/reels' || path === '/stories') return 'clips';
+      if (['messages', 'chat', 'chats'].includes(tabParam) || path === '/messages' || path === '/chat') {
         const hasAuth = Boolean(localStorage.getItem('adminToken') && localStorage.getItem('adminId'));
         return hasAuth ? 'messages' : 'home';
       }
-      if (['explore', 'discovery'].includes(tabParam)) return 'explore';
-      if (['threads'].includes(tabParam)) return 'threads';
-      if (['add', 'create', 'studio'].includes(tabParam)) return 'add';
-      if (['profile', 'account'].includes(tabParam)) return 'profile';
-      if (['pyq'].includes(tabParam) || urlParams.get('paperId') || urlParams.get('pyqId')) return 'pyq';
+      if (['explore', 'discovery'].includes(tabParam) || path === '/explore' || path === '/discover') return 'explore';
+      if (['threads'].includes(tabParam) || path === '/threads') return 'threads';
+      if (['add', 'create', 'studio'].includes(tabParam) || path === '/add' || path === '/create') return 'add';
+      if (['profile', 'account'].includes(tabParam) || path === '/profile' || path === '/account') return 'profile';
+      if (['pyq'].includes(tabParam) || path === '/pyq' || urlParams.get('paperId') || urlParams.get('pyqId')) return 'pyq';
     } catch(e) {}
 
     return 'home';
@@ -237,7 +237,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
 
   const isPopStateNavRef = useRef(false);
 
-  // Sync activeTab with Browser History & URL (?tab=...) so Refresh keeps exact page & Back button navigates tabs/modals
+  // Sync activeTab with Browser History & Clean Path Routes (/pyq, /clips, /explore, /profile...) so Refresh keeps exact page
   useEffect(() => {
     if (typeof window === 'undefined') return;
     if (isPopStateNavRef.current) {
@@ -246,17 +246,20 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     }
     try {
       const url = new URL(window.location.href);
-      const currentTabParam = (url.searchParams.get('tab') || '').toLowerCase();
+      const currentPath = url.pathname.replace(/\/+$/, '').toLowerCase() || '/';
+      const targetPath = activeTab === 'home' ? '/' : `/${activeTab}`;
       if (activeTab === 'home') {
-        if (currentTabParam) {
-          url.searchParams.delete('tab');
-          window.history.pushState({ tab: 'home' }, '', url.pathname + (url.search || ''));
+        url.searchParams.delete('tab');
+        if (currentPath !== '/' || window.location.search.includes('tab=')) {
+          window.history.pushState({ tab: 'home' }, '', '/' + (url.search || ''));
         } else if (!window.history.state?.tab) {
-          window.history.replaceState({ tab: 'home' }, '', url.pathname + (url.search || ''));
+          window.history.replaceState({ tab: 'home' }, '', '/' + (url.search || ''));
         }
-      } else if (currentTabParam !== activeTab) {
-        url.searchParams.set('tab', activeTab);
-        window.history.pushState({ tab: activeTab }, '', url.pathname + '?' + url.searchParams.toString());
+      } else {
+        url.searchParams.delete('tab');
+        if (currentPath !== targetPath) {
+          window.history.pushState({ tab: activeTab }, '', targetPath + (url.search || ''));
+        }
       }
       sessionStorage.setItem('SEENLY_ACTIVE_TAB', activeTab);
     } catch (_) {}
@@ -282,21 +285,22 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         return;
       }
       try {
+        const path = (window.location.pathname || '').replace(/\/+$/, '').toLowerCase();
         const params = new URLSearchParams(window.location.search);
         const tabParam = (params.get('tab') || params.get('page') || '').toLowerCase();
-        const nextTab = ['clips', 'stories', 'reels'].includes(tabParam)
+        const nextTab = ['clips', 'stories', 'reels'].includes(tabParam) || path === '/clips'
           ? 'clips'
-          : ['explore', 'discovery'].includes(tabParam)
+          : ['explore', 'discovery'].includes(tabParam) || path === '/explore'
           ? 'explore'
-          : ['threads'].includes(tabParam)
+          : ['threads'].includes(tabParam) || path === '/threads'
           ? 'threads'
-          : ['add', 'create', 'studio'].includes(tabParam)
+          : ['add', 'create', 'studio'].includes(tabParam) || path === '/add'
           ? 'add'
-          : ['profile', 'account'].includes(tabParam)
+          : ['profile', 'account'].includes(tabParam) || path === '/profile'
           ? 'profile'
-          : ['messages', 'chat', 'chats'].includes(tabParam)
+          : ['messages', 'chat', 'chats'].includes(tabParam) || path === '/messages'
           ? 'messages'
-          : tabParam === 'pyq' || params.get('paperId') || params.get('pyqId')
+          : tabParam === 'pyq' || path === '/pyq' || params.get('paperId') || params.get('pyqId')
           ? 'pyq'
           : 'home';
         isPopStateNavRef.current = true;
@@ -352,8 +356,10 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
   const shouldSkipSplash = () => {
     try {
       const p = new URLSearchParams(window.location.search);
+      const path = (window.location.pathname || '').replace(/\/+$/, '').toLowerCase();
+      const hasPathRoute = ['/pyq', '/clips', '/reels', '/explore', '/discover', '/threads', '/profile', '/account', '/messages', '/add', '/create'].includes(path);
       const hasDeepLink = Boolean(
-        p.get('tab') || p.get('page') || p.get('paperId') || p.get('pyqId') ||
+        hasPathRoute || p.get('tab') || p.get('page') || p.get('paperId') || p.get('pyqId') ||
         p.get('docs') || p.get('doc') || p.get('legal') || p.get('reel') || p.get('post')
       );
       if (hasDeepLink) return true;
