@@ -80,15 +80,47 @@ import seenlyLogoHd from '../assets/seenly-logo-hd.png';
 import SmartMediaThumbnail from './SmartMediaThumbnail';
 import { useSEO } from '../hooks/useSEO';
 
-// Component to handle auto-cropping images smoothly
+// Detect whether a media URL points to a video stream/file (ignoring hash/query params)
+const isVideoMediaUrl = (url) => {
+  if (!url || typeof url !== 'string') return false;
+  const clean = url.split('#')[0].split('?')[0].toLowerCase();
+  return /\.(mp4|webm|mov|m4v|ogv)$/i.test(clean) || clean.includes('/video') || clean.includes('/reels/videos/');
+};
+
+// Strict firewall preventing Clips/Reels from ever leaking into the Home Post Feed
+const isLeakedReelItem = (item, reelIdsSet) => {
+  if (!item || typeof item !== 'object') return true;
+  const id = String(item.id || item._id || item.$id || '').trim();
+  if (!id) return true;
+  if (id.startsWith('reel_')) return true;
+  if (item.collection_name === 'reels' || item._collection === 'reels' || item.is_reel === true || item.isReel === true) return true;
+  if (reelIdsSet && reelIdsSet.has(id)) return true;
+  return false;
+};
+
+const sanitizeFeedPosts = (items, reelIdsSet) => {
+  if (!Array.isArray(items)) return [];
+  const seen = new Set();
+  return items.filter(item => {
+    if (isLeakedReelItem(item, reelIdsSet)) return false;
+    const id = String(item.id || item._id || item.$id || '').trim();
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+};
+
+// Component to handle auto-cropping images smoothly without staying blurry on fast loads
 const AutoCroppedImage = ({ src, alt, className, onError }) => {
   const [processedSrc, setProcessedSrc] = useState(null);
-  
+  const [isLoaded, setIsLoaded] = useState(false);
+
   useEffect(() => {
     let mounted = true;
-    if (src) {
+    setProcessedSrc(null);
+    if (src && !isVideoMediaUrl(src)) {
       trimImageWhitespace(src).then(trimmed => {
-        if (mounted) setProcessedSrc(trimmed);
+        if (mounted && trimmed) setProcessedSrc(trimmed);
       });
     }
     return () => { mounted = false; };
@@ -99,7 +131,8 @@ const AutoCroppedImage = ({ src, alt, className, onError }) => {
       src={processedSrc || src} 
       alt={alt} 
       loading="lazy"
-      className={`${className} ${processedSrc ? 'opacity-100' : 'opacity-50 blur-sm'} transition-all duration-300`}
+      onLoad={() => setIsLoaded(true)}
+      className={`${className} ${(processedSrc || isLoaded) ? 'opacity-100' : 'opacity-80'} transition-opacity duration-200`}
       onError={onError}
     />
   );
@@ -301,10 +334,26 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       return (cached && cached.length > 0) ? cached : fallbackReels;
     } catch { return fallbackReels; }
   }); // ALL reels for Clips viewer (unlimited scroll)
+  const knownReelIdsRef = useRef((() => {
+    const ids = new Set();
+    try {
+      const r1 = JSON.parse(localStorage.getItem('SEENLY_CACHE_ALL_REELS') || '[]');
+      const r2 = JSON.parse(localStorage.getItem('SEENLY_CACHE_REELS') || '[]');
+      [...(Array.isArray(r1) ? r1 : []), ...(Array.isArray(r2) ? r2 : [])].forEach(r => {
+        const k = String(r?.id || r?._id || r?.$id || '').trim();
+        if (k) ids.add(k);
+      });
+    } catch (_) {}
+    return ids;
+  })());
   const [feed, setFeed] = useState(() => {
     try {
       const cached = JSON.parse(localStorage.getItem('SEENLY_CACHE_FEED') || '[]');
-      return (cached && cached.length > 0) ? cached : fallbackFeed;
+      const cleaned = sanitizeFeedPosts(cached, knownReelIdsRef.current);
+      if (cleaned.length !== (Array.isArray(cached) ? cached.length : 0)) {
+        try { localStorage.setItem('SEENLY_CACHE_FEED', JSON.stringify(cleaned)); } catch (_) {}
+      }
+      return cleaned.length > 0 ? cleaned : fallbackFeed;
     } catch { return fallbackFeed; }
   });
   const shouldSkipSplash = () => {
@@ -958,31 +1007,40 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         fetch(`${API_URL}/api/profiles?_t=${now}`).catch(() => null)
       ]);
 
-      const sbNews = (sbNewsRes?.data || []).map(r => ({ ...(r.document || {}), id: r.id, _id: r.id, created_at: r.document?.created_at || r.updated_at }));
-      const apiNews = (newsRes && newsRes.ok) ? ((await newsRes.json().catch(() => ({})))?.data || []) : [];
-      const mergedNewsMap = new Map();
-      [...sbNews, ...apiNews].forEach(item => {
-        const k = String(item?.id || item?._id || '');
-        if (k && !mergedNewsMap.has(k)) mergedNewsMap.set(k, item);
-      });
-      const mergedNews = Array.from(mergedNewsMap.values());
-      if (mergedNews.length > 0) {
-        const ranked = rankFeed(mergedNews, adminId);
-        setFeed(ranked);
-        try { localStorage.setItem('SEENLY_CACHE_FEED', JSON.stringify(ranked)); } catch (_) {}
-      }
-
-      const sbReels = (sbReelsRes?.data || []).map(r => normalizeReelData({ ...(r.document || {}), id: r.id, _id: r.id, created_at: r.document?.created_at || r.updated_at }));
-      const apiReels = (reelsRes && reelsRes.ok) ? (((await reelsRes.json().catch(() => ({})))?.data || []).map(normalizeReelData)) : [];
+      const sbReels = (sbReelsRes?.data || []).map(r => normalizeReelData({ ...(r.document || {}), id: r.id, _id: r.id, _collection: 'reels', created_at: r.document?.created_at || r.updated_at })).filter(Boolean);
+      const apiReels = (reelsRes && reelsRes.ok) ? (((await reelsRes.json().catch(() => ({})))?.data || []).map(r => normalizeReelData({ ...r, _collection: 'reels' })).filter(Boolean)) : [];
       const mergedReelsMap = new Map();
       [...sbReels, ...apiReels].forEach(item => {
         const k = String(item?.id || item?._id || '');
-        if (k && !mergedReelsMap.has(k)) mergedReelsMap.set(k, item);
+        if (k) {
+          knownReelIdsRef.current.add(k);
+          if (!mergedReelsMap.has(k)) mergedReelsMap.set(k, item);
+        }
       });
       const mergedReels = Array.from(mergedReelsMap.values());
       if (mergedReels.length > 0) {
         setAllReelsFull(mergedReels);
         setReelsFeed(mergedReels);
+      }
+
+      const sbNews = (sbNewsRes?.data || []).map(r => ({ ...(r.document || {}), id: r.id, _id: r.id, _collection: 'news', created_at: r.document?.created_at || r.updated_at }));
+      const apiNews = (newsRes && newsRes.ok) ? (((await newsRes.json().catch(() => ({})))?.data || []).map(n => ({ ...n, _collection: 'news' }))) : [];
+      const mergedNewsMap = new Map();
+      [...sbNews, ...apiNews].forEach(item => {
+        const k = String(item?.id || item?._id || '');
+        if (k && !mergedNewsMap.has(k)) mergedNewsMap.set(k, item);
+      });
+      const cleanAuthoritativeNews = sanitizeFeedPosts(Array.from(mergedNewsMap.values()), knownReelIdsRef.current);
+      if (cleanAuthoritativeNews.length > 0) {
+        setFeed(prev => {
+          const pendingLocal = (prev || []).filter(p => p?._localPending && !knownReelIdsRef.current.has(String(p.id || p._id || '')));
+          const combined = sanitizeFeedPosts([...pendingLocal, ...cleanAuthoritativeNews], knownReelIdsRef.current);
+          const ranked = rankFeed(combined, adminId);
+          try { localStorage.setItem('SEENLY_CACHE_FEED', JSON.stringify(ranked)); } catch (_) {}
+          return ranked;
+        });
+      } else if (knownReelIdsRef.current.size > 0) {
+        setFeed(prev => sanitizeFeedPosts(prev, knownReelIdsRef.current));
       }
 
       if (profilesRes && profilesRes.ok) {
@@ -1182,7 +1240,12 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         .then(res => res.ok ? res.json() : { data: [] })
         .then(data => {
           if (data && Array.isArray(data.data)) {
-            let allReels = data.data.map(normalizeReelData);
+            let allReels = data.data.map(normalizeReelData).filter(Boolean);
+            allReels.forEach(r => {
+              const k = String(r?.id || r?._id || '').trim();
+              if (k) knownReelIdsRef.current.add(k);
+            });
+            setFeed(prev => sanitizeFeedPosts(prev, knownReelIdsRef.current));
             const limit = Number(localStorage.getItem('TRENDING_REELS_LIMIT')) || 12;
             
             // 24-Hour Velocity Engagement Algorithm
@@ -1285,31 +1348,24 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           const controller = new AbortController();
           const timeoutId = setTimeout(() => controller.abort(), 6000);
 
-          // 0. Fast-path Supabase fetch (80ms) so new posts & clips appear immediately even if Render is waking up
-          supabase
-            .from('collections')
-            .select('id, document, updated_at')
-            .in('collection_name', ['news', 'reels'])
-            .order('updated_at', { ascending: false })
-            .limit(120)
-            .then(({ data: sbRows }) => {
-              if (!isMounted || !Array.isArray(sbRows) || sbRows.length === 0) return;
-              const sbPosts = sbRows
-                .filter(r => r.document && !r.id?.startsWith('reel_'))
-                .map(r => ({ ...r.document, id: r.id, _id: r.id, created_at: r.document?.created_at || r.updated_at }));
-              const sbReels = sbRows
-                .filter(r => r.document && r.id?.startsWith('reel_'))
-                .map(r => normalizeReelData({ ...r.document, id: r.id, _id: r.id, created_at: r.document?.created_at || r.updated_at }));
-              if (sbPosts.length > 0) {
-                setFeed(prev => {
-                  const map = new Map();
-                  [...sbPosts, ...(prev || [])].forEach(p => {
-                    const k = String(p?.id || p?._id || '');
-                    if (k && !map.has(k)) map.set(k, p);
-                  });
-                  return rankFeed(Array.from(map.values()), adminId);
-                });
-              }
+          // 0. Fast-path Supabase fetch (strictly separated queries so Reels can NEVER leak into Feed)
+          Promise.allSettled([
+            supabase.from('collections').select('id, collection_name, document, updated_at').eq('collection_name', 'news').order('updated_at', { ascending: false }).limit(80),
+            supabase.from('collections').select('id, collection_name, document, updated_at').eq('collection_name', 'reels').order('updated_at', { ascending: false }).limit(150)
+          ])
+            .then(([newsResSb, reelsResSb]) => {
+              if (!isMounted) return;
+              const sbReelRows = newsResSb && reelsResSb?.status === 'fulfilled' ? (reelsResSb.value?.data || []) : (reelsResSb?.status === 'fulfilled' ? (reelsResSb.value?.data || []) : []);
+              const sbReels = sbReelRows
+                .filter(r => r.collection_name === 'reels' && r.document)
+                .map(r => normalizeReelData({ ...r.document, id: r.id, _id: r.id, _collection: 'reels', created_at: r.document?.created_at || r.updated_at }))
+                .filter(Boolean);
+
+              sbReels.forEach(r => {
+                const k = String(r?.id || r?._id || '').trim();
+                if (k) knownReelIdsRef.current.add(k);
+              });
+
               if (sbReels.length > 0) {
                 setAllReelsFull(prev => {
                   const map = new Map();
@@ -1319,6 +1375,24 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                   });
                   return Array.from(map.values());
                 });
+              }
+
+              const sbNewsRows = newsResSb?.status === 'fulfilled' ? (newsResSb.value?.data || []) : [];
+              const sbPosts = sbNewsRows
+                .filter(r => r.collection_name === 'news' && r.document)
+                .map(r => ({ ...r.document, id: r.id, _id: r.id, _collection: 'news', created_at: r.document?.created_at || r.updated_at }));
+
+              if (sbPosts.length > 0) {
+                setFeed(prev => {
+                  const verifiedPrev = (prev || []).filter(p => (p?._collection === 'news' || p?._localPending) && !knownReelIdsRef.current.has(String(p.id || p._id || '')));
+                  const clean = sanitizeFeedPosts([...sbPosts, ...verifiedPrev], knownReelIdsRef.current);
+                  const ranked = rankFeed(clean, adminId);
+                  try { localStorage.setItem('SEENLY_CACHE_FEED', JSON.stringify(ranked)); } catch (_) {}
+                  return ranked;
+                });
+              } else if (sbReels.length > 0) {
+                // Still purge any leaked reel IDs from cached feed state
+                setFeed(prev => sanitizeFeedPosts(prev, knownReelIdsRef.current));
               }
             })
             .catch(() => {});
@@ -1370,17 +1444,19 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                 }
               }
               
-              // Process and rank feed (merge with fast-path Supabase posts so newly created posts never disappear)
+              // Process and rank feed strictly from authoritative News posts (never re-keeping leaked Reels)
               if (newsData && Array.isArray(newsData.data)) {
-                const rawItems = newsData.data.length > 0 ? newsData.data : fallbackFeed;
+                const rawItems = newsData.data.length > 0
+                  ? newsData.data.map(p => ({ ...p, _collection: 'news' }))
+                  : fallbackFeed;
                 setFeed(prev => {
-                  const map = new Map();
-                  const realPrev = (prev || []).filter(p => !String(p?.id || p?._id || '').startsWith('fallback_'));
-                  [...realPrev, ...rawItems].forEach(p => {
-                    const k = String(p?.id || p?._id || '');
-                    if (k && !map.has(k)) map.set(k, p);
-                  });
-                  const ranked = rankFeed(Array.from(map.values()), adminId);
+                  const verifiedPrev = (prev || []).filter(p =>
+                    !String(p?.id || p?._id || '').startsWith('fallback_') &&
+                    (p?._collection === 'news' || p?._localPending) &&
+                    !knownReelIdsRef.current.has(String(p?.id || p?._id || ''))
+                  );
+                  const clean = sanitizeFeedPosts([...verifiedPrev, ...rawItems], knownReelIdsRef.current);
+                  const ranked = rankFeed(clean, adminId);
                   try { localStorage.setItem('SEENLY_CACHE_FEED', JSON.stringify(ranked)); } catch (e) {}
                   return ranked;
                 });
@@ -1596,10 +1672,12 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
   const handleUploadPanelComplete = (savedData, destination = 'auto') => {
     if (!savedData) return;
     const mediaObj = savedData.data || savedData;
-    const isClip = destination === 'reels' || mediaObj.video_url || mediaObj.media_type === 'video' || mediaObj.aspect_ratio === '9:16';
+    const isClip = destination === 'reels' || (destination !== 'feed' && (mediaObj.video_url || mediaObj.media_type === 'video' || mediaObj.aspect_ratio === '9:16'));
 
     if (isClip) {
-      const norm = normalizeReelData(mediaObj);
+      const norm = normalizeReelData({ ...mediaObj, _collection: 'reels' });
+      const rk = String(norm?.id || norm?._id || '').trim();
+      if (rk) knownReelIdsRef.current.add(rk);
       setReelsFeed(prev => [norm, ...(prev || []).filter(r => (r.id || r._id) !== (norm.id || norm._id))]);
       setAllReelsFull(prev => [norm, ...(prev || []).filter(r => (r.id || r._id) !== (norm.id || norm._id))]);
       setViewingMedia('all');
@@ -1608,8 +1686,12 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       window.dispatchEvent(new Event('trendingSettingsUpdated'));
       console.log('🎬 [Seenly Routing]: Redirected to newly uploaded Clip at index 0');
     } else {
-      const normPost = mediaObj;
-      setFeed(prev => [normPost, ...(prev || []).filter(p => (p.id || p._id) !== (normPost.id || normPost._id))]);
+      const normPost = { ...mediaObj, _collection: 'news', _localPending: true };
+      setFeed(prev => {
+        const next = sanitizeFeedPosts([normPost, ...(prev || [])], knownReelIdsRef.current);
+        try { localStorage.setItem('SEENLY_CACHE_FEED', JSON.stringify(next)); } catch (_) {}
+        return next;
+      });
       setActiveTab('home');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       console.log('📸 [Seenly Routing]: Redirected to newly uploaded Post on Main Feed');
@@ -2109,28 +2191,33 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                       </div>
 
 
-                      {/* Post Media Container: Edge-to-edge layout for wider feel */}
-                      {(post.video_url || post.cover_image_url || post.image_url) && (
+                      {/* Post Media Container: Edge-to-edge layout with Auto GIF Jhalak for Videos */}
+                      {(post.video_url || post.cover_image_url || post.image_url || post.media_url) && (
                         <div className="-mx-5 mt-3 z-10 relative overflow-hidden flex justify-center items-center bg-black border border-gray-100/50 rounded-xl shadow-sm">
                           {(() => {
-                            const mediaUrl = post.video_url || post.cover_image_url || post.image_url;
-                            const isVideo = post.video_url || (mediaUrl && (mediaUrl.toLowerCase().endsWith('.mp4') || mediaUrl.toLowerCase().endsWith('.webm') || mediaUrl.toLowerCase().includes('/video')));
-                            if (isVideo) {
+                            const videoSrc = [post.video_url, post.media_url, post.cover_image_url, post.image_url]
+                              .find(u => isVideoMediaUrl(u)) || '';
+                            const imagePosterSrc = [post.cover_image_url, post.image_url, post.media_url]
+                              .find(u => u && !isVideoMediaUrl(u)) || '';
+                            if (videoSrc) {
                               return (
                                 <AdvancedVideoPlayer 
-                                  src={resolveMediaUrl(mediaUrl)} 
-                                  poster={post.cover_image_url ? resolveMediaUrl(post.cover_image_url) : undefined}
-                                  className="w-full h-auto min-h-[260px] max-h-[65vh] block"
+                                  src={resolveMediaUrl(videoSrc)} 
+                                  poster={imagePosterSrc ? resolveMediaUrl(imagePosterSrc) : undefined}
+                                  className="w-full"
                                   objectFit="contain"
-                                  autoPlay={false}
+                                  autoPlay={true}
+                                  gifPreview={true}
+                                  gifDuration={6}
                                   loop={true}
                                   muted={true}
                                 />
                               );
                             }
+                            if (!imagePosterSrc) return null;
                             return (
                               <AutoCroppedImage 
-                                src={resolveMediaUrl(mediaUrl)} 
+                                src={resolveMediaUrl(imagePosterSrc)} 
                                 alt={post.title || 'Feed Image'} 
                                 className="w-full h-auto max-h-[65vh] object-contain block"
                                 onError={(e) => {

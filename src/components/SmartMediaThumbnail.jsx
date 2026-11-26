@@ -1,12 +1,100 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Play, Film, Music, Image as ImageIcon } from 'lucide-react';
 import { generateOfflineAvatar } from './demoData';
 
+// Singleton sequential video-frame thumbnail extractor (max 1 hidden decoder alive at any moment)
+const extractedThumbCache = new Map();
+const extractQueue = [];
+let isExtracting = false;
+
+const isVideoUrl = (url = '') => {
+  if (!url || typeof url !== 'string') return false;
+  const clean = url.split('#')[0].split('?')[0].toLowerCase();
+  return /\.(mp4|webm|mov|m4v|ogv)$/i.test(clean) || clean.includes('/video') || clean.includes('/reels/videos/');
+};
+
+const runNextExtraction = () => {
+  if (isExtracting || extractQueue.length === 0) return;
+  const { videoUrl, cb } = extractQueue.shift();
+  if (extractedThumbCache.has(videoUrl)) {
+    cb(extractedThumbCache.get(videoUrl));
+    runNextExtraction();
+    return;
+  }
+  isExtracting = true;
+
+  let finished = false;
+  const video = document.createElement('video');
+  video.muted = true;
+  video.playsInline = true;
+  video.preload = 'metadata';
+  video.crossOrigin = 'anonymous';
+
+  const done = (result) => {
+    if (finished) return;
+    finished = true;
+    clearTimeout(timer);
+    try {
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+      video.remove();
+    } catch (_) {}
+    if (result) extractedThumbCache.set(videoUrl, result);
+    cb(result || null);
+    isExtracting = false;
+    runNextExtraction();
+  };
+
+  const timer = setTimeout(() => done(null), 3500);
+
+  video.onloadedmetadata = () => {
+    try {
+      video.currentTime = Math.min(0.4, Math.max(0.1, (video.duration || 1) * 0.15));
+    } catch (_) {
+      done(null);
+    }
+  };
+
+  video.onseeked = () => {
+    try {
+      const w = video.videoWidth || 240;
+      const h = video.videoHeight || 240;
+      if (!w || !h) return done(null);
+      const scale = Math.min(1, 220 / Math.max(w, h));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(80, Math.round(w * scale));
+      canvas.height = Math.max(80, Math.round(h * scale));
+      const ctx = canvas.getContext('2d', { alpha: false });
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+      done(dataUrl);
+    } catch (_) {
+      done(null);
+    }
+  };
+
+  video.onerror = () => done(null);
+  video.src = videoUrl;
+};
+
+const enqueueThumbnailExtraction = (videoUrl, cb) => {
+  if (!videoUrl) return;
+  if (extractedThumbCache.has(videoUrl)) {
+    cb(extractedThumbCache.get(videoUrl));
+    return;
+  }
+  if (extractQueue.length < 10) {
+    extractQueue.push({ videoUrl, cb });
+    runNextExtraction();
+  }
+};
+
 /**
  * Crash-Proof Ultra-Lightweight SmartMediaThumbnail:
- * - 0 off-screen video elements (prevents Chromium GPU media decoder crash)
  * - Instant rendering with resilient fallbacks
- * - Never leaves empty black or broken boxes
+ * - Sequential 1-at-a-time cached frame extraction when Reels have no cover_image_url
+ * - Zero lingering GPU video decoders
  */
 export const SmartMediaThumbnail = ({
   src,
@@ -19,17 +107,23 @@ export const SmartMediaThumbnail = ({
   shape = 'circle', // 'circle' | 'card' | 'banner'
 }) => {
   const [loadError, setLoadError] = useState(false);
-  const mediaUrl = src || '';
-  const isVideo = Boolean(
-    videoUrl ||
-    (mediaUrl && (
-      mediaUrl.toLowerCase().endsWith('.mp4') ||
-      mediaUrl.toLowerCase().endsWith('.webm') ||
-      mediaUrl.toLowerCase().endsWith('.mov') ||
-      mediaUrl.toLowerCase().includes('/video') ||
-      mediaUrl.toLowerCase().includes('reel')
-    ))
+  const rawImage = src && !isVideoUrl(src) ? src : '';
+  const effectiveVideo = videoUrl || (src && isVideoUrl(src) ? src : '');
+  const [capturedThumb, setCapturedThumb] = useState(() =>
+    effectiveVideo && extractedThumbCache.has(effectiveVideo) ? extractedThumbCache.get(effectiveVideo) : null
   );
+
+  useEffect(() => {
+    if (rawImage || !effectiveVideo || extractedThumbCache.has(effectiveVideo)) return;
+    let active = true;
+    enqueueThumbnailExtraction(effectiveVideo, (thumb) => {
+      if (active && thumb) setCapturedThumb(thumb);
+    });
+    return () => { active = false; };
+  }, [rawImage, effectiveVideo]);
+
+  const mediaUrl = rawImage || capturedThumb || '';
+  const isVideo = Boolean(effectiveVideo);
 
   // Circle Shape Rendering (Clips / Stories)
   if (shape === 'circle') {
@@ -69,8 +163,8 @@ export const SmartMediaThumbnail = ({
     );
   }
 
-  // If it's a video or missing image for card/banner, render an instant, GPU-safe Seenly poster
-  if (isVideo || !mediaUrl || loadError) {
+  // If it's a video without extracted thumbnail or missing image for card/banner, render an instant GPU-safe Seenly poster
+  if (!mediaUrl || loadError) {
 
     // Card shape for Feed & Search
     return (

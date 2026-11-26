@@ -6,40 +6,70 @@
  * This client is designed to interface exclusively with the official Seenly infrastructure.
  */
 
-import React, { useRef, useState, useEffect, useCallback } from 'react';
-import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, RotateCcw, Loader2 } from 'lucide-react';
+import React, { useRef, useState, useEffect } from 'react';
+import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, RotateCcw, Film } from 'lucide-react';
 
 // Global mute state shared across all advanced video players
 let globalMutedState = true;
 
-const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted = true, minimal = false, objectFit = "cover", className = '' }) => {
+const isVideoAssetUrl = (url) => {
+  if (!url || typeof url !== 'string') return false;
+  const clean = url.split('#')[0].split('?')[0].toLowerCase();
+  return /\.(mp4|webm|mov|m4v|ogv)$/i.test(clean) || clean.includes('/video') || clean.includes('/reels/videos/');
+};
+
+const AdvancedVideoPlayer = ({
+  src,
+  poster,
+  autoPlay = true,
+  loop = false,
+  muted = true,
+  minimal = false,
+  gifPreview = false,
+  gifDuration = 6,
+  objectFit = "cover",
+  className = ''
+}) => {
   const playerIdRef = useRef(Math.random().toString(36).substring(2, 9));
   const videoRef = useRef(null);
   const containerRef = useRef(null);
   const progressContainerRef = useRef(null);
   const progressRef = useRef(null);
   const progressThumbRef = useRef(null);
-  
+
+  const safePoster = poster && !isVideoAssetUrl(poster) ? poster : undefined;
+  const effectiveSrc = src && !safePoster && !src.includes('#') ? `${src}#t=0.05` : src;
+
   const [isPlaying, setIsPlaying] = useState(false);
-  const [isMuted, setIsMuted] = useState(globalMutedState);
+  const [userActivated, setUserActivated] = useState(!gifPreview);
+  const [isMuted, setIsMuted] = useState(gifPreview ? true : globalMutedState);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showControls, setShowControls] = useState(false);
   const [showDoubleTapIndicator, setShowDoubleTapIndicator] = useState(null);
   const [isVisible, setIsVisible] = useState(false);
+  const [hasFirstFrame, setHasFirstFrame] = useState(Boolean(safePoster));
   const [isEnded, setIsEnded] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [hasLoadedSrc, setHasLoadedSrc] = useState(true);
-  
+  const [isLoading, setIsLoading] = useState(true);
+
   const controlsTimeoutRef = useRef(null);
   const playTimeoutRef = useRef(null);
   const lastTapRef = useRef({ time: 0, x: 0 });
   const isDraggingRef = useRef(false);
   const hasSeekedForPoster = useRef(false);
+  const hasAutoPlayedInViewRef = useRef(false);
+  const isGifModeRef = useRef(Boolean(gifPreview));
+
+  const isGifMode = Boolean(gifPreview && !userActivated);
+  isGifModeRef.current = isGifMode;
 
   const updateProgress = () => {
     if (videoRef.current && progressRef.current && !isDraggingRef.current) {
       const current = videoRef.current.currentTime;
       const duration = videoRef.current.duration;
+      if (isGifMode && gifDuration > 0 && current >= gifDuration) {
+        videoRef.current.currentTime = 0;
+        return;
+      }
       if (duration > 0) {
         const percent = (current / duration) * 100;
         progressRef.current.style.width = `${percent}%`;
@@ -50,39 +80,37 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
     }
   };
 
-  // Intersection Observer — pause immediately when scrolled out of view
+  // Intersection Observer — auto-play muted GIF glimpse when visible; pause immediately off-screen
   useEffect(() => {
     const options = {
       root: null,
       rootMargin: '0px',
-      threshold: 0.25
+      threshold: gifPreview ? 0.45 : 0.25
     };
 
     const handleIntersection = (entries) => {
       entries.forEach(entry => {
         if (!videoRef.current) return;
-        
+
         if (entry.isIntersecting) {
           setIsVisible(true);
-          setHasLoadedSrc(true); // Trigger src rendering
-          
-          if (!isEnded && autoPlay) {
+
+          if (!isEnded && (autoPlay || isGifMode) && !hasAutoPlayedInViewRef.current) {
             if (playTimeoutRef.current) clearTimeout(playTimeoutRef.current);
             playTimeoutRef.current = setTimeout(() => {
-              if (videoRef.current && videoRef.current.readyState >= 2) {
-                videoRef.current.play().catch(e => console.log('Autoplay prevented', e));
-              } else if (videoRef.current) {
-                // If not ready, it will play via onCanPlay natively, but let's just call play()
-                // The browser will handle buffering.
-                videoRef.current.play().catch(e => console.log('Autoplay prevented', e));
+              if (!videoRef.current) return;
+              hasAutoPlayedInViewRef.current = true;
+              if (isGifModeRef.current) {
+                videoRef.current.muted = true;
               }
-            }, 100);
+              videoRef.current.play().catch(() => {});
+            }, 90);
           }
         } else {
           setIsVisible(false);
+          hasAutoPlayedInViewRef.current = false;
           if (playTimeoutRef.current) clearTimeout(playTimeoutRef.current);
-          
-          // Pause when out of view
+
           if (videoRef.current && !videoRef.current.paused) {
             videoRef.current.pause();
           }
@@ -91,23 +119,42 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
     };
 
     const observer = new IntersectionObserver(handleIntersection, options);
-    if (containerRef.current) {
-      observer.observe(containerRef.current);
-    }
+    const node = containerRef.current;
+    if (node) observer.observe(node);
 
     return () => {
-      if (containerRef.current) observer.unobserve(containerRef.current);
+      if (node) observer.unobserve(node);
       if (playTimeoutRef.current) clearTimeout(playTimeoutRef.current);
       if (videoRef.current && !videoRef.current.paused) {
         videoRef.current.pause();
       }
     };
-  }, [isEnded, autoPlay]);
+  }, [isEnded, autoPlay, gifPreview, isGifMode]);
+
+  const activateFullPlayback = (e) => {
+    if (e) e.stopPropagation();
+    if (!videoRef.current) return;
+    setUserActivated(true);
+    setIsEnded(false);
+    setIsMuted(false);
+    globalMutedState = false;
+    videoRef.current.muted = false;
+    window.dispatchEvent(new CustomEvent('sync-video-mute', { detail: { muted: false } }));
+    window.dispatchEvent(new CustomEvent('sync-video-play', { detail: { id: playerIdRef.current } }));
+    if (videoRef.current.paused) {
+      videoRef.current.play().catch(() => {});
+    }
+  };
 
   const togglePlay = (e) => {
     if (e) e.stopPropagation();
     if (!videoRef.current) return;
-    
+
+    if (isGifMode) {
+      activateFullPlayback(e);
+      return;
+    }
+
     if (isEnded) {
       videoRef.current.currentTime = 0;
       setIsEnded(false);
@@ -121,13 +168,16 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
 
   const toggleMute = (e) => {
     if (e) e.stopPropagation();
+    if (isGifMode) {
+      activateFullPlayback(e);
+      return;
+    }
     const newMutedState = !isMuted;
     setIsMuted(newMutedState);
     globalMutedState = newMutedState;
     if (videoRef.current) {
       videoRef.current.muted = newMutedState;
     }
-    // Dispatch custom event to sync other video players
     window.dispatchEvent(new CustomEvent('sync-video-mute', { detail: { muted: newMutedState } }));
   };
 
@@ -137,7 +187,7 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
       const shouldMute = e.detail.muted;
       setIsMuted(shouldMute);
       globalMutedState = shouldMute;
-      if (videoRef.current) {
+      if (videoRef.current && !isGifModeRef.current) {
         videoRef.current.muted = shouldMute;
       }
     };
@@ -280,33 +330,60 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
       onMouseLeave={handleMouseLeave}
       onTouchStart={handleTouchStart}
     >
-      <div className="relative w-full h-full flex-1 flex items-center justify-center cursor-pointer min-h-0" onClick={togglePlay}>
+      <div className="relative w-full flex items-center justify-center cursor-pointer min-h-[220px] bg-black" onClick={togglePlay}>
+        {!hasFirstFrame && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-[#170926] via-[#1f0e33] to-black pointer-events-none z-10">
+            <Film size={26} className="text-purple-300/60 animate-pulse mb-1.5" />
+            <span className="text-[10px] font-bold uppercase tracking-widest text-purple-200/50">Loading Video Preview...</span>
+          </div>
+        )}
+
         <video
           ref={videoRef}
-          src={hasLoadedSrc ? src : undefined}
-          poster={poster}
-          className={`w-full h-full block object-${objectFit} select-none`}
+          src={effectiveSrc}
+          poster={safePoster}
+          className={`w-full block select-none transition-opacity duration-200 ${
+            objectFit === 'contain' ? 'max-h-[62vh] min-h-[220px] object-contain mx-auto' : `h-full object-${objectFit}`
+          } ${hasFirstFrame ? 'opacity-100' : 'opacity-0'}`}
           controlsList="nodownload nofullscreen noremoteplayback"
           disablePictureInPicture
           disableRemotePlayback
           onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); return false; }}
-          preload="metadata"
-          loop={minimal ? true : loop}
-          muted={isMuted}
+          preload={isVisible || userActivated ? 'auto' : 'metadata'}
+          loop={minimal || isGifMode || loop}
+          muted={isGifMode ? true : isMuted}
           playsInline
           webkit-playsinline="true"
           onTimeUpdate={updateProgress}
-          onLoadedData={() => {
-            if (!poster && videoRef.current && videoRef.current.currentTime === 0 && !isPlaying) {
-              videoRef.current.currentTime = 0.5;
-              hasSeekedForPoster.current = true;
+          onLoadedMetadata={() => {
+            if (!safePoster && videoRef.current && videoRef.current.currentTime === 0 && !isPlaying && !isGifMode) {
+              try {
+                videoRef.current.currentTime = 0.2;
+                hasSeekedForPoster.current = true;
+              } catch (_) {}
             }
           }}
+          onLoadedData={() => {
+            setHasFirstFrame(true);
+            setIsLoading(false);
+          }}
+          onCanPlay={() => {
+            setHasFirstFrame(true);
+            setIsLoading(false);
+            if (isVisible && (autoPlay || isGifMode) && !hasAutoPlayedInViewRef.current && videoRef.current && videoRef.current.paused && !isEnded) {
+              hasAutoPlayedInViewRef.current = true;
+              videoRef.current.play().catch(() => {});
+            }
+          }}
+          onSeeked={() => {
+            setHasFirstFrame(true);
+          }}
           onPlay={() => { 
-            if (hasSeekedForPoster.current && videoRef.current) {
+            if (hasSeekedForPoster.current && videoRef.current && !isGifMode) {
               videoRef.current.currentTime = 0;
               hasSeekedForPoster.current = false;
             }
+            setHasFirstFrame(true);
             setIsPlaying(true); 
             setIsEnded(false); 
             setIsLoading(false); 
@@ -314,18 +391,26 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
           }}
           onPause={() => setIsPlaying(false)}
           onEnded={() => { setIsPlaying(false); setIsEnded(true); }}
-          onPlaying={() => setIsLoading(false)}
+          onPlaying={() => { setHasFirstFrame(true); setIsLoading(false); }}
           onError={(e) => { console.error('Video load error:', e.target.error); setIsLoading(false); }}
         />
 
-        {/* Play/Pause/Replay Center Indicator */}
-        {!minimal && !isPlaying && !isLoading && isVisible && (
-          <div className="absolute inset-0 flex items-center justify-center bg-black/20 transition-opacity duration-300 pointer-events-none z-10">
-            <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center text-white shadow-lg">
+        {/* Silent GIF Jhalak Badge */}
+        {!minimal && isGifMode && (
+          <div className="absolute top-3 left-3 z-20 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-md border border-white/15 pointer-events-none shadow-sm">
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+            <span className="text-[10px] font-black tracking-wider uppercase text-white">GIF • Jhalak</span>
+          </div>
+        )}
+
+        {/* Play/Pause/Replay Center Indicator (only when paused or user-controlled, never obscuring active GIF loop) */}
+        {!minimal && (!isPlaying || isEnded) && (!isGifMode || !isPlaying) && !isLoading && (
+          <div className="absolute inset-0 flex items-center justify-center bg-black/15 transition-opacity duration-300 pointer-events-none z-10">
+            <div className="w-14 h-14 rounded-full bg-black/50 backdrop-blur-md border border-white/25 flex items-center justify-center text-white shadow-lg">
               {isEnded ? (
-                <RotateCcw size={28} />
+                <RotateCcw size={26} />
               ) : (
-                <Play fill="currentColor" size={32} className="ml-1" />
+                <Play fill="currentColor" size={28} className="ml-0.5" />
               )}
             </div>
           </div>
@@ -347,27 +432,28 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
         {!minimal && (
           <button 
             onClick={toggleFullscreen} 
-            className={`absolute top-3 right-3 p-2 text-white/80 hover:text-white drop-shadow-md transition-all z-20 ${
-              isVisible && (showControls || !isPlaying) ? 'opacity-100' : 'opacity-0'
+            className={`absolute top-3 right-3 p-2 rounded-full bg-black/45 backdrop-blur-sm text-white/90 hover:text-white drop-shadow-md transition-all z-20 ${
+              isVisible && (showControls || !isPlaying || isGifMode) ? 'opacity-100' : 'opacity-0'
             }`}
           >
-            {isFullscreen ? <Minimize size={18} /> : <Maximize size={18} />}
+            {isFullscreen ? <Minimize size={16} /> : <Maximize size={16} />}
           </button>
         )}
 
-        {/* Permanent Mute Icon (Bottom Right) */}
+        {/* Sound / Full Playback Trigger Button (Bottom Right) */}
         {!minimal && (
           <button 
             onClick={toggleMute} 
-            className="absolute bottom-3 right-3 p-2 text-white/80 hover:text-white drop-shadow-md transition-all z-20"
+            className="absolute bottom-3 right-3 px-2.5 py-1.5 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-white/95 hover:text-white flex items-center gap-1.5 text-[10px] font-bold drop-shadow-md transition-all z-20 cursor-pointer"
           >
-            {isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+            {isGifMode || isMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+            {isGifMode && <span>Tap for Sound</span>}
           </button>
         )}
       </div>
 
-      {/* Progress Bar with dragging support */}
-      {!minimal && (
+      {/* Progress Bar with dragging support (hidden during silent GIF glimpse, active once tapped) */}
+      {!minimal && !isGifMode && (
         <div 
           ref={progressContainerRef}
           className="w-full h-1.5 bg-gray-200 cursor-pointer relative group/progress z-30 touch-none"

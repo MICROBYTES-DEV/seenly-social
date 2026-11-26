@@ -525,7 +525,7 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
           description: caption,
           video_url: uploadedMediaUrl,
           media_url: uploadedMediaUrl,
-          cover_image_url: uploadedCoverUrl || uploadedMediaUrl,
+          cover_image_url: uploadedCoverUrl || '',
           aspect_ratio: '9:16',
           fit_mode: fitMode,
           music_title: selectedAudio?.title || 'Original Audio',
@@ -589,12 +589,14 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
         if (onPostSuccess) onPostSuccess(savedData, 'reels');
       } else {
         // Feed Post or Thread
+        const isVideoUpload = capturedMedia?.type === 'video';
         const postPayload = {
           title: caption ? caption.slice(0, 40) : 'Seenly Post',
           caption: caption,
           content: caption || textContent,
-          image_url: uploadedMediaUrl || '',
-          cover_image_url: uploadedCoverUrl || uploadedMediaUrl || '',
+          video_url: isVideoUpload ? (uploadedMediaUrl || '') : '',
+          image_url: isVideoUpload ? (uploadedCoverUrl || '') : (uploadedMediaUrl || ''),
+          cover_image_url: isVideoUpload ? (uploadedCoverUrl || '') : (uploadedCoverUrl || uploadedMediaUrl || ''),
           media_url: uploadedMediaUrl || '',
           music_title: selectedAudio?.title || '',
           music_artist: selectedAudio?.artist || '',
@@ -607,7 +609,8 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
           creator_name: creatorIdentity?.name || 'Seenly Creator',
           creator_avatar: creatorIdentity?.avatar_url || localStorage.getItem('userAvatar') || '',
           creator_handle: currentUser?.username || localStorage.getItem('userHandle') || 'user',
-          type: recordMode === 'text' ? 'thread' : 'photo'
+          type: recordMode === 'text' ? 'thread' : (isVideoUpload ? 'video' : 'photo'),
+          _collection: 'news'
         };
         
         const nowIso = new Date().toISOString();
