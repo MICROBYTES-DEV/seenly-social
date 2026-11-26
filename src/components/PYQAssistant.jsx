@@ -20,6 +20,7 @@ import { isVerifiedAdminSync } from '../utils/adminAuth';
 import { uploadMediaToAppwrite } from '../utils/appwriteClient';
 import { startRenderKeepAlive } from '../utils/renderKeepAlive';
 import { checkClientRateLimit } from '../utils/rateLimiter';
+import PdfCanvasViewer from './PdfCanvasViewer';
 
 export default function PYQAssistant({ adminData }) {
   const [libraryItems, setLibraryItems] = useState([]);
@@ -276,9 +277,12 @@ export default function PYQAssistant({ adminData }) {
 
     const fileName = item.file_name || item.fileName || `${item.subject || 'PYQ'}.pdf`;
 
-    // Real Blob download (works across cross-origin R2/Supabase URLs instead of just opening a tab)
+    // Real Blob download (direct fetch + same-origin Cloudflare proxy fallback so cross-origin files always download)
     try {
-      const response = await fetch(url);
+      let response = await fetch(url).catch(() => null);
+      if (!response || !response.ok) {
+        response = await fetch(`/api/pyq/proxy?url=${encodeURIComponent(url)}`);
+      }
       if (!response.ok) {
         throw new Error(`File unavailable (HTTP ${response.status}). Please ask Admin to re-upload this paper.`);
       }
@@ -296,7 +300,6 @@ export default function PYQAssistant({ adminData }) {
         alert(err.message);
         return;
       }
-      // CORS fallback: open direct file URL in new tab
       window.open(url, '_blank', 'noopener,noreferrer');
     }
   };
@@ -615,47 +618,46 @@ export default function PYQAssistant({ adminData }) {
   const allDepts = ['ALL', ...new Set(libraryItems.map(i => i.dept).filter(Boolean))];
 
   return (
-    <div className="w-full max-w-4xl mx-auto flex flex-col gap-6 text-[#2B2315] font-sans pb-16">
+    <div className="w-full max-w-4xl mx-auto flex flex-col gap-4 sm:gap-5 text-[#2B2315] font-sans pb-20">
       
-      {/* 1. Compact Editorial Header Banner */}
-      <div className="relative rounded-2xl overflow-hidden px-4 py-4 sm:px-6 sm:py-5 bg-gradient-to-br from-[#163125] via-[#0f231a] to-[#08130e] text-[#f5ebd8] shadow-lg border border-white/10">
-        <div className="absolute -top-10 -right-10 w-44 h-44 bg-[#d4af37]/15 rounded-full blur-3xl pointer-events-none" />
-        <div className="relative z-10 flex items-center justify-between gap-3">
+      {/* 1. Clean Adaptive Header Card */}
+      <div className="rounded-2xl px-4 py-3.5 sm:px-5 sm:py-4 bg-[#142a20] text-[#f5ebd8] shadow-md border border-[#244737]">
+        <div className="flex items-center justify-between gap-2.5">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 rounded-xl bg-gradient-to-tr from-[#d4af37] to-[#b58927] text-[#11261c] flex items-center justify-center shadow-md shadow-amber-500/20 shrink-0">
-              <GraduationCap size={22} className="stroke-[2.4]" />
+            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[#d4af37] text-[#142a20] flex items-center justify-center shadow-sm shrink-0">
+              <GraduationCap size={21} className="stroke-[2.3]" />
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-[10px] font-mono text-[#a5c0af] truncate">
-                  {libraryItems.length} {libraryItems.length === 1 ? 'Paper' : 'Papers'} • Cloud Archive
+              <div className="flex items-center gap-2">
+                <h2 className="text-base sm:text-xl font-serif font-black tracking-tight text-white truncate">
+                  PYQ Archive
+                </h2>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/10 text-[#b7d4c2] shrink-0">
+                  {libraryItems.length} {libraryItems.length === 1 ? 'Paper' : 'Papers'}
                 </span>
               </div>
-              <h2 className="text-lg sm:text-2xl font-serif font-black tracking-tight text-white mt-0.5 truncate">
-                PYQ Archive
-              </h2>
               <a
                 href="https://www.instagram.com/preetam_vidrohi/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-1 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#f58529]/20 via-[#dd2a7b]/20 to-[#8134af]/20 hover:from-[#f58529]/35 hover:to-[#8134af]/35 border border-pink-400/35 text-[11px] font-bold text-pink-200 transition-all"
+                className="mt-1 inline-flex items-center gap-1.5 text-[11px] font-semibold text-pink-200 hover:text-white transition-colors"
               >
-                <svg className="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <svg className="w-3.5 h-3.5 shrink-0 text-pink-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                   <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
                   <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
                   <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
                 </svg>
-                <span>Follow Dev @preetam_vidrohi</span>
+                <span className="truncate">Follow @preetam_vidrohi</span>
               </a>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0 self-start sm:self-center">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={handleShareSection}
-              title="Share Entire PYQ Section"
-              className="px-2.5 py-1.5 rounded-xl bg-[#d4af37]/20 hover:bg-[#d4af37]/35 text-[#f3d678] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer border border-[#d4af37]/30"
+              title="Share PYQ Section"
+              className="px-2.5 py-1.5 rounded-xl bg-[#d4af37]/20 hover:bg-[#d4af37]/30 text-[#f3d678] text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer border border-[#d4af37]/30"
             >
               <Share2 size={13} />
               <span>Share</span>
@@ -664,7 +666,7 @@ export default function PYQAssistant({ adminData }) {
               onClick={() => fetchLibrary(true)}
               disabled={loading}
               title="Sync Papers"
-              className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-[#f5ebd8] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer border border-white/10"
+              className="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-[#f5ebd8] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer border border-white/10"
             >
               <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
               <span className="hidden sm:inline">Sync</span>
@@ -830,8 +832,19 @@ export default function PYQAssistant({ adminData }) {
       </div>
 
       {loading ? (
-        <div className="text-center py-16 text-gray-500 font-bold text-sm">
-          Accessing Delhi University Database...
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {[1, 2].map((n) => (
+            <div key={n} className="p-4 rounded-2xl bg-white border border-gray-200 animate-pulse space-y-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-gray-200" />
+                <div className="flex-1 space-y-2">
+                  <div className="h-3 bg-gray-200 rounded w-1/3" />
+                  <div className="h-4 bg-gray-200 rounded w-3/4" />
+                </div>
+              </div>
+              <div className="h-8 bg-gray-100 rounded-xl" />
+            </div>
+          ))}
         </div>
       ) : filteredItems.length === 0 ? (
         <div className="text-center py-16 bg-white rounded-2xl border border-dashed border-gray-300 p-8">
@@ -1177,11 +1190,16 @@ export default function PYQAssistant({ adminData }) {
                     alt={viewingPaper.subject || fileName}
                     className="max-w-full max-h-full object-contain p-3"
                   />
-                ) : (
+                ) : useGoogleViewer ? (
                   <iframe
-                    src={useGoogleViewer ? `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(fileUrl)}` : fileUrl}
+                    src={`https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(fileUrl)}`}
                     title={viewingPaper.subject || fileName}
                     className="w-full h-full border-0 bg-white"
+                  />
+                ) : (
+                  <PdfCanvasViewer
+                    url={fileUrl}
+                    onLoadError={(msg) => setViewerFileError(msg)}
                   />
                 )}
               </div>
@@ -1189,7 +1207,7 @@ export default function PYQAssistant({ adminData }) {
               {/* Viewer Footer */}
               {fileUrl && (
                 <div className="px-4 py-2.5 bg-white border-t border-gray-200 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-600 shrink-0">
-                  <span className="font-mono truncate max-w-[240px] sm:max-w-sm">📄 {fileName}</span>
+                  <span className="font-mono truncate max-w-[200px] sm:max-w-sm">📄 {fileName}</span>
                   <div className="flex items-center gap-3 shrink-0">
                     {!isImage && (
                       <button
@@ -1197,7 +1215,7 @@ export default function PYQAssistant({ adminData }) {
                         onClick={() => setUseGoogleViewer((v) => !v)}
                         className="font-bold text-indigo-600 hover:underline cursor-pointer"
                       >
-                        {useGoogleViewer ? 'Use Direct Preview' : 'Not Loading? Switch Viewer'}
+                        {useGoogleViewer ? 'Use Built-in PDF Viewer' : 'Switch to Google Viewer'}
                       </button>
                     )}
                     <a
