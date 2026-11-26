@@ -39,6 +39,21 @@ export default function PYQAssistant({ adminData }) {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDept, setSelectedDept] = useState('ALL');
+  const [selectedYear, setSelectedYear] = useState('ALL');
+  const [selectedSem, setSelectedSem] = useState('ALL');
+
+  // Extract UPC Code, Semester & Exam Year from keywords/filename/subject
+  const extractDuMeta = (item) => {
+    const raw = `${item?.keywords || ''} ${item?.file_name || item?.fileName || ''} ${item?.subject || ''}`;
+    const upcMatch = raw.match(/\b(\d{7,12})\b/);
+    const yearMatch = raw.match(/\b(202[0-9]|201[5-9])\b/);
+    const semMatch = raw.match(/\bSem(?:ester)?[\s._-]*(VIII|VII|VI|IV|V|III-IV|III|II|I|[1-8])\b/i);
+    return {
+      upc: upcMatch ? upcMatch[1] : '',
+      year: yearMatch ? yearMatch[1] : '',
+      sem: semMatch ? `Sem ${semMatch[1].toUpperCase()}` : ''
+    };
+  };
 
   // Deep linked paper
   const [highlightedPaperId, setHighlightedPaperId] = useState(null);
@@ -111,12 +126,16 @@ export default function PYQAssistant({ adminData }) {
     };
   }, [viewingPaper, activeSharePaper, bundleSharePapers, deleteConfirmPaper]);
 
-  // Upload States
+  // Upload States (supports single or multi-file bulk DU upload with UPC, Semester & Year)
   const [libDept, setLibDept] = useState('');
   const [libCourse, setLibCourse] = useState('');
   const [libSubject, setLibSubject] = useState('');
+  const [libUpc, setLibUpc] = useState('');
+  const [libSem, setLibSem] = useState('');
+  const [libYear, setLibYear] = useState('');
   const [libKeywords, setLibKeywords] = useState('');
   const [libFile, setLibFile] = useState(null);
+  const [libFiles, setLibFiles] = useState([]);
   const [libLoading, setLibLoading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
@@ -199,108 +218,121 @@ export default function PYQAssistant({ adminData }) {
       alert(rl.message);
       return;
     }
-    if (!libDept || !libCourse || !libSubject || !libFile) {
-      alert("Please fill all fields and select a file.");
+    const filesToUpload = libFiles.length > 0 ? libFiles : (libFile ? [libFile] : []);
+    if (!libDept || !libCourse || !libSubject || filesToUpload.length === 0) {
+      alert("Please fill Dept, Course, Subject and select at least one PDF/image file.");
       return;
     }
 
     setLibLoading(true);
     setIsUploading(true);
-    setUploadProgress(15);
+    setUploadProgress(10);
 
     try {
-      let uploadedFileUrl = '';
-      const fileName = libFile.name;
+      let uploadedCount = 0;
 
-      // 1. Try same-origin Cloudflare Pages Function (/api/pyq/upload -> R2)
-      try {
-        const formData = new FormData();
-        formData.append('file', libFile);
-        formData.append('dept', libDept);
-        formData.append('course', libCourse);
-        formData.append('subject', libSubject);
-        formData.append('keywords', libKeywords);
+      for (let i = 0; i < filesToUpload.length; i++) {
+        const currentFile = filesToUpload[i];
+        const fileName = currentFile.name;
+        const autoMeta = extractDuMeta({ file_name: fileName });
+        const finalUpc = libUpc.trim() || autoMeta.upc;
+        const finalSem = libSem.trim() || autoMeta.sem;
+        const finalYear = libYear.trim() || autoMeta.year;
+        const combinedKeywords = [
+          finalUpc ? `UPC:${finalUpc}` : '',
+          finalSem,
+          finalYear,
+          libKeywords.trim()
+        ].filter(Boolean).join(' | ');
 
-        setUploadProgress(25);
-        const cfRes = await fetch('/api/pyq/upload', {
-          method: 'POST',
-          body: formData
-        });
-        if (cfRes.ok) {
-          const parsed = await cfRes.json().catch(() => null);
-          if (parsed?.data?.file_url) {
-            uploadedFileUrl = parsed.data.file_url;
-            setUploadProgress(85);
-          }
-        }
-      } catch (err) {
-        console.warn('Cloudflare Pages R2 upload skipped, using direct cloud storage:', err.message);
-      }
+        const subjectTitle = filesToUpload.length > 1
+          ? `${libSubject.trim()}${finalYear ? ` (${finalYear})` : ` (${i + 1})`}`
+          : libSubject.trim();
 
-      // 2. Real Upload to Supabase Storage `media` bucket (never fabricate fake URLs)
-      if (!uploadedFileUrl) {
-        setUploadProgress(45);
-        const safeName = fileName.replace(/[^a-zA-Z0-9._-]/g, '_');
-        const storagePath = `pyq/${Date.now()}_${safeName}`;
-        const { error: uploadErr } = await supabase.storage
-          .from('media')
-          .upload(storagePath, libFile, {
-            cacheControl: '3600',
-            contentType: libFile.type || 'application/pdf',
-            upsert: false
+        let uploadedFileUrl = '';
+
+        // 1. Try same-origin Cloudflare Pages Function (/api/pyq/upload -> R2)
+        try {
+          const formData = new FormData();
+          formData.append('file', currentFile);
+          formData.append('dept', libDept);
+          formData.append('course', libCourse);
+          formData.append('subject', subjectTitle);
+          formData.append('keywords', combinedKeywords);
+
+          const cfRes = await fetch('/api/pyq/upload', {
+            method: 'POST',
+            body: formData
           });
-
-        if (!uploadErr) {
-          const { data: pub } = supabase.storage.from('media').getPublicUrl(storagePath);
-          if (pub?.publicUrl) {
-            uploadedFileUrl = pub.publicUrl;
-            setUploadProgress(85);
+          if (cfRes.ok) {
+            const parsed = await cfRes.json().catch(() => null);
+            if (parsed?.data?.file_url) {
+              uploadedFileUrl = parsed.data.file_url;
+            }
           }
-        } else {
-          console.warn('Supabase Storage upload fallback to Appwrite:', uploadErr.message);
+        } catch (err) {
+          console.warn('Cloudflare Pages R2 upload skipped, using direct cloud storage:', err.message);
         }
+
+        // 2. Real Upload to Supabase Storage `media` bucket
+        if (!uploadedFileUrl) {
+          const safeName = fileName.replace(/[^a-zA-Z0-9._-]/g, '_');
+          const storagePath = `pyq/${Date.now()}_${safeName}`;
+          const { error: uploadErr } = await supabase.storage
+            .from('media')
+            .upload(storagePath, currentFile, {
+              cacheControl: '3600',
+              contentType: currentFile.type || 'application/pdf',
+              upsert: false
+            });
+
+          if (!uploadErr) {
+            const { data: pub } = supabase.storage.from('media').getPublicUrl(storagePath);
+            if (pub?.publicUrl) {
+              uploadedFileUrl = pub.publicUrl;
+            }
+          }
+        }
+
+        // 3. Fallback to Multi-Tier Upload (Go Engine / Appwrite)
+        if (!uploadedFileUrl) {
+          uploadedFileUrl = await uploadMediaToAppwrite(currentFile, 'media');
+        }
+
+        if (!uploadedFileUrl || uploadedFileUrl.startsWith('data:')) {
+          throw new Error(`Could not upload "${fileName}" to cloud storage.`);
+        }
+
+        const { error: insertError } = await supabase
+          .from('pyq_documents')
+          .insert([{
+            dept: libDept.trim().toUpperCase(),
+            course: libCourse.trim().toUpperCase(),
+            subject: subjectTitle,
+            keywords: combinedKeywords,
+            file_name: fileName,
+            file_url: uploadedFileUrl,
+            uploaded_by: adminData?.username || adminData?.name || 'admin'
+          }]);
+
+        if (insertError) throw insertError;
+        uploadedCount += 1;
+        setUploadProgress(Math.round(((i + 1) / filesToUpload.length) * 90) + 10);
       }
 
-      // 3. Fallback to Multi-Tier Upload (Go Engine / Appwrite)
-      if (!uploadedFileUrl) {
-        uploadedFileUrl = await uploadMediaToAppwrite(libFile, 'media', (p) => {
-          if (p?.progress) setUploadProgress(Math.min(90, Math.round(p.progress)));
-        });
-      }
-
-      if (!uploadedFileUrl || uploadedFileUrl.startsWith('data:')) {
-        throw new Error('Could not upload file to cloud storage. Please check your connection and try again.');
-      }
-
-      // Insert directly into Supabase pyq_documents for guaranteed consistency
-      const { data: newDoc, error: insertError } = await supabase
-        .from('pyq_documents')
-        .insert([{
-          dept: libDept.trim().toUpperCase(),
-          course: libCourse.trim().toUpperCase(),
-          subject: libSubject.trim(),
-          keywords: libKeywords.trim(),
-          file_name: fileName,
-          file_url: uploadedFileUrl,
-          uploaded_by: adminData?.username || adminData?.name || 'admin'
-        }])
-        .select()
-        .single();
-
-      if (!insertError) {
-        // Log admin activity audit
+      try {
         await featureStorageService.logFeatureActivity({
           userId: adminData?.id || 'admin',
           username: adminData?.username || 'admin',
           featureName: 'pyq',
           action: 'upload_pyq_document',
-          details: { subject: libSubject, course: libCourse, file: fileName }
+          details: { subject: libSubject, course: libCourse, count: uploadedCount }
         });
-      }
+      } catch (_) {}
 
       setUploadProgress(100);
-      alert('PYQ Paper uploaded to Delhi University database successfully!');
-      setLibDept(''); setLibCourse(''); setLibSubject(''); setLibKeywords(''); setLibFile(null);
+      alert(`${uploadedCount} DU PYQ ${uploadedCount === 1 ? 'Paper' : 'Papers'} uploaded to database successfully!`);
+      setLibDept(''); setLibCourse(''); setLibSubject(''); setLibUpc(''); setLibSem(''); setLibYear(''); setLibKeywords(''); setLibFile(null); setLibFiles([]);
       await fetchLibrary(false);
     } catch (err) {
       console.error('Upload Error:', err);
@@ -712,20 +744,25 @@ export default function PYQAssistant({ adminData }) {
     window.open(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`, '_blank');
   };
 
-  // Filter Items (supports ?papers= bundle filter + forgiving search)
+  // Filter Items (supports ?papers= bundle filter + Dept + Year + Semester + forgiving UPC/Subject search)
   const filteredItems = libraryItems.filter(item => {
     if (bundleFilterIds.length > 0 && !bundleFilterIds.includes(String(item.id || item.$id))) return false;
     if (showSavedOnly && !savedPyqIds.includes(String(item.id || item.$id))) return false;
     if (selectedDept !== 'ALL' && item.dept !== selectedDept) return false;
+    const meta = extractDuMeta(item);
+    if (selectedYear !== 'ALL' && meta.year !== selectedYear) return false;
+    if (selectedSem !== 'ALL' && meta.sem !== selectedSem) return false;
     if (!searchQuery.trim()) return true;
     const normalize = (s) => String(s || '').toLowerCase().replace(/[._\-/]+/g, ' ');
     const searchTerms = normalize(searchQuery).trim().split(/\s+/);
-    const haystack = normalize(`${item.course || ''} ${item.dept || ''} ${item.subject || ''} ${item.file_name || item.fileName || ''} ${item.keywords || ''}`);
+    const haystack = normalize(`${item.course || ''} ${item.dept || ''} ${item.subject || ''} ${item.file_name || item.fileName || ''} ${item.keywords || ''} ${meta.upc} ${meta.year} ${meta.sem}`);
     const compactHaystack = haystack.replace(/\s+/g, '');
     return searchTerms.every(term => haystack.includes(term) || compactHaystack.includes(term.replace(/\s+/g, '')));
   });
 
   const allDepts = ['ALL', ...new Set(libraryItems.map(i => i.dept).filter(Boolean))];
+  const allYears = ['ALL', ...new Set(libraryItems.map(i => extractDuMeta(i).year).filter(Boolean))].sort((a, b) => (a === 'ALL' ? -1 : b === 'ALL' ? 1 : b.localeCompare(a)));
+  const allSems = ['ALL', ...new Set(libraryItems.map(i => extractDuMeta(i).sem).filter(Boolean))];
 
   return (
     <div className="w-full max-w-4xl mx-auto flex flex-col gap-4 sm:gap-5 text-[#2B2315] font-sans pb-20">
@@ -824,81 +861,139 @@ export default function PYQAssistant({ adminData }) {
           )}
         </div>
 
-        {/* Dept Pills */}
-        {allDepts.length > 1 && (
-          <div className="flex gap-1.5 overflow-x-auto hide-scrollbar pb-0.5">
-            {allDepts.map(dept => (
-              <button
-                key={dept}
-                onClick={() => setSelectedDept(dept)}
-                className={`px-3 py-1 rounded-full text-[11px] font-bold uppercase transition-all whitespace-nowrap cursor-pointer ${
-                  selectedDept === dept 
-                    ? 'bg-[#3A125E] text-white shadow-xs' 
-                    : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
-                }`}
-              >
-                {dept}
-              </button>
-            ))}
-          </div>
-        )}
+        {/* Dept + Year + Semester Filter Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {allDepts.length > 1 && (
+            <div className="flex gap-1.5 overflow-x-auto hide-scrollbar pb-0.5 flex-1 min-w-0">
+              {allDepts.map(dept => (
+                <button
+                  key={dept}
+                  onClick={() => setSelectedDept(dept)}
+                  className={`px-3 py-1 rounded-full text-[11px] font-bold uppercase transition-all whitespace-nowrap cursor-pointer ${
+                    selectedDept === dept 
+                      ? 'bg-[#3A125E] text-white shadow-xs' 
+                      : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
+                  }`}
+                >
+                  {dept}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {(allYears.length > 1 || allSems.length > 1) && (
+            <div className="flex items-center gap-1.5 shrink-0">
+              {allYears.length > 1 && (
+                <select
+                  value={selectedYear}
+                  onChange={(e) => setSelectedYear(e.target.value)}
+                  className="px-2.5 py-1 rounded-xl bg-white border border-gray-200 text-[11px] font-bold text-[#2B2315] outline-none cursor-pointer"
+                >
+                  {allYears.map((y) => (
+                    <option key={y} value={y}>{y === 'ALL' ? 'All Years' : y}</option>
+                  ))}
+                </select>
+              )}
+              {allSems.length > 1 && (
+                <select
+                  value={selectedSem}
+                  onChange={(e) => setSelectedSem(e.target.value)}
+                  className="px-2.5 py-1 rounded-xl bg-white border border-gray-200 text-[11px] font-bold text-[#2B2315] outline-none cursor-pointer"
+                >
+                  {allSems.map((s) => (
+                    <option key={s} value={s}>{s === 'ALL' ? 'All Semesters' : s}</option>
+                  ))}
+                </select>
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* 3. Admin Upload Terminal (Strictly Verified Admin Only) */}
+      {/* 3. Admin Upload Terminal (Bulk Multi-PDF + Auto UPC/Sem/Year Detection) */}
       {canUploadPyq && (
-        <div className="p-5 rounded-2xl bg-gradient-to-br from-[#152a1e] to-[#0f1f16] border border-emerald-500/30 text-white shadow-lg">
-          <div className="flex items-center gap-2 text-emerald-400 text-xs font-bold uppercase tracking-wider mb-3">
-            <Upload size={14} />
-            Admin Paper Upload Terminal (Instant Cloudflare R2 Sync)
+        <div className="p-4 sm:p-5 rounded-2xl bg-[#142a20] border border-[#d4af37]/40 text-white shadow-lg">
+          <div className="flex items-center justify-between gap-2 text-[#e7c766] text-xs font-bold uppercase tracking-wider mb-3">
+            <span className="flex items-center gap-2">
+              <Upload size={14} />
+              Admin Bulk PYQ Upload (Cloudflare R2 + Auto UPC/Year/Sem)
+            </span>
           </div>
           <form onSubmit={handleLibraryUpload} className="flex flex-col gap-3">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               <input 
                 type="text" 
                 required 
-                placeholder="Dept (e.g. CS, COMMERCE)" 
+                placeholder="Dept (AEC, COMMERCE, CS)" 
                 value={libDept} 
                 onChange={e => setLibDept(e.target.value)} 
-                className="p-2.5 rounded-xl bg-black/40 border border-white/20 text-white text-xs outline-none focus:border-emerald-400"
+                className="p-2.5 rounded-xl bg-black/40 border border-white/20 text-white text-xs outline-none focus:border-[#d4af37]"
               />
               <input 
                 type="text" 
                 required 
-                placeholder="Course (e.g. BCA, B.COM)" 
+                placeholder="Course (B.COM, B.A, COMMON)" 
                 value={libCourse} 
                 onChange={e => setLibCourse(e.target.value)} 
-                className="p-2.5 rounded-xl bg-black/40 border border-white/20 text-white text-xs outline-none focus:border-emerald-400"
+                className="p-2.5 rounded-xl bg-black/40 border border-white/20 text-white text-xs outline-none focus:border-[#d4af37]"
               />
               <input 
                 type="text" 
                 required 
-                placeholder="Subject (e.g. Java OOP)" 
+                placeholder="Subject Name" 
                 value={libSubject} 
                 onChange={e => setLibSubject(e.target.value)} 
-                className="p-2.5 rounded-xl bg-black/40 border border-white/20 text-white text-xs outline-none focus:border-emerald-400"
+                className="p-2.5 rounded-xl bg-black/40 border border-white/20 text-white text-xs outline-none focus:border-[#d4af37] col-span-2 sm:col-span-1"
               />
               <input 
                 type="text" 
-                placeholder="Keywords / Tags" 
-                value={libKeywords} 
-                onChange={e => setLibKeywords(e.target.value)} 
-                className="p-2.5 rounded-xl bg-black/40 border border-white/20 text-white text-xs outline-none focus:border-emerald-400"
+                placeholder="UPC Code (auto from file)" 
+                value={libUpc} 
+                onChange={e => setLibUpc(e.target.value)} 
+                className="p-2.5 rounded-xl bg-black/40 border border-white/20 text-white text-xs outline-none focus:border-[#d4af37]"
+              />
+              <input 
+                type="text" 
+                placeholder="Semester (e.g. Sem III)" 
+                value={libSem} 
+                onChange={e => setLibSem(e.target.value)} 
+                className="p-2.5 rounded-xl bg-black/40 border border-white/20 text-white text-xs outline-none focus:border-[#d4af37]"
+              />
+              <input 
+                type="text" 
+                placeholder="Year (e.g. 2025)" 
+                value={libYear} 
+                onChange={e => setLibYear(e.target.value)} 
+                className="p-2.5 rounded-xl bg-black/40 border border-white/20 text-white text-xs outline-none focus:border-[#d4af37]"
               />
             </div>
+            <input 
+              type="text" 
+              placeholder="Extra Keywords / Tags (optional)" 
+              value={libKeywords} 
+              onChange={e => setLibKeywords(e.target.value)} 
+              className="p-2.5 rounded-xl bg-black/40 border border-white/20 text-white text-xs outline-none focus:border-[#d4af37]"
+            />
 
             <div className="flex items-center gap-3 bg-black/30 p-2.5 rounded-xl border border-white/10 flex-wrap">
               <input 
                 type="file" 
+                multiple
+                accept=".pdf,image/*"
                 required 
-                onChange={e => setLibFile(e.target.files[0])} 
-                className="flex-1 text-xs text-white/70"
+                onChange={e => {
+                  const chosen = Array.from(e.target.files || []);
+                  setLibFiles(chosen);
+                  setLibFile(chosen[0] || null);
+                }} 
+                className="flex-1 text-xs text-white/80"
               />
               <button 
                 type="submit" 
                 disabled={libLoading}
-                className="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs uppercase tracking-wider cursor-pointer disabled:opacity-50"
+                className="px-5 py-2 rounded-xl bg-[#d4af37] hover:bg-[#e3be46] text-[#142a20] font-black text-xs uppercase tracking-wider cursor-pointer disabled:opacity-50"
               >
-                {libLoading ? "Uploading..." : "Publish Paper"}
+                {libLoading ? "Uploading..." : (libFiles.length > 1 ? `Publish ${libFiles.length} Papers` : "Publish Paper")}
               </button>
             </div>
 
@@ -1063,29 +1158,49 @@ export default function PYQAssistant({ adminData }) {
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    {/* Badges & Single-Line Date + Inline Checkbox */}
-                    <div className="flex items-center justify-between gap-2 mb-1">
-                      <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-                        <span className="px-2 py-0.5 rounded-md bg-[#d4af37]/20 text-[#f7de88] border border-[#d4af37]/35 font-black text-[10px] uppercase font-mono">
-                          {item.dept}
-                        </span>
-                        <span className="px-2 py-0.5 rounded-md bg-white/10 text-[#fdf8ee] border border-white/15 font-extrabold text-[10px] uppercase font-mono">
-                          {item.course}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-[10px] text-[#e7c766]/85 font-mono whitespace-nowrap">
-                          {new Date(item.created_at || item.$createdAt || Date.now()).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
-                        </span>
-                        {selectMode && (
-                          <span className={`w-5 h-5 rounded-md flex items-center justify-center border transition-colors ${
-                            isSelected ? 'bg-[#d4af37] border-[#f3d678] text-[#3a0710]' : 'bg-white/15 border-white/40'
-                          }`}>
-                            {isSelected && <Check size={12} strokeWidth={3} />}
-                          </span>
-                        )}
-                      </div>
-                    </div>
+                    {/* Badges (Dept, Course, UPC, Sem, Year) & Single-Line Date + Inline Checkbox */}
+                    {(() => {
+                      const meta = extractDuMeta(item);
+                      return (
+                        <div className="flex items-center justify-between gap-2 mb-1">
+                          <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                            <span className="px-2 py-0.5 rounded-md bg-[#d4af37]/20 text-[#f7de88] border border-[#d4af37]/35 font-black text-[10px] uppercase font-mono">
+                              {item.dept}
+                            </span>
+                            <span className="px-2 py-0.5 rounded-md bg-white/10 text-[#fdf8ee] border border-white/15 font-extrabold text-[10px] uppercase font-mono">
+                              {item.course}
+                            </span>
+                            {meta.upc && (
+                              <span className="px-1.5 py-0.5 rounded-md bg-black/30 text-[#e7c766] border border-[#d4af37]/25 font-mono text-[9.5px]">
+                                #{meta.upc}
+                              </span>
+                            )}
+                            {meta.sem && (
+                              <span className="px-1.5 py-0.5 rounded-md bg-white/10 text-white/90 font-mono text-[9.5px]">
+                                {meta.sem}
+                              </span>
+                            )}
+                            {meta.year && (
+                              <span className="px-1.5 py-0.5 rounded-md bg-[#123524] text-[#b7e4c7] border border-emerald-400/25 font-mono text-[9.5px] font-bold">
+                                {meta.year}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="text-[10px] text-[#e7c766]/85 font-mono whitespace-nowrap">
+                              {new Date(item.created_at || item.$createdAt || Date.now()).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                            </span>
+                            {selectMode && (
+                              <span className={`w-5 h-5 rounded-md flex items-center justify-center border transition-colors ${
+                                isSelected ? 'bg-[#d4af37] border-[#f3d678] text-[#3a0710]' : 'bg-white/15 border-white/40'
+                              }`}>
+                                {isSelected && <Check size={12} strokeWidth={3} />}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })()}
 
                     {/* Subject Title */}
                     <h4 className="font-serif font-bold text-[15px] sm:text-base text-white leading-snug line-clamp-2">
