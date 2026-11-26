@@ -946,31 +946,47 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     }
   }, [adminId, adminData]);
 
-  // Canonical live refresh helper (used by Realtime Sync and ProfileDashboard)
+  // Canonical live refresh helper (merges fast Supabase collections + Render API, never wipes non-empty state)
   const fetchAllData = useCallback(async () => {
     try {
       const now = Date.now();
-      const [newsRes, reelsRes, profilesRes] = await Promise.all([
-        fetch(`${API_URL}/api/news?_t=${now}`),
-        fetch(`${API_URL}/api/reels?_t=${now}`),
-        fetch(`${API_URL}/api/profiles?_t=${now}`)
+      const [sbNewsRes, sbReelsRes, newsRes, reelsRes, profilesRes] = await Promise.all([
+        supabase.from('collections').select('id, document, updated_at').eq('collection_name', 'news').order('updated_at', { ascending: false }).limit(80),
+        supabase.from('collections').select('id, document, updated_at').eq('collection_name', 'reels').order('updated_at', { ascending: false }).limit(80),
+        fetch(`${API_URL}/api/news?_t=${now}`).catch(() => null),
+        fetch(`${API_URL}/api/reels?_t=${now}`).catch(() => null),
+        fetch(`${API_URL}/api/profiles?_t=${now}`).catch(() => null)
       ]);
-      if (newsRes.ok) {
-        const newsData = await newsRes.json();
-        if (Array.isArray(newsData?.data)) {
-          setFeed(rankFeed(newsData.data, adminId));
-        }
+
+      const sbNews = (sbNewsRes?.data || []).map(r => ({ ...(r.document || {}), id: r.id, _id: r.id, created_at: r.document?.created_at || r.updated_at }));
+      const apiNews = (newsRes && newsRes.ok) ? ((await newsRes.json().catch(() => ({})))?.data || []) : [];
+      const mergedNewsMap = new Map();
+      [...sbNews, ...apiNews].forEach(item => {
+        const k = String(item?.id || item?._id || '');
+        if (k && !mergedNewsMap.has(k)) mergedNewsMap.set(k, item);
+      });
+      const mergedNews = Array.from(mergedNewsMap.values());
+      if (mergedNews.length > 0) {
+        const ranked = rankFeed(mergedNews, adminId);
+        setFeed(ranked);
+        try { localStorage.setItem('SEENLY_CACHE_FEED', JSON.stringify(ranked)); } catch (_) {}
       }
-      if (reelsRes.ok) {
-        const reelsData = await reelsRes.json();
-        if (Array.isArray(reelsData?.data)) {
-          const norm = reelsData.data.map(normalizeReelData);
-          setAllReelsFull(norm);
-          setReelsFeed(norm);
-        }
+
+      const sbReels = (sbReelsRes?.data || []).map(r => normalizeReelData({ ...(r.document || {}), id: r.id, _id: r.id, created_at: r.document?.created_at || r.updated_at }));
+      const apiReels = (reelsRes && reelsRes.ok) ? (((await reelsRes.json().catch(() => ({})))?.data || []).map(normalizeReelData)) : [];
+      const mergedReelsMap = new Map();
+      [...sbReels, ...apiReels].forEach(item => {
+        const k = String(item?.id || item?._id || '');
+        if (k && !mergedReelsMap.has(k)) mergedReelsMap.set(k, item);
+      });
+      const mergedReels = Array.from(mergedReelsMap.values());
+      if (mergedReels.length > 0) {
+        setAllReelsFull(mergedReels);
+        setReelsFeed(mergedReels);
       }
-      if (profilesRes.ok) {
-        const profData = await profilesRes.json();
+
+      if (profilesRes && profilesRes.ok) {
+        const profData = await profilesRes.json().catch(() => ({}));
         const list = Array.isArray(profData?.data) ? profData.data : Array.isArray(profData) ? profData : [];
         if (list.length > 0) {
           setAllUsers(list);
@@ -997,16 +1013,19 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     }
   }, [adminId, rankFeed]);
 
-  // ─── Ultra-Low Latency Global Realtime Live Sync (Posts, Feed, Chat, Clips) ───
+  // ─── Ultra-Low Latency Global Realtime Live Sync (Debounced, never reloads on visit_logs so videos never blank) ───
   useEffect(() => {
     realtimeSyncService.init(adminId);
+    let refreshTimer = null;
 
     const unsubscribe = realtimeSyncService.subscribe((event) => {
       if (event.type === 'collection_change') {
         const col = event.collection;
-        if (col === 'news' || col === 'reels' || col === 'comments' || col === 'interactions' || col === 'visit_logs') {
-          // Zero-delay live update
-          fetchAllData();
+        if (col === 'news' || col === 'reels') {
+          if (refreshTimer) clearTimeout(refreshTimer);
+          refreshTimer = setTimeout(() => {
+            fetchAllData();
+          }, 2500);
         }
       } else if (event.type === 'new_message') {
         setUnreadMessagesCount(prev => (prev || 0) + 1);
@@ -1018,6 +1037,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     });
 
     return () => {
+      if (refreshTimer) clearTimeout(refreshTimer);
       unsubscribe();
     };
   }, [adminId]);
@@ -1265,6 +1285,44 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           const controller = new AbortController();
           const timeoutId = setTimeout(() => controller.abort(), 6000);
 
+          // 0. Fast-path Supabase fetch (80ms) so new posts & clips appear immediately even if Render is waking up
+          supabase
+            .from('collections')
+            .select('id, document, updated_at')
+            .in('collection_name', ['news', 'reels'])
+            .order('updated_at', { ascending: false })
+            .limit(120)
+            .then(({ data: sbRows }) => {
+              if (!isMounted || !Array.isArray(sbRows) || sbRows.length === 0) return;
+              const sbPosts = sbRows
+                .filter(r => r.document && !r.id?.startsWith('reel_'))
+                .map(r => ({ ...r.document, id: r.id, _id: r.id, created_at: r.document?.created_at || r.updated_at }));
+              const sbReels = sbRows
+                .filter(r => r.document && r.id?.startsWith('reel_'))
+                .map(r => normalizeReelData({ ...r.document, id: r.id, _id: r.id, created_at: r.document?.created_at || r.updated_at }));
+              if (sbPosts.length > 0) {
+                setFeed(prev => {
+                  const map = new Map();
+                  [...sbPosts, ...(prev || [])].forEach(p => {
+                    const k = String(p?.id || p?._id || '');
+                    if (k && !map.has(k)) map.set(k, p);
+                  });
+                  return rankFeed(Array.from(map.values()), adminId);
+                });
+              }
+              if (sbReels.length > 0) {
+                setAllReelsFull(prev => {
+                  const map = new Map();
+                  [...sbReels, ...(prev || [])].forEach(r => {
+                    const k = String(r?.id || r?._id || '');
+                    if (k && !map.has(k)) map.set(k, r);
+                  });
+                  return Array.from(map.values());
+                });
+              }
+            })
+            .catch(() => {});
+
           // 1. Fetch Trending Reels & Statuses
           const reelsPromise = fetchAndFilterReels().then(() => {
             if (isMounted && !isManualRefresh) {
@@ -1312,12 +1370,20 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                 }
               }
               
-              // Process and rank feed
+              // Process and rank feed (merge with fast-path Supabase posts so newly created posts never disappear)
               if (newsData && Array.isArray(newsData.data)) {
                 const rawItems = newsData.data.length > 0 ? newsData.data : fallbackFeed;
-                const ranked = rankFeed(rawItems, adminId);
-                setFeed(ranked);
-                try { localStorage.setItem('SEENLY_CACHE_FEED', JSON.stringify(ranked)); } catch (e) {}
+                setFeed(prev => {
+                  const map = new Map();
+                  const realPrev = (prev || []).filter(p => !String(p?.id || p?._id || '').startsWith('fallback_'));
+                  [...realPrev, ...rawItems].forEach(p => {
+                    const k = String(p?.id || p?._id || '');
+                    if (k && !map.has(k)) map.set(k, p);
+                  });
+                  const ranked = rankFeed(Array.from(map.values()), adminId);
+                  try { localStorage.setItem('SEENLY_CACHE_FEED', JSON.stringify(ranked)); } catch (e) {}
+                  return ranked;
+                });
               }
             }
           }

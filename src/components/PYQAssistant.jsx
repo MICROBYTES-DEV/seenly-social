@@ -23,6 +23,18 @@ import { checkClientRateLimit } from '../utils/rateLimiter';
 const PdfCanvasViewer = React.lazy(() => import('./PdfCanvasViewer'));
 
 export default function PYQAssistant({ adminData }) {
+  // Rewrite legacy mismatched videostories r2.dev/pyq/... URLs to our live /api/pyq/file?key=pyq/... endpoint
+  const resolvePyqFileUrl = (itemOrUrl) => {
+    const raw = typeof itemOrUrl === 'string'
+      ? itemOrUrl
+      : (itemOrUrl?.file_url || itemOrUrl?.fileId || '');
+    if (!raw) return '';
+    if (raw.includes('pub-08619822795846bca32d9bb9bf054717.r2.dev/pyq/')) {
+      const key = 'pyq/' + raw.split('pub-08619822795846bca32d9bb9bf054717.r2.dev/pyq/')[1].split('?')[0];
+      return `/api/pyq/file?key=${encodeURIComponent(key)}`;
+    }
+    return raw;
+  };
   const [libraryItems, setLibraryItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -288,7 +300,7 @@ export default function PYQAssistant({ adminData }) {
       alert(rl.message);
       return;
     }
-    const url = item.file_url || item.fileId;
+    const url = resolvePyqFileUrl(item);
     if (!url) {
       alert('Download link is not available for this paper.');
       return;
@@ -537,9 +549,14 @@ export default function PYQAssistant({ adminData }) {
 
     try {
       // 1. Delete physical file from Cloudflare Pages R2 Function (/api/pyq/delete)
-      if (fileUrl.includes('.r2.dev/')) {
+      if (fileUrl.includes('.r2.dev/') || fileUrl.includes('/api/pyq/file')) {
         try {
-          const key = fileUrl.split('.r2.dev/')[1].split('?')[0];
+          let key = '';
+          if (fileUrl.includes('/api/pyq/file')) {
+            key = new URL(fileUrl, window.location.origin).searchParams.get('key') || '';
+          } else {
+            key = fileUrl.split('.r2.dev/')[1].split('?')[0];
+          }
           const delRes = await fetch('/api/pyq/delete', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -611,7 +628,7 @@ export default function PYQAssistant({ adminData }) {
     setUseGoogleViewer(false);
     setViewerFileError('');
     setViewingPaper(item);
-    const url = item.file_url || item.fileId || '';
+    const url = resolvePyqFileUrl(item);
     if (url) {
       fetch(url, { method: 'HEAD' })
         .then((res) => {
@@ -1120,7 +1137,7 @@ export default function PYQAssistant({ adminData }) {
         const paperKey = String(viewingPaper.id || viewingPaper.$id || '');
         const isSaved = savedPyqIds.includes(paperKey);
         const isSaving = savingPyqId === paperKey;
-        const fileUrl = viewingPaper.file_url || viewingPaper.fileId || '';
+        const fileUrl = resolvePyqFileUrl(viewingPaper);
         const fileName = viewingPaper.file_name || viewingPaper.fileName || `${viewingPaper.subject || 'PYQ'}.pdf`;
         const isImage = /\.(png|jpe?g|gif|webp|bmp|svg)(\?|$)/i.test(fileUrl) || /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(fileName);
 

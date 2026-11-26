@@ -10,6 +10,13 @@ export async function onRequestPost(context) {
     const fileUrl = String(body?.file_url || '');
     let key = String(body?.key || '');
 
+    if (!key && fileUrl.includes('/api/pyq/file')) {
+      try {
+        const parsed = new URL(fileUrl, 'https://www.seenly.social');
+        key = parsed.searchParams.get('key') || '';
+      } catch (_) {}
+    }
+
     if (!key && fileUrl.includes('.r2.dev/')) {
       key = fileUrl.split('.r2.dev/')[1].split('?')[0];
     }

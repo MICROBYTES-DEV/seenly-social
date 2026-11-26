@@ -18,6 +18,7 @@ import { uploadMediaToAppwrite } from '../utils/appwriteClient';
 import { compressImage, extractVideoThumbnail } from '../utils/mediaCompressor';
 import { mergeVideoAndAudioInBrowser } from '../utils/browserVideoAudioMuxer';
 import { buildCreatorIdentity, getPreferredCreatorMode } from '../utils/creatorIdentity';
+import { supabase } from '../supabase';
 
 const FILTERS = [
   { id: 'normal', name: 'Normal', css: 'none' },
@@ -544,7 +545,23 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
           views: 0
         };
         
-        let savedData = reelPayload;
+        const nowIso = new Date().toISOString();
+        const reelId = `reel_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+        const reelDoc = { ...reelPayload, id: reelId, _id: reelId, created_at: nowIso };
+        let savedData = reelDoc;
+        let persistedInDb = false;
+
+        // 1. Primary Cloud Persistence: Supabase `collections` (instant, zero sleep mode)
+        try {
+          const { error: sbErr } = await supabase.from('collections').upsert([
+            { id: reelId, collection_name: 'reels', document: reelDoc, updated_at: nowIso }
+          ], { onConflict: 'id' });
+          if (!sbErr) persistedInDb = true;
+        } catch (sbCatch) {
+          console.warn('Supabase reel save notice:', sbCatch);
+        }
+
+        // 2. Secondary Sync: Render backend
         try {
           const res = await fetch(`${API_URL}/api/reels`, {
             method: 'POST',
@@ -552,11 +569,19 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
               'Content-Type': 'application/json',
               ...(authToken ? { Authorization: `Bearer ${authToken}` } : {})
             },
-            body: JSON.stringify(reelPayload)
+            body: JSON.stringify(reelDoc)
           });
-          if (res.ok) savedData = await res.json();
+          if (res.ok) {
+            const parsed = await res.json();
+            savedData = parsed?.data || parsed || reelDoc;
+            persistedInDb = true;
+          }
         } catch (apiErr) {
           console.warn('Reels API POST notice:', apiErr);
+        }
+
+        if (!persistedInDb) {
+          throw new Error('Could not save clip to database. Please check your internet connection and retry.');
         }
         
         setUploadProgress(100);
@@ -585,7 +610,23 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
           type: recordMode === 'text' ? 'thread' : 'photo'
         };
         
-        let savedData = postPayload;
+        const nowIso = new Date().toISOString();
+        const postId = `post_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+        const postDoc = { ...postPayload, id: postId, _id: postId, created_at: nowIso };
+        let savedData = postDoc;
+        let persistedInDb = false;
+
+        // 1. Primary Cloud Persistence: Supabase `collections` (instant, zero sleep mode)
+        try {
+          const { error: sbErr } = await supabase.from('collections').upsert([
+            { id: postId, collection_name: 'news', document: postDoc, updated_at: nowIso }
+          ], { onConflict: 'id' });
+          if (!sbErr) persistedInDb = true;
+        } catch (sbCatch) {
+          console.warn('Supabase post save notice:', sbCatch);
+        }
+
+        // 2. Secondary Sync: Render backend
         try {
           const res = await fetch(`${API_URL}/api/news`, {
             method: 'POST',
@@ -593,11 +634,19 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
               'Content-Type': 'application/json',
               ...(authToken ? { Authorization: `Bearer ${authToken}` } : {})
             },
-            body: JSON.stringify(postPayload)
+            body: JSON.stringify(postDoc)
           });
-          if (res.ok) savedData = await res.json();
+          if (res.ok) {
+            const parsed = await res.json();
+            savedData = parsed?.data || parsed || postDoc;
+            persistedInDb = true;
+          }
         } catch (apiErr) {
           console.warn('Posts API POST notice:', apiErr);
+        }
+
+        if (!persistedInDb) {
+          throw new Error('Could not save post to database. Please check your internet connection and retry.');
         }
         
         setUploadProgress(100);

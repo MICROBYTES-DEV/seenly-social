@@ -24,8 +24,9 @@ export async function onRequestPost(context) {
       }
     });
 
-    const publicBase = (env.R2_PUBLIC_URL || 'https://pub-08619822795846bca32d9bb9bf054717.r2.dev').replace(/\/+$/, '');
-    const fileUrl = `${publicBase}/${key}`;
+    // Serve directly via same-origin /api/pyq/file so it ALWAYS works from PYQ_BUCKET (pyq-parking-storage)
+    const reqUrl = new URL(request.url);
+    const fileUrl = `${reqUrl.origin}/api/pyq/file?key=${encodeURIComponent(key)}`;
 
     return Response.json({
       success: true,
