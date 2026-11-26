@@ -1,5 +1,25 @@
 {
   "name": "seenly-social",
   "compatibility_date": "2025-04-01",
-  "pages_build_output_dir": "./dist"
+  "pages_build_output_dir": "./dist",
+  "vars": {
+    "NODE_VERSION": "22",
+    "VITE_SUPABASE_URL": "https://bpjqyonuxemikswnakki.supabase.co",
+    "VITE_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJwanF5b251eGVtaWtzd25ha2tpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ0NDkzNjEsImV4cCI6MjEwMDAyNTM2MX0.lQfGvBGDJgkCeQ-KSkA9pXpcaVhlbRckc0xQmv-Hkqg",
+    "VITE_API_URL": "https://alok-backend-qyll.onrender.com",
+    "VITE_GO_API_URL": "https://seenly-go-engine.onrender.com",
+    "VITE_FIREBASE_API_KEY": "AIzaSyBa-APf7WF-UELWwz7THC9yxx46fvIzHb8",
+    "VITE_FIREBASE_AUTH_DOMAIN": "seenlysocial.firebaseapp.com",
+    "VITE_FIREBASE_PROJECT_ID": "seenlysocial",
+    "VITE_FIREBASE_STORAGE_BUCKET": "seenlysocial.firebasestorage.app",
+    "VITE_FIREBASE_MESSAGING_SENDER_ID": "1085904681068",
+    "VITE_FIREBASE_APP_ID": "1:1085904681068:web:d51785d0466d1c28808049",
+    "R2_PUBLIC_URL": "https://pub-08619822795846bca32d9bb9bf054717.r2.dev"
+  },
+  "r2_buckets": [
+    {
+      "binding": "PYQ_BUCKET",
+      "bucket_name": "pyq-parking-storage"
+    }
+  ]
 }
