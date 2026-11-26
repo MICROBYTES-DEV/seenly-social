@@ -2053,9 +2053,10 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                               return (
                                 <AdvancedVideoPlayer 
                                   src={resolveMediaUrl(mediaUrl)} 
-                                  className="w-full h-auto min-h-[300px] max-h-[65vh] block"
+                                  poster={post.cover_image_url ? resolveMediaUrl(post.cover_image_url) : undefined}
+                                  className="w-full h-auto min-h-[260px] max-h-[65vh] block"
                                   objectFit="contain"
-                                  autoPlay={true}
+                                  autoPlay={false}
                                   loop={true}
                                   muted={true}
                                 />

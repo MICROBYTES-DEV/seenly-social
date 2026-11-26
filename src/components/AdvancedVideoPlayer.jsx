@@ -28,7 +28,7 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
   const [isVisible, setIsVisible] = useState(false);
   const [isEnded, setIsEnded] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [hasLoadedSrc, setHasLoadedSrc] = useState(minimal);
+  const [hasLoadedSrc, setHasLoadedSrc] = useState(true);
   
   const controlsTimeoutRef = useRef(null);
   const playTimeoutRef = useRef(null);
@@ -50,12 +50,12 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
     }
   };
 
-  // Intersection Observer — TRUE lazy loading
+  // Intersection Observer — pause immediately when scrolled out of view
   useEffect(() => {
     const options = {
       root: null,
-      rootMargin: '300px', // Start loading earlier
-      threshold: 0.1
+      rootMargin: '0px',
+      threshold: 0.25
     };
 
     const handleIntersection = (entries) => {
@@ -290,7 +290,7 @@ const AdvancedVideoPlayer = ({ src, poster, autoPlay = true, loop = false, muted
           disablePictureInPicture
           disableRemotePlayback
           onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); return false; }}
-          preload="auto"
+          preload="metadata"
           loop={minimal ? true : loop}
           muted={isMuted}
           playsInline
