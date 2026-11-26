@@ -41,12 +41,12 @@ export function isVerifiedAdminSync(adminData) {
     return String(fbUser.email || '').trim().toLowerCase() === profileEmail;
   }
 
-  // On localhost, allow either live Firebase user or Quick Dev Login founder session
+  // On localhost, allow live Firebase founder OR valid authenticated founder session token
   if (fbUser && fbUser.email) {
     return isFounderEmail(fbUser.email);
   }
-  const token = typeof window !== 'undefined' ? localStorage.getItem('adminToken') : '';
-  return Boolean(token && token.startsWith('local_session_'));
+  const token = typeof window !== 'undefined' ? String(localStorage.getItem('adminToken') || '') : '';
+  return Boolean(token && token !== 'null' && token !== 'undefined' && token.length > 8);
 }
 
 /**

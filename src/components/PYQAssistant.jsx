@@ -14,6 +14,7 @@ import {
   Sparkles, ExternalLink, GraduationCap, X, Send, Eye, ShieldCheck, RefreshCw, Bookmark 
 } from 'lucide-react';
 import { supabase } from '../supabase';
+import { auth } from '../firebase';
 import { featureStorageService } from '../services/featureStorageService';
 import { isVerifiedAdminSync } from '../utils/adminAuth';
 import { uploadMediaToAppwrite } from '../utils/appwriteClient';
@@ -33,11 +34,19 @@ export default function PYQAssistant({ adminData }) {
   // In-app viewer & Cloud-saved PYQs
   const [viewingPaper, setViewingPaper] = useState(null);
   const [useGoogleViewer, setUseGoogleViewer] = useState(false);
+  const [viewerFileError, setViewerFileError] = useState('');
   const [savedPyqIds, setSavedPyqIds] = useState([]);
   const [savingPyqId, setSavingPyqId] = useState('');
   const [showSavedOnly, setShowSavedOnly] = useState(false);
   const [deleteConfirmPaper, setDeleteConfirmPaper] = useState(null);
   const [deletingPyqId, setDeletingPyqId] = useState('');
+  const [fbAuthTick, setFbAuthTick] = useState(0);
+
+  useEffect(() => {
+    if (!auth?.onAuthStateChanged) return;
+    const unsub = auth.onAuthStateChanged(() => setFbAuthTick((t) => t + 1));
+    return () => unsub();
+  }, []);
 
   // Upload States
   const [libDept, setLibDept] = useState('');
@@ -544,10 +553,21 @@ export default function PYQAssistant({ adminData }) {
     }
   };
 
-  // In-app View Handler
+  // In-app View Handler (with live availability check so 404 HTML never shows raw inside iframe)
   const handleViewPaper = (item) => {
     setUseGoogleViewer(false);
+    setViewerFileError('');
     setViewingPaper(item);
+    const url = item.file_url || item.fileId || '';
+    if (url) {
+      fetch(url, { method: 'HEAD' })
+        .then((res) => {
+          if (!res.ok) {
+            setViewerFileError(`File not found in cloud storage (HTTP ${res.status}). Admin can delete and re-upload this paper.`);
+          }
+        })
+        .catch(() => {});
+    }
     try {
       featureStorageService.logFeatureActivity({
         userId: adminData?.id || 'guest',
@@ -575,24 +595,24 @@ export default function PYQAssistant({ adminData }) {
     <div className="w-full max-w-4xl mx-auto flex flex-col gap-6 text-[#2B2315] font-sans pb-16">
       
       {/* 1. Header Banner */}
-      <div className="relative rounded-3xl overflow-hidden p-6 sm:p-8 bg-gradient-to-br from-[#1b3b2c] via-[#11261c] to-[#0a1711] text-[#f5ebd8] shadow-2xl border border-white/10">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-amber-500/10 rounded-full blur-3xl pointer-events-none -translate-y-1/2 translate-x-1/4"></div>
-        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-[#d4af37] to-[#aa8022] text-[#1b3b2c] flex items-center justify-center shadow-lg shadow-amber-500/20 shrink-0">
-              <GraduationCap size={28} className="stroke-[2.5]" />
+      <div className="relative rounded-3xl overflow-hidden p-5 sm:p-7 bg-gradient-to-br from-[#1b3b2c] via-[#11261c] to-[#0a1711] text-[#f5ebd8] shadow-xl border border-white/10">
+        <div className="absolute top-0 right-0 w-56 h-56 bg-amber-500/10 rounded-full blur-3xl pointer-events-none -translate-y-1/2 translate-x-1/4"></div>
+        <div className="relative z-10 flex items-start justify-between gap-3">
+          <div className="flex items-start gap-3.5 min-w-0">
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-tr from-[#d4af37] to-[#aa8022] text-[#1b3b2c] flex items-center justify-center shadow-lg shadow-amber-500/20 shrink-0">
+              <GraduationCap size={26} className="stroke-[2.5]" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] font-mono uppercase bg-[#d4af37]/20 text-[#d4af37] px-2 py-0.5 rounded font-bold border border-[#d4af37]/30">
-                  Delhi University Verified
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[10px] font-mono uppercase bg-[#d4af37]/20 text-[#d4af37] px-2 py-0.5 rounded-md font-bold border border-[#d4af37]/30 whitespace-nowrap">
+                  DU Verified
                 </span>
-                <span className="text-[10px] font-mono text-[#8fae9b]">Realtime Cloud R2</span>
+                <span className="text-[10px] font-mono text-[#8fae9b] whitespace-nowrap">• Cloud Archive</span>
               </div>
-              <h2 className="text-2xl sm:text-3xl font-serif font-black tracking-tight text-white mt-1">
+              <h2 className="text-xl sm:text-3xl font-serif font-black tracking-tight text-white mt-1.5 leading-tight">
                 Special DU PYQ Archive
               </h2>
-              <p className="text-xs text-[#8fae9b] mt-0.5">
+              <p className="text-xs text-[#a5c0af] mt-1 leading-relaxed">
                 Previous Year Question Papers, Exam Packets & Solved Notes
               </p>
             </div>
@@ -601,10 +621,11 @@ export default function PYQAssistant({ adminData }) {
           <button
             onClick={() => fetchLibrary(true)}
             disabled={loading}
-            className="self-start sm:self-auto px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-[#f5ebd8] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+            title="Sync Papers"
+            className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-[#f5ebd8] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 border border-white/10"
           >
             <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
-            Sync
+            <span className="hidden sm:inline">Sync</span>
           </button>
         </div>
       </div>
@@ -791,40 +812,41 @@ export default function PYQAssistant({ adminData }) {
                 )}
 
                 <div>
-                  {/* Badges */}
-                  <div className="flex items-center gap-1.5 flex-wrap mb-2">
-                    <span className="px-2 py-0.5 rounded-md bg-[#d4af37]/15 text-[#856404] font-black text-[10px] uppercase font-mono">
-                      {item.dept}
-                    </span>
-                    <span className="px-2 py-0.5 rounded-md bg-[#3A125E]/10 text-[#3A125E] font-extrabold text-[10px] uppercase font-mono">
-                      {item.course}
-                    </span>
-                    {item.keywords && (
-                      <span className="px-2 py-0.5 rounded-md bg-gray-100 text-gray-600 text-[10px] font-medium truncate max-w-[150px]">
-                        {item.keywords}
+                  {/* Badges & Single-Line Date */}
+                  <div className="flex items-start justify-between gap-2 mb-2.5">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="px-2 py-0.5 rounded-md bg-[#d4af37]/15 text-[#856404] font-black text-[10px] uppercase font-mono">
+                        {item.dept}
                       </span>
-                    )}
+                      <span className="px-2 py-0.5 rounded-md bg-[#3A125E]/10 text-[#3A125E] font-extrabold text-[10px] uppercase font-mono">
+                        {item.course}
+                      </span>
+                      {item.keywords && (
+                        <span className="px-2 py-0.5 rounded-md bg-gray-100 text-gray-600 text-[10px] font-medium truncate max-w-[140px]">
+                          {item.keywords}
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[10px] text-gray-400 font-mono whitespace-nowrap shrink-0 pt-0.5">
+                      {new Date(item.created_at || item.$createdAt || Date.now()).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                    </span>
                   </div>
 
                   {/* Subject Title */}
-                  <h4 className="font-bold text-[15px] text-[#2B2315] leading-snug line-clamp-2">
+                  <h4 className="font-bold text-base text-[#2B2315] leading-snug line-clamp-2">
                     {item.subject?.split('//SEO//')[0].trim()}
                   </h4>
 
-                  {/* File Name */}
-                  <p className="text-[11px] text-gray-500 font-mono mt-1 flex items-center gap-1 truncate">
+                  {/* File Name Chip */}
+                  <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#f8f5ee] border border-[#e8dfd0] text-[11px] text-[#4d3f2a] font-mono max-w-full">
                     <FileText size={12} className="text-[#3A125E] shrink-0" />
                     <span className="truncate">{item.file_name || item.fileName || 'Question_Paper.pdf'}</span>
-                  </p>
+                  </div>
                 </div>
 
-                {/* Footer Actions */}
-                <div className="flex items-center justify-between pt-3 mt-3 border-t border-gray-100">
-                  <div className="text-[10px] text-gray-400 font-mono">
-                    {new Date(item.created_at || item.$createdAt || Date.now()).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-end gap-1.5">
+                {/* Clean Unified Action Bar */}
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-3 mt-3.5 border-t border-gray-100">
+                  <div className="flex items-center gap-1.5 flex-wrap">
                     {/* Cloud Save / Bookmark Button */}
                     {(() => {
                       const paperKey = String(item.id || item.$id);
@@ -870,16 +892,6 @@ export default function PYQAssistant({ adminData }) {
                       Share
                     </button>
 
-                    {/* Download Button */}
-                    <button
-                      type="button"
-                      onClick={() => handleDownload(item)}
-                      className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#1b3b2c] to-[#11261c] hover:opacity-90 text-[#d4af37] font-black text-xs flex items-center gap-1.5 shadow-sm cursor-pointer active:scale-95 transition-transform"
-                    >
-                      <Download size={13} />
-                      Download
-                    </button>
-
                     {/* Admin-Only Deep Clean Delete Button */}
                     {canUploadPyq && (
                       <button
@@ -894,6 +906,16 @@ export default function PYQAssistant({ adminData }) {
                       </button>
                     )}
                   </div>
+
+                  {/* Primary Download CTA */}
+                  <button
+                    type="button"
+                    onClick={() => handleDownload(item)}
+                    className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#1b3b2c] to-[#11261c] hover:opacity-90 text-[#d4af37] font-black text-xs flex items-center gap-1.5 shadow-sm cursor-pointer active:scale-95 transition-transform ml-auto"
+                  >
+                    <Download size={13} />
+                    Download
+                  </button>
                 </div>
               </div>
             );
@@ -1082,6 +1104,24 @@ export default function PYQAssistant({ adminData }) {
                 {!fileUrl ? (
                   <div className="text-center p-6 text-gray-600 text-sm">
                     Document file URL is unavailable for this paper.
+                  </div>
+                ) : viewerFileError ? (
+                  <div className="max-w-sm mx-auto m-4 p-6 rounded-2xl bg-white border border-red-200 shadow-lg text-center space-y-3">
+                    <div className="w-12 h-12 mx-auto rounded-2xl bg-red-50 text-red-600 flex items-center justify-center">
+                      <FileText size={24} />
+                    </div>
+                    <h5 className="font-bold text-sm text-gray-900">File Not Available in Storage</h5>
+                    <p className="text-xs text-gray-600 leading-relaxed">{viewerFileError}</p>
+                    {canUploadPyq && (
+                      <button
+                        type="button"
+                        onClick={() => setDeleteConfirmPaper(viewingPaper)}
+                        className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Trash2 size={13} />
+                        Delete Broken Entry
+                      </button>
+                    )}
                   </div>
                 ) : isImage ? (
                   <img
