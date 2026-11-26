@@ -277,8 +277,20 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       return (cached && cached.length > 0) ? cached : fallbackFeed;
     } catch { return fallbackFeed; }
   });
-  // Zero-Flash Guarantee: Always start with isLoading=true on page refresh so main menu never flashes first!
-  const [isLoading, setIsLoading] = useState(true);
+  const shouldSkipSplash = () => {
+    try {
+      const p = new URLSearchParams(window.location.search);
+      const hasDeepLink = Boolean(
+        p.get('tab') || p.get('page') || p.get('paperId') || p.get('pyqId') ||
+        p.get('docs') || p.get('doc') || p.get('legal') || p.get('reel') || p.get('post')
+      );
+      if (hasDeepLink) return true;
+      return sessionStorage.getItem('SEENLY_SPLASH_SHOWN') === '1';
+    } catch {
+      return false;
+    }
+  };
+  const [isLoading, setIsLoading] = useState(() => !shouldSkipSplash());
   const [loadingProgress, setLoadingProgress] = useState(0);
   const [loadingStatus, setLoadingStatus] = useState("Initializing...");
   const [isFeedRefreshing, setIsFeedRefreshing] = useState(false);
@@ -1055,7 +1067,13 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
 
   // Load Initial Backend Data
   useEffect(() => {
-    setIsLoading(true);
+    const skipSplash = shouldSkipSplash();
+    if (!skipSplash) {
+      setIsLoading(true);
+      try { sessionStorage.setItem('SEENLY_SPLASH_SHOWN', '1'); } catch (_) {}
+    } else {
+      setIsLoading(false);
+    }
     const now = Date.now();
     const viewerId = localStorage.getItem('adminId') || '';
 

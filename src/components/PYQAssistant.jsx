@@ -605,14 +605,16 @@ export default function PYQAssistant({ adminData }) {
     } catch (_) {}
   };
 
-  // Filter Items
+  // Filter Items (forgiving search: ignores dots/hyphens/spaces so "bcom" matches "B.COM" etc.)
   const filteredItems = libraryItems.filter(item => {
     if (showSavedOnly && !savedPyqIds.includes(String(item.id || item.$id))) return false;
     if (selectedDept !== 'ALL' && item.dept !== selectedDept) return false;
     if (!searchQuery.trim()) return true;
-    const searchTerms = searchQuery.toLowerCase().trim().split(/\s+/);
-    const haystack = `${item.course || ''} ${item.dept || ''} ${item.subject || ''} ${item.file_name || item.fileName || ''} ${item.keywords || ''}`.toLowerCase();
-    return searchTerms.every(term => haystack.includes(term));
+    const normalize = (s) => String(s || '').toLowerCase().replace(/[._\-/]+/g, ' ');
+    const searchTerms = normalize(searchQuery).trim().split(/\s+/);
+    const haystack = normalize(`${item.course || ''} ${item.dept || ''} ${item.subject || ''} ${item.file_name || item.fileName || ''} ${item.keywords || ''}`);
+    const compactHaystack = haystack.replace(/\s+/g, '');
+    return searchTerms.every(term => haystack.includes(term) || compactHaystack.includes(term.replace(/\s+/g, '')));
   });
 
   const allDepts = ['ALL', ...new Set(libraryItems.map(i => i.dept).filter(Boolean))];
@@ -648,6 +650,7 @@ export default function PYQAssistant({ adminData }) {
                   <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
                 </svg>
                 <span className="truncate">Follow @preetam_vidrohi</span>
+                <ExternalLink size={11} className="shrink-0 text-pink-300" />
               </a>
             </div>
           </div>
