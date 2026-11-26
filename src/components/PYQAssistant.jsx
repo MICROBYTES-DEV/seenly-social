@@ -18,6 +18,7 @@ import { auth } from '../firebase';
 import { featureStorageService } from '../services/featureStorageService';
 import { isVerifiedAdminSync } from '../utils/adminAuth';
 import { uploadMediaToAppwrite } from '../utils/appwriteClient';
+import { startRenderKeepAlive } from '../utils/renderKeepAlive';
 
 export default function PYQAssistant({ adminData }) {
   const [libraryItems, setLibraryItems] = useState([]);
@@ -45,6 +46,11 @@ export default function PYQAssistant({ adminData }) {
     if (!auth?.onAuthStateChanged) return;
     const unsub = auth.onAuthStateChanged(() => setFbAuthTick((t) => t + 1));
     return () => unsub();
+  }, []);
+
+  // Wake up Render backend immediately on PYQ visit & keep it awake every 3 minutes for the rest of the site
+  useEffect(() => {
+    startRenderKeepAlive();
   }, []);
 
   // Upload States
@@ -281,6 +287,29 @@ export default function PYQAssistant({ adminData }) {
       }
       // CORS fallback: open direct file URL in new tab
       window.open(url, '_blank', 'noopener,noreferrer');
+    }
+  };
+
+  // Share Entire PYQ Section (Direct Landing Link: ?tab=pyq)
+  const handleShareSection = async () => {
+    if (typeof window === 'undefined') return;
+    const sectionUrl = `${window.location.origin}/?tab=pyq`;
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: 'Seenly PYQ Archive — Question Papers & Notes',
+          text: 'Open Seenly PYQ Archive directly to view, search, save & download question papers:',
+          url: sectionUrl
+        });
+        return;
+      }
+    } catch (_) {}
+
+    try {
+      await navigator.clipboard?.writeText(sectionUrl);
+      alert(`PYQ Section link copied! Anyone opening it lands directly on PYQ Archive:\n${sectionUrl}`);
+    } catch (_) {
+      alert(`Share this PYQ Section link:\n${sectionUrl}`);
     }
   };
 
@@ -610,15 +639,26 @@ export default function PYQAssistant({ adminData }) {
             </div>
           </div>
 
-          <button
-            onClick={() => fetchLibrary(true)}
-            disabled={loading}
-            title="Sync Papers"
-            className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-[#f5ebd8] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 border border-white/10 self-start sm:self-center"
-          >
-            <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
-            <span>Sync</span>
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0 self-start sm:self-center">
+            <button
+              type="button"
+              onClick={handleShareSection}
+              title="Share Entire PYQ Section"
+              className="px-2.5 py-1.5 rounded-xl bg-[#d4af37]/20 hover:bg-[#d4af37]/35 text-[#f3d678] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer border border-[#d4af37]/30"
+            >
+              <Share2 size={13} />
+              <span>Share</span>
+            </button>
+            <button
+              onClick={() => fetchLibrary(true)}
+              disabled={loading}
+              title="Sync Papers"
+              className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-[#f5ebd8] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer border border-white/10"
+            >
+              <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
+              <span className="hidden sm:inline">Sync</span>
+            </button>
+          </div>
         </div>
       </div>
 

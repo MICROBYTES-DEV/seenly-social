@@ -54,6 +54,7 @@ import { ipTrackerService } from '../services/ipTrackerService';
 import { supabase } from '../supabase';
 import { isVerifiedAdminSync } from '../utils/adminAuth';
 import { resolveCanonicalUser, syncCanonicalUserFields } from '../services/canonicalIdentityService';
+import { startRenderKeepAlive } from '../utils/renderKeepAlive';
 import versionData from '../version.json';
 import ThreadsView from './ThreadsView';
 import VerifiedBadge from './VerifiedBadge';
@@ -227,7 +228,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       if (['threads'].includes(tabParam)) return 'threads';
       if (['add', 'create', 'studio'].includes(tabParam)) return 'add';
       if (['profile', 'account'].includes(tabParam)) return 'profile';
-      if (['pyq'].includes(tabParam)) return 'pyq';
+      if (['pyq'].includes(tabParam) || urlParams.get('paperId') || urlParams.get('pyqId')) return 'pyq';
     } catch(e) {}
 
     return 'home';
@@ -373,6 +374,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     } catch (_) {}
 
     loadPlatformSettings();
+    startRenderKeepAlive();
 
     // 3. Realtime Pan-Site Listener: Instant push to all active users when Admin changes any setting
     const settingsChannel = supabase
