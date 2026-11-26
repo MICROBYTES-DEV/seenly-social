@@ -730,58 +730,75 @@ export default function PYQAssistant({ adminData }) {
   return (
     <div className="w-full max-w-4xl mx-auto flex flex-col gap-4 sm:gap-5 text-[#2B2315] font-sans pb-20">
       
-      {/* 1. Clean Adaptive Header Card (Zero overlap on all phone sizes) */}
-      <div className="rounded-2xl px-4 py-3.5 sm:px-5 sm:py-4 bg-[#142a20] text-[#f5ebd8] shadow-md border border-[#244737]">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0 flex-1">
-            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[#d4af37] text-[#142a20] flex items-center justify-center shadow-sm shrink-0">
-              <GraduationCap size={21} className="stroke-[2.3]" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-base sm:text-xl font-serif font-black tracking-tight text-white whitespace-nowrap">
-                  PYQ PARKING
-                </h2>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/10 text-[#b7d4c2] whitespace-nowrap">
-                  {libraryItems.length} {libraryItems.length === 1 ? 'Paper' : 'Papers'}
-                </span>
+      {/* 1. Modern 2-Row Mobile-First Header Card (Zero overlap or truncation on any screen) */}
+      <div className="rounded-2xl p-4 sm:px-5 sm:py-4 bg-[#142a20] text-[#f5ebd8] shadow-md border border-[#244737]">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          {/* Top / Left: Icon + Full Title + Count */}
+          <div className="flex items-center justify-between gap-2.5">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-[#d4af37] text-[#142a20] flex items-center justify-center shadow-sm shrink-0">
+                <GraduationCap size={20} className="stroke-[2.3]" />
               </div>
-              <a
-                href="https://www.instagram.com/preetam_vidrohi/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-1 inline-flex items-center gap-1.5 text-[11px] font-semibold text-pink-200 hover:text-white transition-colors max-w-full"
-              >
-                <svg className="w-3.5 h-3.5 shrink-0 text-pink-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
-                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-                  <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
-                </svg>
-                <span className="truncate">Follow @preetam_vidrohi</span>
-                <ArrowUpRight size={13} className="shrink-0 text-pink-300" />
-              </a>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h2 className="text-lg sm:text-xl font-serif font-black tracking-tight text-white">
+                    PYQ PARKING
+                  </h2>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/15 text-[#d7ebe0] font-semibold">
+                    {libraryItems.length} {libraryItems.length === 1 ? 'Paper' : 'Papers'}
+                  </span>
+                </div>
+              </div>
             </div>
-          </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={handleShareSection}
-              title="Share PYQ PARKING"
-              className="px-2.5 py-1.5 rounded-xl bg-[#d4af37]/20 hover:bg-[#d4af37]/30 text-[#f3d678] text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer border border-[#d4af37]/30"
-            >
-              <Share2 size={13} />
-              <span>Share</span>
-            </button>
+            {/* Mobile-only Sync button on Row 1 right */}
             <button
               onClick={() => fetchLibrary(true)}
               disabled={loading}
               title="Sync Papers"
-              className="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-[#f5ebd8] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer border border-white/10"
+              className="sm:hidden p-2 rounded-xl bg-white/10 hover:bg-white/20 text-[#f5ebd8] transition-colors cursor-pointer border border-white/15 shrink-0"
             >
-              <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
-              <span className="hidden sm:inline">Sync</span>
+              <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
             </button>
+          </div>
+
+          {/* Bottom / Right: Insta Follow + Share + Desktop Sync */}
+          <div className="flex items-center justify-between sm:justify-end gap-2 pt-2.5 sm:pt-0 border-t border-white/10 sm:border-t-0">
+            <a
+              href="https://www.instagram.com/preetam_vidrohi/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-[11px] font-semibold text-pink-200 hover:text-white transition-colors"
+            >
+              <svg className="w-3.5 h-3.5 shrink-0 text-pink-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+              </svg>
+              <span>Follow @preetam_vidrohi</span>
+              <ArrowUpRight size={13} className="shrink-0 text-pink-300" />
+            </a>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={handleShareSection}
+                title="Share PYQ PARKING"
+                className="px-3 py-1.5 rounded-xl bg-[#d4af37] hover:bg-[#e3be46] text-[#142a20] text-xs font-black flex items-center gap-1 transition-colors cursor-pointer shadow-xs"
+              >
+                <Share2 size={13} />
+                <span>Share</span>
+              </button>
+              <button
+                onClick={() => fetchLibrary(true)}
+                disabled={loading}
+                title="Sync Papers"
+                className="hidden sm:flex px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-[#f5ebd8] text-xs font-bold items-center gap-1.5 transition-colors cursor-pointer border border-white/15"
+              >
+                <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
+                <span>Sync</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -1138,11 +1155,11 @@ export default function PYQAssistant({ adminData }) {
                     )}
                   </div>
 
-                  {/* Primary Download CTA */}
+                  {/* Primary Download CTA (solid dark green for crisp high contrast) */}
                   <button
                     type="button"
                     onClick={() => handleDownload(item)}
-                    className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#1b3b2c] to-[#11261c] hover:opacity-90 text-[#d4af37] font-black text-[11px] flex items-center gap-1.5 shadow-sm cursor-pointer active:scale-95 transition-transform shrink-0"
+                    className="px-3.5 py-1.5 rounded-xl bg-[#142a20] hover:bg-[#1e3d2f] text-[#e7c766] font-black text-[11px] flex items-center gap-1.5 shadow-sm cursor-pointer active:scale-95 transition-all shrink-0"
                   >
                     <Download size={12} />
                     Download
