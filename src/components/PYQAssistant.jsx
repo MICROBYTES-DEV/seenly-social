@@ -603,17 +603,27 @@ export default function PYQAssistant({ adminData }) {
               <GraduationCap size={22} className="stroke-[2.4]" />
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="text-[9px] font-mono uppercase tracking-wider bg-[#d4af37]/20 text-[#e7c766] px-1.5 py-0.5 rounded font-bold border border-[#d4af37]/30">
-                  DU Verified
-                </span>
-                <span className="text-[10px] font-mono text-[#8fae9b] truncate">
-                  {libraryItems.length} Papers • Cloud
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-[10px] font-mono text-[#a5c0af] truncate">
+                  {libraryItems.length} {libraryItems.length === 1 ? 'Paper' : 'Papers'} • Cloud Archive
                 </span>
               </div>
               <h2 className="text-lg sm:text-2xl font-serif font-black tracking-tight text-white mt-0.5 truncate">
-                DU PYQ Archive
+                PYQ Archive
               </h2>
+              <a
+                href="https://www.instagram.com/preetam_vidrohi/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-1 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#f58529]/20 via-[#dd2a7b]/20 to-[#8134af]/20 hover:from-[#f58529]/35 hover:to-[#8134af]/35 border border-pink-400/35 text-[11px] font-bold text-pink-200 transition-all"
+              >
+                <svg className="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                  <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+                </svg>
+                <span>Follow Dev @preetam_vidrohi</span>
+              </a>
             </div>
           </div>
 
@@ -621,7 +631,7 @@ export default function PYQAssistant({ adminData }) {
             onClick={() => fetchLibrary(true)}
             disabled={loading}
             title="Sync Papers"
-            className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-[#f5ebd8] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 border border-white/10"
+            className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-[#f5ebd8] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 border border-white/10 self-start sm:self-center"
           >
             <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
             <span>Sync</span>
