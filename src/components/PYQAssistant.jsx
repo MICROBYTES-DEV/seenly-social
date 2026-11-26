@@ -18,7 +18,6 @@ import { auth } from '../firebase';
 import { featureStorageService } from '../services/featureStorageService';
 import { isVerifiedAdminSync } from '../utils/adminAuth';
 import { uploadMediaToAppwrite } from '../utils/appwriteClient';
-import { apiClient } from '../utils/apiClient';
 
 export default function PYQAssistant({ adminData }) {
   const [libraryItems, setLibraryItems] = useState([]);
@@ -107,7 +106,7 @@ export default function PYQAssistant({ adminData }) {
         .select('*')
         .order('created_at', { ascending: false });
 
-      if (!error && data && data.length > 0) {
+      if (!error && Array.isArray(data)) {
         setLibraryItems(data.map(d => ({
           ...d,
           $id: d.id,
@@ -115,20 +114,6 @@ export default function PYQAssistant({ adminData }) {
           $createdAt: d.created_at
         })));
         return;
-      }
-
-      // 2. Fallback: Backend /api/pyq
-      try {
-        const response = await apiClient.get('/api/pyq');
-        if (response.data?.success && response.data?.data) {
-          setLibraryItems(response.data.data.map(doc => ({
-            ...doc,
-            id: doc.$id || doc.id,
-            fileName: doc.fileName || doc.file_name || 'Document.pdf'
-          })));
-        }
-      } catch (e) {
-        console.warn('API PYQ fallback error:', e);
       }
     } catch (err) {
       console.error('Error fetching PYQ items:', err);
@@ -158,7 +143,7 @@ export default function PYQAssistant({ adminData }) {
       let uploadedFileUrl = '';
       const fileName = libFile.name;
 
-      // 1. Try backend /api/pyq/upload
+      // 1. Try same-origin Cloudflare Pages Function (/api/pyq/upload -> R2)
       try {
         const formData = new FormData();
         formData.append('file', libFile);
@@ -167,17 +152,20 @@ export default function PYQAssistant({ adminData }) {
         formData.append('subject', libSubject);
         formData.append('keywords', libKeywords);
 
-        const res = await apiClient.post('/api/pyq/upload', formData, {
-          timeout: 30000,
-          onUploadProgress: (p) => {
-            if (p.total) setUploadProgress(Math.round((p.loaded * 80) / p.total) + 15);
-          }
+        setUploadProgress(25);
+        const cfRes = await fetch('/api/pyq/upload', {
+          method: 'POST',
+          body: formData
         });
-        if (res.data?.data?.file_url) {
-          uploadedFileUrl = res.data.data.file_url;
+        if (cfRes.ok) {
+          const parsed = await cfRes.json().catch(() => null);
+          if (parsed?.data?.file_url) {
+            uploadedFileUrl = parsed.data.file_url;
+            setUploadProgress(85);
+          }
         }
       } catch (err) {
-        console.warn('Backend /api/pyq/upload unavailable, uploading directly to Supabase Storage...', err.message);
+        console.warn('Cloudflare Pages R2 upload skipped, using direct cloud storage:', err.message);
       }
 
       // 2. Real Upload to Supabase Storage `media` bucket (never fabricate fake URLs)
@@ -478,22 +466,17 @@ export default function PYQAssistant({ adminData }) {
     let storageDeleted = false;
 
     try {
-      // 1. Delete physical file from Backend / Cloudflare R2 Storage
-      try {
-        await apiClient.delete(`/api/pyq/${encodeURIComponent(paperId)}`, {
-          data: { id: paperId, file_url: fileUrl, file_name: fileName },
-          timeout: 15000
-        });
-        storageDeleted = true;
-      } catch (_) {
-        // Try generic storage delete endpoint if R2 URL exists
-        if (fileUrl) {
-          try {
-            const key = fileUrl.includes('.r2.dev/') ? fileUrl.split('.r2.dev/')[1] : fileName;
-            await apiClient.post('/api/storage/delete', { file_url: fileUrl, key }, { timeout: 10000 });
-            storageDeleted = true;
-          } catch (_) {}
-        }
+      // 1. Delete physical file from Cloudflare Pages R2 Function (/api/pyq/delete)
+      if (fileUrl.includes('.r2.dev/')) {
+        try {
+          const key = fileUrl.split('.r2.dev/')[1].split('?')[0];
+          const delRes = await fetch('/api/pyq/delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: paperId, file_url: fileUrl, key })
+          });
+          if (delRes.ok) storageDeleted = true;
+        } catch (_) {}
       }
 
       // 2. If file is hosted in Supabase Storage, remove it directly from bucket
