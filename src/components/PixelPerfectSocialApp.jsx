@@ -265,52 +265,6 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     } catch (_) {}
   }, [activeTab]);
 
-  // Native Browser Back Button / Gesture Support
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const handlePopState = () => {
-      if (window.__SEENLY_PYQ_MODAL_OPEN__) {
-        return; // Let PYQAssistant close its open modal first
-      }
-      if (docsModalTab) {
-        setDocsModalTab(null);
-        return;
-      }
-      if (showGlobalMusicModal) {
-        setShowGlobalMusicModal(false);
-        return;
-      }
-      if (showLoginModal) {
-        setShowLoginModal(false);
-        return;
-      }
-      try {
-        const path = (window.location.pathname || '').replace(/\/+$/, '').toLowerCase();
-        const params = new URLSearchParams(window.location.search);
-        const tabParam = (params.get('tab') || params.get('page') || '').toLowerCase();
-        const nextTab = ['clips', 'stories', 'reels'].includes(tabParam) || path === '/clips'
-          ? 'clips'
-          : ['explore', 'discovery'].includes(tabParam) || path === '/explore'
-          ? 'explore'
-          : ['threads'].includes(tabParam) || path === '/threads'
-          ? 'threads'
-          : ['add', 'create', 'studio'].includes(tabParam) || path === '/add'
-          ? 'add'
-          : ['profile', 'account'].includes(tabParam) || path === '/profile'
-          ? 'profile'
-          : ['messages', 'chat', 'chats'].includes(tabParam) || path === '/messages'
-          ? 'messages'
-          : tabParam === 'pyq' || path === '/pyq' || params.get('paperId') || params.get('pyqId')
-          ? 'pyq'
-          : 'home';
-        isPopStateNavRef.current = true;
-        setActiveTab(nextTab);
-      } catch (_) {}
-    };
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
-  }, [docsModalTab, showGlobalMusicModal, showLoginModal]);
-
   // Documentation, Privacy & Legal Modal State
   const [docsModalTab, setDocsModalTab] = useState(() => {
     try {
@@ -388,6 +342,52 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
   const [isGlobalLoading, setIsGlobalLoading] = useState(false);
   const withAsyncTransition = (action, duration = 800) => { action(); };
   const [showLoginModal, setShowLoginModal] = useState(false);
+
+  // Native Browser Back Button / Gesture Support (placed after modal state declarations to avoid TDZ)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handlePopState = () => {
+      if (window.__SEENLY_PYQ_MODAL_OPEN__) {
+        return; // Let PYQAssistant close its open modal first
+      }
+      if (docsModalTab) {
+        setDocsModalTab(null);
+        return;
+      }
+      if (showGlobalMusicModal) {
+        setShowGlobalMusicModal(false);
+        return;
+      }
+      if (showLoginModal) {
+        setShowLoginModal(false);
+        return;
+      }
+      try {
+        const path = (window.location.pathname || '').replace(/\/+$/, '').toLowerCase();
+        const params = new URLSearchParams(window.location.search);
+        const tabParam = (params.get('tab') || params.get('page') || '').toLowerCase();
+        const nextTab = ['clips', 'stories', 'reels'].includes(tabParam) || path === '/clips'
+          ? 'clips'
+          : ['explore', 'discovery'].includes(tabParam) || path === '/explore'
+          ? 'explore'
+          : ['threads'].includes(tabParam) || path === '/threads'
+          ? 'threads'
+          : ['add', 'create', 'studio'].includes(tabParam) || path === '/add'
+          ? 'add'
+          : ['profile', 'account'].includes(tabParam) || path === '/profile'
+          ? 'profile'
+          : ['messages', 'chat', 'chats'].includes(tabParam) || path === '/messages'
+          ? 'messages'
+          : tabParam === 'pyq' || path === '/pyq' || params.get('paperId') || params.get('pyqId')
+          ? 'pyq'
+          : 'home';
+        isPopStateNavRef.current = true;
+        setActiveTab(nextTab);
+      } catch (_) {}
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [docsModalTab, showGlobalMusicModal, showLoginModal]);
 
   useEffect(() => {
     const applyGlobalSettings = (settings) => {

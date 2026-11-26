@@ -8,7 +8,7 @@
  * - Download counter & Admin activity auditing
  */
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
 import { 
   FileText, Download, Share2, Copy, Check, Search, Upload, Trash2, 
   Sparkles, ExternalLink, GraduationCap, X, Send, Eye, ShieldCheck, RefreshCw, Bookmark, ArrowUpRight 
@@ -20,7 +20,7 @@ import { isVerifiedAdminSync } from '../utils/adminAuth';
 import { uploadMediaToAppwrite } from '../utils/appwriteClient';
 import { startRenderKeepAlive } from '../utils/renderKeepAlive';
 import { checkClientRateLimit } from '../utils/rateLimiter';
-import PdfCanvasViewer from './PdfCanvasViewer';
+const PdfCanvasViewer = React.lazy(() => import('./PdfCanvasViewer'));
 
 export default function PYQAssistant({ adminData }) {
   const [libraryItems, setLibraryItems] = useState([]);
@@ -1227,10 +1227,12 @@ export default function PYQAssistant({ adminData }) {
                     className="w-full h-full border-0 bg-white"
                   />
                 ) : (
-                  <PdfCanvasViewer
-                    url={fileUrl}
-                    onLoadError={(msg) => setViewerFileError(msg)}
-                  />
+                  <Suspense fallback={<div className="p-8 text-center text-xs font-bold text-gray-500">Loading PDF Viewer...</div>}>
+                    <PdfCanvasViewer
+                      url={fileUrl}
+                      onLoadError={(msg) => setViewerFileError(msg)}
+                    />
+                  </Suspense>
                 )}
               </div>
 
