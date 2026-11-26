@@ -16,6 +16,7 @@ import {
 import { supabase } from '../supabase';
 import { featureStorageService } from '../services/featureStorageService';
 import { isVerifiedAdminSync } from '../utils/adminAuth';
+import { uploadMediaToAppwrite } from '../utils/appwriteClient';
 import { apiClient } from '../utils/apiClient';
 
 export default function PYQAssistant({ adminData }) {
@@ -31,6 +32,7 @@ export default function PYQAssistant({ adminData }) {
 
   // In-app viewer & Cloud-saved PYQs
   const [viewingPaper, setViewingPaper] = useState(null);
+  const [useGoogleViewer, setUseGoogleViewer] = useState(false);
   const [savedPyqIds, setSavedPyqIds] = useState([]);
   const [savingPyqId, setSavingPyqId] = useState('');
   const [showSavedOnly, setShowSavedOnly] = useState(false);
@@ -147,7 +149,7 @@ export default function PYQAssistant({ adminData }) {
       let uploadedFileUrl = '';
       const fileName = libFile.name;
 
-      // Try backend upload
+      // 1. Try backend /api/pyq/upload
       try {
         const formData = new FormData();
         formData.append('file', libFile);
@@ -157,7 +159,7 @@ export default function PYQAssistant({ adminData }) {
         formData.append('keywords', libKeywords);
 
         const res = await apiClient.post('/api/pyq/upload', formData, {
-          timeout: 60000,
+          timeout: 30000,
           onUploadProgress: (p) => {
             if (p.total) setUploadProgress(Math.round((p.loaded * 80) / p.total) + 15);
           }
@@ -166,9 +168,42 @@ export default function PYQAssistant({ adminData }) {
           uploadedFileUrl = res.data.data.file_url;
         }
       } catch (err) {
-        console.warn('Backend upload fell back to direct Cloudflare R2/Supabase reference:', err.message);
-        // Fallback file link
-        uploadedFileUrl = `https://pub-08619822795846bca32d9bb9bf054717.r2.dev/pyq_${Date.now()}_${fileName.replace(/\s+/g, '_')}`;
+        console.warn('Backend /api/pyq/upload unavailable, uploading directly to Supabase Storage...', err.message);
+      }
+
+      // 2. Real Upload to Supabase Storage `media` bucket (never fabricate fake URLs)
+      if (!uploadedFileUrl) {
+        setUploadProgress(45);
+        const safeName = fileName.replace(/[^a-zA-Z0-9._-]/g, '_');
+        const storagePath = `pyq/${Date.now()}_${safeName}`;
+        const { error: uploadErr } = await supabase.storage
+          .from('media')
+          .upload(storagePath, libFile, {
+            cacheControl: '3600',
+            contentType: libFile.type || 'application/pdf',
+            upsert: false
+          });
+
+        if (!uploadErr) {
+          const { data: pub } = supabase.storage.from('media').getPublicUrl(storagePath);
+          if (pub?.publicUrl) {
+            uploadedFileUrl = pub.publicUrl;
+            setUploadProgress(85);
+          }
+        } else {
+          console.warn('Supabase Storage upload fallback to Appwrite:', uploadErr.message);
+        }
+      }
+
+      // 3. Fallback to Multi-Tier Upload (Go Engine / Appwrite)
+      if (!uploadedFileUrl) {
+        uploadedFileUrl = await uploadMediaToAppwrite(libFile, 'media', (p) => {
+          if (p?.progress) setUploadProgress(Math.min(90, Math.round(p.progress)));
+        });
+      }
+
+      if (!uploadedFileUrl || uploadedFileUrl.startsWith('data:')) {
+        throw new Error('Could not upload file to cloud storage. Please check your connection and try again.');
       }
 
       // Insert directly into Supabase pyq_documents for guaranteed consistency
@@ -180,7 +215,7 @@ export default function PYQAssistant({ adminData }) {
           subject: libSubject.trim(),
           keywords: libKeywords.trim(),
           file_name: fileName,
-          file_url: uploadedFileUrl || `https://pub-08619822795846bca32d9bb9bf054717.r2.dev/pyq_${fileName}`,
+          file_url: uploadedFileUrl,
           uploaded_by: adminData?.username || adminData?.name || 'admin'
         }])
         .select()
@@ -211,6 +246,12 @@ export default function PYQAssistant({ adminData }) {
   };
 
   const handleDownload = async (item) => {
+    const url = item.file_url || item.fileId;
+    if (!url) {
+      alert('Download link is not available for this paper.');
+      return;
+    }
+
     // Increment download count in Supabase
     try {
       await supabase
@@ -219,17 +260,31 @@ export default function PYQAssistant({ adminData }) {
         .eq('id', item.id || item.$id);
     } catch (_) {}
 
-    const url = item.file_url || item.fileId;
-    if (!url) return;
+    const fileName = item.file_name || item.fileName || `${item.subject || 'PYQ'}.pdf`;
 
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = item.file_name || item.fileName || `${item.subject}_PYQ.pdf`;
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    // Real Blob download (works across cross-origin R2/Supabase URLs instead of just opening a tab)
+    try {
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(`File unavailable (HTTP ${response.status}). Please ask Admin to re-upload this paper.`);
+      }
+      const blob = await response.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
+    } catch (err) {
+      if (err?.message?.includes('HTTP 404')) {
+        alert(err.message);
+        return;
+      }
+      // CORS fallback: open direct file URL in new tab
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
   };
 
   // Generate Beautiful Share Link
@@ -491,6 +546,7 @@ export default function PYQAssistant({ adminData }) {
 
   // In-app View Handler
   const handleViewPaper = (item) => {
+    setUseGoogleViewer(false);
     setViewingPaper(item);
     try {
       featureStorageService.logFeatureActivity({
@@ -1035,7 +1091,7 @@ export default function PYQAssistant({ adminData }) {
                   />
                 ) : (
                   <iframe
-                    src={fileUrl}
+                    src={useGoogleViewer ? `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(fileUrl)}` : fileUrl}
                     title={viewingPaper.subject || fileName}
                     className="w-full h-full border-0 bg-white"
                   />
@@ -1044,17 +1100,28 @@ export default function PYQAssistant({ adminData }) {
 
               {/* Viewer Footer */}
               {fileUrl && (
-                <div className="px-4 py-2.5 bg-white border-t border-gray-200 flex items-center justify-between gap-2 text-xs text-gray-600 shrink-0">
-                  <span className="font-mono truncate">📄 {fileName}</span>
-                  <a
-                    href={fileUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-bold text-[#3A125E] hover:underline shrink-0"
-                  >
-                    <ExternalLink size={12} />
-                    Open in New Tab
-                  </a>
+                <div className="px-4 py-2.5 bg-white border-t border-gray-200 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-600 shrink-0">
+                  <span className="font-mono truncate max-w-[240px] sm:max-w-sm">📄 {fileName}</span>
+                  <div className="flex items-center gap-3 shrink-0">
+                    {!isImage && (
+                      <button
+                        type="button"
+                        onClick={() => setUseGoogleViewer((v) => !v)}
+                        className="font-bold text-indigo-600 hover:underline cursor-pointer"
+                      >
+                        {useGoogleViewer ? 'Use Direct Preview' : 'Not Loading? Switch Viewer'}
+                      </button>
+                    )}
+                    <a
+                      href={fileUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-bold text-[#3A125E] hover:underline shrink-0"
+                    >
+                      <ExternalLink size={12} />
+                      Open in New Tab
+                    </a>
+                  </div>
                 </div>
               )}
             </div>
