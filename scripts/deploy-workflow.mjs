@@ -78,6 +78,11 @@ async function main() {
     console.log(`Commits queued from staging -> main (${ahead}):`);
     run('git log --oneline origin/main..origin/staging');
 
+    if (!process.argv.includes('--skip-verify')) {
+      console.log('\nRunning systematic staging verification before promotion...');
+      run('node scripts/verify-staging.mjs');
+    }
+
     if (!force) {
       const answer = await ask('\nType PROMOTE to update the LIVE production site (www.seenly.social): ');
       if (answer !== 'PROMOTE') {
