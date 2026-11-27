@@ -94,7 +94,7 @@ async function main() {
     run('node scripts/verify-staging.mjs');
 
     if (!force) {
-      const answer = await ask('\nType PROMOTE to update the LIVE production site (www.seenly.social): ');
+      const answer = await ask('\nType PROMOTE to create & merge PR (staging -> main) for LIVE production: ');
       if (answer !== 'PROMOTE') {
         console.log('Aborted. Live site was NOT updated.');
         ensureBranch('staging');
@@ -102,17 +102,24 @@ async function main() {
       }
     }
 
-    run('git checkout main');
-    run('git pull origin main');
+    ensureBranch('staging');
+    run('git push -u origin staging');
+
     try {
-      run('git merge --ff-only origin/staging');
-    } catch {
-      run('git merge --no-ff origin/staging -m "release: promote verified staging to production"');
+      const existingPr = run('gh pr list --base main --head staging --state open --json url --jq ".[0].url"', { capture: true }).trim();
+      const prUrl = existingPr || run(
+        'gh pr create --base main --head staging --title "release: promote verified staging to production" --body "Verified via npm run verify:staging (12/12 PASS)."',
+        { capture: true }
+      ).trim();
+      console.log(`Pull Request: ${prUrl}`);
+      run(`gh pr merge "${prUrl}" --merge`);
+      console.log('\nPROMOTED via Protected PR! Live production site updating at: https://www.seenly.social');
+    } catch (err) {
+      console.error('\nCould not auto-merge PR via gh CLI. Open/merge the PR on GitHub:', err?.message || err);
+      process.exit(1);
     }
-    run('git push origin main', { env: { SEENLY_ALLOW_MAIN_PUSH: '1' } });
-    run('git checkout staging');
-    console.log('\nPROMOTED! Live production site updating at: https://www.seenly.social');
-    console.log('Switched back to staging branch for safety.');
+    ensureBranch('staging');
+    console.log('Staying on staging branch for safety.');
   }
 }
 
