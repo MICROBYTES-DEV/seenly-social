@@ -7,7 +7,7 @@ import { initVisitorTracking } from '../utils/visitorTracker';
  * This client is designed to interface exclusively with the official Seenly infrastructure.
  */
 
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback, Suspense, lazy } from 'react';
 import {   
   MessageSquare, 
   Bell, 
@@ -37,15 +37,14 @@ import {
 
 import { useAlgorithmMemory } from '../hooks/useAlgorithmMemory';
 import { generateOfflineAvatar, fallbackFeed, fallbackReels, fallbackStatuses, fallbackUsers } from './demoData';
-import ReelsViewer from './ReelsViewer';
-import FirebaseLogin from './FirebaseLogin';
-import DeveloperControlPanel from './DeveloperControlPanel';
-import MusicLibrarySelector from './MusicLibrarySelector';
-import PYQAssistant from './PYQAssistant';
-import ChatMessenger from './ChatMessenger';
-import StorageManager from './StorageManager';
+const ReelsViewer = lazy(() => import('./ReelsViewer'));
+const FirebaseLogin = lazy(() => import('./FirebaseLogin'));
+const DeveloperControlPanel = lazy(() => import('./DeveloperControlPanel'));
+const MusicLibrarySelector = lazy(() => import('./MusicLibrarySelector'));
+const PYQAssistant = lazy(() => import('./PYQAssistant'));
+const ChatMessenger = lazy(() => import('./ChatMessenger'));
+const StorageManager = lazy(() => import('./StorageManager'));
 import SkeletonImage from './SkeletonImage';
-import { uploadMediaToAppwrite } from '../utils/appwriteClient';
 import { buildCreatorIdentity, getPreferredCreatorMode } from '../utils/creatorIdentity';
 import { featureStorageService } from '../services/featureStorageService';
 import { realtimeSyncService } from '../services/realtimeSyncService';
@@ -57,23 +56,21 @@ import { resolveCanonicalUser, syncCanonicalUserFields } from '../services/canon
 import { startRenderKeepAlive } from '../utils/renderKeepAlive';
 import { triggerGoogleOneTap } from '../utils/googleOneTap';
 import versionData from '../version.json';
-import ThreadsView from './ThreadsView';
+const ThreadsView = lazy(() => import('./ThreadsView'));
 import VerifiedBadge from './VerifiedBadge';
 import { CLIPS_ICON_DARK, CLIPS_ICON_WHITE } from './SeenlyClipsIcon';
 import CentralManager from '../utils/CentralManager';
-import CentralManagerDashboard from './CentralManagerDashboard';
+const CentralManagerDashboard = lazy(() => import('./CentralManagerDashboard'));
 import PostCaption from './PostCaption';
-import ProfileDashboard from './ProfileDashboard';
-import { trimImageWhitespace } from '../utils/imageTrimmer';
+const ProfileDashboard = lazy(() => import('./ProfileDashboard'));
 import SplashScreen from './SplashScreen';
-import OnboardingSetupModal from './OnboardingSetupModal';
+const OnboardingSetupModal = lazy(() => import('./OnboardingSetupModal'));
 import AdvancedVideoPlayer from './AdvancedVideoPlayer';
 import GlobalLoaderOverlay from './GlobalLoaderOverlay';
 import NetworkStatusBanner from './NetworkStatusBanner';
-import SeenlyEditorView from './SeenlyEditorView';
-import SeenlyCreateStudio from './SeenlyCreateStudio';
-import SeenlyDocsModal from './SeenlyDocsModal';
-import { io } from 'socket.io-client';
+const SeenlyEditorView = lazy(() => import('./SeenlyEditorView'));
+const SeenlyCreateStudio = lazy(() => import('./SeenlyCreateStudio'));
+const SeenlyDocsModal = lazy(() => import('./SeenlyDocsModal'));
 import seenlyLogo from '../assets/seenly-logo.png';
 import seenlyLogoSvg from '../assets/seenly-logo.svg';
 import seenlyLogoHd from '../assets/seenly-logo-hd.png';
@@ -1694,27 +1691,64 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     }
   };
 
-  // --- SEO Dynamic Meta Updates ---
+  // --- Dynamic Per-Route SEO & Rich Schema.org Metadata ---
+  const [musicEverOpened, setMusicEverOpened] = useState(false);
+  const openGlobalMusic = () => {
+    setMusicEverOpened(true);
+    setShowGlobalMusicModal(true);
+  };
+
   const [seoConfig, setSeoConfig] = useState({
-    title: 'Seenly — Privacy-First Social Platform | Clips, Trending & Encrypted Messaging',
-    description: 'Seenly is a privacy-first, end-to-end encrypted, open-source social platform combining short-form Clips, 24-hour Trending discovery, E2EE Messaging, and Creator Profiles.',
-    image: 'https://seenly.social/screenshot.png',
-    url: 'https://seenly.social',
+    title: 'Seenly — Privacy-First Social Platform, Clips & DU PYQ PARKING',
+    description: 'Seenly combines short-form Clips, 24h Trending discovery, E2EE encrypted chat, Creator Profiles, and PYQ PARKING for Delhi University (DU) Question Papers.',
+    keywords: 'Seenly, Seenly Social, PYQ PARKING, Delhi University PYQ, DU previous year question papers, short clips, encrypted messaging',
+    image: 'https://www.seenly.social/seenly-logo-hd.png',
+    url: 'https://www.seenly.social/',
     type: 'website'
   });
   useSEO(seoConfig);
 
   useEffect(() => {
+    const SITE = 'https://www.seenly.social';
     let newSeo = {
-      title: 'Seenly — Privacy-First Social Platform | Clips, Trending & Encrypted Messaging',
-      description: 'Seenly is a privacy-first, end-to-end encrypted, open-source social platform combining short-form Clips, 24-hour Trending discovery, E2EE Messaging, and Creator Profiles.',
-      image: 'https://seenly.social/screenshot.png',
-      url: 'https://seenly.social',
+      title: 'Seenly — Privacy-First Social Platform, Clips & DU PYQ PARKING',
+      description: 'Seenly combines short-form Clips, 24h Trending discovery, E2EE encrypted chat, Creator Profiles, and PYQ PARKING for Delhi University (DU) Question Papers.',
+      keywords: 'Seenly, Seenly Social, PYQ PARKING, Delhi University PYQ, DU question paper PDF, short clips, E2EE chat',
+      image: `${SITE}/seenly-logo-hd.png`,
+      url: `${SITE}/`,
       type: 'website',
       jsonLd: null
     };
 
-    if (activeTab === 'profile') {
+    if (activeTab === 'pyq') {
+      const params = new URLSearchParams(window.location.search);
+      const pid = params.get('paperId') || params.get('pyqId');
+      newSeo.title = 'PYQ PARKING — Delhi University (DU) Question Papers PDF | Seenly';
+      newSeo.description = 'Search, view online & download Delhi University (DU) Previous Year Question Papers by Subject, UPC Code, Year & Semester on Seenly PYQ PARKING.';
+      newSeo.keywords = 'PYQ PARKING, Delhi University PYQ, DU previous year question paper PDF, DU UPC code paper, DU AEC SOL PYQ, Seenly PYQ';
+      newSeo.url = pid ? `${SITE}/pyq?paperId=${encodeURIComponent(pid)}` : `${SITE}/pyq`;
+      newSeo.type = 'website';
+      newSeo.jsonLd = {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        "name": "PYQ PARKING — Delhi University Question Papers",
+        "url": newSeo.url,
+        "description": newSeo.description,
+        "provider": {
+          "@type": "Organization",
+          "name": "Seenly Social",
+          "url": SITE
+        }
+      };
+    } else if (activeTab === 'search' || activeTab === 'explore' || activeTab === 'discover') {
+      newSeo.title = 'Discover Trending Clips, Creators & Tags | Seenly Social';
+      newSeo.description = 'Explore trending creators, popular hashtags, and viral short videos across Seenly Social.';
+      newSeo.url = `${SITE}/discover`;
+    } else if (activeTab === 'threads') {
+      newSeo.title = 'Community Threads & Discussions | Seenly Social';
+      newSeo.description = 'Join student discussions, viral threads, and community posts on Seenly Social.';
+      newSeo.url = `${SITE}/threads`;
+    } else if (activeTab === 'profile') {
       const profileUser = (selectedProfileId && selectedProfileId !== adminId) 
           ? allUsers.find(u => String(u._id || u.id) === String(selectedProfileId)) || { username: selectedProfileId }
           : adminData;
@@ -1722,9 +1756,9 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       if (profileUser && (profileUser.username || profileUser.name)) {
         const username = profileUser.username || 'user';
         const name = profileUser.name || username;
-        newSeo.title = `${name} (@${username}) on Seenly`;
-        newSeo.description = profileUser.bio || `Watch clips and follow @${username} on Seenly.`;
-        newSeo.url = `https://seenly.social/@${username}`;
+        newSeo.title = `${name} (@${username}) — Seenly Social`;
+        newSeo.description = profileUser.bio || `Watch clips and follow @${username} on Seenly Social.`;
+        newSeo.url = `${SITE}/@${encodeURIComponent(username)}`;
         if (profileUser.avatar_url) newSeo.image = profileUser.avatar_url;
         newSeo.type = 'profile';
         newSeo.jsonLd = {
@@ -1736,19 +1770,18 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             "alternateName": username,
             "description": profileUser.bio || "",
             "image": profileUser.avatar_url || "",
-            "url": `https://seenly.social/@${username}`
+            "url": `${SITE}/@${encodeURIComponent(username)}`
           }
         };
       }
     } else if (activeTab === 'clips' || activeTab === 'stories') {
       const allReels = allReelsFull && allReelsFull.length > 0 ? allReelsFull : reelsFeed;
       const clip = allReels[activeStoryIndex];
+      newSeo.title = clip?.caption ? `${clip.caption.substring(0, 55)} | Clips | Seenly` : 'Trending Short Clips & Videos | Seenly Social';
+      newSeo.description = clip?.caption || 'Watch trending short-form videos and creator clips on Seenly Social.';
+      newSeo.url = clip ? `${SITE}/clips/${encodeURIComponent(clip.id || clip._id || '')}` : `${SITE}/clips`;
+      newSeo.type = 'video.other';
       if (clip) {
-        const clipId = clip.id || clip._id;
-        newSeo.title = clip.caption ? `${clip.caption.substring(0, 50)}... | Seenly` : 'Seenly Clip';
-        newSeo.description = clip.caption || 'Watch this trending clip on Seenly.';
-        newSeo.url = `https://seenly.social/clips/${clipId}`;
-        newSeo.type = 'video.other';
         newSeo.jsonLd = {
           "@context": "https://schema.org",
           "@type": "VideoObject",
@@ -1756,11 +1789,11 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           "description": clip.caption || "Watch this short video on Seenly.",
           "uploadDate": clip.created_at || new Date().toISOString(),
           "contentUrl": clip.video_url,
-          "thumbnailUrl": clip.thumbnail_url || clip.video_url // Fallback to video url if no thumbnail
+          "thumbnailUrl": clip.cover_image_url || clip.thumbnail_url || `${SITE}/seenly-logo-hd.png`
         };
       }
-    } else if (['messages', 'settings', 'chat', 'chats', 'pyq'].includes(activeTab)) {
-      newSeo.type = '404'; // Triggers noindex
+    } else if (['messages', 'settings', 'chat', 'chats', 'developer'].includes(activeTab)) {
+      newSeo.type = '404';
       newSeo.title = 'Seenly — Private Area';
     }
     
@@ -1768,6 +1801,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
   }, [activeTab, selectedProfileId, activeStoryIndex, allUsers, reelsFeed, allReelsFull, adminData, adminId]);
 
   return (
+    <Suspense fallback={<div className="min-h-[100dvh] bg-[#FAF7EE] flex items-center justify-center text-xs font-bold text-[#2B2315]/70">Loading Seenly...</div>}>
     <>
       <GlobalLoaderOverlay isVisible={isGlobalLoading} />
       <NetworkStatusBanner />
@@ -1848,7 +1882,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                 </button>
                 
                 {/* Global Music Player Button */}
-                <button onClick={() => setShowGlobalMusicModal(true)} className="group flex items-center gap-4 px-4 py-3 rounded-full transition-all font-semibold text-[#15052A]/60 tracking-wide hover:bg-white/40 hover:shadow-[0_4px_12px_rgba(30,10,60,0.03)] hover:text-[#15052A]/90 hover:scale-[1.01] rounded-2xl transition-all duration-300">
+                <button onClick={openGlobalMusic} className="group flex items-center gap-4 px-4 py-3 rounded-full transition-all font-semibold text-[#15052A]/60 tracking-wide hover:bg-white/40 hover:shadow-[0_4px_12px_rgba(30,10,60,0.03)] hover:text-[#15052A]/90 hover:scale-[1.01] rounded-2xl transition-all duration-300">
                   <div className="relative shrink-0 w-8 h-8 rounded-full flex items-center justify-center shadow-md" style={{ background: 'linear-gradient(to top right, #ec4899, #9333ea)' }}>
                     <Music size={16} className="text-white group-hover:animate-[spin_3s_linear_infinite]" />
                   </div>
@@ -1929,7 +1963,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             <div 
               className="relative cursor-pointer w-7 h-7 rounded-full flex items-center justify-center shadow-[0_2px_10px_rgba(236,72,153,0.5)] hover:opacity-90 transition-opacity shrink-0 group"
               style={{ background: 'linear-gradient(to top right, #ec4899, #9333ea)' }}
-              onClick={() => setShowGlobalMusicModal(true)}
+              onClick={openGlobalMusic}
             >
               <Music size={14} className="text-white group-hover:animate-[spin_3s_linear_infinite]" />
             </div>
@@ -3476,30 +3510,35 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       )}
         </div>
       )}
-      {/* Global Music Library / Player Hub (Persistent so audio doesn't stop) */}
-      <MusicLibrarySelector 
-        isOpen={showGlobalMusicModal}
-        mode="global"
-        onClose={() => setShowGlobalMusicModal(false)}
-        onOpen={() => setShowGlobalMusicModal(true)}
-        onSelect={(audio) => {
-          setShowGlobalMusicModal(false);
-          if (audio) {
-            localStorage.setItem('pending_create_audio', JSON.stringify(audio));
-            setActiveTab('add');
-          }
-        }}
-      />
+      {/* Global Music Library / Player Hub (Lazy-loaded once opened, persistent afterwards) */}
+      {musicEverOpened && (
+        <MusicLibrarySelector 
+          isOpen={showGlobalMusicModal}
+          mode="global"
+          onClose={() => setShowGlobalMusicModal(false)}
+          onOpen={openGlobalMusic}
+          onSelect={(audio) => {
+            setShowGlobalMusicModal(false);
+            if (audio) {
+              localStorage.setItem('pending_create_audio', JSON.stringify(audio));
+              setActiveTab('add');
+            }
+          }}
+        />
+      )}
 
       {/* Seenly Official In-App Documentation, Privacy & Legal Portal */}
-      <SeenlyDocsModal 
-        isOpen={!!docsModalTab}
-        initialTab={docsModalTab || 'privacy'}
-        onClose={() => setDocsModalTab(null)}
-        adminData={adminData}
-        adminId={adminId}
-      />
+      {docsModalTab && (
+        <SeenlyDocsModal 
+          isOpen={true}
+          initialTab={docsModalTab || 'privacy'}
+          onClose={() => setDocsModalTab(null)}
+          adminData={adminData}
+          adminId={adminId}
+        />
+      )}
     </>
+    </Suspense>
   );
 }
 

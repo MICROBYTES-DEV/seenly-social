@@ -21,21 +21,21 @@ import {
 const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 
 const CATEGORIES = [
-  // Primary Core Genres (Instant 1-Tap Access)
-  { id: 'all', label: '🌟 All', query: 'Bollywood Bhojpuri Trending 2025' },
-  { id: 'trending', label: '⚡ Trending', query: 'Trending Hits 2025' },
-  { id: 'remix', label: '🚀 Viral Remixes', query: 'Remix Hindi DJ Hits' },
-  { id: '30s', label: '⏱️ 30s Songs', query: 'Top Hits Worldwide Pop Bollywood' },
-  { id: 'bollywood', label: '🇮🇳 Bollywood', query: 'Bollywood 2025' },
-  { id: 'bhojpuri', label: '🔥 Bhojpuri', query: 'Bhojpuri Hits' },
-  { id: 'punjabi', label: '💃 Punjabi', query: 'Punjabi Hits' },
-  { id: 'favorites', label: '❤️ Favorites', query: '' },
+  // Clean editorial tabs (no emoji clutter)
+  { id: 'all', label: 'All', query: 'Bollywood Bhojpuri Trending 2025' },
+  { id: 'trending', label: 'Trending', query: 'Trending Hits 2025' },
+  { id: 'remix', label: 'Remixes', query: 'Remix Hindi DJ Hits' },
+  { id: '30s', label: 'Short Clips', query: 'Top Hits Worldwide Pop Bollywood' },
+  { id: 'bollywood', label: 'Bollywood', query: 'Bollywood 2025' },
+  { id: 'bhojpuri', label: 'Bhojpuri', query: 'Bhojpuri Hits' },
+  { id: 'punjabi', label: 'Punjabi', query: 'Punjabi Hits' },
+  { id: 'favorites', label: 'Saved', query: '' },
 
-  // Secondary Styles & Moods (Clean "More" Menu)
-  { id: 'lofi', label: '🌙 Lo-Fi / Chill', query: 'Hindi Lo-Fi', isMore: true },
-  { id: 'hiphop', label: '🎧 Hip Hop', query: 'Indian Hip Hop', isMore: true },
-  { id: 'edm', label: '⚡ EDM / Dance', query: 'EDM Party', isMore: true },
-  { id: 'saved', label: '💾 Platform DB', query: '', isMore: true }
+  // Secondary Styles & Moods ("More" Menu)
+  { id: 'lofi', label: 'Lo-Fi', query: 'Hindi Lo-Fi', isMore: true },
+  { id: 'hiphop', label: 'Hip-Hop', query: 'Indian Hip Hop', isMore: true },
+  { id: 'edm', label: 'EDM / Club', query: 'EDM Party', isMore: true },
+  { id: 'saved', label: 'Library DB', query: '', isMore: true }
 ];
 
 function decodeHtml(html) {
@@ -753,6 +753,29 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
 
 
 
+  const stopAndDismissPlayer = (e) => {
+    if (e) e.stopPropagation();
+    if (audioRef.current) {
+      try {
+        audioRef.current.pause();
+        audioRef.current.currentTime = 0;
+        audioRef.current.src = '';
+      } catch (_) {}
+    }
+    setIsPlaying(false);
+    setCurrentTime(0);
+    setPlayingTrack(null);
+  };
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose?.();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   // Paginated Sliced Tracks (Prevents DOM heavy lag)
   const visibleTracks = filteredTracks.slice(0, displayLimit);
 
@@ -760,127 +783,139 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
     <>
       {/* Backdrop */}
       <div 
-        className={`fixed inset-0 bg-black/75 backdrop-blur-sm z-[300] transition-opacity duration-300 ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`} 
+        className={`fixed inset-0 bg-black/60 z-[300] transition-opacity duration-200 ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`} 
         onClick={onClose}
       />
       
-      {/* Bottom Sheet / Full Screen Modal with Authentic Palette */}
-      <div className={`fixed bottom-0 left-0 right-0 ${mode === 'global' ? 'top-0 max-w-[600px] rounded-none sm:rounded-none' : 'max-w-[460px] rounded-t-[32px]'} mx-auto bg-[#FAF7EE] shadow-[0_-10px_40px_rgba(0,0,0,0.35)] z-[301] transition-transform duration-300 ease-out flex flex-col ${isOpen ? 'translate-y-0' : 'translate-y-full'}`} style={{ height: mode === 'global' ? '100dvh' : '86vh' }}>
+      {/* Grounded Editorial Music Library Sheet */}
+      <div className={`fixed bottom-0 left-0 right-0 ${mode === 'global' ? 'top-0 max-w-[560px] rounded-none' : 'max-w-[460px] rounded-t-3xl'} mx-auto bg-[#FAF7EE] shadow-2xl border-x border-[#2B2315]/10 z-[301] transition-transform duration-200 ease-out flex flex-col ${isOpen ? 'translate-y-0' : 'translate-y-full'}`} style={{ height: mode === 'global' ? '100dvh' : '86vh' }}>
         
-        {/* Header */}
-        <div className={`flex flex-col px-6 pt-4 pb-3 border-b border-gray-200/80 bg-white/70 backdrop-blur ${mode === 'global' ? '' : 'rounded-t-[32px]'} sticky top-0 z-10 gap-3`}>
-          {mode !== 'global' && <div className="w-12 h-1.5 bg-gray-300 rounded-full mx-auto" />}
+        {/* Clean Editorial Header */}
+        <div className={`flex flex-col px-4 sm:px-5 pt-4 pb-3 border-b border-[#2B2315]/10 bg-[#FAF7EE] ${mode === 'global' ? '' : 'rounded-t-3xl'} sticky top-0 z-10 gap-3`}>
+          {mode !== 'global' && <div className="w-10 h-1 bg-stone-300 rounded-full mx-auto" />}
           
-          <div className="flex justify-between items-center">
-            <div className="flex flex-col">
-              <h2 className="text-[20px] font-black italic font-serif text-[#2B2315] flex items-center gap-2 tracking-tight">
-                <Music size={20} className="text-[#3A125E]" /> Music Library
-              </h2>
-              <span className="text-[10px] font-medium text-gray-500">
-                Explore Millions of Trending & Regional Songs
-              </span>
+          <div className="flex justify-between items-center gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-[#142a20] text-[#d4af37] flex items-center justify-center shrink-0">
+                <Music size={18} />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-lg font-serif font-black text-[#2B2315] tracking-tight leading-tight">
+                  Seenly Sounds
+                </h2>
+                <span className="text-[11px] font-medium text-stone-500 block truncate">
+                  Curated tracks for clips & listening
+                </span>
+              </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 shrink-0">
               {isAdmin && (
                 <div 
-                  title="Admin Mode: Pinning & Ranking Active" 
-                  className="w-8 h-8 rounded-full bg-[#3A125E]/10 text-[#3A125E] border border-[#3A125E]/20 flex items-center justify-center shadow-sm"
+                  title="Admin Pinning Active" 
+                  className="w-8 h-8 rounded-full bg-[#142a20]/10 text-[#142a20] flex items-center justify-center"
                 >
-                  <ShieldCheck size={16} />
+                  <ShieldCheck size={15} />
                 </div>
               )}
               <button 
+                type="button"
                 onClick={handleManualRefreshSongs}
                 disabled={isRefreshingSongs}
-                title="Refresh Music Library"
-                className="w-8 h-8 bg-purple-50 hover:bg-purple-100 rounded-full text-[#3A125E] flex items-center justify-center transition-all active:scale-95 shadow-sm border border-purple-200"
+                title="Refresh"
+                className="w-8 h-8 bg-white hover:bg-stone-100 rounded-full text-[#2B2315] flex items-center justify-center border border-stone-200 cursor-pointer"
               >
-                <RefreshCw size={15} className={isRefreshingSongs ? "animate-spin text-pink-600" : "text-[#3A125E]"} />
+                <RefreshCw size={14} className={isRefreshingSongs ? "animate-spin text-[#142a20]" : ""} />
               </button>
               <button 
+                type="button"
                 onClick={onClose} 
-                className="w-8 h-8 bg-gray-100 hover:bg-gray-200 rounded-full text-gray-600 flex items-center justify-center transition-all active:scale-95 shadow-sm"
+                aria-label="Close Music Library"
+                className="w-8 h-8 bg-[#2B2315] hover:bg-black rounded-full text-white flex items-center justify-center cursor-pointer"
               >
-                <X size={17} />
+                <X size={16} />
               </button>
             </div>
           </div>
           
           {/* Search Bar */}
           <div className="relative">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400" size={16} />
             <input 
               type="text" 
-              placeholder="Search Bhojpuri, Bollywood, Punjabi, Pawan Singh, Arijit..."
-              className="w-full bg-white border border-gray-200 rounded-2xl py-3 pl-10 pr-4 text-sm font-semibold text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#3A125E] shadow-sm"
+              placeholder="Search track, singer, Hindi, Bhojpuri, Punjabi..."
+              className="w-full bg-white border border-stone-200 rounded-xl py-2.5 pl-10 pr-4 text-xs sm:text-sm font-medium text-[#2B2315] placeholder:text-stone-400 focus:outline-none focus:border-[#142a20]"
               value={searchQuery}
               onChange={handleSearch}
             />
           </div>
 
-          {/* Streamlined Category Filter Bar with "More" Popover */}
+          {/* Clean Text Category Bar */}
           <div className="relative">
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
-              {/* Primary Quick Pills (All, Trending, 30s Songs, Bollywood, Bhojpuri, Punjabi, Favorites) */}
+            <div className="flex items-center gap-1.5 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] py-0.5">
               {primaryCategories.map(cat => (
                 <button
+                  type="button"
                   key={cat.id}
                   onClick={() => {
                     setShowMoreMenu(false);
                     handleCategoryClick(cat);
                   }}
-                  className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all ${selectedCategory === cat.id ? 'bg-[#3A125E] text-white shadow-sm scale-105' : 'bg-gray-100/90 text-gray-700 hover:bg-gray-200'}`}
+                  className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
+                    selectedCategory === cat.id
+                      ? 'bg-[#142a20] text-[#FAF7EE]'
+                      : 'bg-white border border-stone-200 text-stone-700 hover:bg-stone-100'
+                  }`}
                 >
                   {cat.label}
                 </button>
               ))}
 
-              {/* Dynamic Active Pill if a "More" category is currently selected */}
               {activeMoreCategory && (
                 <button
+                  type="button"
                   onClick={() => setShowMoreMenu(prev => !prev)}
-                  className="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all bg-[#3A125E] text-white shadow-sm scale-105 flex items-center gap-1 shrink-0"
+                  className="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap bg-[#142a20] text-[#FAF7EE] flex items-center gap-1 shrink-0 cursor-pointer"
                 >
                   <span>{activeMoreCategory.label}</span>
-                  <ChevronDown size={13} className={`transition-transform duration-200 ${showMoreMenu ? 'rotate-180' : ''}`} />
+                  <ChevronDown size={13} className={`transition-transform duration-150 ${showMoreMenu ? 'rotate-180' : ''}`} />
                 </button>
               )}
 
-              {/* "+ More" Dropdown Trigger Pill */}
               <button
+                type="button"
                 onClick={() => setShowMoreMenu(prev => !prev)}
-                className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1 shrink-0 ${showMoreMenu ? 'bg-purple-100 text-[#3A125E] ring-2 ring-[#3A125E]' : activeMoreCategory ? 'bg-gray-100 text-gray-600 hover:bg-gray-200' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+                className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap flex items-center gap-1 shrink-0 cursor-pointer border ${
+                  showMoreMenu ? 'bg-stone-200 border-stone-300 text-[#2B2315]' : 'bg-white border-stone-200 text-stone-700 hover:bg-stone-100'
+                }`}
               >
-                <span>✨ More</span>
-                <ChevronDown size={13} className={`transition-transform duration-200 ${showMoreMenu ? 'rotate-180 text-[#3A125E]' : 'text-gray-500'}`} />
+                <span>More</span>
+                <ChevronDown size={13} className={`transition-transform duration-150 ${showMoreMenu ? 'rotate-180' : ''}`} />
               </button>
             </div>
 
-            {/* "More Genres" Dropdown Popover */}
             {showMoreMenu && (
               <>
-                <div 
-                  className="fixed inset-0 z-20" 
-                  onClick={() => setShowMoreMenu(false)} 
-                />
-                <div className="absolute right-0 top-full mt-1 z-30 bg-white/95 backdrop-blur-lg border border-purple-100 shadow-2xl rounded-2xl p-2 w-56 flex flex-col gap-1 animate-in fade-in zoom-in-95 duration-150">
-                  <div className="px-2 py-1 text-[10px] font-black uppercase tracking-wider text-gray-400 border-b border-gray-100 flex items-center justify-between">
-                    <span>More Styles & Moods</span>
-                    <Sparkles size={11} className="text-[#3A125E]" />
+                <div className="fixed inset-0 z-20" onClick={() => setShowMoreMenu(false)} />
+                <div className="absolute right-0 top-full mt-1 z-30 bg-white border border-stone-200 shadow-xl rounded-2xl p-1.5 w-48 flex flex-col gap-0.5">
+                  <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-stone-400 border-b border-stone-100">
+                    Genres & Library
                   </div>
                   {moreCategories.map(cat => {
                     const isSelected = selectedCategory === cat.id;
                     return (
                       <button
+                        type="button"
                         key={cat.id}
                         onClick={() => {
                           setShowMoreMenu(false);
                           handleCategoryClick(cat);
                         }}
-                        className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-all text-left ${isSelected ? 'bg-[#3A125E] text-white shadow-sm' : 'hover:bg-purple-50 text-gray-800'}`}
+                        className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold text-left cursor-pointer ${
+                          isSelected ? 'bg-[#142a20] text-white' : 'hover:bg-stone-100 text-[#2B2315]'
+                        }`}
                       >
                         <span>{cat.label}</span>
-                        {isSelected && <Check size={14} className="text-white" />}
+                        {isSelected && <Check size={13} />}
                       </button>
                     );
                   })}
@@ -890,25 +925,25 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
           </div>
         </div>
 
-        {/* Track List */}
-        <div className={`flex-1 overflow-y-auto p-4 flex flex-col gap-3 ${playingTrack ? 'pb-28' : ''}`}>
+        {/* Clean Track List */}
+        <div className={`flex-1 overflow-y-auto p-3.5 flex flex-col gap-2 ${playingTrack ? 'pb-32' : ''}`}>
           {isLoading && tracks.length === 0 ? (
             <div className="flex flex-col justify-center items-center h-48 gap-3">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#3A125E]" />
-              <span className="text-xs text-gray-500 font-semibold">Loading songs...</span>
+              <div className="animate-spin rounded-full h-7 w-7 border-b-2 border-[#142a20]" />
+              <span className="text-xs text-stone-500 font-semibold">Loading tracks...</span>
             </div>
           ) : filteredTracks.length === 0 && !isLoading ? (
-            <div className="text-center text-gray-500 mt-12 font-medium flex flex-col items-center gap-2">
-              <Music size={48} className="text-gray-300" />
-              <p className="text-sm font-bold text-gray-700">No tracks found</p>
-              <p className="text-xs text-gray-400">Try searching for any song name, singer, or language</p>
+            <div className="text-center text-stone-500 mt-12 font-medium flex flex-col items-center gap-2">
+              <Music size={40} className="text-stone-300" />
+              <p className="text-sm font-bold text-stone-700">No tracks found</p>
+              <p className="text-xs text-stone-400">Try another song name, singer, or genre</p>
             </div>
           ) : (
             <>
               {isLoading && (
-                <div className="flex items-center justify-center gap-2 py-1.5 bg-purple-50 rounded-xl text-purple-700 text-[11px] font-bold animate-pulse">
-                  <div className="animate-spin rounded-full h-3.5 w-3.5 border-b-2 border-purple-700" />
-                  <span>Refreshing songs...</span>
+                <div className="flex items-center justify-center gap-2 py-1.5 bg-stone-100 rounded-xl text-[#142a20] text-[11px] font-bold">
+                  <div className="animate-spin rounded-full h-3.5 w-3.5 border-b-2 border-[#142a20]" />
+                  <span>Updating tracks...</span>
                 </div>
               )}
               {visibleTracks.map(track => {
@@ -920,17 +955,20 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
                 return (
                   <div 
                     key={trackId} 
-                    className={`flex items-center gap-3 bg-white p-3 rounded-2xl shadow-sm border transition-all ${isCurrentPlaying ? 'border-[#3A125E] shadow-md ring-2 ring-purple-100' : 'border-gray-100 hover:shadow-md hover:border-purple-200'}`}
+                    className={`flex items-center gap-3 bg-white p-2.5 rounded-2xl border transition-colors ${
+                      isCurrentPlaying ? 'border-[#142a20] ring-1 ring-[#142a20]/20 bg-[#f6f3eb]' : 'border-stone-200/80 hover:border-stone-300'
+                    }`}
                   >
-                    {/* Cover & Play button */}
+                    {/* Cover & Play toggle */}
                     <div 
-                      className="relative w-14 h-14 rounded-xl overflow-hidden cursor-pointer shrink-0 bg-gray-100 shadow-inner group"
+                      className="relative w-12 h-12 rounded-xl overflow-hidden cursor-pointer shrink-0 bg-stone-100 group"
                       onClick={() => togglePlay(track)}
                     >
                       {track.cover_image_url ? (
                         <img 
                           src={track.cover_image_url} 
                           alt={track.title} 
+                          loading="lazy"
                           onError={(e) => {
                             e.target.onerror = null;
                             e.target.src = 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=150&auto=format&fit=crop&q=60';
@@ -938,97 +976,67 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
                           className="w-full h-full object-cover" 
                         />
                       ) : (
-                        <div className="w-full h-full flex justify-center items-center bg-gradient-to-br from-purple-100 to-pink-100">
-                          <Music size={22} className="text-[#3A125E]" />
+                        <div className="w-full h-full flex justify-center items-center bg-stone-200">
+                          <Music size={18} className="text-[#142a20]" />
                         </div>
                       )}
                       
                       <div className={`absolute inset-0 bg-black/40 flex items-center justify-center transition-opacity ${isCurrentPlaying ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}>
                         {isCurrentPlaying ? (
-                          <div className="flex items-end gap-0.5 h-4">
-                            <span className="w-1 bg-white animate-bounce h-3 rounded-full" />
-                            <span className="w-1 bg-pink-300 animate-bounce h-4 rounded-full" style={{ animationDelay: '0.15s' }} />
-                            <span className="w-1 bg-white animate-bounce h-2 rounded-full" style={{ animationDelay: '0.3s' }} />
-                          </div>
+                          <Pause size={18} fill="white" className="text-white" />
                         ) : (
-                          <Play size={22} fill="white" className="text-white ml-0.5" />
+                          <Play size={18} fill="white" className="text-white ml-0.5" />
                         )}
                       </div>
                     </div>
                     
-                    {/* Info */}
-                    <div className="flex-1 min-w-0 cursor-pointer" onClick={() => handleSelect(track)}>
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <h3 className="font-bold text-gray-900 text-sm truncate hover:text-[#3A125E] transition-colors">{track.title}</h3>
+                    {/* Track Info */}
+                    <div className="flex-1 min-w-0 cursor-pointer" onClick={() => togglePlay(track)}>
+                      <div className="flex items-center gap-1.5">
+                        <h3 className="font-bold text-[#2B2315] text-[13px] truncate">{track.title}</h3>
                         {pinnedInfo && (
-                          <span className="flex items-center gap-0.5 bg-amber-50 text-amber-800 text-[10px] font-black px-2 py-0.5 rounded-full border border-amber-200">
-                            🔥 #{pinnedInfo.rank} Trending
+                          <span className="bg-amber-100 text-amber-900 text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0">
+                            #{pinnedInfo.rank}
                           </span>
                         )}
-                        {track.is_full_length && (
-                          <span className="flex items-center gap-0.5 bg-emerald-50 text-emerald-700 text-[9px] font-black px-1.5 py-0.5 rounded-full border border-emerald-200">
-                            <Radio size={9} /> Full ({formatTime(track.duration)})
-                          </span>
-                        )}
-                        {track.is_algo_recommended && !pinnedInfo && (
-                          <span className="flex items-center gap-0.5 bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full shadow-xs">
-                            <Sparkles size={8} /> For You
-                          </span>
-                        )}
-                        {/* Provider Badges */}
-                        {track.source === 'remix' && (
-                          <span className="flex items-center gap-0.5 bg-gradient-to-r from-pink-50 to-purple-50 text-pink-700 text-[9px] font-black px-1.5 py-0.5 rounded-full border border-pink-200 shadow-xs">
-                            <Zap size={9} className="text-pink-600" /> Viral Remix
-                          </span>
-                        )}
-                        {track.source === 'audius' && (
-                          <span className="flex items-center gap-0.5 bg-indigo-50 text-indigo-700 text-[9px] font-black px-1.5 py-0.5 rounded-full border border-indigo-200 shadow-xs">
-                            <Sparkles size={9} /> Web3 Viral
-                          </span>
-                        )}
-                        {track.source === 'itunes' && (
-                          <span className="flex items-center gap-0.5 bg-amber-50 text-amber-800 text-[9px] font-black px-1.5 py-0.5 rounded-full border border-amber-200">
-                            ⏱️ 30s
-                          </span>
-                        )}
-                        {isAdmin && track.source_label && !['remix', 'audius', 'itunes'].includes(track.source) && (
-                          <span className="flex items-center gap-0.5 bg-purple-50 text-purple-700 text-[9px] font-bold px-1.5 py-0.5 rounded-full border border-purple-200">
-                            <Zap size={8} /> {track.source_label}
+                        {track.duration > 0 && (
+                          <span className="text-[10px] font-mono text-stone-400 shrink-0">
+                            {formatTime(track.duration)}
                           </span>
                         )}
                       </div>
-                      <p className="text-xs font-semibold text-gray-500 truncate mt-0.5">{track.artist}</p>
+                      <p className="text-[11px] font-medium text-stone-500 truncate mt-0.5">{track.artist}</p>
                     </div>
 
-                    {/* Actions: Admin Pin, Favorite Heart & Use Button */}
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    {/* Minimal Actions: Admin Pin, Bookmark Save, Use */}
+                    <div className="flex items-center gap-1 shrink-0">
                       {isAdmin && (
                         <button
+                          type="button"
                           onClick={(e) => handleAdminTogglePin(e, track)}
-                          title={pinnedInfo ? `Pinned at Rank #${pinnedInfo.rank}. Click to edit.` : "Pin to Trending"}
-                          className={`p-2 rounded-full transition-all active:scale-90 ${pinnedInfo ? 'bg-amber-100 text-amber-700' : 'bg-gray-50 hover:bg-amber-50 text-gray-400 hover:text-amber-600'}`}
+                          title={pinnedInfo ? `Pinned #${pinnedInfo.rank}` : "Pin to Trending"}
+                          className={`p-1.5 rounded-full cursor-pointer ${pinnedInfo ? 'bg-amber-100 text-amber-800' : 'text-stone-400 hover:text-amber-700'}`}
                         >
-                          <Pin size={15} fill={pinnedInfo ? "currentColor" : "none"} />
+                          <Pin size={14} fill={pinnedInfo ? "currentColor" : "none"} />
                         </button>
                       )}
 
                       <button 
+                        type="button"
                         onClick={(e) => toggleFavorite(e, track)}
                         disabled={savingTrackId === String(track._id || track.id || track.audio_url || track.title)}
-                        title={isFav ? "Saved to your Cloud Music" : "Save Music to Cloud"}
-                        className={`px-2.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1 transition-all active:scale-90 cursor-pointer ${
-                          isFav
-                            ? 'bg-[#3A125E] text-[#FFD700]'
-                            : 'bg-gray-100 hover:bg-purple-50 text-gray-600 hover:text-[#3A125E]'
+                        title={isFav ? "Saved" : "Save"}
+                        className={`p-2 rounded-full cursor-pointer transition-colors ${
+                          isFav ? 'text-[#142a20]' : 'text-stone-400 hover:text-[#2B2315]'
                         }`}
                       >
-                        <Bookmark size={13} fill={isFav ? "currentColor" : "none"} />
-                        <span>{isFav ? 'Saved' : 'Save'}</span>
+                        <Bookmark size={15} fill={isFav ? "currentColor" : "none"} />
                       </button>
                       
                       <button 
+                        type="button"
                         onClick={() => handleSelect(track)}
-                        className="px-4 py-2 bg-[#3A125E] hover:bg-[#4d197c] text-white font-bold text-xs rounded-full shadow-sm hover:shadow transition-all active:scale-95 shrink-0"
+                        className="px-3.5 py-1.5 bg-[#142a20] hover:bg-[#1e3f30] text-[#FAF7EE] font-bold text-xs rounded-full cursor-pointer shrink-0"
                       >
                         Use
                       </button>
@@ -1037,21 +1045,14 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
                 );
               })}
 
-              {/* Unlimited Auto-Scroll Infinite Sentinel */}
               {selectedCategory !== 'favorites' && (
-                <div ref={infiniteScrollSentinelRef} className="flex flex-col items-center justify-center gap-2 pt-4 pb-8">
+                <div ref={infiniteScrollSentinelRef} className="flex flex-col items-center justify-center gap-2 pt-3 pb-6">
                   {isLoading ? (
-                    <div className="flex items-center gap-2 text-xs font-bold text-[#3A125E] animate-pulse bg-white/80 backdrop-blur px-4 py-2 rounded-full border border-purple-200 shadow-sm">
-                      <RefreshCw size={14} className="animate-spin text-pink-600" />
-                      <span>Loading fresh songs dynamically...</span>
-                    </div>
+                    <span className="text-[11px] font-semibold text-stone-500">Loading more tracks...</span>
                   ) : (
-                    <div className="flex flex-col items-center gap-1 text-center">
-                      <div className="w-8 h-1 bg-purple-200 rounded-full mb-1" />
-                      <span className="text-[10px] font-bold text-gray-400">
-                        Showing {visibleTracks.length} songs • Scroll down for endless music
-                      </span>
-                    </div>
+                    <span className="text-[10px] font-medium text-stone-400">
+                      {visibleTracks.length} tracks loaded
+                    </span>
                   )}
                 </div>
               )}
@@ -1059,14 +1060,11 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
           )}
         </div>
 
-        {/* ========================================================= */}
-        {/* FULL AUDIO PLAYER BAR (HIGH-CONTRAST DOCK AT BOTTOM) */}
-        {/* ========================================================= */}
+        {/* Clean Warm Charcoal Docked Player Bar with Explicit Dismiss Button */}
         {playingTrack && (
-          <div className="absolute bottom-0 left-0 right-0 bg-[#1E0933]/98 backdrop-blur-xl border-t-2 border-purple-500/40 px-4 py-3 shadow-[0_-12px_40px_rgba(0,0,0,0.45)] flex flex-col gap-2 rounded-t-3xl z-30 animate-in slide-in-from-bottom-3">
-            {/* Scrubber Range */}
+          <div className="absolute bottom-0 left-0 right-0 bg-[#1B1917] text-[#FAF7EE] border-t border-[#d4af37]/30 px-4 py-3 shadow-2xl flex flex-col gap-2 rounded-t-2xl z-30">
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-mono font-bold text-purple-200 w-8 text-right">{formatTime(currentTime)}</span>
+              <span className="text-[10px] font-mono text-stone-300 w-8 text-right">{formatTime(currentTime)}</span>
               <input 
                 type="range"
                 min={0}
@@ -1074,14 +1072,13 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
                 step={0.1}
                 value={currentTime}
                 onChange={handleSeek}
-                className="flex-1 h-1.5 bg-white/20 rounded-lg appearance-none cursor-pointer accent-pink-500"
+                className="flex-1 h-1 bg-white/20 rounded-lg appearance-none cursor-pointer accent-[#d4af37]"
               />
-              <span className="text-[10px] font-mono font-bold text-purple-200 w-8">{formatTime(duration || playingTrack.duration || 180)}</span>
+              <span className="text-[10px] font-mono text-stone-300 w-8">{formatTime(duration || playingTrack.duration || 180)}</span>
             </div>
 
-            {/* Controls Bar */}
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0 flex-1">
                 {playingTrack.cover_image_url ? (
                   <img 
                     src={playingTrack.cover_image_url} 
@@ -1090,86 +1087,99 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
                       e.target.onerror = null;
                       e.target.src = 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=150&auto=format&fit=crop&q=60';
                     }}
-                    className="w-11 h-11 rounded-xl object-cover border border-purple-400/40 shrink-0 shadow" 
+                    className="w-10 h-10 rounded-lg object-cover border border-white/15 shrink-0" 
                   />
                 ) : (
-                  <div className="w-11 h-11 rounded-xl bg-purple-900/60 flex items-center justify-center shrink-0 border border-purple-500/30">
-                    <Music size={20} className="text-pink-400" />
+                  <div className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
+                    <Music size={17} className="text-[#d4af37]" />
                   </div>
                 )}
                 <div className="min-w-0">
                   <h4 className="font-bold text-xs text-white truncate">{playingTrack.title}</h4>
-                  <p className="text-[10px] font-medium text-purple-200/80 truncate">{playingTrack.artist}</p>
+                  <p className="text-[10px] text-stone-400 truncate">{playingTrack.artist}</p>
                 </div>
               </div>
 
-              {/* Action Buttons: Play/Pause and High-Visibility Apply Song Button */}
-              <div className="flex items-center gap-2.5 shrink-0">
+              <div className="flex items-center gap-1.5 shrink-0">
                 {mode === 'global' && (
                   <>
-                    <button onClick={() => {
-                      const nextMode = loopMode === 'none' ? 'all' : loopMode === 'all' ? 'one' : 'none';
-                      setLoopMode(nextMode);
-                    }} className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${loopMode !== 'none' ? 'text-pink-400 bg-pink-400/10' : 'text-white/60 hover:text-white'}`}>
-                      {loopMode === 'one' ? <Repeat1 size={16} /> : <Repeat size={16} />}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nextMode = loopMode === 'none' ? 'all' : loopMode === 'all' ? 'one' : 'none';
+                        setLoopMode(nextMode);
+                      }}
+                      title={`Loop: ${loopMode}`}
+                      className={`w-7 h-7 rounded-full flex items-center justify-center cursor-pointer ${loopMode !== 'none' ? 'text-[#d4af37] bg-white/10' : 'text-stone-400 hover:text-white'}`}
+                    >
+                      {loopMode === 'one' ? <Repeat1 size={15} /> : <Repeat size={15} />}
                     </button>
-                    <button onClick={playPrev} className="w-8 h-8 rounded-full flex items-center justify-center text-white/90 hover:text-white transition-all active:scale-95">
-                      <SkipBack size={18} fill="currentColor" />
+                    <button type="button" onClick={playPrev} className="w-7 h-7 rounded-full flex items-center justify-center text-stone-200 hover:text-white cursor-pointer">
+                      <SkipBack size={16} fill="currentColor" />
                     </button>
                   </>
                 )}
 
                 <button 
+                  type="button"
                   onClick={() => togglePlay(playingTrack)}
-                  className="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center border border-white/20 active:scale-95 shadow"
+                  className="w-9 h-9 rounded-full bg-white text-[#1B1917] hover:bg-[#FAF7EE] flex items-center justify-center cursor-pointer"
                 >
-                  {isPlaying ? <Pause size={18} fill="white" /> : <Play size={18} fill="white" className="ml-0.5" />}
+                  {isPlaying ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" className="ml-0.5" />}
                 </button>
 
                 {mode === 'global' && (
-                  <button onClick={playNext} className="w-8 h-8 rounded-full flex items-center justify-center text-white/90 hover:text-white transition-all active:scale-95">
-                    <SkipForward size={18} fill="currentColor" />
+                  <button type="button" onClick={playNext} className="w-7 h-7 rounded-full flex items-center justify-center text-stone-200 hover:text-white cursor-pointer">
+                    <SkipForward size={16} fill="currentColor" />
                   </button>
                 )}
-                
-                {/* Prominent High-Contrast Apply Button with Black Outer Border & Shadow */}
+
                 <button 
+                  type="button"
                   onClick={() => handleSelect(playingTrack)}
-                  className="px-5 py-2.5 bg-gradient-to-r from-pink-600 via-purple-600 to-indigo-600 hover:from-pink-500 hover:to-indigo-500 text-white font-black text-xs rounded-full border-2 border-black shadow-[0_4px_16px_rgba(0,0,0,0.6)] ring-2 ring-white/60 active:scale-95 flex items-center gap-1.5 transition-all"
+                  className="px-3.5 py-2 bg-[#d4af37] hover:bg-[#e2be4a] text-[#142a20] font-black text-[11px] rounded-full flex items-center gap-1 cursor-pointer ml-0.5"
                 >
                   {mode === 'global' ? (
                     <>
-                      <Video size={14} className="stroke-[2.5]" />
-                      <span className="drop-shadow-[0_1px_2px_rgba(0,0,0,1)] tracking-wider">CREATE CLIP</span>
+                      <Video size={13} />
+                      <span>Use</span>
                     </>
                   ) : (
                     <>
-                      <Check size={14} className="stroke-[3]" />
-                      <span className="drop-shadow-[0_1px_2px_rgba(0,0,0,1)] tracking-wider">APPLY SONG</span>
+                      <Check size={13} />
+                      <span>Apply</span>
                     </>
                   )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={stopAndDismissPlayer}
+                  title="Stop & Close Player"
+                  aria-label="Stop and close music player"
+                  className="w-7 h-7 rounded-full bg-white/10 hover:bg-red-500/80 text-stone-300 hover:text-white flex items-center justify-center cursor-pointer"
+                >
+                  <X size={14} />
                 </button>
               </div>
             </div>
           </div>
         )}
 
-        {/* ========================================================= */}
-        {/* ADMIN PIN RANK POPUP MODAL */}
-        {/* ========================================================= */}
+        {/* Admin Pin Modal */}
         {editingPinTrack && (
-          <div className="fixed inset-0 z-[350] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-white rounded-3xl p-6 max-w-xs w-full shadow-2xl border border-amber-200 flex flex-col gap-4 animate-in fade-in zoom-in-95">
+          <div className="fixed inset-0 z-[350] bg-black/60 flex items-center justify-center p-4">
+            <div className="bg-white rounded-3xl p-6 max-w-xs w-full shadow-2xl border border-stone-200 flex flex-col gap-4">
               <div className="flex justify-between items-center">
-                <h3 className="font-black text-gray-900 text-base flex items-center gap-1.5 text-amber-800">
-                  <Pin size={18} className="text-amber-600" /> Set Trending Rank
+                <h3 className="font-black text-gray-900 text-base flex items-center gap-1.5">
+                  <Pin size={17} className="text-amber-700" /> Set Trending Rank
                 </h3>
-                <button onClick={() => setEditingPinTrack(null)} className="p-1 text-gray-400 hover:text-gray-600">
+                <button type="button" onClick={() => setEditingPinTrack(null)} className="p-1 text-gray-400 hover:text-gray-600 cursor-pointer">
                   <X size={18} />
                 </button>
               </div>
 
-              <div className="flex items-center gap-3 bg-amber-50 p-2.5 rounded-xl border border-amber-100">
+              <div className="flex items-center gap-3 bg-[#FAF7EE] p-2.5 rounded-xl border border-stone-200">
                 {editingPinTrack.cover_image_url && (
                   <img src={editingPinTrack.cover_image_url} alt="" className="w-10 h-10 rounded-lg object-cover shrink-0" />
                 )}
@@ -1187,14 +1197,15 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
                   max={20}
                   value={pinRankInput}
                   onChange={(e) => setPinRankInput(e.target.value)}
-                  className="w-full bg-gray-50 border border-gray-300 rounded-xl p-3 text-center text-lg font-black text-[#3A125E] focus:outline-none focus:ring-2 focus:ring-[#3A125E]"
+                  className="w-full bg-gray-50 border border-gray-300 rounded-xl p-3 text-center text-lg font-black text-[#142a20] focus:outline-none focus:ring-2 focus:ring-[#142a20]"
                 />
                 <span className="text-[10px] text-gray-400 text-center">Rank #1 appears at the very top of Trending.</span>
               </div>
 
               <button 
+                type="button"
                 onClick={confirmAdminPinRank}
-                className="w-full py-3 bg-[#3A125E] hover:bg-[#2e0e4c] text-white font-bold text-sm rounded-xl shadow-lg transition-all active:scale-95"
+                className="w-full py-3 bg-[#142a20] hover:bg-[#1e3d2f] text-white font-bold text-sm rounded-xl cursor-pointer"
               >
                 Pin as #{pinRankInput} Trending
               </button>
@@ -1204,13 +1215,13 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
 
       </div>
 
-      {/* Floating Mini Player (Visible when Modal is closed but music is playing) */}
+      {/* Compact Dismissible Mini-Player Pill (visible when closed & playing, with Play/Pause + Close button) */}
       {!isOpen && playingTrack && mode === 'global' && (
         <div 
           onClick={onOpen}
-          className="fixed bottom-[80px] right-4 z-[400] bg-white/95 backdrop-blur-md rounded-full p-1.5 pr-4 shadow-2xl border border-purple-200/50 flex items-center gap-3 cursor-pointer hover:scale-105 hover:bg-white transition-all animate-in slide-in-from-bottom-8 fade-in"
+          className="fixed bottom-[70px] right-3 z-[400] bg-[#1B1917] text-[#FAF7EE] rounded-full p-1.5 pr-2 shadow-xl border border-[#d4af37]/35 flex items-center gap-2 cursor-pointer max-w-[235px]"
         >
-          <div className="relative w-11 h-11 rounded-full overflow-hidden shrink-0 shadow-md border-2 border-white">
+          <div className="relative w-9 h-9 rounded-full overflow-hidden shrink-0 border border-[#d4af37]/40">
             <img 
               src={playingTrack.cover_image_url || 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=150&auto=format&fit=crop&q=60'} 
               alt="Cover"
@@ -1218,16 +1229,31 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
                 e.target.onerror = null;
                 e.target.src = 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=150&auto=format&fit=crop&q=60';
               }}
-              className={`w-full h-full object-cover ${isPlaying ? 'animate-[spin_4s_linear_infinite]' : ''}`} 
+              className="w-full h-full object-cover" 
             />
-            <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
-               {isPlaying ? <Music size={14} className="text-white drop-shadow-md" /> : <Play size={14} fill="white" className="text-white ml-0.5 drop-shadow-md" />}
-            </div>
           </div>
-          <div className="flex flex-col max-w-[110px]">
-            <span className="text-xs font-bold text-gray-900 truncate drop-shadow-sm">{playingTrack.title}</span>
-            <span className="text-[10px] font-black text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-pink-500 truncate mt-0.5">TAP TO OPEN</span>
+          <div className="flex flex-col min-w-0 flex-1 pr-1">
+            <span className="text-[11px] font-bold text-white truncate leading-tight">{playingTrack.title}</span>
+            <span className="text-[9.5px] text-stone-400 truncate leading-tight">{playingTrack.artist || 'Playing'}</span>
           </div>
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); togglePlay(playingTrack); }}
+            title={isPlaying ? 'Pause' : 'Play'}
+            aria-label={isPlaying ? 'Pause music' : 'Play music'}
+            className="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center shrink-0 cursor-pointer"
+          >
+            {isPlaying ? <Pause size={12} fill="currentColor" /> : <Play size={12} fill="currentColor" className="ml-0.5" />}
+          </button>
+          <button
+            type="button"
+            onClick={stopAndDismissPlayer}
+            title="Close Music Player"
+            aria-label="Close music popup"
+            className="w-7 h-7 rounded-full bg-white/10 hover:bg-red-500/80 text-stone-300 hover:text-white flex items-center justify-center shrink-0 cursor-pointer"
+          >
+            <X size={13} />
+          </button>
         </div>
       )}
     </>

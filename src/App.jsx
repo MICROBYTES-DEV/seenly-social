@@ -1,22 +1,15 @@
-import DeveloperControlPanel from './components/DeveloperControlPanel';
-import FirebaseLogin from './components/FirebaseLogin';
-import OfflineReachoutScreen from './components/OfflineReachoutScreen';
-/**
- * @project Seenly Social (Dencewance) Open Source Client
- * @license GPL-3.0
- * @copyright (c) 2026 Microbytes / Seenly Social.
- * @notice The core backend services, algorithms, and databases are proprietary.
- * This client is designed to interface exclusively with the official Seenly infrastructure.
- */
-
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import './App.css';
 import PixelPerfectSocialApp from './components/PixelPerfectSocialApp';
-import AnalyticsDashboard from './components/AnalyticsDashboard';
 import { useNativeSetup } from './hooks/useNativeSetup';
 import GlobalNetworkMonitor from './components/GlobalNetworkMonitor';
 import SeenlyGlobalNotifier from './components/SeenlyGlobalNotifier';
 import { initVisitorTracking } from './utils/visitorTracker';
+
+const DeveloperControlPanel = lazy(() => import('./components/DeveloperControlPanel'));
+const FirebaseLogin = lazy(() => import('./components/FirebaseLogin'));
+const OfflineReachoutScreen = lazy(() => import('./components/OfflineReachoutScreen'));
+const AnalyticsDashboard = lazy(() => import('./components/AnalyticsDashboard'));
 
 function App() {
   useNativeSetup();
@@ -108,17 +101,27 @@ function App() {
   }, []);
 
   if (currentRoute === 'developer') {
-    return <DeveloperControlPanel onComplete={() => { window.location.href = '/'; }} />;
+    return (
+      <Suspense fallback={<div className="min-h-screen bg-[#0a0515] text-white flex items-center justify-center text-xs font-bold">Loading Developer Panel...</div>}>
+        <DeveloperControlPanel onComplete={() => { window.location.href = '/'; }} />
+      </Suspense>
+    );
   }
 
   if (currentRoute === 'analytics') {
-    return <AnalyticsDashboard onClose={() => setCurrentRoute('main')} />;
+    return (
+      <Suspense fallback={<div className="min-h-screen bg-[#FAF7EE] flex items-center justify-center text-xs font-bold">Loading Analytics...</div>}>
+        <AnalyticsDashboard onClose={() => setCurrentRoute('main')} />
+      </Suspense>
+    );
   }
 
   if (currentRoute === 'auth_bridge') {
     return (
       <div className="fixed inset-0 z-[99999] h-[100dvh] w-[100dvw] bg-black overflow-y-auto">
-        <FirebaseLogin onClose={() => { window.location.href = '/'; }} />
+        <Suspense fallback={null}>
+          <FirebaseLogin onClose={() => { window.location.href = '/'; }} />
+        </Suspense>
       </div>
     );
   }
@@ -151,14 +154,16 @@ function App() {
 
   if (isOffline && !bypassOffline) {
     return (
-      <OfflineReachoutScreen 
-        onRetry={() => {
-          if (navigator.onLine) {
-            setIsOffline(false);
-          }
-        }} 
-        onBypassOffline={() => setBypassOffline(true)} 
-      />
+      <Suspense fallback={null}>
+        <OfflineReachoutScreen 
+          onRetry={() => {
+            if (navigator.onLine) {
+              setIsOffline(false);
+            }
+          }} 
+          onBypassOffline={() => setBypassOffline(true)} 
+        />
+      </Suspense>
     );
   }
 

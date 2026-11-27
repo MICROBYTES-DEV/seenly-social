@@ -1,30 +1,32 @@
 import { useEffect } from 'react';
 
-export const useSEO = ({ title, description, image, url, type = 'website', jsonLd = null }) => {
+export const useSEO = ({ title, description, keywords, image, url, type = 'website', jsonLd = null }) => {
   useEffect(() => {
-    // 1. Update Title
     if (title) {
       document.title = title;
+      setMetaTag('name', 'title', title);
       setMetaTag('property', 'og:title', title);
       setMetaTag('name', 'twitter:title', title);
     }
 
-    // 2. Update Description
     if (description) {
       setMetaTag('name', 'description', description);
       setMetaTag('property', 'og:description', description);
       setMetaTag('name', 'twitter:description', description);
     }
 
-    // 3. Update Image
+    if (keywords) {
+      setMetaTag('name', 'keywords', keywords);
+    }
+
     if (image) {
       setMetaTag('property', 'og:image', image);
       setMetaTag('name', 'twitter:image', image);
     }
 
-    // 4. Update URL
     if (url) {
       setMetaTag('property', 'og:url', url);
+      setMetaTag('name', 'twitter:url', url);
       let linkCanonical = document.querySelector('link[rel="canonical"]');
       if (!linkCanonical) {
         linkCanonical = document.createElement('link');
@@ -34,20 +36,15 @@ export const useSEO = ({ title, description, image, url, type = 'website', jsonL
       linkCanonical.setAttribute('href', url);
     }
 
-    // 5. Update Type & 404 No-Index
-    if (type) {
-      if (type === '404') {
-        setMetaTag('name', 'robots', 'noindex, nofollow');
-      } else {
-        setMetaTag('property', 'og:type', type);
-        let robotsMeta = document.querySelector(`meta[name="robots"]`);
-        if (robotsMeta && robotsMeta.getAttribute('content') === 'noindex, nofollow') {
-            robotsMeta.remove();
-        }
-      }
+    if (type === '404' || type === 'noindex') {
+      setMetaTag('name', 'robots', 'noindex, nofollow');
+      setMetaTag('name', 'googlebot', 'noindex, nofollow');
+    } else {
+      if (type) setMetaTag('property', 'og:type', type);
+      setMetaTag('name', 'robots', 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
+      setMetaTag('name', 'googlebot', 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
     }
 
-    // 6. JSON-LD Structured Data
     if (jsonLd) {
       let script = document.getElementById('seo-json-ld');
       if (!script) {
@@ -56,14 +53,12 @@ export const useSEO = ({ title, description, image, url, type = 'website', jsonL
         script.setAttribute('type', 'application/ld+json');
         document.head.appendChild(script);
       }
-      script.innerHTML = JSON.stringify(jsonLd);
+      script.textContent = JSON.stringify(jsonLd);
     } else {
       const script = document.getElementById('seo-json-ld');
       if (script) script.remove();
     }
-
-    // Cleanup logic (optional, often better to leave meta tags until next route)
-  }, [title, description, image, url, type, jsonLd]);
+  }, [title, description, keywords, image, url, type, jsonLd]);
 };
 
 function setMetaTag(attrName, attrValue, content) {

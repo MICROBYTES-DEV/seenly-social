@@ -1,8 +1,9 @@
-// Site-wide Cloudflare Pages Edge Rate Limiting Middleware
+// Site-wide Cloudflare Pages Edge Rate Limiting + Dynamic Per-Route SEO & OpenGraph Meta Injector
 // Protects all routes and /api/* endpoints on www.seenly.social & seenly-social.pages.dev
 
 const RATE_BUCKETS = new Map();
 const MAX_TRACKED_KEYS = 5000;
+const CANONICAL_ORIGIN = 'https://www.seenly.social';
 
 function cleanupExpired(now) {
   if (RATE_BUCKETS.size <= MAX_TRACKED_KEYS) return;
@@ -11,15 +12,88 @@ function cleanupExpired(now) {
   }
 }
 
+async function resolveEdgePageMeta(url, env) {
+  const cleanPath = url.pathname.replace(/\/+$/, '').toLowerCase() || '/';
+  const tabParam = (url.searchParams.get('tab') || url.searchParams.get('page') || '').toLowerCase();
+  const paperId = url.searchParams.get('paperId') || url.searchParams.get('pyqId') || '';
+
+  const sbUrl = env?.VITE_SUPABASE_URL || 'https://bpjqyonuxemikswnakki.supabase.co';
+  const sbKey = env?.VITE_SUPABASE_ANON_KEY || '';
+
+  // 1. Specific PYQ Paper Share Card / Deep Link SEO
+  if ((cleanPath === '/pyq' || tabParam === 'pyq' || paperId) && paperId && sbUrl && sbKey) {
+    try {
+      const res = await fetch(
+        `${sbUrl}/rest/v1/pyq_documents?select=id,subject,course,dept,keywords,file_name&id=eq.${encodeURIComponent(paperId)}&limit=1`,
+        { headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` } }
+      );
+      if (res.ok) {
+        const rows = await res.json().catch(() => []);
+        const p = Array.isArray(rows) ? rows[0] : null;
+        if (p) {
+          const cleanSubject = String(p.subject || p.file_name || 'DU Question Paper').split('//SEO//')[0].trim();
+          const metaParts = [p.dept, p.course, p.keywords].filter(Boolean).join(' • ');
+          const title = `${cleanSubject} (${p.course || p.dept || 'DU'}) — PYQ PARKING | Seenly`;
+          const description = `View & Free Download Delhi University (DU) ${cleanSubject} Question Paper PDF (${metaParts || 'Official PYQ'}) on Seenly PYQ PARKING.`;
+          const canonical = `${CANONICAL_ORIGIN}/pyq?paperId=${encodeURIComponent(paperId)}`;
+          return { title, description, canonical };
+        }
+      }
+    } catch (_) {}
+  }
+
+  // 2. Route-specific SEO
+  if (cleanPath === '/pyq' || tabParam === 'pyq') {
+    return {
+      title: 'PYQ PARKING — Delhi University (DU) Question Papers PDF | Seenly',
+      description: 'Search, view online & download Delhi University (DU) Previous Year Question Papers organized by Subject, UPC Code, Year & Semester on Seenly PYQ PARKING.',
+      canonical: `${CANONICAL_ORIGIN}/pyq`,
+    };
+  }
+  if (cleanPath === '/clips' || cleanPath === '/reels' || cleanPath.startsWith('/clips/') || tabParam === 'clips') {
+    return {
+      title: 'Trending Short Clips & Videos | Seenly Social',
+      description: 'Watch 24h trending short-form videos, creator routines, and viral clips on Seenly Social.',
+      canonical: `${CANONICAL_ORIGIN}${cleanPath === '/reels' ? '/clips' : cleanPath}`,
+    };
+  }
+  if (cleanPath === '/discover' || cleanPath === '/explore' || tabParam === 'explore' || tabParam === 'discover') {
+    return {
+      title: 'Discover Creators, Clips & Trending Tags | Seenly Social',
+      description: 'Explore top creators, trending hashtags, and popular routines across Seenly Social.',
+      canonical: `${CANONICAL_ORIGIN}/discover`,
+    };
+  }
+  if (cleanPath === '/threads' || tabParam === 'threads') {
+    return {
+      title: 'Community Discussions & Threads | Seenly Social',
+      description: 'Join public discussions, student updates, and community threads on Seenly Social.',
+      canonical: `${CANONICAL_ORIGIN}/threads`,
+    };
+  }
+  if (cleanPath.startsWith('/@')) {
+    const handle = decodeURIComponent(cleanPath.slice(2)).replace(/[^a-zA-Z0-9._-]/g, '');
+    if (handle) {
+      return {
+        title: `@${handle} — Profile & Clips | Seenly Social`,
+        description: `View posts, clips, and profile updates from @${handle} on Seenly Social.`,
+        canonical: `${CANONICAL_ORIGIN}/@${handle}`,
+      };
+    }
+  }
+
+  return null;
+}
+
 export async function onRequest(context) {
-  const { request, next } = context;
+  const { request, env, next } = context;
   const url = new URL(request.url);
   const path = url.pathname.toLowerCase();
 
   // Skip immutable static assets & media files so UI assets always load fast
   if (
     path.startsWith('/assets/') ||
-    /\.(?:js|css|png|jpg|jpeg|webp|svg|ico|woff2?|ttf|webmanifest)$/i.test(path)
+    /\.(?:js|css|png|jpg|jpeg|webp|svg|ico|woff2?|ttf|webmanifest|xml|txt)$/i.test(path)
   ) {
     return next();
   }
@@ -74,6 +148,45 @@ export async function onRequest(context) {
   resHeaders.set('X-RateLimit-Limit', String(limit));
   resHeaders.set('X-RateLimit-Remaining', String(remaining));
   resHeaders.set('X-RateLimit-Reset', String(Math.ceil(record.resetAt / 1000)));
+
+  const contentType = resHeaders.get('Content-Type') || '';
+  if (!isApi && request.method === 'GET' && contentType.includes('text/html') && typeof HTMLRewriter !== 'undefined') {
+    const pageMeta = await resolveEdgePageMeta(url, env);
+    if (pageMeta) {
+      const wrapped = new Response(response.body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers: resHeaders,
+      });
+      return new HTMLRewriter()
+        .on('title', {
+          element(el) {
+            el.setInnerContent(pageMeta.title);
+          }
+        })
+        .on('meta[name="title"], meta[property="og:title"], meta[name="twitter:title"]', {
+          element(el) {
+            el.setAttribute('content', pageMeta.title);
+          }
+        })
+        .on('meta[name="description"], meta[property="og:description"], meta[name="twitter:description"]', {
+          element(el) {
+            el.setAttribute('content', pageMeta.description);
+          }
+        })
+        .on('meta[property="og:url"], meta[name="twitter:url"]', {
+          element(el) {
+            el.setAttribute('content', pageMeta.canonical);
+          }
+        })
+        .on('link[rel="canonical"]', {
+          element(el) {
+            el.setAttribute('href', pageMeta.canonical);
+          }
+        })
+        .transform(wrapped);
+    }
+  }
 
   return new Response(response.body, {
     status: response.status,

@@ -392,15 +392,21 @@ export default function PYQAssistant({ adminData }) {
     }
   };
 
-  // Share Entire PYQ Section (Direct Landing Link: ?tab=pyq)
+  // Share Entire PYQ PARKING Section (Canonical SEO Landing Link: /pyq)
+  const buildSectionShareText = () => {
+    const sectionUrl = typeof window !== 'undefined' ? `${window.location.origin}/pyq` : 'https://www.seenly.social/pyq';
+    return `🎓 *PYQ PARKING — Delhi University (DU)*\n━━━━━━━━━━━━━━━━━━\n📚 Subject, UPC Code, Year & Semester-wise Previous Year Question Papers\n✅ Instant In-App PDF View & Free Download\n\n🔗 *Open PYQ PARKING:*\n${sectionUrl}\n\n— Shared via *Seenly Social*`;
+  };
+
   const handleShareSection = async () => {
     if (typeof window === 'undefined') return;
-    const sectionUrl = `${window.location.origin}/?tab=pyq`;
+    const sectionUrl = `${window.location.origin}/pyq`;
+    const shareText = buildSectionShareText();
     try {
       if (navigator.share) {
         await navigator.share({
-          title: 'Seenly PYQ Archive — Question Papers & Notes',
-          text: 'Open Seenly PYQ Archive directly to view, search, save & download question papers:',
+          title: 'PYQ PARKING — Delhi University Question Papers',
+          text: shareText,
           url: sectionUrl
         });
         return;
@@ -408,18 +414,36 @@ export default function PYQAssistant({ adminData }) {
     } catch (_) {}
 
     try {
-      await navigator.clipboard?.writeText(sectionUrl);
-      alert(`PYQ Section link copied! Anyone opening it lands directly on PYQ Archive:\n${sectionUrl}`);
+      await navigator.clipboard?.writeText(shareText);
+      alert(`PYQ PARKING share card copied!\n${sectionUrl}`);
     } catch (_) {
-      alert(`Share this PYQ Section link:\n${sectionUrl}`);
+      alert(`Share PYQ PARKING link:\n${sectionUrl}`);
     }
   };
 
-  // Generate Beautiful Share Link
+  // Canonical Deep Link (/pyq?paperId=...)
   const getShareUrl = (paperId) => {
     if (typeof window === 'undefined') return '';
     const origin = window.location.origin;
-    return `${origin}/?tab=pyq&paperId=${encodeURIComponent(paperId)}`;
+    return `${origin}/pyq?paperId=${encodeURIComponent(paperId)}`;
+  };
+
+  const buildPaperShareMessage = (paper) => {
+    if (!paper) return '';
+    const url = getShareUrl(paper.id || paper.$id);
+    const meta = extractDuMeta(paper);
+    const cleanSubject = String(paper.subject || paper.file_name || 'Question Paper').split('//SEO//')[0].trim();
+    const lines = [
+      `📄 *${cleanSubject}*`,
+      `━━━━━━━━━━━━━━━━━━`,
+      `🏛️ *University:* Delhi University (DU)`,
+      `📚 *Dept / Course:* ${paper.dept || 'DU'} • ${paper.course || 'Course'}`,
+    ];
+    if (meta.upc) lines.push(`🏷️ *UPC Code:* #${meta.upc}`);
+    if (meta.sem) lines.push(`📖 *Semester:* ${meta.sem}`);
+    if (meta.year) lines.push(`📅 *Year:* ${meta.year}`);
+    lines.push('', `🔗 *Open PDF View & Download:*`, url, '', `✨ *PYQ PARKING* • Seenly Social`);
+    return lines.join('\n');
   };
 
   const handleOpenShareModal = (item) => {
@@ -448,37 +472,48 @@ export default function PYQAssistant({ adminData }) {
     if (!activeSharePaper) return;
     const url = getShareUrl(activeSharePaper.id || activeSharePaper.$id);
     navigator.clipboard?.writeText(url);
-    setCopiedLink(true);
+    setCopiedLink('link');
+    setTimeout(() => setCopiedLink(false), 2500);
+  };
+
+  const handleCopyShareMessage = () => {
+    if (!activeSharePaper) return;
+    const msg = buildPaperShareMessage(activeSharePaper);
+    navigator.clipboard?.writeText(msg);
+    setCopiedLink('msg');
     setTimeout(() => setCopiedLink(false), 2500);
   };
 
   const handleWhatsAppShare = () => {
     if (!activeSharePaper) return;
-    const url = getShareUrl(activeSharePaper.id || activeSharePaper.$id);
-    const text = `🎓 *Delhi University PYQ Archive*\n\n📄 *${activeSharePaper.subject}*\n📚 *Course:* ${activeSharePaper.course} (${activeSharePaper.dept})\n\n🔗 *Direct Download / View Link:*\n${url}\n\nShared via Seenly Social`;
+    const text = buildPaperShareMessage(activeSharePaper);
     window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
   };
 
   const handleTelegramShare = () => {
     if (!activeSharePaper) return;
     const url = getShareUrl(activeSharePaper.id || activeSharePaper.$id);
-    const text = `🎓 Delhi University PYQ: ${activeSharePaper.subject} (${activeSharePaper.course})`;
+    const meta = extractDuMeta(activeSharePaper);
+    const cleanSubject = String(activeSharePaper.subject || 'DU PYQ').split('//SEO//')[0].trim();
+    const parts = [cleanSubject, activeSharePaper.course || activeSharePaper.dept, meta.upc ? `#${meta.upc}` : '', meta.year].filter(Boolean);
+    const text = `🎓 PYQ PARKING • ${parts.join(' | ')}`;
     window.open(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`, '_blank');
   };
 
   const handleNativeShare = async () => {
     if (!activeSharePaper) return;
     const url = getShareUrl(activeSharePaper.id || activeSharePaper.$id);
+    const cleanSubject = String(activeSharePaper.subject || 'DU PYQ').split('//SEO//')[0].trim();
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `${activeSharePaper.subject} - DU PYQ Paper`,
-          text: `Download Delhi University Previous Year Question Paper for ${activeSharePaper.subject} (${activeSharePaper.course}):`,
+          title: `${cleanSubject} — PYQ PARKING (DU)`,
+          text: buildPaperShareMessage(activeSharePaper),
           url
         });
       } catch (_) {}
     } else {
-      handleCopyLink();
+      handleCopyShareMessage();
     }
   };
 
@@ -731,16 +766,20 @@ export default function PYQAssistant({ adminData }) {
     const url = getBundleShareUrl(bundleSharePapers);
     const listText = bundleSharePapers
       .slice(0, 15)
-      .map((p, idx) => `${idx + 1}. *${p.subject?.split('//SEO//')[0].trim()}* (${p.course || 'PYQ'})`)
+      .map((p, idx) => {
+        const meta = extractDuMeta(p);
+        const info = [p.course || p.dept, meta.upc ? `#${meta.upc}` : '', meta.sem, meta.year].filter(Boolean).join(' • ');
+        return `${idx + 1}. *${p.subject?.split('//SEO//')[0].trim()}*\n   _${info}_`;
+      })
       .join('\n');
-    const text = `📚 *PYQ PARKING — ${bundleSharePapers.length} Papers Bundle*\n\n${listText}\n\n🔗 *Open All Papers Together:*\n${url}\n\nShared via Seenly Social`;
+    const text = `🎓 *PYQ PARKING — ${bundleSharePapers.length} Papers Bundle*\n━━━━━━━━━━━━━━━━━━\n${listText}\n\n🔗 *Open All ${bundleSharePapers.length} Papers Together:*\n${url}\n\n✨ Shared via *PYQ PARKING* • Seenly Social`;
     window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
   };
 
   const handleTelegramBundleShare = () => {
     if (!bundleSharePapers?.length) return;
     const url = getBundleShareUrl(bundleSharePapers);
-    const text = `📚 PYQ PARKING (${bundleSharePapers.length} Papers Bundle)`;
+    const text = `🎓 PYQ PARKING — ${bundleSharePapers.length} DU Question Papers Bundle`;
     window.open(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`, '_blank');
   };
 
@@ -1292,106 +1331,136 @@ export default function PYQAssistant({ adminData }) {
         </div>
       )}
 
-      {/* 5. SUNDAR SHARING MODAL & DEEP LINK SYSTEM */}
-      {activeSharePaper && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[99999] flex items-center justify-center p-3 animate-in fade-in duration-200">
-          <div className="w-full max-w-md bg-white rounded-3xl overflow-hidden shadow-2xl border border-[#3A125E]/20 text-[#2B2315] animate-in zoom-in-95 duration-200">
-            
-            {/* Header */}
-            <div className="p-4 bg-gradient-to-br from-[#1b3b2c] to-[#0f1f16] text-white flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-[#d4af37] text-[#1b3b2c] flex items-center justify-center font-black">
-                  <Share2 size={16} />
+      {/* 5. PYQ PARKING ROYAL SHARE CARD & DEEP LINK MODAL */}
+      {activeSharePaper && (() => {
+        const meta = extractDuMeta(activeSharePaper);
+        const cleanSubject = String(activeSharePaper.subject || 'Question Paper').split('//SEO//')[0].trim();
+        const shareUrl = getShareUrl(activeSharePaper.id || activeSharePaper.$id);
+        return (
+          <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[99999] flex items-center justify-center p-3 animate-in fade-in duration-200" onClick={() => setActiveSharePaper(null)}>
+            <div className="w-full max-w-md bg-[#FAF7EE] rounded-3xl overflow-hidden shadow-2xl border border-[#d4af37]/30 text-[#2B2315] animate-in zoom-in-95 duration-200" onClick={e => e.stopPropagation()}>
+              
+              {/* Header */}
+              <div className="px-4 py-3.5 bg-[#142a20] text-white flex items-center justify-between border-b border-[#d4af37]/30">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-[#d4af37] text-[#142a20] flex items-center justify-center font-black shrink-0">
+                    <GraduationCap size={17} />
+                  </div>
+                  <div>
+                    <h4 className="font-serif font-black text-sm text-white tracking-tight">PYQ PARKING • Share Card</h4>
+                    <p className="text-[10px] text-[#b7d4c2]">Direct View & Instant PDF Download Card</p>
+                  </div>
                 </div>
-                <div>
-                  <h4 className="font-serif font-black text-sm text-white">Share PYQ Resource</h4>
-                  <p className="text-[10px] text-[#8fae9b]">Direct Deep Link with PDF Preview</p>
-                </div>
-              </div>
-              <button 
-                onClick={() => setActiveSharePaper(null)}
-                className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-xs font-bold cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
-
-            {/* Paper Preview Card inside Modal */}
-            <div className="p-4 flex flex-col gap-3.5">
-              <div className="p-3.5 rounded-2xl bg-[#FAF7EE] border border-[#2B2315]/10 flex flex-col gap-2">
-                <div className="flex items-center gap-1.5">
-                  <span className="px-2 py-0.5 rounded bg-[#d4af37]/20 text-[#856404] font-mono text-[9px] font-black">
-                    {activeSharePaper.dept}
-                  </span>
-                  <span className="px-2 py-0.5 rounded bg-[#3A125E]/10 text-[#3A125E] font-mono text-[9px] font-black">
-                    {activeSharePaper.course}
-                  </span>
-                </div>
-                <h5 className="font-bold text-sm text-[#2B2315] line-clamp-2 leading-tight">
-                  {activeSharePaper.subject?.split('//SEO//')[0]}
-                </h5>
-                <p className="text-[10px] text-gray-500 font-mono truncate">
-                  📄 {activeSharePaper.file_name || activeSharePaper.fileName}
-                </p>
+                <button 
+                  type="button"
+                  onClick={() => setActiveSharePaper(null)}
+                  className="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-xs font-bold cursor-pointer"
+                >
+                  ✕
+                </button>
               </div>
 
-              {/* Clean Share Link Box */}
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[11px] font-bold text-gray-600 uppercase font-mono">
-                  Permanent Deep Link
-                </label>
-                <div className="flex items-center gap-1.5 p-2 rounded-xl bg-gray-100 border border-gray-200">
-                  <input
-                    type="text"
-                    readOnly
-                    value={getShareUrl(activeSharePaper.id || activeSharePaper.$id)}
-                    className="w-full bg-transparent text-xs font-mono text-gray-700 outline-none truncate"
-                  />
+              <div className="p-4 flex flex-col gap-3.5">
+                {/* Royal Red + Gold Visual Preview Card */}
+                <div className="p-4 rounded-2xl bg-[#5c0d1b] text-[#fdf8ee] border border-[#d4af37]/50 shadow-md flex flex-col gap-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-black tracking-wider uppercase text-[#f3d678] flex items-center gap-1">
+                      🎓 PYQ PARKING • DU
+                    </span>
+                    <div className="flex items-center gap-1 flex-wrap">
+                      <span className="px-2 py-0.5 rounded bg-[#d4af37]/20 text-[#f7de88] font-mono text-[9.5px] font-bold">
+                        {activeSharePaper.dept}
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-white/10 text-white font-mono text-[9.5px] font-bold">
+                        {activeSharePaper.course}
+                      </span>
+                    </div>
+                  </div>
+                  <h5 className="font-serif font-bold text-base text-white leading-snug line-clamp-2">
+                    {cleanSubject}
+                  </h5>
+                  <div className="flex items-center gap-1.5 flex-wrap text-[10px] font-mono">
+                    {meta.upc && <span className="px-2 py-0.5 rounded bg-black/30 text-[#f3d678]">UPC #{meta.upc}</span>}
+                    {meta.sem && <span className="px-2 py-0.5 rounded bg-white/10 text-white">{meta.sem}</span>}
+                    {meta.year && <span className="px-2 py-0.5 rounded bg-[#123524] text-[#b7e4c7] font-bold">{meta.year}</span>}
+                  </div>
+                  <p className="text-[10px] text-[#f5ebd8]/75 font-mono truncate pt-1 border-t border-[#d4af37]/20">
+                    {activeSharePaper.file_name || activeSharePaper.fileName || 'Question_Paper.pdf'}
+                  </p>
+                </div>
+
+                {/* Formatted Card Message Copy + Link Copy */}
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between">
+                    <label className="text-[10px] font-bold text-gray-600 uppercase font-mono">
+                      Direct Paper Link
+                    </label>
+                    <button
+                      type="button"
+                      onClick={handleCopyShareMessage}
+                      className="text-[11px] font-bold text-[#142a20] hover:underline flex items-center gap-1 cursor-pointer"
+                    >
+                      {copiedLink === 'msg' ? <Check size={12} className="text-emerald-600" /> : <Copy size={12} />}
+                      {copiedLink === 'msg' ? 'Card Message Copied!' : 'Copy Formatted Card Msg'}
+                    </button>
+                  </div>
+                  <div className="flex items-center gap-1.5 p-2 rounded-xl bg-white border border-gray-200">
+                    <input
+                      type="text"
+                      readOnly
+                      value={shareUrl}
+                      className="w-full bg-transparent text-xs font-mono text-gray-700 outline-none truncate"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleCopyLink}
+                      className="px-3 py-1.5 rounded-lg bg-[#142a20] hover:bg-[#1e3d2f] text-[#f3d678] font-bold text-xs flex items-center gap-1 shrink-0 cursor-pointer active:scale-95 transition-transform"
+                    >
+                      {copiedLink === 'link' || copiedLink === true ? <Check size={12} className="text-emerald-300" /> : <Copy size={12} />}
+                      {copiedLink === 'link' || copiedLink === true ? 'Copied' : 'Copy Link'}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Instant Social Channels */}
+                <div className="grid grid-cols-3 gap-2">
                   <button
-                    onClick={handleCopyLink}
-                    className="px-3 py-1.5 rounded-lg bg-[#3A125E] hover:bg-[#2b0f42] text-white font-bold text-xs flex items-center gap-1 shrink-0 cursor-pointer active:scale-95 transition-transform"
+                    type="button"
+                    onClick={handleWhatsAppShare}
+                    className="py-2.5 rounded-xl bg-[#123524] hover:bg-[#17442e] text-[#b7e4c7] font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-transform"
                   >
-                    {copiedLink ? <Check size={12} className="text-emerald-300" /> : <Copy size={12} />}
-                    {copiedLink ? "Copied!" : "Copy"}
+                    <Send size={13} />
+                    WhatsApp
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleTelegramShare}
+                    className="py-2.5 rounded-xl bg-[#0c4a6e] hover:bg-[#0e5a85] text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-transform"
+                  >
+                    <Send size={13} />
+                    Telegram
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleNativeShare}
+                    className="py-2.5 rounded-xl bg-white hover:bg-gray-100 border border-gray-300 text-[#2B2315] font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-transform"
+                  >
+                    <Share2 size={13} />
+                    More
                   </button>
                 </div>
+
+                {copiedLink && (
+                  <div className="text-center text-xs font-bold text-emerald-700 bg-emerald-50 py-1.5 rounded-lg border border-emerald-200">
+                    {copiedLink === 'msg' ? 'Formatted PYQ PARKING card message copied!' : 'Direct paper link copied!'}
+                  </div>
+                )}
               </div>
 
-              {/* Instant Social Channels */}
-              <div className="grid grid-cols-3 gap-2">
-                <button
-                  onClick={handleWhatsAppShare}
-                  className="py-2.5 rounded-xl bg-[#25D366]/15 hover:bg-[#25D366]/25 border border-[#25D366]/30 text-[#075E54] font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-transform"
-                >
-                  <Send size={13} className="text-[#25D366]" />
-                  WhatsApp
-                </button>
-                <button
-                  onClick={handleTelegramShare}
-                  className="py-2.5 rounded-xl bg-[#0088cc]/15 hover:bg-[#0088cc]/25 border border-[#0088cc]/30 text-[#0088cc] font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-transform"
-                >
-                  <Send size={13} className="text-[#0088cc]" />
-                  Telegram
-                </button>
-                <button
-                  onClick={handleNativeShare}
-                  className="py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-transform"
-                >
-                  <Share2 size={13} />
-                  More
-                </button>
-              </div>
-
-              {copiedLink && (
-                <div className="text-center text-xs font-bold text-emerald-600 bg-emerald-50 py-1.5 rounded-lg border border-emerald-200">
-                  Link copied to clipboard! Anyone opening this link lands directly on this exact paper.
-                </div>
-              )}
             </div>
-
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* 6. In-App PYQ Document Viewer Modal */}
       {viewingPaper && (() => {
