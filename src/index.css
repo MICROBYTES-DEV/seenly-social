@@ -104,6 +104,22 @@ button, a {
   scrollbar-width: none;
 }
 
+/* Lightweight GPU mode for 2GB/3GB RAM Android phones (e.g. Oppo A1k) */
+.low-ram-device .smoke-layer,
+.low-ram-device .animate-pulse,
+.low-ram-device .animate-ping {
+  animation: none !important;
+  filter: none !important;
+}
+.low-ram-device [class*="backdrop-blur"] {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.low-ram-device .ultra-glow-ambient,
+.low-ram-device .ultra-clip-glow {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06) !important;
+}
+
 .image-skeleton-wrapper {
   position: relative;
   display: block;

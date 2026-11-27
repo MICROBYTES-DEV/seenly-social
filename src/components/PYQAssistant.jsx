@@ -1469,13 +1469,13 @@ export default function PYQAssistant({ adminData }) {
               </div>
 
               {/* Viewer Body */}
-              <div className="flex-1 bg-[#f0ece1] relative overflow-auto flex items-center justify-center">
+              <div className="flex-1 min-h-0 bg-[#f0ece1] relative overflow-auto flex flex-col items-stretch justify-start">
                 {!fileUrl ? (
-                  <div className="text-center p-6 text-gray-600 text-sm">
+                  <div className="text-center p-6 text-gray-600 text-sm my-auto">
                     Document file URL is unavailable for this paper.
                   </div>
                 ) : viewerFileError ? (
-                  <div className="max-w-sm mx-auto m-4 p-6 rounded-2xl bg-white border border-red-200 shadow-lg text-center space-y-3">
+                  <div className="max-w-sm mx-auto my-auto p-6 rounded-2xl bg-white border border-red-200 shadow-lg text-center space-y-3">
                     <div className="w-12 h-12 mx-auto rounded-2xl bg-red-50 text-red-600 flex items-center justify-center">
                       <FileText size={24} />
                     </div>
@@ -1496,19 +1496,20 @@ export default function PYQAssistant({ adminData }) {
                   <img
                     src={fileUrl}
                     alt={viewingPaper.subject || fileName}
-                    className="max-w-full max-h-full object-contain p-3"
+                    className="max-w-full max-h-full object-contain p-3 m-auto"
                   />
                 ) : useGoogleViewer ? (
                   <iframe
-                    src={`https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(fileUrl)}`}
+                    src={`https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(fileUrl.startsWith('/') ? `${window.location.origin}${fileUrl}` : fileUrl)}`}
                     title={viewingPaper.subject || fileName}
-                    className="w-full h-full border-0 bg-white"
+                    className="w-full h-full flex-1 border-0 bg-white"
                   />
                 ) : (
-                  <Suspense fallback={<div className="p-8 text-center text-xs font-bold text-gray-500">Loading PDF Viewer...</div>}>
+                  <Suspense fallback={<div className="p-8 text-center text-xs font-bold text-gray-500 my-auto">Loading PDF Viewer...</div>}>
                     <PdfCanvasViewer
                       url={fileUrl}
                       onLoadError={(msg) => setViewerFileError(msg)}
+                      onUnsupportedFallback={() => setUseGoogleViewer(true)}
                     />
                   </Suspense>
                 )}

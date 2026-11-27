@@ -115,6 +115,10 @@ export const SmartMediaThumbnail = ({
 
   useEffect(() => {
     if (rawImage || !effectiveVideo || extractedThumbCache.has(effectiveVideo)) return;
+    // Skip background video decoding on low-RAM / Save-Data phones to keep UI smooth
+    if (typeof navigator !== 'undefined' && ((navigator.deviceMemory && navigator.deviceMemory <= 2) || navigator.connection?.saveData)) {
+      return;
+    }
     let active = true;
     enqueueThumbnailExtraction(effectiveVideo, (thumb) => {
       if (active && thumb) setCapturedThumb(thumb);

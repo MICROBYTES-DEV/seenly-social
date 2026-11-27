@@ -8,6 +8,29 @@
 
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+
+// Polyfills for older Android Chrome / WebViews (e.g. Oppo A1k / Chrome < 119) required by pdfjs-dist
+if (typeof Promise !== 'undefined' && typeof Promise.withResolvers !== 'function') {
+  Promise.withResolvers = function () {
+    let resolve, reject;
+    const promise = new Promise((res, rej) => {
+      resolve = res;
+      reject = rej;
+    });
+    return { promise, resolve, reject };
+  };
+}
+if (typeof Array !== 'undefined' && typeof Array.prototype.at !== 'function') {
+  // eslint-disable-next-line no-extend-native
+  Array.prototype.at = function (n) {
+    const idx = Math.trunc(n) || 0;
+    const k = idx < 0 ? this.length + idx : idx;
+    return k < 0 || k >= this.length ? undefined : this[k];
+  };
+}
+if (typeof navigator !== 'undefined' && navigator.deviceMemory && navigator.deviceMemory <= 3) {
+  document.documentElement.classList.add('low-ram-device');
+}
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import './index.css';
 import App from './App';

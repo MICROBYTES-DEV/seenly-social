@@ -113,29 +113,17 @@ const sanitizeFeedPosts = (items, reelIdsSet) => {
   });
 };
 
-// Component to handle auto-cropping images smoothly without staying blurry on fast loads
+// Fast, zero-main-thread-blocking image renderer (eliminates pixel-scanning lag on low-RAM devices)
 const AutoCroppedImage = ({ src, alt, className, onError }) => {
-  const [processedSrc, setProcessedSrc] = useState(null);
   const [isLoaded, setIsLoaded] = useState(false);
-
-  useEffect(() => {
-    let mounted = true;
-    setProcessedSrc(null);
-    if (src && !isVideoMediaUrl(src)) {
-      trimImageWhitespace(src).then(trimmed => {
-        if (mounted && trimmed) setProcessedSrc(trimmed);
-      });
-    }
-    return () => { mounted = false; };
-  }, [src]);
-
   return (
     <img 
-      src={processedSrc || src} 
+      src={src} 
       alt={alt} 
       loading="lazy"
+      decoding="async"
       onLoad={() => setIsLoaded(true)}
-      className={`${className} ${(processedSrc || isLoaded) ? 'opacity-100' : 'opacity-80'} transition-opacity duration-200`}
+      className={`${className} ${isLoaded ? 'opacity-100' : 'opacity-85'} transition-opacity duration-200`}
       onError={onError}
     />
   );
