@@ -73,6 +73,7 @@
     "verify:staging": "node scripts/verify-staging.mjs",
     "promote": "node scripts/deploy-workflow.mjs promote",
     "deploy:status": "node scripts/deploy-workflow.mjs status",
+    "prepare": "git config core.hooksPath .githooks || echo Skipping hooks",
     "test": "vitest"
   },
   "eslintConfig": {

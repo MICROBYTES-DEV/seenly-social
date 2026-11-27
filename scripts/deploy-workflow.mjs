@@ -6,7 +6,17 @@ const action = process.argv[2] || 'status';
 const force = process.argv.includes('--force');
 
 function run(cmd, opts = {}) {
-  return execSync(cmd, { stdio: opts.capture ? 'pipe' : 'inherit', encoding: 'utf8' });
+  return execSync(cmd, {
+    stdio: opts.capture ? 'pipe' : 'inherit',
+    encoding: 'utf8',
+    env: opts.env ? { ...process.env, ...opts.env } : process.env
+  });
+}
+
+function ensureHooksPath() {
+  try {
+    run('git config core.hooksPath .githooks', { capture: true });
+  } catch {}
 }
 
 function getCurrentBranch() {
@@ -39,6 +49,7 @@ async function main() {
   }
 
   if (action === 'staging') {
+    ensureHooksPath();
     ensureBranch('staging');
     console.log('[1/3] Checking Cloudflare Edge Functions syntax...');
     run('node --check functions/_middleware.js');
@@ -61,6 +72,7 @@ async function main() {
   }
 
   if (action === 'promote') {
+    ensureHooksPath();
     const dirty = run('git status --porcelain', { capture: true }).trim();
     if (dirty) {
       console.error('Working tree is not clean. Commit or stash changes on staging first.');
@@ -78,10 +90,8 @@ async function main() {
     console.log(`Commits queued from staging -> main (${ahead}):`);
     run('git log --oneline origin/main..origin/staging');
 
-    if (!process.argv.includes('--skip-verify')) {
-      console.log('\nRunning systematic staging verification before promotion...');
-      run('node scripts/verify-staging.mjs');
-    }
+    console.log('\nRunning mandatory systematic staging verification before promotion...');
+    run('node scripts/verify-staging.mjs');
 
     if (!force) {
       const answer = await ask('\nType PROMOTE to update the LIVE production site (www.seenly.social): ');
@@ -99,7 +109,7 @@ async function main() {
     } catch {
       run('git merge --no-ff origin/staging -m "release: promote verified staging to production"');
     }
-    run('git push origin main');
+    run('git push origin main', { env: { SEENLY_ALLOW_MAIN_PUSH: '1' } });
     run('git checkout staging');
     console.log('\nPROMOTED! Live production site updating at: https://www.seenly.social');
     console.log('Switched back to staging branch for safety.');
