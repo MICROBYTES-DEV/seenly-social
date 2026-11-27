@@ -115,11 +115,9 @@ export default function CommentsSection({ reelId, userId, adminData, onNavigateT
         content: newComment.trim()
       });
 
-      setComments((prev) => {
-        const next = [comment, ...prev];
-        if (onCommentCountChange) onCommentCountChange(next.length);
-        return next;
-      });
+      const nextCount = comments.length + 1;
+      setComments((prev) => [comment, ...prev]);
+      if (onCommentCountChange) onCommentCountChange(nextCount);
       setNewComment('');
 
       // Non-blocking secondary sync to Render backend

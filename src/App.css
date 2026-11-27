@@ -4871,6 +4871,15 @@ body.standalone-mode .reel-top-overlay {
   align-items: center;
   gap: 10px;
   margin-bottom: 8px;
+  pointer-events: auto;
+}
+
+.reel-creator-line button,
+.reel-bottom-info button,
+.reel-bottom-info a {
+  pointer-events: auto;
+  position: relative;
+  z-index: 120;
 }
 
 .reel-creator-handle {

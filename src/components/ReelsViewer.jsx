@@ -501,8 +501,12 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                   return (
                     <button 
                       type="button"
+                      onPointerDown={(e) => e.stopPropagation()}
                       onClick={(e) => { e.stopPropagation(); toggleFollowCreator(item); }}
                       style={{
+                        pointerEvents: 'auto',
+                        position: 'relative',
+                        zIndex: 120,
                         background: isFollowed ? 'rgba(255, 255, 255, 0.16)' : '#ffffff',
                         color: isFollowed ? '#ffffff' : '#111111',
                         border: '1px solid rgba(255,255,255,0.55)',

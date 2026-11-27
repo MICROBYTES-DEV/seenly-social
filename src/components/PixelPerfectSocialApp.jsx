@@ -371,53 +371,6 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
   const [isSearching, setIsSearching] = useState(false);
   const [recommendations, setRecommendations] = useState({ tags: [], reels: [] });
   const [postLikes, setPostLikes] = useState({});
-
-  const handleToggleFeedLike = useCallback(async (rawPostId, fallbackLikes = 0) => {
-    const postId = normalizePostId(rawPostId);
-    if (!postId) return;
-    const activeUid = adminId || localStorage.getItem('adminId') || '';
-    if (!activeUid) return;
-
-    let prevState = { liked: false, count: Number(fallbackLikes) || 0 };
-    setPostLikes(prev => {
-      const current = prev[postId] || { liked: false, count: Number(fallbackLikes) || 0 };
-      prevState = current;
-      const nextLiked = !current.liked;
-      return {
-        ...prev,
-        [postId]: {
-          liked: nextLiked,
-          count: nextLiked ? current.count + 1 : Math.max(0, current.count - 1)
-        }
-      };
-    });
-
-    const synced = await toggleLikeCanonical({
-      postId,
-      userId: activeUid,
-      targetType: 'news',
-      currentLiked: prevState.liked,
-      currentCount: prevState.count
-    });
-    if (synced?.persisted) {
-      setPostLikes(prev => ({
-        ...prev,
-        [postId]: { liked: synced.liked, count: synced.count }
-      }));
-    }
-  }, [adminId]);
-
-  useEffect(() => {
-    const ids = (feed || []).map(normalizePostId).filter(Boolean);
-    if (ids.length === 0) return;
-    let cancelled = false;
-    fetchPostLikesMap(ids, adminId || localStorage.getItem('adminId') || '').then((map) => {
-      if (!cancelled && map && Object.keys(map).length > 0) {
-        setPostLikes((prev) => ({ ...prev, ...map }));
-      }
-    });
-    return () => { cancelled = true; };
-  }, [feed, adminId]);
   const [isMobileDevice, setIsMobileDevice] = useState(false);
   const [showPyqBubble, setShowPyqBubble] = useState(localStorage.getItem('SHOW_PYQ_BUBBLE') === 'true');
   const [enableSmokeTheme, setEnableSmokeTheme] = useState(localStorage.getItem('ENABLE_SMOKE_THEME') !== 'false');
@@ -1015,6 +968,53 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
   }, [allReelsFull, reelsFeed]);
 
   const [adminId, setAdminId] = useState(() => localStorage.getItem('adminId'));
+
+  const handleToggleFeedLike = useCallback(async (rawPostId, fallbackLikes = 0) => {
+    const postId = normalizePostId(rawPostId);
+    if (!postId) return;
+    const activeUid = adminId || localStorage.getItem('adminId') || '';
+    if (!activeUid) return;
+
+    let prevState = { liked: false, count: Number(fallbackLikes) || 0 };
+    setPostLikes(prev => {
+      const current = prev[postId] || { liked: false, count: Number(fallbackLikes) || 0 };
+      prevState = current;
+      const nextLiked = !current.liked;
+      return {
+        ...prev,
+        [postId]: {
+          liked: nextLiked,
+          count: nextLiked ? current.count + 1 : Math.max(0, current.count - 1)
+        }
+      };
+    });
+
+    const synced = await toggleLikeCanonical({
+      postId,
+      userId: activeUid,
+      targetType: 'news',
+      currentLiked: prevState.liked,
+      currentCount: prevState.count
+    });
+    if (synced?.persisted) {
+      setPostLikes(prev => ({
+        ...prev,
+        [postId]: { liked: synced.liked, count: synced.count }
+      }));
+    }
+  }, [adminId]);
+
+  useEffect(() => {
+    const ids = (feed || []).map(normalizePostId).filter(Boolean);
+    if (ids.length === 0) return;
+    let cancelled = false;
+    fetchPostLikesMap(ids, adminId || localStorage.getItem('adminId') || '').then((map) => {
+      if (!cancelled && map && Object.keys(map).length > 0) {
+        setPostLikes((prev) => ({ ...prev, ...map }));
+      }
+    });
+    return () => { cancelled = true; };
+  }, [feed, adminId]);
 
   // ─── Record User Identity & Anti-Corruption Login Session in Supabase ───
   useEffect(() => {
