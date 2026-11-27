@@ -85,6 +85,12 @@ export default function PYQAssistant({ adminData }) {
     }
   });
   const [copiedBundleLink, setCopiedBundleLink] = useState(false);
+  const initialPageSize = typeof navigator !== 'undefined' && navigator.deviceMemory && navigator.deviceMemory <= 3 ? 20 : 30;
+  const [visibleCount, setVisibleCount] = useState(initialPageSize);
+
+  useEffect(() => {
+    setVisibleCount(initialPageSize);
+  }, [searchQuery, selectedDept, selectedYear, selectedSem, showSavedOnly, bundleFilterIds.length, initialPageSize]);
 
   useEffect(() => {
     if (!auth?.onAuthStateChanged) return;
@@ -799,6 +805,12 @@ export default function PYQAssistant({ adminData }) {
     return searchTerms.every(term => haystack.includes(term) || compactHaystack.includes(term.replace(/\s+/g, '')));
   });
 
+  const targetIndex = highlightedPaperId
+    ? filteredItems.findIndex((item) => String(item.id || item.$id) === String(highlightedPaperId))
+    : -1;
+  const effectiveVisibleCount = targetIndex >= 0 ? Math.max(visibleCount, targetIndex + 1) : visibleCount;
+  const visibleItems = filteredItems.slice(0, effectiveVisibleCount);
+
   const allDepts = ['ALL', ...new Set(libraryItems.map(i => i.dept).filter(Boolean))];
   const allYears = ['ALL', ...new Set(libraryItems.map(i => extractDuMeta(i).year).filter(Boolean))].sort((a, b) => (a === 'ALL' ? -1 : b === 'ALL' ? 1 : b.localeCompare(a)));
   const allSems = ['ALL', ...new Set(libraryItems.map(i => extractDuMeta(i).sem).filter(Boolean))];
@@ -1160,8 +1172,9 @@ export default function PYQAssistant({ adminData }) {
           <p className="text-xs text-gray-500 mt-1">Try searching another subject or clear filter</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3.5">
-          {filteredItems.map(item => {
+        <div className="flex flex-col gap-3.5">
+          <div className="grid grid-cols-1 gap-3.5">
+            {visibleItems.map(item => {
             const itemId = String(item.id || item.$id);
             const isTargeted = highlightedPaperId && itemId === String(highlightedPaperId);
             const isSelected = selectedPaperIds.includes(itemId);
@@ -1328,6 +1341,25 @@ export default function PYQAssistant({ adminData }) {
               </div>
             );
           })}
+          </div>
+          {filteredItems.length > effectiveVisibleCount && (
+            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2 pb-4">
+              <button
+                type="button"
+                onClick={() => setVisibleCount(prev => prev + 40)}
+                className="px-5 py-2.5 rounded-xl bg-[#142a20] hover:bg-[#1e3d2f] text-[#f5ebd8] border border-[#d4af37]/40 font-bold text-xs shadow-sm cursor-pointer transition-colors"
+              >
+                Load More Papers ({filteredItems.length - effectiveVisibleCount} remaining)
+              </button>
+              <button
+                type="button"
+                onClick={() => setVisibleCount(filteredItems.length)}
+                className="px-4 py-2.5 rounded-xl bg-[#FAF7EE] hover:bg-[#f0e9d2] text-[#2B2315] border border-[#d4af37]/45 font-bold text-xs cursor-pointer transition-colors"
+              >
+                Show All ({filteredItems.length})
+              </button>
+            </div>
+          )}
         </div>
       )}
 

@@ -45,8 +45,8 @@ function decodeHtml(html) {
   return txt.value;
 }
 
-// High-Speed Direct Fetcher (Fast 3.5s Timeout, Zero Proxy Lag)
-async function fetchSafeJson(targetUrl, timeoutMs = 3500) {
+// High-Speed Direct Fetcher (Resilient 6.5s Timeout for Mobile Networks)
+async function fetchSafeJson(targetUrl, timeoutMs = 6500) {
   try {
     const res = await fetch(targetUrl, { signal: AbortSignal.timeout(timeoutMs) });
     if (res.ok) {
@@ -215,44 +215,9 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
     };
   }, [loopMode, playingTrack, filteredTracks]);
 
-  // Universal Persist & Save to Database on Heart/Use/Pin
+  // Universal Persist & Activity Tracking on Heart/Use/Play
   const persistTrackToDatabase = async (track, action = 'save') => {
     if (!track || !track.audio_url) return;
-    
-    // 1. Save to Supabase table
-    try {
-      await supabase.from('music_library').upsert([
-        {
-          title: track.title || 'Untitled Track',
-          artist: track.artist || 'Artist',
-          audio_url: track.audio_url,
-          cover_image_url: track.cover_image_url || '',
-          category: selectedCategory || 'all',
-          duration: track.duration || 180,
-          source: 'database'
-        }
-      ], { onConflict: 'audio_url' });
-    } catch (e) {
-      console.warn('Supabase persist note:', e);
-    }
-
-    // 2. Save to Go Backend API
-    try {
-      fetch(`${API_URL}/api/music`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: track.title,
-          artist: track.artist,
-          audio_url: track.audio_url,
-          cover_image_url: track.cover_image_url,
-          duration: track.duration || 180,
-          source: 'database'
-        })
-      }).catch(() => {});
-    } catch (e) {}
-
-    // 3. Record Vector Activity
     recordMusicActivity(track, action === 'heart' ? 'favorite' : 'use_in_clips');
   };
 
@@ -398,7 +363,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
       (async () => {
         if (categoryId === 'saved' || categoryId === '30s') return [];
         try {
-          const sJson = await fetchSafeJson(`https://saavn-api-eight.vercel.app/api/search/songs?query=${encodeURIComponent(saavnSearchTerm)}&page=${saavnPage}&limit=40`, 4000);
+          const sJson = await fetchSafeJson(`https://saavn-api-eight.vercel.app/api/search/songs?query=${encodeURIComponent(saavnSearchTerm)}&page=${saavnPage}&limit=40`, 6500);
           const sResults = sJson?.data?.results || sJson?.results || [];
           if (Array.isArray(sResults) && sResults.length > 0) {
             return sResults.map(s => {
@@ -430,7 +395,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
         if (categoryId === 'saved' || categoryId === '30s') return [];
         const remixQuery = rawQuery ? `${rawQuery} Remix` : (categoryId === 'remix' ? 'DJ Remix' : 'Viral Mashup Hindi');
         try {
-          const rJson = await fetchSafeJson(`https://saavn-api-eight.vercel.app/api/search/songs?query=${encodeURIComponent(remixQuery)}&page=${saavnPage}&limit=30`, 4000);
+          const rJson = await fetchSafeJson(`https://saavn-api-eight.vercel.app/api/search/songs?query=${encodeURIComponent(remixQuery)}&page=${saavnPage}&limit=30`, 6500);
           const rResults = rJson?.data?.results || rJson?.results || [];
           if (Array.isArray(rResults) && rResults.length > 0) {
             return rResults.map(s => {
@@ -461,19 +426,22 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
       (async () => {
         if (categoryId === 'saved' || categoryId === '30s') return [];
         try {
-          const aJson = await fetchSafeJson(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(audiusTerm)}&app_name=SEENLY_SOCIAL&limit=35&offset=${audiusOffset}`, 3500);
+          const aJson = await fetchSafeJson(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(audiusTerm)}&app_name=SEENLY_SOCIAL&limit=35&offset=${audiusOffset}`, 6500);
           if (Array.isArray(aJson?.data) && aJson.data.length > 0) {
-            return aJson.data.map(t => ({
-              _id: `audius_${t.id}`,
-              title: t.title || 'Track',
-              artist: t.user?.name || 'Audius Artist',
-              audio_url: `https://discoveryprovider.audius.co/v1/tracks/${t.id}/stream?app_name=SEENLY_SOCIAL`,
-              cover_image_url: t.artwork?.['480x480'] || t.artwork?.['150x150'] || '',
-              duration: Number(t.duration) || 180,
-              source: 'audius',
-              source_label: 'Audius Web3',
-              is_full_length: true
-            })).filter(t => !!t.audio_url);
+            return aJson.data.map(t => {
+              const tid = t.id || t.track_id;
+              return {
+                _id: `audius_${tid}`,
+                title: t.title || 'Track',
+                artist: t.user?.name || 'Audius Artist',
+                audio_url: tid ? `https://discoveryprovider.audius.co/v1/tracks/${tid}/stream?app_name=SEENLY_SOCIAL` : '',
+                cover_image_url: t.artwork?.['480x480'] || t.artwork?.['150x150'] || '',
+                duration: Number(t.duration) || 180,
+                source: 'audius',
+                source_label: 'Audius Web3',
+                is_full_length: true
+              };
+            }).filter(t => !!t.audio_url);
           }
         } catch (aErr) {}
         return [];
@@ -483,7 +451,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
       (async () => {
         if (categoryId !== '30s') return [];
         try {
-          const itJson = await fetchSafeJson(`https://itunes.apple.com/search?term=${encodeURIComponent(itunesSearchTerm)}&country=in&entity=song&limit=50&offset=${itunesOffset}`, 3000);
+          const itJson = await fetchSafeJson(`https://itunes.apple.com/search?term=${encodeURIComponent(itunesSearchTerm)}&country=in&entity=song&limit=50&offset=${itunesOffset}`, 6500);
           const rawItunes = itJson?.results || [];
 
           return rawItunes.map(t => ({
@@ -502,29 +470,50 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
         }
       })(),
 
-      // 5. ENGINE 5: Supabase & Go DB Curated Library
+      // 5. ENGINE 5: Supabase Curated / Saved Library & Admin Pinned Tracks (Zero 404s)
       (async () => {
         try {
-          let sbQuery = supabase.from('music_library').select('*').limit(40);
+          let sbQuery = supabase
+            .from('saved_music')
+            .select('id, track_id, title, artist, audio_url, cover_url')
+            .order('created_at', { ascending: false })
+            .limit(30);
           if (rawQuery) {
             sbQuery = sbQuery.ilike('title', `%${rawQuery}%`);
-          } else if (categoryId && categoryId !== 'saved' && categoryId !== 'all') {
-            sbQuery = sbQuery.eq('category', categoryId);
           }
           const { data: dbData } = await sbQuery;
-          if (dbData && Array.isArray(dbData)) {
-            return dbData.map(t => ({
-              ...t,
-              _id: `sb_${t.id || t._id}`,
-              title: t.title,
-              artist: t.artist,
-              audio_url: t.audio_url,
-              cover_image_url: t.cover_image_url,
-              duration: t.duration || 180,
-              source: 'database',
-              source_label: 'Platform DB'
-            }));
-          }
+          const mappedSaved = Array.isArray(dbData)
+            ? dbData
+                .filter(t => !!t.audio_url)
+                .map(t => ({
+                  _id: `sb_${t.track_id || t.id}`,
+                  title: t.title || 'Saved Track',
+                  artist: t.artist || 'Artist',
+                  audio_url: t.audio_url,
+                  cover_image_url: t.cover_url || '',
+                  duration: 180,
+                  source: 'database',
+                  source_label: 'Library Track'
+                }))
+            : [];
+
+          const pinnedList = Array.isArray(adminPins)
+            ? adminPins
+                .filter(p => p?.audio_url && (!rawQuery || `${p.title} ${p.artist}`.toLowerCase().includes(rawQuery.toLowerCase())))
+                .map(p => ({
+                  _id: `pin_${p.trackId || p.audio_url}`,
+                  title: p.title || 'Featured Track',
+                  artist: p.artist || 'Seenly',
+                  audio_url: p.audio_url,
+                  cover_image_url: p.cover_image_url || '',
+                  duration: Number(p.duration) || 180,
+                  source: 'database',
+                  source_label: 'Featured',
+                  is_pinned: true
+                }))
+            : [];
+
+          return [...pinnedList, ...mappedSaved];
         } catch (e) {}
         return [];
       })()
