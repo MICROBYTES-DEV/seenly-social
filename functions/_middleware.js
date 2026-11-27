@@ -149,6 +149,17 @@ export async function onRequest(context) {
   resHeaders.set('X-RateLimit-Remaining', String(remaining));
   resHeaders.set('X-RateLimit-Reset', String(Math.ceil(record.resetAt / 1000)));
 
+  const host = url.hostname.toLowerCase();
+  const isStagingOrPreview =
+    host.startsWith('staging.') ||
+    host.includes('-staging') ||
+    /^[a-f0-9]{8}\.seenly-social\.pages\.dev$/.test(host);
+
+  resHeaders.set('X-Seenly-Environment', isStagingOrPreview ? 'staging' : 'production');
+  if (isStagingOrPreview) {
+    resHeaders.set('X-Robots-Tag', 'noindex, nofollow');
+  }
+
   const contentType = resHeaders.get('Content-Type') || '';
   if (!isApi && request.method === 'GET' && contentType.includes('text/html') && typeof HTMLRewriter !== 'undefined') {
     const pageMeta = await resolveEdgePageMeta(url, env);
@@ -158,7 +169,7 @@ export async function onRequest(context) {
         statusText: response.statusText,
         headers: resHeaders,
       });
-      return new HTMLRewriter()
+      let rewriter = new HTMLRewriter()
         .on('title', {
           element(el) {
             el.setInnerContent(pageMeta.title);
@@ -183,8 +194,17 @@ export async function onRequest(context) {
           element(el) {
             el.setAttribute('href', pageMeta.canonical);
           }
-        })
-        .transform(wrapped);
+        });
+
+      if (isStagingOrPreview) {
+        rewriter = rewriter.on('meta[name="robots"], meta[name="googlebot"], meta[name="bingbot"]', {
+          element(el) {
+            el.setAttribute('content', 'noindex, nofollow');
+          }
+        });
+      }
+
+      return rewriter.transform(wrapped);
     }
   }
 

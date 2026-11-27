@@ -69,6 +69,9 @@
     "start": "vite --port 3000",
     "build": "vite build && node scripts/prerender.cjs",
     "preview": "vite preview",
+    "stage": "node scripts/deploy-workflow.mjs staging",
+    "promote": "node scripts/deploy-workflow.mjs promote",
+    "deploy:status": "node scripts/deploy-workflow.mjs status",
     "test": "vitest"
   },
   "eslintConfig": {
