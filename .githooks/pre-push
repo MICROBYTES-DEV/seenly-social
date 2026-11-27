@@ -1,0 +1,20 @@
+#!/bin/sh
+# Blocks direct manual pushes to 'main' unless initiated via verified 'npm run promote'.
+while read local_ref local_sha remote_ref remote_sha
+do
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    if [ "$SEENLY_ALLOW_MAIN_PUSH" != "1" ]; then
+      echo ""
+      echo "================================================================"
+      echo " [BLOCKED] Direct push to 'main' (Live Production) is disabled!"
+      echo "================================================================"
+      echo " 1. Push your changes to testing first : npm run stage"
+      echo " 2. Verify live testing site (12/12)  : npm run verify:staging"
+      echo " 3. Promote verified staging -> main   : npm run promote"
+      echo "================================================================"
+      echo ""
+      exit 1
+    fi
+  fi
+done
+exit 0

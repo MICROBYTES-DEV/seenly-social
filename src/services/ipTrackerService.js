@@ -4,10 +4,12 @@
  * Links every IP address -> user_id -> user_number -> username -> chronological activity chain in Supabase.
  */
 
+import { ulid } from 'ulid';
 import { supabase } from '../supabase';
 
 let cachedIpMeta = null;
 let ipFetchPromise = null;
+const recentActivityCache = new Map();
 
 export const ipTrackerService = {
   /**
@@ -60,16 +62,23 @@ export const ipTrackerService = {
   },
 
   /**
-   * Records an IP-linked activity into `collections(ip_activity_chain)` + `feature_activity_logs`.
+   * Records structured trace into `audit_traces` (deduplicated 60s window; prevents DB flooding).
    */
   async recordIpActivityChain({ userId, username = '', userNumber = null, action, feature = 'security', details = {} }) {
     try {
       const uid = String(userId || localStorage.getItem('adminId') || 'anonymous').trim();
       const uname = String(username || localStorage.getItem('userHandle') || 'guest').trim();
+      const dedupeKey = `${uid}:${feature}:${action}`;
+      const nowMs = Date.now();
+      const lastTs = recentActivityCache.get(dedupeKey) || 0;
+      if (nowMs - lastTs < 60000) return null;
+      recentActivityCache.set(dedupeKey, nowMs);
+
       const meta = await this.getClientIpMeta();
       const ua = typeof window !== 'undefined' ? window.navigator.userAgent : '';
       const nowIso = new Date().toISOString();
-      const entryId = `ip_${uid}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const entryId = `trc_${ulid()}`;
+      const device = /android/i.test(ua) ? 'Android' : /iphone|ipad/i.test(ua) ? 'iOS' : /windows/i.test(ua) ? 'Windows PC' : 'Web';
 
       const chainRecord = {
         id: entryId,
@@ -80,35 +89,21 @@ export const ipTrackerService = {
         city: meta.city,
         region: meta.region,
         country: meta.country,
-        isp: meta.isp,
-        device: /android/i.test(ua) ? 'Android' : /iphone|ipad/i.test(ua) ? 'iOS' : /windows/i.test(ua) ? 'Windows PC' : 'Web',
-        user_agent: ua.slice(0, 220),
+        device,
         feature,
         action,
         details,
         timestamp: nowIso
       };
 
-      await Promise.all([
-        supabase.from('collections').insert([{
-          id: entryId,
-          collection_name: 'ip_activity_chain',
-          document: chainRecord,
-          updated_at: nowIso
-        }]),
-        supabase.from('feature_activity_logs').insert([{
-          user_id: uid,
-          username: uname,
-          feature_name: feature,
-          action,
-          details: {
-            ip_address: meta.ip_address,
-            location: [meta.city, meta.country].filter(Boolean).join(', '),
-            ...details
-          },
-          device: chainRecord.device
-        }])
-      ]);
+      await supabase.from('audit_traces').insert([{
+        id: entryId,
+        actor_id: uid,
+        entity_type: feature,
+        entity_id: uid,
+        action,
+        details: chainRecord
+      }]);
 
       return chainRecord;
     } catch (e) {

@@ -1,4 +1,5 @@
 import { initVisitorTracking } from '../utils/visitorTracker';
+import { normalizePostId, toggleLikeCanonical, fetchPostLikesMap } from '../services/postFramework';
 /**
  * @project Seenly Social (Dencewance) Open Source Client
  * @license GPL-3.0
@@ -967,6 +968,53 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
   }, [allReelsFull, reelsFeed]);
 
   const [adminId, setAdminId] = useState(() => localStorage.getItem('adminId'));
+
+  const handleToggleFeedLike = useCallback(async (rawPostId, fallbackLikes = 0) => {
+    const postId = normalizePostId(rawPostId);
+    if (!postId) return;
+    const activeUid = adminId || localStorage.getItem('adminId') || '';
+    if (!activeUid) return;
+
+    let prevState = { liked: false, count: Number(fallbackLikes) || 0 };
+    setPostLikes(prev => {
+      const current = prev[postId] || { liked: false, count: Number(fallbackLikes) || 0 };
+      prevState = current;
+      const nextLiked = !current.liked;
+      return {
+        ...prev,
+        [postId]: {
+          liked: nextLiked,
+          count: nextLiked ? current.count + 1 : Math.max(0, current.count - 1)
+        }
+      };
+    });
+
+    const synced = await toggleLikeCanonical({
+      postId,
+      userId: activeUid,
+      targetType: 'news',
+      currentLiked: prevState.liked,
+      currentCount: prevState.count
+    });
+    if (synced?.persisted) {
+      setPostLikes(prev => ({
+        ...prev,
+        [postId]: { liked: synced.liked, count: synced.count }
+      }));
+    }
+  }, [adminId]);
+
+  useEffect(() => {
+    const ids = (feed || []).map(normalizePostId).filter(Boolean);
+    if (ids.length === 0) return;
+    let cancelled = false;
+    fetchPostLikesMap(ids, adminId || localStorage.getItem('adminId') || '').then((map) => {
+      if (!cancelled && map && Object.keys(map).length > 0) {
+        setPostLikes((prev) => ({ ...prev, ...map }));
+      }
+    });
+    return () => { cancelled = true; };
+  }, [feed, adminId]);
 
   // ─── Record User Identity & Anti-Corruption Login Session in Supabase ───
   useEffect(() => {
@@ -2271,17 +2319,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   requireValidProfile(() => {
-                                    setPostLikes(prev => {
-                                      const current = prev[postId] || { liked: false, count: post.likes || 0 };
-                                      const nextLiked = !current.liked;
-                                      return {
-                                        ...prev,
-                                        [postId]: {
-                                          liked: nextLiked,
-                                          count: nextLiked ? current.count + 1 : Math.max(0, current.count - 1)
-                                        }
-                                      };
-                                    });
+                                    handleToggleFeedLike(postId, post.likes || 0);
                                   });
                                 }}
                                 className={`transition-colors cursor-pointer ${postLikeState.liked ? 'text-red-500' : 'text-gray-500 hover:text-red-500'}`}
@@ -2290,7 +2328,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                               </button>
                             );
                           })()}
-                          <button onClick={(e) => { e.stopPropagation(); requireValidProfile(() => {}); }} className="text-gray-500 hover:text-blue-500 transition-colors cursor-pointer">
+                          <button onClick={(e) => { e.stopPropagation(); setActiveThreadPost(post); }} className="text-gray-500 hover:text-blue-500 transition-colors cursor-pointer" title="Comments & Replies">
                             <MessageSquare size={21} strokeWidth={2} />
                           </button>
                           <button 
@@ -2428,6 +2466,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             token={token}
             adminId={adminId}
             requireValidProfile={requireValidProfile}
+            onRequireLogin={() => setShowLoginModal(true)}
             onNavigateToProfile={(userId) => {
               setSelectedProfileId(userId);
               setActiveTab('profile');
@@ -3267,17 +3306,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           allUsers={allUsers}
           requireValidProfile={requireValidProfile}
           onLikeToggle={(postId) => {
-            setPostLikes(prev => {
-              const current = prev[postId] || { liked: false, count: activeThreadPost.likes || 0 };
-              const nextLiked = !current.liked;
-              return {
-                ...prev,
-                [postId]: {
-                  liked: nextLiked,
-                  count: nextLiked ? current.count + 1 : Math.max(0, current.count - 1)
-                }
-              };
-            });
+            handleToggleFeedLike(postId, activeThreadPost.likes || 0);
           }}
           onCommentAdded={() => {
             const postId = activeThreadPost.id || activeThreadPost._id;

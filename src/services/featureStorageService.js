@@ -28,6 +28,16 @@ export const featureStorageService = {
   async recordUserLogin({ userId, username, email = '' }) {
     if (!userId || !username) return null;
     const cleanUid = String(userId).trim();
+    const sessionKey = `seenly_login_recorded_${cleanUid}`;
+    try {
+      if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem(sessionKey) === '1') {
+        return null;
+      }
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.setItem(sessionKey, '1');
+      }
+    } catch (_) {}
+
     const cleanUsername = String(username).trim();
     const deviceInfo = getClientDeviceInfo();
     const userAgent = typeof window !== 'undefined' ? window.navigator.userAgent : '';

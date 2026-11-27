@@ -21,19 +21,22 @@ import VerifiedBadge from './VerifiedBadge';
 import { CLIPS_ICON_WHITE } from './SeenlyClipsIcon';
 import { trackEvent, sendContentReport, sendDeveloperReport } from '../utils/analyticsTracker';
 import { canUserDeleteItem } from '../utils/permanentDelete';
+import { toggleLikeCanonical, normalizePostId, fetchPostLikesMap } from '../services/postFramework';
+import { featureStorageService } from '../services/featureStorageService';
+import { socialFollowService } from '../services/socialFollowService';
 
 const REEL_KEEP_BEHIND = 1; 
 const REEL_PRELOAD_AHEAD = 2;
 
 const DEFAULT_VISUAL_HUD = [
-  { id: 'creatorProfile', type: 'creator', x: 4, y: 78, visible: true },
-  { id: 'captionText', type: 'caption', x: 4, y: 85, visible: true },
+  { id: 'creatorProfile', type: 'creator', x: 4, y: 76, visible: true },
+  { id: 'captionText', type: 'caption', x: 4, y: 84, visible: true },
   { id: 'musicTicker', type: 'music', x: 4, y: 92, visible: true },
-  { id: 'likeBtn', type: 'like', x: 100, y: 55, visible: true },
-  { id: 'commentBtn', type: 'comment', x: 100, y: 65, visible: true },
-  { id: 'shareBtn', type: 'share', x: 100, y: 75, visible: true },
-  { id: 'settingsBtn', type: 'settings', x: 100, y: 85, visible: true },
-  { id: 'saveBtn', type: 'save', x: 100, y: 45, visible: false },
+  { id: 'likeBtn', type: 'like', x: 100, y: 48, visible: true },
+  { id: 'commentBtn', type: 'comment', x: 100, y: 58, visible: true },
+  { id: 'saveBtn', type: 'save', x: 100, y: 68, visible: true },
+  { id: 'shareBtn', type: 'share', x: 100, y: 78, visible: true },
+  { id: 'settingsBtn', type: 'settings', x: 100, y: 87, visible: true },
 ];
 
 const HUD_COMPONENTS_MAP = {
@@ -335,45 +338,65 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
           style={{ pointerEvents: isHUDEditMode ? 'none' : 'auto' }} 
           className="flex flex-col items-center gap-2"
         >
-          {type === 'like' && (
-            <div className="reel-action-item">
-              <LikeButton
-                reelId={item._id || item.id}
-                userId={adminId}
-                initialLikes={
-                  likedTracking[item._id || item.id]?.count !== undefined 
-                    ? likedTracking[item._id || item.id].count 
-                    : (item.likes_count || item.likes || 0)
-                }
-                isLikedByMe={
-                  likedTracking[item._id || item.id]?.liked !== undefined 
-                    ? likedTracking[item._id || item.id].liked 
-                    : !!item.is_liked_by_me
-                }
-                onLikeToggle={handleLikeReel}
-              />
-            </div>
-          )}
-          {type === 'comment' && (
-            <div className="reel-action-item">
-              <button className="reel-action-btn" onClick={(e) => { e.stopPropagation(); setSelectedReelForComments(item._id); setShowComments(true); }}>
-                <span className="reel-action-icon">
-                  <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ transform: 'scaleX(-1)' }}>
-                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
-                  </svg>
-                </span>
-              </button>
-              <span className="reel-action-count">{item.comments_count || (item.comments ? item.comments.length : 0) || 0}</span>
-            </div>
-          )}
+          {type === 'like' && (() => {
+            const canonicalId = normalizePostId(item);
+            return (
+              <div className="reel-action-item">
+                <LikeButton
+                  reelId={canonicalId}
+                  userId={adminId || localStorage.getItem('adminId') || ''}
+                  initialLikes={
+                    likedTracking[canonicalId]?.count !== undefined 
+                      ? likedTracking[canonicalId].count 
+                      : (item.likes_count || item.likes || 0)
+                  }
+                  isLikedByMe={
+                    likedTracking[canonicalId]?.liked !== undefined 
+                      ? likedTracking[canonicalId].liked 
+                      : !!item.is_liked_by_me
+                  }
+                  onLikeToggle={handleLikeReel}
+                />
+              </div>
+            );
+          })()}
+          {type === 'comment' && (() => {
+            const canonicalId = normalizePostId(item);
+            return (
+              <div className="reel-action-item">
+                <button
+                  type="button"
+                  aria-label="Open comments"
+                  className="reel-action-btn"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedReelForComments(canonicalId);
+                    setShowComments(true);
+                  }}
+                >
+                  <span className="reel-action-icon">
+                    <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ transform: 'scaleX(-1)' }}>
+                      <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+                    </svg>
+                  </span>
+                </button>
+                <span className="reel-action-count">{commentCountsMap[canonicalId] ?? item.comments_count ?? (Array.isArray(item.comments) ? item.comments.length : 0) ?? 0}</span>
+              </div>
+            );
+          })()}
           {type === 'save' && (() => {
-            const reelId = item._id || item.id;
+            const reelId = normalizePostId(item);
             const isSaved = savedReels[reelId] !== undefined ? savedReels[reelId] : !!item.is_saved_by_me;
             return (
               <div className={`reel-action-item ${isSaved ? 'save-active' : ''}`}>
-                <button className="reel-action-btn" onClick={(e) => { e.stopPropagation(); handleSaveReel(reelId, !!item.is_saved_by_me); }}>
+                <button
+                  type="button"
+                  aria-label={isSaved ? 'Unsave clip' : 'Save clip'}
+                  className="reel-action-btn"
+                  onClick={(e) => { e.stopPropagation(); handleSaveReel(reelId, isSaved, item); }}
+                >
                   <span className="reel-action-icon">
-                    <svg viewBox="0 0 24 24" width="28" height="28" fill={isSaved ? "#FFFFFF" : "none"} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                    <svg viewBox="0 0 24 24" width="26" height="26" fill={isSaved ? "#FFD700" : "none"} stroke={isSaved ? "#FFD700" : "currentColor"} strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
                     </svg>
                   </span>
@@ -477,45 +500,30 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                   if (isSelf) return null;
                   return (
                     <button 
+                      type="button"
+                      onPointerDown={(e) => e.stopPropagation()}
                       onClick={(e) => { e.stopPropagation(); toggleFollowCreator(item); }}
                       style={{
-                        background: 'transparent',
-                        border: '1px solid rgba(255,255,255,0.4)',
-                        outline: 'none',
-                        cursor: 'pointer',
-                        display: 'flex',
+                        pointerEvents: 'auto',
+                        position: 'relative',
+                        zIndex: 120,
+                        background: isFollowed ? 'rgba(255, 255, 255, 0.16)' : '#ffffff',
+                        color: isFollowed ? '#ffffff' : '#111111',
+                        border: '1px solid rgba(255,255,255,0.55)',
+                        borderRadius: '9999px',
+                        padding: '2px 10px',
+                        height: '24px',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        lineHeight: 1,
+                        display: 'inline-flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        width: isFollowed ? '40px' : '50px',
-                        height: '24px',
-                        position: 'relative',
-                        overflow: 'hidden',
-                        transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)'
+                        cursor: 'pointer'
                       }}
                       title={isFollowed ? "Unfollow" : "Follow"}
                     >
-                      <span style={{
-                        position: 'absolute',
-                        left: isFollowed ? '10px' : '3px',
-                        transition: 'left 0.5s cubic-bezier(0.34, 1.56, 0.64, 1)',
-                        fontSize: '14px',
-                        filter: isFollowed ? 'none' : 'grayscale(100%) opacity(0.8)'
-                      }}>🫱🏼</span>
-                      <span style={{
-                        position: 'absolute',
-                        right: isFollowed ? '10px' : '3px',
-                        transition: 'right 0.5s cubic-bezier(0.34, 1.56, 0.64, 1)',
-                        fontSize: '14px',
-                        filter: isFollowed ? 'none' : 'grayscale(100%) opacity(0.8)'
-                      }}>🫲🏼</span>
-                      {isFollowed && (
-                        <span style={{
-                          position: 'absolute',
-                          top: '2px',
-                          animation: 'pulse 1.5s infinite',
-                          fontSize: '10px'
-                        }}>✨</span>
-                      )}
+                      {isFollowed ? 'Following' : 'Follow'}
                     </button>
                   );
                 })()}
@@ -565,21 +573,38 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
   const reelUploadProgress = 0;
   const { followedCreators, toggleFollow, likedTracking, setLiked, toggleLike } = useSocialStore();
 
+  const triggerLoginPrompt = () => {
+    if (onRequireLogin) {
+      onRequireLogin();
+    } else if (typeof setActiveTab === 'function') {
+      setActiveTab('profile');
+    } else {
+      alert('Please sign in to interact with clips.');
+    }
+  };
+
   const toggleFollowCreator = async (item) => {
-    if (!adminId || !token) {
-      onRequireLogin && onRequireLogin();
+    const activeUid = adminId || localStorage.getItem('adminId') || '';
+    if (!activeUid) {
+      triggerLoginPrompt();
       return;
     }
-    const creatorId = item.creator_id || '69d663c300013ae31bb4';
-    if (adminId === creatorId) return;
+    const creatorId = String(item.creator_id || '69d663c300013ae31bb4').trim();
+    if (activeUid === creatorId) return;
 
-    // Use global store for UI caching
-    toggleFollow(creatorId, !!item.is_following_creator);
+    const currentFollowed = !!followedCreators[creatorId];
+    toggleFollow(creatorId, currentFollowed);
 
     try {
-      await fetch(`${GO_API_URL}/api/users/${creatorId}/follow`, {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${token}` }
+      await socialFollowService.toggleFollow({
+        followerId: activeUid,
+        followerProfile: adminData || {},
+        targetUserId: creatorId,
+        targetProfile: {
+          username: item.creator_handle || '',
+          name: item.creator_name || '',
+          avatar_url: item.creator_avatar || ''
+        }
       });
     } catch (e) {
       console.error(e);
@@ -642,6 +667,52 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
   const [viewedCount, setViewedCount] = useState(0);
 
   const [savedReels, setSavedReels] = useState({}); // { [reelId]: boolean }
+  const [commentCountsMap, setCommentCountsMap] = useState({});
+
+  // Hydrate Likes, Saved Clips & Comment counts directly from Supabase on mount / list change
+  useEffect(() => {
+    const list = Array.isArray(fallbackData) ? fallbackData : [];
+    const ids = list.map(normalizePostId).filter(Boolean);
+    if (ids.length === 0) return;
+
+    const activeUid = adminId || localStorage.getItem('adminId') || '';
+    let cancelled = false;
+
+    fetchPostLikesMap(ids, activeUid).then((likesMap) => {
+      if (cancelled || !likesMap) return;
+      Object.entries(likesMap).forEach(([pid, st]) => {
+        setLiked(pid, st.count, st.liked);
+      });
+    }).catch(() => {});
+
+    supabase
+      .from('post_comments')
+      .select('post_id')
+      .in('post_id', ids)
+      .then(({ data }) => {
+        if (cancelled || !Array.isArray(data)) return;
+        const counts = {};
+        data.forEach((r) => {
+          counts[r.post_id] = (counts[r.post_id] || 0) + 1;
+        });
+        setCommentCountsMap((prev) => ({ ...prev, ...counts }));
+      })
+      .catch(() => {});
+
+    if (activeUid) {
+      featureStorageService.getSavedReels(activeUid).then((rows) => {
+        if (cancelled || !Array.isArray(rows)) return;
+        const map = {};
+        rows.forEach((r) => {
+          const rid = normalizePostId(r.reel_id || r.id || r);
+          if (rid) map[rid] = true;
+        });
+        setSavedReels((prev) => ({ ...prev, ...map }));
+      }).catch(() => {});
+    }
+
+    return () => { cancelled = true; };
+  }, [fallbackData, adminId]);
 
   const [isHUDEditMode, setIsHUDEditMode] = useState(false);
   const [visualHud, setVisualHud] = useState(DEFAULT_VISUAL_HUD);
@@ -657,7 +728,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
   });
 
   const handleVisualHUDSave = () => {
-    localStorage.setItem('CLIPS_VISUAL_HUD_V5', JSON.stringify(visualHud));
+    localStorage.setItem('CLIPS_VISUAL_HUD_V6', JSON.stringify(visualHud));
     setIsHUDEditMode(false);
     setSelectedHudItem(null);
   };
@@ -727,7 +798,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
 
   useEffect(() => {
     const fetchVisualZones = () => {
-      const stored = localStorage.getItem('CLIPS_VISUAL_HUD_V3');
+      const stored = localStorage.getItem('CLIPS_VISUAL_HUD_V6');
       if (stored) {
         try {
           const parsed = JSON.parse(stored);
@@ -745,68 +816,88 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
   }, []);
 
   const handleLikeReel = async (reelId, initialLikes, isLikedByMe) => {
-    if (!adminId || !token) {
-      onRequireLogin && onRequireLogin();
+    const activeUid = adminId || localStorage.getItem('adminId') || '';
+    if (!activeUid) {
+      triggerLoginPrompt();
       return;
     }
-    
-    toggleLike(reelId, initialLikes, isLikedByMe);
+
+    const cleanReelId = normalizePostId(reelId);
+    toggleLike(cleanReelId, initialLikes, isLikedByMe);
 
     try {
-      await fetch(`${GO_API_URL}/api/interactions/like`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify({ target_id: reelId, target_type: 'reel' })
+      const synced = await toggleLikeCanonical({
+        postId: cleanReelId,
+        userId: activeUid,
+        targetType: 'reel',
+        currentLiked: isLikedByMe,
+        currentCount: initialLikes
       });
+      if (synced?.persisted) {
+        setLiked(cleanReelId, synced.count, synced.liked);
+      }
 
-      // God Mode Telemetry
-      fetch(`${GO_API_URL}/api/telemetry`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          user_id: adminId,
-          video_id: reelId,
-          action_type: 'like'
-        })
-      }).catch(e => console.warn('Telemetry error', e));
+      if (token) {
+        fetch(`${GO_API_URL}/api/interactions/like`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+          body: JSON.stringify({ target_id: cleanReelId, target_type: 'reel' })
+        }).catch(() => {});
+      }
     } catch (e) {
       console.error(e);
-      // Revert on error
-      toggleLike(reelId, initialLikes, !isLikedByMe);
+      toggleLike(cleanReelId, initialLikes, !isLikedByMe);
     }
   };
 
-  const handleSaveReel = async (reelId, isSavedByMe) => {
-    if (!adminId || !token) {
-      onRequireLogin && onRequireLogin();
+  const handleSaveReel = async (reelId, isSavedByMe, itemObj = null) => {
+    const activeUid = adminId || localStorage.getItem('adminId') || '';
+    if (!activeUid) {
+      triggerLoginPrompt();
       return;
     }
 
-    setSavedReels(prev => {
-      const currentLiked = prev[reelId] !== undefined ? prev[reelId] : isSavedByMe;
-      return {
-        ...prev,
-        [reelId]: !currentLiked
-      };
-    });
+    const cleanReelId = normalizePostId(reelId);
+    const currentlySaved = savedReels[cleanReelId] !== undefined ? savedReels[cleanReelId] : !!isSavedByMe;
+    const nextSaved = !currentlySaved;
 
+    setSavedReels(prev => ({
+      ...prev,
+      [cleanReelId]: nextSaved
+    }));
+
+    const uname = adminData?.username || localStorage.getItem('userHandle') || 'user';
     try {
-      await fetch(`${API_URL}/api/interactions/save`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify({ target_id: reelId, target_type: 'reel' })
-      });
+      if (nextSaved) {
+        const targetItem = itemObj || reelItems.find(r => normalizePostId(r) === cleanReelId) || { id: cleanReelId };
+        await featureStorageService.saveReel({
+          userId: activeUid,
+          username: uname,
+          reelId: cleanReelId,
+          reelData: targetItem
+        });
+      } else {
+        await featureStorageService.unsaveReel(activeUid, cleanReelId, uname);
+      }
+
+      if (token) {
+        fetch(`${API_URL}/api/interactions/save`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+          body: JSON.stringify({ target_id: cleanReelId, target_type: 'reel' })
+        }).catch(() => {});
+      }
     } catch (e) {
       console.error(e);
+      setSavedReels(prev => ({ ...prev, [cleanReelId]: currentlySaved }));
     }
   };
   
   const handleSendClipToUser = async (targetUser) => {
     if (!clipToShare || !targetUser) return;
     const currentAdminId = adminId || localStorage.getItem('adminId');
-    const currentToken = token || localStorage.getItem('adminToken');
-    if (!currentAdminId || !currentToken) {
-      onRequireLogin && onRequireLogin();
+    if (!currentAdminId) {
+      triggerLoginPrompt();
       return;
     }
     const targetUserId = targetUser.id || targetUser._id;
@@ -1546,18 +1637,23 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                 >↓</button>
               )}
 
-              {showComments && selectedReelForComments === item._id && (
+              {showComments && selectedReelForComments === normalizePostId(item) && (
                 <div
                   className="reel-comments-sheet"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <CommentsSection
                     reelId={selectedReelForComments}
-                    userId={adminId}
+                    userId={adminId || localStorage.getItem('adminId') || ''}
                     adminData={adminData}
                     onNavigateToProfile={onNavigateToProfile}
+                    onCommentCountChange={(nextCount) => {
+                      const cid = normalizePostId(item);
+                      setCommentCountsMap((prev) => ({ ...prev, [cid]: nextCount }));
+                    }}
                   />
                   <button
+                    type="button"
                     onClick={(e) => { e.stopPropagation(); setShowComments(false); }}
                     className="reel-comments-close-btn"
                     aria-label="Close comments"
@@ -2006,7 +2102,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
             </div>
 
             {/* Authenticated vs Guest Share View */}
-            {(!adminId || !token) ? (
+            {!(adminId || localStorage.getItem('adminId')) ? (
               <div className="flex flex-col items-center justify-center p-6 text-center bg-white/5 border border-white/10 rounded-2xl gap-3 my-2">
                 <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-purple-500/20 to-indigo-500/20 border border-purple-500/30 flex items-center justify-center text-purple-300 text-xl shadow-inner">
                   🔒

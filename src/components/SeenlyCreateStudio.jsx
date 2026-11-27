@@ -19,6 +19,7 @@ import { compressImage, extractVideoThumbnail } from '../utils/mediaCompressor';
 import { mergeVideoAndAudioInBrowser } from '../utils/browserVideoAudioMuxer';
 import { buildCreatorIdentity, getPreferredCreatorMode } from '../utils/creatorIdentity';
 import { supabase } from '../supabase';
+import { generateCanonicalId, savePostCanonical, registerMediaObject } from '../services/postFramework';
 
 const FILTERS = [
   { id: 'normal', name: 'Normal', css: 'none' },
@@ -546,12 +547,54 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
         };
         
         const nowIso = new Date().toISOString();
-        const reelId = `reel_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-        const reelDoc = { ...reelPayload, id: reelId, _id: reelId, created_at: nowIso };
+        const reelId = generateCanonicalId('clip');
+        const activeAuthorId = localStorage.getItem('adminId') || currentUser?.id || 'creator';
+        let mediaObjId = '';
+        if (uploadedMediaUrl) {
+          mediaObjId = (await registerMediaObject({
+            postId: reelId,
+            ownerId: activeAuthorId,
+            url: uploadedMediaUrl,
+            mimeType: capturedMedia?.file?.type || 'video/mp4',
+            sizeBytes: capturedMedia?.file?.size || 0,
+            metadata: { kind: 'clip', cover_url: uploadedCoverUrl || '' }
+          })) || '';
+        }
+
+        const reelDoc = { ...reelPayload, id: reelId, _id: reelId, media_object_id: mediaObjId, created_at: nowIso };
         let savedData = reelDoc;
         let persistedInDb = false;
 
-        // 1. Primary Cloud Persistence: Supabase `collections` (instant, zero sleep mode)
+        // 0. Canonical Relational Persistence: public.posts + media_objects + audit_traces
+        try {
+          await savePostCanonical({
+            id: reelId,
+            kind: 'clip',
+            authorId: activeAuthorId,
+            authorHandle: reelPayload.creator_handle,
+            authorName: reelPayload.creator_name,
+            authorAvatar: reelPayload.creator_avatar,
+            title: reelPayload.title,
+            caption: reelPayload.caption,
+            mediaUrl: uploadedMediaUrl || '',
+            coverUrl: uploadedCoverUrl || '',
+            mediaObjectId: mediaObjId,
+            metadata: {
+              aspect_ratio: '9:16',
+              fit_mode: fitMode,
+              music_title: reelPayload.music_title,
+              music_artist: reelPayload.music_artist,
+              music_url: reelPayload.music_url,
+              video_volume: reelPayload.video_volume,
+              music_volume: reelPayload.music_volume
+            }
+          });
+          persistedInDb = true;
+        } catch (canonErr) {
+          console.warn('Canonical clip save notice:', canonErr);
+        }
+
+        // 1. Mirror Cloud Persistence: Supabase `collections` (instant, zero sleep mode)
         try {
           const { error: sbErr } = await supabase.from('collections').upsert([
             { id: reelId, collection_name: 'reels', document: reelDoc, updated_at: nowIso }
@@ -614,12 +657,50 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
         };
         
         const nowIso = new Date().toISOString();
-        const postId = `post_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-        const postDoc = { ...postPayload, id: postId, _id: postId, created_at: nowIso };
+        const postId = generateCanonicalId('post');
+        const activeAuthorId = localStorage.getItem('adminId') || currentUser?.id || 'creator';
+        let mediaObjId = '';
+        if (uploadedMediaUrl) {
+          mediaObjId = (await registerMediaObject({
+            postId,
+            ownerId: activeAuthorId,
+            url: uploadedMediaUrl,
+            mimeType: capturedMedia?.file?.type || (isVideoUpload ? 'video/mp4' : 'image/jpeg'),
+            sizeBytes: capturedMedia?.file?.size || 0,
+            metadata: { kind: 'post', type: postPayload.type }
+          })) || '';
+        }
+
+        const postDoc = { ...postPayload, id: postId, _id: postId, media_object_id: mediaObjId, created_at: nowIso };
         let savedData = postDoc;
         let persistedInDb = false;
 
-        // 1. Primary Cloud Persistence: Supabase `collections` (instant, zero sleep mode)
+        // 0. Canonical Relational Persistence: public.posts + media_objects + audit_traces
+        try {
+          await savePostCanonical({
+            id: postId,
+            kind: 'post',
+            authorId: activeAuthorId,
+            authorHandle: postPayload.creator_handle,
+            authorName: postPayload.creator_name,
+            authorAvatar: postPayload.creator_avatar,
+            title: postPayload.title,
+            caption: postPayload.content || postPayload.caption,
+            mediaUrl: uploadedMediaUrl || '',
+            coverUrl: uploadedCoverUrl || uploadedMediaUrl || '',
+            mediaObjectId: mediaObjId,
+            metadata: {
+              type: postPayload.type,
+              music_title: postPayload.music_title,
+              music_url: postPayload.music_url
+            }
+          });
+          persistedInDb = true;
+        } catch (canonErr) {
+          console.warn('Canonical post save notice:', canonErr);
+        }
+
+        // 1. Mirror Cloud Persistence: Supabase `collections` (instant, zero sleep mode)
         try {
           const { error: sbErr } = await supabase.from('collections').upsert([
             { id: postId, collection_name: 'news', document: postDoc, updated_at: nowIso }

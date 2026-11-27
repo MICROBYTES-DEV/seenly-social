@@ -20,16 +20,84 @@ const API_URL = import.meta.env.VITE_GO_API_URL || import.meta.env.VITE_API_URL 
 
 /**
  * Multi-Tier Resilient Media Upload Engine:
- * Tier 1: Seenly Go Engine (/api/upload with direct R2 upload)
- * Tier 2: Appwrite Cloud Storage Bucket
- * Tier 3: Supabase Storage Bucket
- * Tier 4: Base64 / Local Blob Safe Fallback
+ * Tier 0: Same-Origin Cloudflare R2 (/api/media/upload -> /api/media/file with HTTP 206 Range streaming)
+ * Tier 1: Direct Supabase Storage Bucket ('media')
+ * Tier 2: Seenly Go Engine (/api/upload with direct R2 upload)
+ * Tier 3: Legacy Appwrite Cloud Storage Bucket (fallback only)
+ * Note: Never returns ephemeral blob: URLs for cloud persistence.
  */
 export const uploadMediaToAppwrite = async (file, bucketId = 'media', onProgress) => {
     if (!file) throw new Error('No file provided for upload');
     const token = localStorage.getItem('adminToken') || '';
 
-    // Tier 1: Try Seenly Go Backend Upload
+    // Tier 0: Same-Origin Cloudflare Pages R2 Upload (Zero CORS, Zero Render Sleep, HTTP 206 Range streaming)
+    try {
+        const r2Url = await new Promise((resolve, reject) => {
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('bucket', 'videostories');
+            formData.append('folder', file.type?.startsWith('video/') ? 'videos' : 'images');
+
+            const xhr = new XMLHttpRequest();
+            if (onProgress) {
+                xhr.upload.addEventListener('progress', (e) => {
+                    if (e.lengthComputable) onProgress({ progress: (e.loaded / e.total) * 100 });
+                });
+            }
+            xhr.addEventListener('load', () => {
+                try {
+                    const response = JSON.parse(xhr.responseText);
+                    if (xhr.status >= 200 && xhr.status < 300 && response?.data?.url) {
+                        resolve(response.data.url);
+                    } else {
+                        reject(new Error(response?.error || `Cloudflare R2 returned ${xhr.status}`));
+                    }
+                } catch {
+                    reject(new Error('Invalid response from /api/media/upload'));
+                }
+            });
+            xhr.addEventListener('error', () => reject(new Error('Network error on Cloudflare R2 upload')));
+            xhr.addEventListener('abort', () => reject(new Error('Cloudflare R2 upload aborted')));
+
+            xhr.open('POST', '/api/media/upload');
+            if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+            xhr.timeout = 45000;
+            xhr.ontimeout = () => reject(new Error('Cloudflare R2 upload timed out'));
+            xhr.send(formData);
+        });
+
+        if (r2Url) {
+            console.log('✅ [Seenly Upload]: Tier 0 Cloudflare R2 upload succeeded:', r2Url);
+            return r2Url;
+        }
+    } catch (err0) {
+        console.warn('⚠️ [Seenly Upload]: Tier 0 Cloudflare R2 skipped, trying Supabase Storage...', err0.message);
+    }
+
+    // Tier 1: Direct Supabase Storage ('media' bucket)
+    try {
+        if (supabase) {
+            const ext = file.name ? file.name.split('.').pop() : (file.type.startsWith('video/') ? 'mp4' : 'jpg');
+            const path = `uploads/${Date.now()}_${Math.random().toString(36).substring(2, 9)}.${ext}`;
+            const { data, error } = await supabase.storage
+                .from('media')
+                .upload(path, file, {
+                    cacheControl: '31536000',
+                    upsert: false
+                });
+            if (!error && data?.path) {
+                const { data: publicUrlData } = supabase.storage.from('media').getPublicUrl(data.path);
+                if (publicUrlData?.publicUrl) {
+                    console.log('✅ [Seenly Upload]: Tier 1 Supabase Storage upload succeeded:', publicUrlData.publicUrl);
+                    return publicUrlData.publicUrl;
+                }
+            }
+        }
+    } catch (err1) {
+        console.warn('⚠️ [Seenly Upload]: Tier 1 Supabase Storage failed, trying Go backend...', err1.message);
+    }
+
+    // Tier 2: Seenly Go Backend Upload
     try {
         const backendUrl = await new Promise((resolve, reject) => {
             const formData = new FormData();
@@ -58,21 +126,20 @@ export const uploadMediaToAppwrite = async (file, bucketId = 'media', onProgress
 
             xhr.open('POST', `${API_URL}/api/upload`);
             if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
-            // Set 30s timeout so it falls back promptly if server is waking up
             xhr.timeout = 30000;
             xhr.ontimeout = () => reject(new Error('Go backend upload timed out'));
             xhr.send(formData);
         });
 
         if (backendUrl) {
-            console.log('✅ [Seenly Upload]: Tier 1 Go backend upload succeeded:', backendUrl);
+            console.log('✅ [Seenly Upload]: Tier 2 Go backend upload succeeded:', backendUrl);
             return backendUrl;
         }
-    } catch (err1) {
-        console.warn('⚠️ [Seenly Upload]: Tier 1 Go backend upload failed, falling back to Tier 2 (Appwrite Cloud)...', err1.message);
+    } catch (err2) {
+        console.warn('⚠️ [Seenly Upload]: Tier 2 Go backend upload failed, falling back to Appwrite...', err2.message);
     }
 
-    // Tier 2: Try Direct Appwrite Cloud Storage
+    // Tier 3: Legacy Appwrite Cloud Storage
     try {
         const fileId = ID.unique();
         const appwriteRes = await appwriteStorage.createFile(
@@ -82,42 +149,12 @@ export const uploadMediaToAppwrite = async (file, bucketId = 'media', onProgress
         );
         if (appwriteRes && appwriteRes.$id) {
             const appwriteFileUrl = `https://nyc.cloud.appwrite.io/v1/storage/buckets/${bucketId || 'media'}/files/${appwriteRes.$id}/view?project=69d60fbe002bae1e32d5`;
-            console.log('✅ [Seenly Upload]: Tier 2 Appwrite Cloud upload succeeded:', appwriteFileUrl);
+            console.log('✅ [Seenly Upload]: Tier 3 Appwrite Cloud upload succeeded:', appwriteFileUrl);
             return appwriteFileUrl;
         }
-    } catch (err2) {
-        console.warn('⚠️ [Seenly Upload]: Tier 2 Appwrite Cloud upload failed, falling back to Tier 3 (Supabase Storage)...', err2.message);
-    }
-
-    // Tier 3: Try Supabase Storage
-    try {
-        if (supabase) {
-            const ext = file.name ? file.name.split('.').pop() : (file.type.startsWith('video/') ? 'mp4' : 'jpg');
-            const path = `uploads/${Date.now()}_${Math.random().toString(36).substring(2, 9)}.${ext}`;
-            const { data, error } = await supabase.storage
-                .from('media')
-                .upload(path, file, {
-                    cacheControl: '3600',
-                    upsert: false
-                });
-            if (!error && data?.path) {
-                const { data: publicUrlData } = supabase.storage.from('media').getPublicUrl(data.path);
-                if (publicUrlData?.publicUrl) {
-                    console.log('✅ [Seenly Upload]: Tier 3 Supabase Storage upload succeeded:', publicUrlData.publicUrl);
-                    return publicUrlData.publicUrl;
-                }
-            }
-        }
     } catch (err3) {
-        console.warn('⚠️ [Seenly Upload]: Tier 3 Supabase Storage failed, falling back to Tier 4...', err3.message);
+        console.warn('⚠️ [Seenly Upload]: All cloud upload tiers failed:', err3.message);
     }
 
-    // Tier 4: Zero Data Loss Object URL Fallback
-    try {
-        const localBlobUrl = URL.createObjectURL(file);
-        console.warn('⚠️ [Seenly Upload]: Cloud tiers unavailable. Using local persistent blob for current session:', localBlobUrl);
-        return localBlobUrl;
-    } catch (err4) {
-        throw new Error('All upload tiers failed. Please check internet connection and try again.');
-    }
+    throw new Error('All upload tiers failed. Please check internet connection and try again.');
 };
