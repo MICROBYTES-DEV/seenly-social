@@ -22,6 +22,25 @@ export async function onRequestPost(context) {
       return Response.json({ success: false, error: 'No media file provided' }, { status: 400 });
     }
 
+    const mime = String(file.type || '').toLowerCase();
+    const isAllowedMime =
+      mime === '' ||
+      ((mime.startsWith('image/') && !mime.includes('svg')) ||
+        mime.startsWith('video/') ||
+        mime.startsWith('audio/') ||
+        mime === 'application/pdf');
+    if (!isAllowedMime) {
+      return Response.json(
+        { success: false, error: `Unsupported or unsafe file type (${mime || 'unknown'})` },
+        { status: 415 }
+      );
+    }
+
+    const maxBytes = 100 * 1024 * 1024; // 100MB safety limit
+    if ((file.size || 0) > maxBytes) {
+      return Response.json({ success: false, error: 'File exceeds 100MB upload limit' }, { status: 413 });
+    }
+
     const bucketChoice = String(formData.get('bucket') || 'videostories').toLowerCase();
     const bucket =
       bucketChoice === 'pyq'

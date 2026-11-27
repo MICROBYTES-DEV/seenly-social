@@ -149,15 +149,24 @@ async function main() {
       const sample = Array.isArray(rows) ? rows[0] : null;
       record('Supabase PYQ Read', res.status === 200 && !!sample?.id, `HTTP ${res.status} (${ms}ms) | sample=${sample?.id || 'none'}`);
 
-      const likesRes = await fetchWithTiming(
-        `${sbUrl}/rest/v1/post_likes?select=id&limit=1`,
-        { headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` } }
+      const [likesRes, cmtRes, postsRes, mediaRes, tracesRes] = await Promise.all([
+        fetchWithTiming(`${sbUrl}/rest/v1/post_likes?select=id&limit=1`, { headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` } }),
+        fetchWithTiming(`${sbUrl}/rest/v1/post_comments?select=id&limit=1`, { headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` } }),
+        fetchWithTiming(`${sbUrl}/rest/v1/posts?select=id&limit=1`, { headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` } }),
+        fetchWithTiming(`${sbUrl}/rest/v1/media_objects?select=id&limit=1`, { headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` } }),
+        fetchWithTiming(`${sbUrl}/rest/v1/audit_traces?select=id&limit=1`, { headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` } }),
+      ]);
+      const tablesOk =
+        likesRes.res.status === 200 &&
+        cmtRes.res.status === 200 &&
+        postsRes.res.status === 200 &&
+        mediaRes.res.status === 200 &&
+        tracesRes.res.status === 200;
+      record(
+        'Supabase Core Schema (posts/media/likes/comments/traces)',
+        tablesOk,
+        `posts=${postsRes.res.status}, media=${mediaRes.res.status}, likes=${likesRes.res.status}, comments=${cmtRes.res.status}, traces=${tracesRes.res.status}`
       );
-      const cmtRes = await fetchWithTiming(
-        `${sbUrl}/rest/v1/post_comments?select=id&limit=1`,
-        { headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` } }
-      );
-      record('Supabase post_likes & post_comments', likesRes.res.status === 200 && cmtRes.res.status === 200, `likes=${likesRes.res.status}, comments=${cmtRes.res.status}`);
 
       if (sample?.id) {
         const cleanSubj = String(sample.subject || '').split('//SEO//')[0].trim().slice(0, 24);

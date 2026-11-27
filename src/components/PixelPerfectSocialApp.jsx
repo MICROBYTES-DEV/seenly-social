@@ -2466,6 +2466,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             token={token}
             adminId={adminId}
             requireValidProfile={requireValidProfile}
+            onRequireLogin={() => setShowLoginModal(true)}
             onNavigateToProfile={(userId) => {
               setSelectedProfileId(userId);
               setActiveTab('profile');

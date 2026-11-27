@@ -58,7 +58,7 @@ const TrashIcon = () => (
   </svg>
 );
 
-export default function CommentsSection({ reelId, userId, adminData, onNavigateToProfile }) {
+export default function CommentsSection({ reelId, userId, adminData, onNavigateToProfile, onCommentCountChange }) {
   const [comments, setComments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [newComment, setNewComment] = useState('');
@@ -74,7 +74,9 @@ export default function CommentsSection({ reelId, userId, adminData, onNavigateT
     setLoading(true);
     try {
       const list = await fetchCommentsCanonical(reelId);
-      setComments(Array.isArray(list) ? list : []);
+      const safeList = Array.isArray(list) ? list : [];
+      setComments(safeList);
+      if (onCommentCountChange) onCommentCountChange(safeList.length);
     } catch (err) {
       console.error('Failed to load comments:', err);
     } finally {
@@ -113,7 +115,11 @@ export default function CommentsSection({ reelId, userId, adminData, onNavigateT
         content: newComment.trim()
       });
 
-      setComments((prev) => [comment, ...prev]);
+      setComments((prev) => {
+        const next = [comment, ...prev];
+        if (onCommentCountChange) onCommentCountChange(next.length);
+        return next;
+      });
       setNewComment('');
 
       // Non-blocking secondary sync to Render backend
