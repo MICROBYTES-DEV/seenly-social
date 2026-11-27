@@ -21,6 +21,7 @@ import VerifiedBadge from './VerifiedBadge';
 import { CLIPS_ICON_WHITE } from './SeenlyClipsIcon';
 import { trackEvent, sendContentReport, sendDeveloperReport } from '../utils/analyticsTracker';
 import { canUserDeleteItem } from '../utils/permanentDelete';
+import { toggleLikeCanonical, normalizePostId } from '../services/postFramework';
 
 const REEL_KEEP_BEHIND = 1; 
 const REEL_PRELOAD_AHEAD = 2;
@@ -749,30 +750,39 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
       onRequireLogin && onRequireLogin();
       return;
     }
-    
-    toggleLike(reelId, initialLikes, isLikedByMe);
+
+    const cleanReelId = normalizePostId(reelId);
+    toggleLike(cleanReelId, initialLikes, isLikedByMe);
 
     try {
-      await fetch(`${GO_API_URL}/api/interactions/like`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify({ target_id: reelId, target_type: 'reel' })
+      await toggleLikeCanonical({
+        postId: cleanReelId,
+        userId: adminId,
+        targetType: 'reel',
+        currentLiked: isLikedByMe,
+        currentCount: initialLikes
       });
 
-      // God Mode Telemetry
+      // Secondary sync to Go Engine + Telemetry (non-blocking)
+      fetch(`${GO_API_URL}/api/interactions/like`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ target_id: cleanReelId, target_type: 'reel' })
+      }).catch(() => {});
+
       fetch(`${GO_API_URL}/api/telemetry`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           user_id: adminId,
-          video_id: reelId,
+          video_id: cleanReelId,
           action_type: 'like'
         })
-      }).catch(e => console.warn('Telemetry error', e));
+      }).catch(() => {});
     } catch (e) {
       console.error(e);
       // Revert on error
-      toggleLike(reelId, initialLikes, !isLikedByMe);
+      toggleLike(cleanReelId, initialLikes, !isLikedByMe);
     }
   };
 

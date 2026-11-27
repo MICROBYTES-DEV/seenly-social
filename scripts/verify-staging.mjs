@@ -149,6 +149,16 @@ async function main() {
       const sample = Array.isArray(rows) ? rows[0] : null;
       record('Supabase PYQ Read', res.status === 200 && !!sample?.id, `HTTP ${res.status} (${ms}ms) | sample=${sample?.id || 'none'}`);
 
+      const likesRes = await fetchWithTiming(
+        `${sbUrl}/rest/v1/post_likes?select=id&limit=1`,
+        { headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` } }
+      );
+      const cmtRes = await fetchWithTiming(
+        `${sbUrl}/rest/v1/post_comments?select=id&limit=1`,
+        { headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` } }
+      );
+      record('Supabase post_likes & post_comments', likesRes.res.status === 200 && cmtRes.res.status === 200, `likes=${likesRes.res.status}, comments=${cmtRes.res.status}`);
+
       if (sample?.id) {
         const cleanSubj = String(sample.subject || '').split('//SEO//')[0].trim().slice(0, 24);
         const deep = await fetchWithTiming(`${BASE_URL}/pyq?paperId=${encodeURIComponent(sample.id)}`);

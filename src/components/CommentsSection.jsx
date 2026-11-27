@@ -8,6 +8,11 @@
 
 import React, { useState, useEffect } from 'react';
 import { generateOfflineAvatar } from './demoData';
+import {
+  fetchCommentsCanonical,
+  addCommentCanonical,
+  deleteCommentCanonical
+} from '../services/postFramework';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 
@@ -65,13 +70,11 @@ export default function CommentsSection({ reelId, userId, adminData, onNavigateT
   }, [reelId]);
 
   const loadComments = async () => {
+    if (!reelId) return;
     setLoading(true);
     try {
-      const res = await fetch(`${API_URL}/api/reels/${reelId}/comments`);
-      if (res.ok) {
-        const data = await res.json();
-        setComments(Array.isArray(data) ? data : []);
-      }
+      const list = await fetchCommentsCanonical(reelId);
+      setComments(Array.isArray(list) ? list : []);
     } catch (err) {
       console.error('Failed to load comments:', err);
     } finally {
@@ -100,7 +103,21 @@ export default function CommentsSection({ reelId, userId, adminData, onNavigateT
 
     setPosting(true);
     try {
-      const res = await fetch(`${API_URL}/api/reels/${reelId}/comments`, {
+      const comment = await addCommentCanonical({
+        postId: reelId,
+        targetType: 'reel',
+        userId: finalUserId,
+        authorName: finalName,
+        authorHandle: '@' + finalHandle.replace(/^@/, ''),
+        authorAvatar: finalAvatar,
+        content: newComment.trim()
+      });
+
+      setComments((prev) => [comment, ...prev]);
+      setNewComment('');
+
+      // Non-blocking secondary sync to Render backend
+      fetch(`${API_URL}/api/reels/${reelId}/comments`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -108,26 +125,12 @@ export default function CommentsSection({ reelId, userId, adminData, onNavigateT
           author_name: finalName,
           author_handle: '@' + finalHandle.replace(/^@/, ''),
           author_avatar: finalAvatar,
-          text: newComment.trim()
+          text: comment.content
         })
-      });
-
-      if (res.ok) {
-        const comment = await res.json();
-        if (comment && (comment._id || comment.id)) {
-          setComments([comment, ...comments]);
-          setNewComment('');
-        } else {
-          console.error('Invalid comment returned from server:', comment);
-          alert('Failed to post comment due to an invalid server response. Please try again.');
-        }
-      } else {
-        console.error('Failed to post comment. Status:', res.status);
-        alert('Failed to post comment. Server returned status: ' + res.status);
-      }
+      }).catch(() => {});
     } catch (err) {
       console.error('Failed to post comment:', err);
-      alert('An error occurred while posting your comment.');
+      alert(err?.message || 'An error occurred while posting your comment.');
     } finally {
       setPosting(false);
     }
@@ -136,13 +139,12 @@ export default function CommentsSection({ reelId, userId, adminData, onNavigateT
   const handleDeleteComment = async (commentId) => {
     if (!window.confirm('Delete this comment?')) return;
     try {
-      const res = await fetch(`${API_URL}/api/reels/${reelId}/comments/${commentId}`, {
+      await deleteCommentCanonical(commentId);
+      setComments((prev) => prev.filter(c => (c._id || c.id) !== commentId));
+      fetch(`${API_URL}/api/reels/${reelId}/comments/${commentId}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${localStorage.getItem('adminToken')}` }
-      });
-      if (res.ok) {
-        setComments(comments.filter(c => c._id !== commentId));
-      }
+      }).catch(() => {});
     } catch (err) {
       console.error('Failed to delete comment:', err);
     }
