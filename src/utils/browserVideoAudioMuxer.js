@@ -11,6 +11,7 @@ export async function mergeVideoAndAudioInBrowser(videoFileOrBlob, audioUrl, opt
     startTime = 0,
     videoVolume = 1,
     musicVolume = 1,
+    filterCss = 'none',
     onProgress = () => {},
     textOverlays = [] // Array of {text, x, y, size, color, font, align} (x and y are percentages 0-100)
   } = options;
@@ -22,16 +23,25 @@ export async function mergeVideoAndAudioInBrowser(videoFileOrBlob, audioUrl, opt
     let recorder = null;
     let cleanupDone = false;
     let rafId = null;
+    let safetyTimer = null;
+    let progressInterval = null;
+    let videoObjectUrl = null;
 
     const cleanup = () => {
       if (cleanupDone) return;
       cleanupDone = true;
       try {
         if (rafId) cancelAnimationFrame(rafId);
+        if (safetyTimer) clearTimeout(safetyTimer);
+        if (progressInterval) clearInterval(progressInterval);
         if (videoEl) {
           videoEl.pause();
           videoEl.removeAttribute('src');
           videoEl.load();
+          if (videoEl.parentNode) videoEl.parentNode.removeChild(videoEl);
+        }
+        if (videoObjectUrl) {
+          URL.revokeObjectURL(videoObjectUrl);
         }
         if (audioEl) {
           audioEl.pause();
@@ -62,7 +72,8 @@ export async function mergeVideoAndAudioInBrowser(videoFileOrBlob, audioUrl, opt
       videoEl.muted = false;
       videoEl.playsInline = true;
       videoEl.crossOrigin = 'anonymous';
-      videoEl.src = URL.createObjectURL(videoFileOrBlob);
+      videoObjectUrl = URL.createObjectURL(videoFileOrBlob);
+      videoEl.src = videoObjectUrl;
 
       // Crucial: Video must be in DOM (even if hidden) for captureStream to work reliably on some browsers
       videoEl.style.position = 'absolute';
@@ -77,25 +88,41 @@ export async function mergeVideoAndAudioInBrowser(videoFileOrBlob, audioUrl, opt
         audioEl.src = audioUrl;
       }
 
-      // Wait for metadata
+      // Wait for metadata with timeout so CORS/network stalls never hang
+      const withTimeout = (promise, ms, label) =>
+        Promise.race([
+          promise,
+          new Promise((_, rej) => setTimeout(() => rej(new Error(`${label} timed out`)), ms)),
+        ]);
+
       const promises = [
-        new Promise((res, rej) => {
-          videoEl.onloadedmetadata = () => {
-            videoEl.style.width = `${videoEl.videoWidth}px`;
-            videoEl.style.height = `${videoEl.videoHeight}px`;
-            res();
-          };
-          videoEl.onerror = () => rej(new Error('Failed to load video metadata'));
-        })
+        withTimeout(
+          new Promise((res, rej) => {
+            videoEl.onloadedmetadata = () => {
+              videoEl.style.width = `${videoEl.videoWidth}px`;
+              videoEl.style.height = `${videoEl.videoHeight}px`;
+              res();
+            };
+            videoEl.onerror = () => rej(new Error('Failed to load video metadata'));
+          }),
+          10000,
+          'Video metadata'
+        ),
       ];
-      
+
       if (audioEl) {
-        promises.push(new Promise((res, rej) => {
-          audioEl.onloadedmetadata = () => res();
-          audioEl.onerror = () => rej(new Error('Failed to load music metadata'));
-        }));
+        promises.push(
+          withTimeout(
+            new Promise((res, rej) => {
+              audioEl.onloadedmetadata = () => res();
+              audioEl.onerror = () => rej(new Error('Failed to load music metadata'));
+            }),
+            8000,
+            'Audio metadata'
+          )
+        );
       }
-      
+
       await Promise.all(promises);
 
       const duration = Math.min(videoEl.duration || 15, 60); // max 60s reel
@@ -124,12 +151,13 @@ export async function mergeVideoAndAudioInBrowser(videoFileOrBlob, audioUrl, opt
         }
       }
 
-      // 5. Capture Video Stream (Direct or via Canvas for text overlays)
+      // 5. Capture Video Stream (Direct or via Canvas for filters & text overlays)
       let videoStream = null;
       let canvas = null;
       let ctx = null;
+      const needsCanvasBurn = (textOverlays && textOverlays.length > 0) || (filterCss && filterCss !== 'none');
 
-      if (textOverlays && textOverlays.length > 0) {
+      if (needsCanvasBurn) {
         canvas = document.createElement('canvas');
         canvas.width = videoEl.videoWidth || 720;
         canvas.height = videoEl.videoHeight || 1280;
@@ -137,7 +165,9 @@ export async function mergeVideoAndAudioInBrowser(videoFileOrBlob, audioUrl, opt
 
         const drawFrame = () => {
           if (videoEl.paused || videoEl.ended) return;
+          ctx.filter = filterCss && filterCss !== 'none' ? filterCss : 'none';
           ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+          ctx.filter = 'none';
           
           textOverlays.forEach(overlay => {
             const fontScale = canvas.width / 1080; // Scale font relative to HD width
@@ -232,10 +262,16 @@ export async function mergeVideoAndAudioInBrowser(videoFileOrBlob, audioUrl, opt
       if (audioEl) playPromises.push(audioEl.play());
       await Promise.all(playPromises);
 
-      // Progress Tracker
-      const interval = setInterval(() => {
+      // Progress Tracker + Safety Timeout
+      safetyTimer = setTimeout(() => {
+        if (recorder && recorder.state === 'recording') {
+          recorder.stop();
+        }
+      }, Math.ceil((duration + 8) * 1000));
+
+      progressInterval = setInterval(() => {
         if (!videoEl || videoEl.paused || videoEl.ended) {
-          clearInterval(interval);
+          clearInterval(progressInterval);
           return;
         }
         const current = videoEl.currentTime || 0;
@@ -243,7 +279,7 @@ export async function mergeVideoAndAudioInBrowser(videoFileOrBlob, audioUrl, opt
         onProgress(pct);
 
         if (current >= duration) {
-          clearInterval(interval);
+          clearInterval(progressInterval);
           if (recorder && recorder.state === 'recording') {
             recorder.stop();
           }
@@ -251,7 +287,7 @@ export async function mergeVideoAndAudioInBrowser(videoFileOrBlob, audioUrl, opt
       }, 200);
 
       videoEl.onended = () => {
-        clearInterval(interval);
+        clearInterval(progressInterval);
         if (recorder && recorder.state === 'recording') {
           recorder.stop();
         }
