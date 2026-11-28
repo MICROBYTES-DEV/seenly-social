@@ -112,6 +112,13 @@ ALTER TABLE public.posts DROP CONSTRAINT IF EXISTS posts_canonical_author_chk;
 ALTER TABLE public.posts ADD CONSTRAINT posts_canonical_author_chk
   CHECK (public.is_canonical_user_id(author_id) AND NOT public.is_banned_display_name(author_name));
 
+ALTER TABLE public.posts DROP CONSTRAINT IF EXISTS posts_author_handle_chk;
+ALTER TABLE public.posts ADD CONSTRAINT posts_author_handle_chk
+  CHECK (
+    author_handle ~* '^@?[a-z0-9_.-]{2,40}$'
+    AND lower(replace(author_handle, '@', '')) !~* '^(anon|custom|dev|usr|creator|fake|demo|temp|test|guest)[_-]'
+  );
+
 ALTER TABLE public.posts DROP CONSTRAINT IF EXISTS posts_persistent_media_chk;
 ALTER TABLE public.posts ADD CONSTRAINT posts_persistent_media_chk
   CHECK (coalesce(media_url, '') !~* '^(blob:|javascript:)' AND coalesce(cover_url, '') !~* '^(blob:|javascript:)');
@@ -124,6 +131,10 @@ ALTER TABLE public.post_comments DROP CONSTRAINT IF EXISTS post_comments_canonic
 ALTER TABLE public.post_comments ADD CONSTRAINT post_comments_canonical_user_chk
   CHECK (public.is_canonical_user_id(user_id) AND NOT public.is_banned_display_name(author_name) AND char_length(btrim(content)) BETWEEN 1 AND 2000);
 
+ALTER TABLE public.post_comments DROP CONSTRAINT IF EXISTS post_comments_handle_chk;
+ALTER TABLE public.post_comments ADD CONSTRAINT post_comments_handle_chk
+  CHECK (author_handle ~* '^@?[a-z0-9_.-]{2,40}$' AND lower(replace(author_handle, '@', '')) !~* '^(anon|custom|dev|usr|creator|fake|demo|temp|test|guest)[_-]');
+
 ALTER TABLE public.post_likes DROP CONSTRAINT IF EXISTS post_likes_canonical_user_chk;
 ALTER TABLE public.post_likes ADD CONSTRAINT post_likes_canonical_user_chk
   CHECK (public.is_canonical_user_id(user_id));
@@ -132,9 +143,25 @@ ALTER TABLE public.atoms DROP CONSTRAINT IF EXISTS atoms_canonical_author_chk;
 ALTER TABLE public.atoms ADD CONSTRAINT atoms_canonical_author_chk
   CHECK (public.is_canonical_user_id(author_id) AND NOT public.is_banned_display_name(author_name) AND char_length(btrim(content)) BETWEEN 1 AND 2000);
 
+ALTER TABLE public.atoms DROP CONSTRAINT IF EXISTS atoms_hierarchy_chk;
+ALTER TABLE public.atoms ADD CONSTRAINT atoms_hierarchy_chk
+  CHECK ((depth = 0 AND parent_id IS NULL) OR (depth > 0 AND parent_id IS NOT NULL));
+
 ALTER TABLE public.atom_likes DROP CONSTRAINT IF EXISTS atom_likes_canonical_user_chk;
 ALTER TABLE public.atom_likes ADD CONSTRAINT atom_likes_canonical_user_chk
   CHECK (public.is_canonical_user_id(user_id));
+
+ALTER TABLE public.user_login_records DROP CONSTRAINT IF EXISTS user_login_records_canonical_chk;
+ALTER TABLE public.user_login_records ADD CONSTRAINT user_login_records_canonical_chk
+  CHECK (public.is_canonical_user_id(user_id));
+
+ALTER TABLE public.pyq_documents DROP CONSTRAINT IF EXISTS pyq_documents_url_chk;
+ALTER TABLE public.pyq_documents ADD CONSTRAINT pyq_documents_url_chk
+  CHECK (file_url ~* '^https?://' AND file_url !~* '^(blob:|javascript:)');
+
+ALTER TABLE public.saved_music DROP CONSTRAINT IF EXISTS saved_music_url_chk;
+ALTER TABLE public.saved_music ADD CONSTRAINT saved_music_url_chk
+  CHECK (audio_url ~* '^https?://' AND audio_url !~* '^(blob:|javascript:)');
 
 ALTER TABLE public.user_account_settings DROP CONSTRAINT IF EXISTS user_account_settings_canonical_chk;
 ALTER TABLE public.user_account_settings ADD CONSTRAINT user_account_settings_canonical_chk
@@ -215,21 +242,22 @@ BEGIN
     ALTER TABLE public.user_follows ADD CONSTRAINT fk_user_follows_following_profile
       FOREIGN KEY (following_id) REFERENCES public.profiles(id) ON UPDATE CASCADE ON DELETE CASCADE;
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_chat_participants_user_profile') THEN
-    ALTER TABLE public.chat_participants ADD CONSTRAINT fk_chat_participants_user_profile
-      FOREIGN KEY (user_id) REFERENCES public.profiles(id) ON UPDATE CASCADE ON DELETE CASCADE;
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_messages_sender_profile') THEN
-    ALTER TABLE public.messages ADD CONSTRAINT fk_messages_sender_profile
-      FOREIGN KEY (sender_id) REFERENCES public.profiles(id) ON UPDATE CASCADE ON DELETE CASCADE;
-  END IF;
 END $$;
 
--- 4. JSONB Collection Guard Trigger (Protects legacy collections table & stops bloat/fake docs)
+-- 4. Covering Indexes for Foreign Keys (fixes unindexed FK performance lints)
+CREATE INDEX IF NOT EXISTS idx_chat_participants_user_id ON public.chat_participants (user_id);
+CREATE INDEX IF NOT EXISTS idx_messages_chat_created ON public.messages (chat_id, created_at ASC);
+CREATE INDEX IF NOT EXISTS idx_messages_sender_id ON public.messages (sender_id);
+CREATE INDEX IF NOT EXISTS idx_post_comments_user_id ON public.post_comments (user_id);
+CREATE INDEX IF NOT EXISTS idx_atoms_author_id ON public.atoms (author_id);
+CREATE INDEX IF NOT EXISTS idx_atom_likes_user_id ON public.atom_likes (user_id);
+CREATE INDEX IF NOT EXISTS idx_user_follows_follower ON public.user_follows (follower_id);
+
+-- 5. JSONB Collection Guard Trigger (Protects legacy collections table & stops bloat/fake docs)
 CREATE OR REPLACE FUNCTION public.guard_collections_integrity()
 RETURNS trigger
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 SET search_path = ''
 AS $$
 DECLARE
@@ -301,3 +329,5 @@ CREATE TRIGGER trg_guard_collections_integrity
   BEFORE INSERT OR UPDATE ON public.collections
   FOR EACH ROW
   EXECUTE FUNCTION public.guard_collections_integrity();
+
+REVOKE ALL ON FUNCTION public.guard_collections_integrity() FROM PUBLIC, anon, authenticated;
