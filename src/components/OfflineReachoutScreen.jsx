@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { WifiOff, RefreshCw, Mail, ShieldCheck, Globe, MessageSquare, Sparkles } from 'lucide-react';
+import { WifiOff, RefreshCw, Mail, ShieldCheck, Globe, Copy, Check, Eye } from 'lucide-react';
 import seenlyLogo from '../assets/seenly-logo.png';
 
 export default function OfflineReachoutScreen({ onRetry, onBypassOffline }) {
@@ -21,7 +21,7 @@ export default function OfflineReachoutScreen({ onRetry, onBypassOffline }) {
       if (navigator.onLine && onRetry) {
         onRetry();
       }
-    }, 1000);
+    }, 900);
   };
 
   const handleCopyEmail = () => {
@@ -29,118 +29,115 @@ export default function OfflineReachoutScreen({ onRetry, onBypassOffline }) {
       navigator.clipboard.writeText('vipno1official@gmail.com');
       setIsCopied(true);
       setTimeout(() => setIsCopied(false), 2000);
-    } catch (e) {}
+    } catch (_) {}
   };
 
   return (
-    <div className="min-h-[100dvh] w-full bg-[#FAF7EE] flex flex-col justify-between items-center p-6 font-sans relative overflow-x-hidden select-none">
-      {/* Background Ambient Glows */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[500px] h-[300px] bg-gradient-to-b from-purple-200/40 via-amber-100/30 to-transparent blur-3xl pointer-events-none" />
-      <div className="absolute bottom-0 right-0 w-[350px] h-[350px] bg-gradient-to-tl from-purple-300/20 via-pink-200/20 to-transparent blur-3xl pointer-events-none" />
-
-      {/* Top Header */}
-      <div className="w-full max-w-lg flex items-center justify-between z-10 pt-2">
-        <div className="flex items-center gap-2">
-          <img src={seenlyLogo} alt="Seenly" className="h-8 object-contain mix-blend-multiply" />
-        </div>
-        <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 border border-red-200 text-red-600 text-xs font-bold shadow-xs">
-          <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
+    <div className="min-h-[100dvh] w-full bg-[#FAF7EE] flex flex-col justify-between items-center px-5 py-4 font-sans relative overflow-x-hidden select-none">
+      {/* Top Bar */}
+      <header className="w-full max-w-md flex items-center justify-between pt-1 pb-2 border-b border-[#2B2315]/10">
+        <img src={seenlyLogo} alt="Seenly" className="h-7 object-contain mix-blend-multiply" />
+        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-red-500/[0.08] border border-red-500/20 text-red-700 text-[11px] font-mono font-semibold uppercase tracking-wider">
+          <span className="w-1.5 h-1.5 rounded-full bg-red-600" />
           <span>Offline</span>
         </div>
-      </div>
+      </header>
 
-      {/* Center Main Card */}
-      <div className="w-full max-w-lg my-auto py-8 z-10 flex flex-col items-center text-center">
-        {/* Animated Icon Container */}
-        <div className="relative mb-6">
-          <div className="w-24 h-24 rounded-3xl bg-gradient-to-tr from-[#3A125E] to-[#6B21A8] flex items-center justify-center shadow-xl shadow-purple-900/15 border-2 border-white">
-            <WifiOff size={44} className="text-amber-300 animate-pulse" strokeWidth={2.2} />
+      {/* Main Enterprise Card */}
+      <main className="w-full max-w-md my-auto py-4 flex flex-col items-center">
+        <div className="w-full bg-white rounded-2xl border border-[#2B2315]/12 shadow-[0_4px_20px_rgba(30,24,14,0.05)] p-5 sm:p-6 flex flex-col items-center text-center">
+          <div className="w-12 h-12 rounded-xl bg-[#3A125E] text-white flex items-center justify-center mb-4 shadow-sm">
+            <WifiOff size={22} strokeWidth={2} />
           </div>
-          <div className="absolute -bottom-2 -right-2 w-9 h-9 rounded-full bg-white shadow-md border border-gray-100 flex items-center justify-center">
-            <ShieldCheck size={20} className="text-emerald-500" strokeWidth={2.5} />
-          </div>
-        </div>
 
-        {/* Headings */}
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1F0A33] tracking-tight mb-2">
-          इंटरनेट कनेक्शन उपलब्ध नहीं है
-        </h1>
-        <p className="text-sm sm:text-base text-gray-600 max-w-md leading-relaxed mb-6 font-medium">
-          Seenly Social ke 24h Velocity clips, creator routines aur encrypted messaging ko load karne ke liye internet connection zaroori hai.
-        </p>
+          <h1 className="text-lg sm:text-xl font-bold text-[#1E180E] tracking-tight">
+            No Internet Connection
+          </h1>
+          <p className="text-[13px] text-[#2B2315]/65 leading-relaxed mt-1.5 max-w-sm">
+            Unable to connect to Seenly services. Check your network connection to sync live feeds, clips, and encrypted messages.
+          </p>
 
-        {/* Action Button: Check & Reconnect */}
-        <div className="w-full max-w-sm flex flex-col gap-3">
-          <button
-            onClick={handleCheckConnection}
-            disabled={isChecking}
-            className="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-[#3A125E] to-[#5B1A96] hover:from-[#4A1778] hover:to-[#6C1EB2] text-white font-extrabold text-[15px] shadow-lg shadow-purple-900/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer"
-          >
-            <RefreshCw size={18} className={isChecking ? 'animate-spin' : ''} />
-            <span>{isChecking ? 'Checking Connection...' : 'पुनः प्रयास करें (Check Connection)'}</span>
-          </button>
-
-          {onBypassOffline && (
+          {/* Primary & Secondary Actions */}
+          <div className="w-full flex flex-col gap-2.5 mt-5">
             <button
-              onClick={onBypassOffline}
-              className="w-full py-2.5 px-4 rounded-xl bg-white/70 hover:bg-white text-gray-700 text-xs font-bold border border-gray-200 transition-all cursor-pointer"
+              type="button"
+              onClick={handleCheckConnection}
+              disabled={isChecking}
+              className="w-full h-11 px-4 rounded-xl bg-[#3A125E] hover:bg-[#4c197b] text-white font-semibold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 whitespace-nowrap"
             >
-              📱 ऑफलाइन कैश्ड डेमो प्रीव्यू देखें (Cached Preview)
+              <RefreshCw size={15} className={isChecking ? 'animate-spin' : ''} />
+              <span>{isChecking ? 'Checking Connection...' : 'Retry Connection'}</span>
             </button>
-          )}
+
+            {onBypassOffline && (
+              <button
+                type="button"
+                onClick={onBypassOffline}
+                className="w-full h-10 px-4 rounded-xl bg-[#FAF7EE] hover:bg-[#f2ede0] text-[#1E180E] text-xs font-semibold border border-[#2B2315]/15 transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+              >
+                <Eye size={14} className="text-[#3A125E]" />
+                <span>Continue in Cached Preview</span>
+              </button>
+            )}
+          </div>
         </div>
 
-        {/* Reach Out / Support Card */}
-        <div className="w-full max-w-sm mt-8 bg-white/90 backdrop-blur-md rounded-2xl p-4 border border-gray-200/80 shadow-xs flex flex-col gap-3 text-left">
-          <div className="flex items-center gap-2">
-            <Sparkles size={16} className="text-[#3A125E]" />
-            <span className="text-xs font-black uppercase text-[#3A125E] tracking-wider">
-              Reach Out & Support
-            </span>
+        {/* Support & Service Details */}
+        <div className="w-full mt-3.5 bg-white rounded-2xl border border-[#2B2315]/12 p-4 shadow-[0_2px_10px_rgba(30,24,14,0.03)]">
+          <div className="flex items-center justify-between pb-2.5 mb-2.5 border-b border-[#2B2315]/10">
+            <div className="flex items-center gap-1.5">
+              <ShieldCheck size={14} className="text-[#3A125E]" />
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#1E180E]">
+                Service &amp; Support
+              </span>
+            </div>
+            <span className="text-[10px] font-mono text-[#2B2315]/50 uppercase">Seenly Social</span>
           </div>
 
-          <div className="flex flex-col gap-2 pt-1 border-t border-gray-100">
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-gray-500 font-medium">Creator & Founder:</span>
-              <span className="font-bold text-gray-900">Preetam Vidrohi</span>
+          <div className="flex flex-col gap-2 text-xs">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-[#2B2315]/55 font-medium shrink-0">Maintainer</span>
+              <span className="font-semibold text-[#1E180E] truncate">Preetam Vidrohi</span>
             </div>
-            
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-gray-500 font-medium">Official Email:</span>
-              <button 
+
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-[#2B2315]/55 font-medium shrink-0">Support Email</span>
+              <button
+                type="button"
                 onClick={handleCopyEmail}
-                className="font-bold text-purple-700 hover:text-purple-900 underline flex items-center gap-1 cursor-pointer"
-                title="Click to copy email"
+                className="font-semibold text-[#3A125E] hover:underline flex items-center gap-1.5 cursor-pointer truncate"
+                title="Copy support email"
               >
-                <Mail size={12} />
-                <span>{isCopied ? 'Copied!' : 'vipno1official@gmail.com'}</span>
+                <Mail size={12} className="shrink-0" />
+                <span className="truncate">{isCopied ? 'Copied to clipboard' : 'vipno1official@gmail.com'}</span>
+                {isCopied ? <Check size={12} className="text-emerald-600 shrink-0" /> : <Copy size={11} className="opacity-60 shrink-0" />}
               </button>
             </div>
 
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-gray-500 font-medium">Online Live Portal:</span>
-              <a 
-                href="https://www.seenly.social" 
-                target="_blank" 
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-[#2B2315]/55 font-medium shrink-0">Web Portal</span>
+              <a
+                href="https://www.seenly.social"
+                target="_blank"
                 rel="noreferrer"
-                className="font-bold text-blue-600 hover:underline flex items-center gap-1"
+                className="font-semibold text-[#3A125E] hover:underline flex items-center gap-1.5 shrink-0"
               >
                 <Globe size={12} />
-                <span>seenly.social</span>
+                <span>www.seenly.social</span>
               </a>
             </div>
           </div>
         </div>
-      </div>
+      </main>
 
-      {/* Bottom Footer Info */}
-      <div className="w-full max-w-lg text-center z-10 py-3 border-t border-gray-200/60 flex flex-col sm:flex-row items-center justify-between gap-1 text-[11px] text-gray-500 font-medium">
-        <span>Seenly Social • Zero-Knowledge E2EE</span>
-        <span className="text-emerald-700 font-semibold flex items-center gap-1">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
-          Auto-reconnects when online
+      {/* Footer */}
+      <footer className="w-full max-w-md py-2.5 border-t border-[#2B2315]/10 flex items-center justify-between gap-2 text-[11px] text-[#2B2315]/55 font-medium">
+        <span>Zero-Knowledge E2EE</span>
+        <span className="text-emerald-700 font-semibold flex items-center gap-1.5">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 inline-block" />
+          Auto-reconnect active
         </span>
-      </div>
+      </footer>
     </div>
   );
 }

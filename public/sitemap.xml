@@ -61,6 +61,18 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://www.seenly.social/pyq?paperId=cc23c9d7-6fda-41c1-a743-5063cbcc002d</loc>
+    <lastmod>2026-11-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.seenly.social/pyq?paperId=a3c3359c-1b1b-47b6-ad89-b65e072524a9</loc>
+    <lastmod>2026-11-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
     <loc>https://www.seenly.social/pyq?paperId=0013d44d-fc49-4dea-8ff2-17f5ec61b369</loc>
     <lastmod>2026-11-28</lastmod>
     <changefreq>weekly</changefreq>
@@ -3044,18 +3056,6 @@
   </url>
   <url>
     <loc>https://www.seenly.social/pyq?paperId=7962ce04-cf67-4940-9c14-2044974130e9</loc>
-    <lastmod>2026-11-27</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
-  </url>
-  <url>
-    <loc>https://www.seenly.social/pyq?paperId=c1819230-2b65-489a-b936-b37564463b08</loc>
-    <lastmod>2026-11-27</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
-  </url>
-  <url>
-    <loc>https://www.seenly.social/pyq?paperId=bc4f0475-ba96-40ea-bb55-b3f7796b3a1d</loc>
     <lastmod>2026-11-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
