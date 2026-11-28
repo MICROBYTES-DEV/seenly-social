@@ -1,4 +1,5 @@
 import React, { useState, useEffect, Suspense, lazy } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import './App.css';
 import PixelPerfectSocialApp from './components/PixelPerfectSocialApp';
 import { useNativeSetup } from './hooks/useNativeSetup';
@@ -10,6 +11,16 @@ const DeveloperControlPanel = lazy(() => import('./components/DeveloperControlPa
 const FirebaseLogin = lazy(() => import('./components/FirebaseLogin'));
 const OfflineReachoutScreen = lazy(() => import('./components/OfflineReachoutScreen'));
 const AnalyticsDashboard = lazy(() => import('./components/AnalyticsDashboard'));
+
+const seenlyQueryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 15000,
+      refetchOnWindowFocus: false,
+      retry: 1,
+    },
+  },
+});
 
 function App() {
   useNativeSetup();
@@ -168,13 +179,13 @@ function App() {
   }
 
   return (
-    <>
+    <QueryClientProvider client={seenlyQueryClient}>
       <SeenlyGlobalNotifier />
       <GlobalNetworkMonitor />
       <div style={{ position: 'relative', zIndex: 1 }} className={`app-root-container ${viewMode === 'phone' ? 'use-phone-layout' : 'use-desktop-layout'}`}>
         <PixelPerfectSocialApp viewMode={viewMode} setViewMode={handleToggleViewMode} />
       </div>
-    </>
+    </QueryClientProvider>
   );
 }
 

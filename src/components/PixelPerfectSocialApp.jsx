@@ -1,5 +1,6 @@
 import { initVisitorTracking } from '../utils/visitorTracker';
 import { normalizePostId, toggleLikeCanonical, fetchPostLikesMap } from '../services/postFramework';
+import { fetchAtomCountsMap } from '../services/atomEngine';
 /**
  * @project Seenly Social (Dencewance) Open Source Client
  * @license GPL-3.0
@@ -1004,6 +1005,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     }
   }, [adminId]);
 
+  const [atomCounts, setAtomCounts] = useState({});
+
   useEffect(() => {
     const ids = (feed || []).map(normalizePostId).filter(Boolean);
     if (ids.length === 0) return;
@@ -1011,6 +1014,11 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     fetchPostLikesMap(ids, adminId || localStorage.getItem('adminId') || '').then((map) => {
       if (!cancelled && map && Object.keys(map).length > 0) {
         setPostLikes((prev) => ({ ...prev, ...map }));
+      }
+    });
+    fetchAtomCountsMap(ids).then((counts) => {
+      if (!cancelled && counts) {
+        setAtomCounts((prev) => ({ ...prev, ...counts }));
       }
     });
     return () => { cancelled = true; };
@@ -2059,9 +2067,9 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                 }
               `}</style>
               <div className="mx-2.5 mb-1.5 px-2.5 py-[3.5px] rounded-md border border-[#2B2315]/20 bg-[#2B2315]/[0.04] inline-flex items-center self-start">
-                <h2 className="text-[#1E180E] font-mono font-extrabold text-[11.5px] tracking-[0.08em] uppercase flex items-center gap-1.5 leading-none m-0">
-                  <Sparkles size={11} strokeWidth={2.6} className="text-[#3A125E] shrink-0" />
-                  <span>Aura Status</span>
+                <h2 className="text-[#1E180E] font-sans font-black text-[11.5px] tracking-[0.11em] uppercase flex items-center gap-1.5 leading-none m-0" style={{ fontWeight: 900 }}>
+                  <Sparkles size={11} strokeWidth={2.7} className="text-[#3A125E] shrink-0" />
+                  <span style={{ fontWeight: 900 }}>Aura Status</span>
                 </h2>
               </div>
 
@@ -2350,15 +2358,13 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                           <button 
                             onClick={(e) => {
                               e.stopPropagation();
-                              requireValidProfile(() => {
-                                setActiveThreadPost(post);
-                              });
+                              setActiveThreadPost(post);
                             }}
-                            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 hover:text-black transition-all group"
+                            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 hover:text-black transition-all group cursor-pointer"
                           >
-                            <Atom size={16} strokeWidth={2} className="text-gray-500 group-hover:text-black transition-colors" />
+                            <Atom size={16} strokeWidth={2} className="text-[#3A125E] group-hover:text-black transition-colors" />
                             <span className="text-[12.5px] font-bold tracking-tight">
-                              {post.threadsCount || 0} Atoms
+                              {atomCounts[post.id || post._id] ?? post.threadsCount ?? 0} Atoms
                             </span>
                           </button>
                         </div>
@@ -3306,6 +3312,10 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           }}
           onCommentAdded={() => {
             const postId = activeThreadPost.id || activeThreadPost._id;
+            setAtomCounts((prev) => ({
+              ...prev,
+              [postId]: (prev[postId] ?? activeThreadPost.threadsCount ?? 0) + 1,
+            }));
             const updatePostCount = (prev) => prev.map(p => {
               if ((p.id || p._id) === postId) {
                 return { ...p, threadsCount: (p.threadsCount || 0) + 1 };
