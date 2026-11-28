@@ -155,11 +155,22 @@ const AdvancedVideoPlayer = ({
       return;
     }
 
+    const unmuteIfPaused = () => {
+      if (isMuted || videoRef.current.muted) {
+        setIsMuted(false);
+        globalMutedState = false;
+        videoRef.current.muted = false;
+        window.dispatchEvent(new CustomEvent('sync-video-mute', { detail: { muted: false } }));
+      }
+    };
+
     if (isEnded) {
       videoRef.current.currentTime = 0;
       setIsEnded(false);
+      unmuteIfPaused();
       videoRef.current.play().catch(err => console.log('Play prevented:', err));
     } else if (videoRef.current.paused) {
+      unmuteIfPaused();
       videoRef.current.play().catch(err => console.log('Play prevented:', err));
     } else {
       videoRef.current.pause();
@@ -349,16 +360,17 @@ const AdvancedVideoPlayer = ({
           disablePictureInPicture
           disableRemotePlayback
           onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); return false; }}
-          preload={isVisible || userActivated ? 'auto' : 'metadata'}
+          preload={isVisible || userActivated ? 'auto' : 'auto'}
           loop={minimal || isGifMode || loop}
           muted={isGifMode ? true : isMuted}
           playsInline
           webkit-playsinline="true"
           onTimeUpdate={updateProgress}
           onLoadedMetadata={() => {
+            setIsLoading(false);
             if (!safePoster && videoRef.current && videoRef.current.currentTime === 0 && !isPlaying && !isGifMode) {
               try {
-                videoRef.current.currentTime = 0.2;
+                videoRef.current.currentTime = 0.25;
                 hasSeekedForPoster.current = true;
               } catch (_) {}
             }
@@ -395,16 +407,8 @@ const AdvancedVideoPlayer = ({
           onError={(e) => { console.error('Video load error:', e.target.error); setIsLoading(false); }}
         />
 
-        {/* Silent GIF Jhalak Badge */}
-        {!minimal && isGifMode && (
-          <div className="absolute top-3 left-3 z-20 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-md border border-white/15 pointer-events-none shadow-sm">
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-            <span className="text-[10px] font-black tracking-wider uppercase text-white">GIF • Jhalak</span>
-          </div>
-        )}
-
-        {/* Play/Pause/Replay Center Indicator (only when paused or user-controlled, never obscuring active GIF loop) */}
-        {!minimal && (!isPlaying || isEnded) && (!isGifMode || !isPlaying) && !isLoading && (
+        {/* Play/Pause/Replay Center Indicator (visible whenever paused or ended) */}
+        {!minimal && (!isPlaying || isEnded) && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/15 transition-opacity duration-300 pointer-events-none z-10">
             <div className="w-14 h-14 rounded-full bg-black/50 backdrop-blur-md border border-white/25 flex items-center justify-center text-white shadow-lg">
               {isEnded ? (
@@ -440,14 +444,15 @@ const AdvancedVideoPlayer = ({
           </button>
         )}
 
-        {/* Sound / Full Playback Trigger Button (Bottom Right) */}
+        {/* Mute / Unmute Button (Bottom Right) */}
         {!minimal && (
           <button 
+            type="button"
             onClick={toggleMute} 
-            className="absolute bottom-3 right-3 px-2.5 py-1.5 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-white/95 hover:text-white flex items-center gap-1.5 text-[10px] font-bold drop-shadow-md transition-all z-20 cursor-pointer"
+            aria-label={isMuted ? 'Unmute video' : 'Mute video'}
+            className="absolute bottom-3 right-3 p-2 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-white/95 hover:text-white flex items-center justify-center drop-shadow-md transition-all z-20 cursor-pointer"
           >
-            {isGifMode || isMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-            {isGifMode && <span>Tap for Sound</span>}
+            {isMuted ? <VolumeX size={15} /> : <Volume2 size={15} />}
           </button>
         )}
       </div>

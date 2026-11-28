@@ -4876,7 +4876,9 @@ body.standalone-mode .reel-top-overlay {
 
 .reel-creator-line button,
 .reel-bottom-info button,
-.reel-bottom-info a {
+.reel-bottom-info a,
+.reel-hashtag-row span,
+.reel-hashtag-row button {
   pointer-events: auto;
   position: relative;
   z-index: 120;

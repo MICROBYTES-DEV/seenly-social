@@ -1,410 +1,615 @@
 /**
- * @project Seenly Social (Dencewance) Open Source Client
- * @license GPL-3.0
- * @copyright (c) 2026 Microbytes / Seenly Social.
- * @notice The core backend services, algorithms, and databases are proprietary.
- * This client is designed to interface exclusively with the official Seenly infrastructure.
+ * @project Seenly Social - Connected Atoms & Molecules Discussion Tree
+ * Powered by @tanstack/react-query, Zod validation, and Supabase Realtime.
  */
-
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  Heart, MessageSquare, Repeat2, Send, MoreHorizontal, 
-  ArrowLeft, CheckCircle2, ShieldAlert
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  Heart,
+  MessageSquare,
+  ArrowLeft,
+  Atom,
+  Trash2,
+  ChevronDown,
+  ChevronUp,
+  Send,
+  X,
+  CornerDownRight,
 } from 'lucide-react';
-
 import VerifiedBadge from './VerifiedBadge';
+import {
+  buildAtomTree,
+  fetchPostAtomsTree,
+  createAtomNode,
+  toggleAtomLike,
+  deleteAtomNode,
+  subscribeToPostAtoms,
+} from '../services/atomEngine';
+import { renderTextWithTags } from '../utils/textParser';
+import { syncPostHashtags } from '../services/hashtagService';
 
-const REAL_ADMIN_AVATAR = 'https://pub-f318f227f2464969905ca4cee570d998.r2.dev/users/avatars/1784517782444-873386971.png';
+const REAL_ADMIN_AVATAR =
+  'https://pub-f318f227f2464969905ca4cee570d998.r2.dev/users/avatars/1784517782444-873386971.png';
 
 const resolveMediaUrl = (url, nameOrHandle = '') => {
   if (!url || typeof url !== 'string' || url === 'null' || url === 'undefined' || url.includes('placeholder')) {
     const cleanName = String(nameOrHandle || '').toLowerCase();
-    if (cleanName.includes('preetam') || cleanName.includes('seenly') || cleanName.includes('vipno') || cleanName.includes('admin') || cleanName.includes('vidrohi')) {
+    if (
+      cleanName.includes('preetam') ||
+      cleanName.includes('seenly') ||
+      cleanName.includes('vipno') ||
+      cleanName.includes('admin') ||
+      cleanName.includes('vidrohi')
+    ) {
       return REAL_ADMIN_AVATAR;
     }
     return '';
   }
-  if (url.includes('photo-1500648767791')) {
-    return REAL_ADMIN_AVATAR;
-  }
+  if (url.includes('photo-1500648767791')) return REAL_ADMIN_AVATAR;
   if (url.startsWith('http') || url.startsWith('//') || url.startsWith('data:')) return url;
   const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
   return `${API_URL}${url.startsWith('/') ? '' : '/'}${url}`;
 };
 
-export default function ThreadsView({ post, onClose, adminData, allUsers = [], onLikeToggle, isLiked, initialLikesCount, requireValidProfile, onCommentAdded }) {
+const formatRelativeTime = (iso) => {
+  if (!iso) return 'now';
+  const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+  if (diffSec < 60) return 'now';
+  if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m`;
+  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h`;
+  return `${Math.floor(diffSec / 86400)}d`;
+};
+
+function AtomBranchNode({
+  node,
+  depth = 0,
+  getUserProfile,
+  currentUserId,
+  likedIds,
+  replyTarget,
+  collapsedMap,
+  onToggleCollapse,
+  onReply,
+  onLike,
+  onDelete,
+  onHashtagClick,
+  onMentionClick,
+}) {
+  const profile = getUserProfile(node.author_id, {
+    name: node.author_name || 'Seenly User',
+    username: node.author_handle || 'user',
+    avatar: node.avatar_url,
+    badge: null,
+  });
+
+  const children = node.children || [];
+  const hasChildren = children.length > 0;
+  const isCollapsed = !!collapsedMap[node.id];
+  const isLiked = likedIds.has(node.id);
+  const isOwner = Boolean(currentUserId && node.author_id === currentUserId);
+  const isReplyTarget = replyTarget?.id === node.id;
+  const avatarUrl =
+    resolveMediaUrl(profile.avatar || node.avatar_url, profile.username || profile.name) ||
+    `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.name || 'U')}&background=3A125E&color=fff`;
+
+  return (
+    <div className={depth === 0 ? 'border-b border-[#2B2315]/10 px-4 py-3.5' : 'mt-2.5 pl-3.5 border-l-2 border-[#3A125E]/20'}>
+      <div className={`flex gap-2.5 rounded-xl transition-colors ${isReplyTarget ? 'bg-[#3A125E]/[0.06] p-2 -mx-2' : ''}`}>
+        <div className="flex flex-col items-center shrink-0">
+          <img
+            src={avatarUrl}
+            alt={profile.name}
+            className={`${depth === 0 ? 'w-9 h-9' : 'w-7 h-7'} rounded-full object-cover border border-[#2B2315]/15 bg-white`}
+          />
+          {hasChildren && !isCollapsed && (
+            <div className="w-[2px] flex-1 bg-gradient-to-b from-[#3A125E]/30 to-[#3A125E]/10 mt-1.5 rounded-full min-h-[16px]" />
+          )}
+        </div>
+
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="font-bold text-[13.5px] text-[#1E180E] truncate">{profile.name}</span>
+              {profile.badge && <VerifiedBadge type={profile.badge} size={13} />}
+              <span className="text-[11.5px] text-[#2B2315]/50 truncate">@{profile.username}</span>
+              <span className="text-[11px] text-[#2B2315]/40 shrink-0">· {formatRelativeTime(node.created_at)}</span>
+            </div>
+            {isOwner && (
+              <button
+                type="button"
+                onClick={() => onDelete(node)}
+                className="p-1 rounded-full text-[#2B2315]/40 hover:text-red-500 hover:bg-red-50 transition-colors cursor-pointer"
+                title="Delete"
+              >
+                <Trash2 size={13} />
+              </button>
+            )}
+          </div>
+
+          <p className="mt-1 text-[14px] text-[#1E180E] leading-[1.45] whitespace-pre-wrap break-words">
+            {renderTextWithTags(node.content, onHashtagClick, onMentionClick)}
+          </p>
+
+          <div className="flex items-center gap-4 mt-2 text-[#2B2315]/60">
+            <button
+              type="button"
+              onClick={() => onLike(node)}
+              className={`flex items-center gap-1 text-[12px] font-semibold transition-colors cursor-pointer ${
+                isLiked ? 'text-red-500' : 'hover:text-red-500'
+              }`}
+            >
+              <Heart size={15} strokeWidth={2.2} fill={isLiked ? 'currentColor' : 'none'} />
+              <span>{node.likes > 0 ? node.likes : ''}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onReply(node, depth)}
+              className={`flex items-center gap-1 text-[12px] font-semibold transition-colors cursor-pointer ${
+                isReplyTarget ? 'text-[#3A125E]' : 'hover:text-[#3A125E]'
+              }`}
+            >
+              <MessageSquare size={15} strokeWidth={2.2} />
+              <span>Reply{hasChildren ? ` (${children.length})` : ''}</span>
+            </button>
+
+            {hasChildren && (
+              <button
+                type="button"
+                onClick={() => onToggleCollapse(node.id)}
+                className="flex items-center gap-0.5 text-[11px] font-semibold text-[#3A125E]/75 hover:text-[#3A125E] cursor-pointer ml-auto"
+              >
+                {isCollapsed ? (
+                  <>
+                    <ChevronDown size={14} />
+                    <span>Show {children.length}</span>
+                  </>
+                ) : (
+                  <>
+                    <ChevronUp size={14} />
+                    <span>Hide</span>
+                  </>
+                )}
+              </button>
+            )}
+          </div>
+
+          {hasChildren && !isCollapsed && (
+            <div className="mt-1">
+              {children.map((child) => (
+                <AtomBranchNode
+                  key={child.id}
+                  node={child}
+                  depth={depth + 1}
+                  getUserProfile={getUserProfile}
+                  currentUserId={currentUserId}
+                  likedIds={likedIds}
+                  replyTarget={replyTarget}
+                  collapsedMap={collapsedMap}
+                  onToggleCollapse={onToggleCollapse}
+                  onReply={onReply}
+                  onLike={onLike}
+                  onDelete={onDelete}
+                  onHashtagClick={onHashtagClick}
+                  onMentionClick={onMentionClick}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function ThreadsView({
+  post,
+  onClose,
+  adminData,
+  allUsers = [],
+  onLikeToggle,
+  isLiked,
+  initialLikesCount,
+  requireValidProfile,
+  onCommentAdded,
+  onHashtagClick,
+  onMentionClick,
+}) {
+  const queryClient = useQueryClient();
+  const postId = String(post?.id || post?._id || '');
+  const currentUserId = String(adminData?.id || adminData?._id || localStorage.getItem('adminId') || '');
+
+  const [localLikeCount, setLocalLikeCount] = useState(initialLikesCount || post?.likes || 0);
+  const [localIsLiked, setLocalIsLiked] = useState(isLiked);
+  const [replyText, setReplyText] = useState('');
+  const [replyTarget, setReplyTarget] = useState(null); // { id, rootId, depth, handle }
+  const [collapsedMap, setCollapsedMap] = useState({});
+  const [submitError, setSubmitError] = useState('');
+  const inputRef = useRef(null);
+
+  const queryKey = ['atoms-tree', postId, currentUserId];
+
+  const { data: treeData, isLoading } = useQuery({
+    queryKey,
+    queryFn: () => fetchPostAtomsTree(postId, currentUserId),
+    enabled: Boolean(postId),
+  });
+
+  useEffect(() => {
+    if (!postId) return undefined;
+    return subscribeToPostAtoms(postId, () => {
+      queryClient.invalidateQueries({ queryKey: ['atoms-tree', postId] });
+    });
+  }, [postId, queryClient]);
+
   const getUserProfile = (userId, fallbackObj = {}) => {
     if (!userId) return fallbackObj;
-
     if (adminData && (userId === adminData.id || userId === adminData._id)) {
       return {
         name: adminData.name || fallbackObj.name,
         username: adminData.username || fallbackObj.username,
         avatar: adminData.avatar_url || fallbackObj.avatar,
-        badge: adminData.badge_type || (adminData.is_verified ? 'blue' : fallbackObj.badge)
+        badge: adminData.badge_type || (adminData.is_verified ? 'blue' : fallbackObj.badge),
       };
     }
-
-    const user = allUsers.find(u => u.id === userId || u._id === userId);
+    const user = allUsers.find((u) => u.id === userId || u._id === userId);
     if (!user) return fallbackObj;
     return {
       name: user.name || fallbackObj.name,
       username: user.username || fallbackObj.username,
       avatar: user.avatar_url || fallbackObj.avatar,
-      badge: user.badge_type || (user.is_verified ? 'blue' : fallbackObj.badge)
+      badge: user.badge_type || (user.is_verified ? 'blue' : fallbackObj.badge),
     };
   };
 
-  const [localLikeCount, setLocalLikeCount] = useState(initialLikesCount || post?.likes || 0);
-  const [localIsLiked, setLocalIsLiked] = useState(isLiked);
-  const [replyText, setReplyText] = useState('');
-  
-  // atoms -> list of top-level atoms (threads)
-  // molecules -> object mapping atom ID to array of molecules (replies)
-  const [atoms, setAtoms] = useState([]);
-  const [molecules, setMolecules] = useState({});
-  const [replyingToAtomId, setReplyingToAtomId] = useState(null);
-  const wsRef = useRef(null);
-  
-  const API_URL = import.meta.env.VITE_GO_API_URL || (window.location.hostname === 'localhost' ? 'http://localhost:8081' : 'https://seenly-go-engine.onrender.com');
-
-  useEffect(() => {
-    if (!post) return;
-    const postId = post.id || post._id;
-    if (!postId) return;
-
-    let wsUrl = API_URL.replace('http://', 'ws://').replace('https://', 'wss://');
-    wsUrl = `${wsUrl}/ws/atoms?post_id=${postId}`;
-    
-    let ws = null;
-    let reconnectTimeout = null;
-    let isMounted = true;
-
-    const connect = () => {
-      if (!isMounted) return;
-      ws = new WebSocket(wsUrl);
-      wsRef.current = ws;
-
-      ws.onmessage = (event) => {
-        try {
-          const msg = JSON.parse(event.data);
-          if (msg.type === 'init' && msg.atoms) {
-            const loadedAtoms = [];
-            const loadedMolecules = {};
-            
-            msg.atoms.forEach(item => {
-              if (!item.parent_id) {
-                loadedAtoms.push(item);
-              } else {
-                if (!loadedMolecules[item.parent_id]) loadedMolecules[item.parent_id] = [];
-                loadedMolecules[item.parent_id].push(item);
-              }
-            });
-            
-            setAtoms(loadedAtoms);
-            setMolecules(loadedMolecules);
-          } else if ((msg.type === 'new_atom' || msg.type === 'new_molecule') && msg.data) {
-            if (!msg.data.parent_id) {
-              setAtoms(prev => [...prev, msg.data]);
-              if (onCommentAdded) onCommentAdded(msg.data);
-            } else {
-              setMolecules(prev => {
-                const updated = { ...prev };
-                if (!updated[msg.data.parent_id]) updated[msg.data.parent_id] = [];
-                updated[msg.data.parent_id].push(msg.data);
-                return updated;
-              });
-            }
-          }
-        } catch (e) {
-          console.error("Error parsing atom msg", e);
-        }
+  const createMutation = useMutation({
+    mutationFn: (payload) => createAtomNode(payload),
+    onMutate: async (variables) => {
+      setSubmitError('');
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData(queryKey);
+      const optimisticRow = {
+        id: `opt-${Date.now()}`,
+        post_id: postId,
+        parent_id: variables.parentId || null,
+        root_id: variables.rootId || null,
+        depth: variables.depth || 0,
+        author_id: variables.authorId,
+        author_name: variables.authorName,
+        author_handle: variables.authorHandle,
+        avatar_url: variables.avatarUrl,
+        content: variables.content,
+        likes: 0,
+        created_at: new Date().toISOString(),
       };
+      const nextFlat = [...(previous?.flat || []), optimisticRow];
+      queryClient.setQueryData(queryKey, {
+        ...buildAtomTree(nextFlat),
+        likedIds: previous?.likedIds || new Set(),
+      });
+      return { previous };
+    },
+    onError: (err, _vars, context) => {
+      if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
+      setSubmitError(err?.message || 'Could not post Atom. Please try again.');
+    },
+    onSuccess: (inserted) => {
+      if (inserted?.content) {
+        syncPostHashtags({
+          postId: inserted.id || postId,
+          targetType: 'atom',
+          authorId: inserted.author_id || currentUserId,
+          text: inserted.content,
+        }).catch(() => {});
+      }
+      if (onCommentAdded) onCommentAdded(inserted);
+      queryClient.invalidateQueries({ queryKey: ['atoms-tree', postId] });
+    },
+  });
 
-      ws.onclose = () => {
-        if (isMounted) {
-          console.log("WebSocket disconnected. Reconnecting in 3s...");
-          reconnectTimeout = setTimeout(connect, 3000);
-        }
-      };
-      
-      ws.onerror = (err) => {
-        console.error("WebSocket error:", err);
-        ws.close();
-      };
-    };
+  const likeMutation = useMutation({
+    mutationFn: ({ atomId, wasLiked, likes }) =>
+      toggleAtomLike({ atomId, userId: currentUserId, currentLiked: wasLiked, currentLikes: likes }),
+    onMutate: async ({ atomId, wasLiked }) => {
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData(queryKey);
+      if (!previous) return { previous };
+      const nextLikedIds = new Set(previous.likedIds || []);
+      if (wasLiked) nextLikedIds.delete(atomId);
+      else nextLikedIds.add(atomId);
 
-    connect();
+      const nextFlat = (previous.flat || []).map((row) =>
+        row.id === atomId
+          ? { ...row, likes: Math.max(0, (row.likes || 0) + (wasLiked ? -1 : 1)) }
+          : row
+      );
+      queryClient.setQueryData(queryKey, { ...buildAtomTree(nextFlat), likedIds: nextLikedIds });
+      return { previous };
+    },
+    onError: (_err, _vars, context) => {
+      if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
+    },
+  });
 
-    return () => {
-      isMounted = false;
-      if (reconnectTimeout) clearTimeout(reconnectTimeout);
-      if (ws) ws.close();
-    };
-  }, [post, API_URL]);
+  const deleteMutation = useMutation({
+    mutationFn: (atomId) => deleteAtomNode({ atomId, authorId: currentUserId }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['atoms-tree', postId] });
+    },
+  });
 
-  const handleSendAtomOrMolecule = (e) => {
+  const handleSendAtom = (e) => {
     e.preventDefault();
-    if (!replyText.trim()) return;
-    
-    if (requireValidProfile) {
-      requireValidProfile(() => {
-        if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) {
-          alert("Disconnected from live server. Please try again.");
-          return;
-        }
+    const cleanContent = replyText.trim();
+    if (!cleanContent || !postId) return;
 
-        const fallbackHandle = adminData?.username || adminData?.name?.toLowerCase().replace(/\s/g, '') || 'user';
-        const msg = {
-          type: replyingToAtomId ? 'new_molecule' : 'new_atom',
-          data: {
-            parent_id: replyingToAtomId || null,
-            author_id: adminData?.id || adminData?._id || 'anon',
-            author_name: adminData?.name || 'You',
-            author_handle: fallbackHandle,
-            avatar_url: adminData?.avatar_url || `https://ui-avatars.com/api/?name=${adminData?.name || 'U'}&background=random`,
-            content: replyText
-          }
-        };
+    const submitAction = () => {
+      const uid = adminData?.id || adminData?._id || localStorage.getItem('adminId') || '';
+      const handle = adminData?.username || localStorage.getItem('userHandle') || 'user';
+      const name = adminData?.name || localStorage.getItem('userName') || 'Seenly User';
+      const avatar = adminData?.avatar_url || localStorage.getItem('userAvatar') || '';
 
-        wsRef.current.send(JSON.stringify(msg));
-        setReplyText('');
-        setReplyingToAtomId(null);
+      createMutation.mutate({
+        postId,
+        parentId: replyTarget?.id || null,
+        rootId: replyTarget?.rootId || replyTarget?.id || null,
+        depth: replyTarget ? Math.min(12, (replyTarget.depth || 0) + 1) : 0,
+        authorId: uid || 'anon',
+        authorName: name,
+        authorHandle: handle,
+        avatarUrl: avatar,
+        content: cleanContent,
       });
+
+      setReplyText('');
+      setReplyTarget(null);
+    };
+
+    if (requireValidProfile) {
+      requireValidProfile(submitAction);
+    } else {
+      submitAction();
     }
   };
 
-  const handleLike = (e) => {
+  const handlePostLike = (e) => {
     e.stopPropagation();
-    if (requireValidProfile) {
-      requireValidProfile(() => {
-        const newLikedState = !localIsLiked;
-        setLocalIsLiked(newLikedState);
-        setLocalLikeCount(prev => newLikedState ? prev + 1 : Math.max(0, prev - 1));
-        if (onLikeToggle) onLikeToggle(post.id || post._id);
-      });
-    }
+    const run = () => {
+      const nextLiked = !localIsLiked;
+      setLocalIsLiked(nextLiked);
+      setLocalLikeCount((prev) => (nextLiked ? prev + 1 : Math.max(0, prev - 1)));
+      if (onLikeToggle) onLikeToggle(postId);
+    };
+    if (requireValidProfile) requireValidProfile(run);
+    else run();
   };
 
   if (!post) return null;
 
-  const fallbackHandle = (typeof post.author_name === 'string' ? post.author_name.trim().toLowerCase().replace(/\s+/g, '') : 'preetam');
+  const fallbackHandle =
+    typeof post.author_name === 'string'
+      ? post.author_name.trim().toLowerCase().replace(/\s+/g, '')
+      : 'seenly';
   const profile = getUserProfile(post.author_id, {
-    name: post.author_name || 'PREETAM SINGH',
-    username: (post.author_id === adminData?.id ? (adminData?.username || adminData?.handle) : (post.author_handle || post.author_username)) || fallbackHandle,
-    avatar: `https://ui-avatars.com/api/?name=${fallbackHandle}&background=random`,
-    badge: null
+    name: post.author_name || 'Seenly Creator',
+    username:
+      (post.author_id === adminData?.id
+        ? adminData?.username || adminData?.handle
+        : post.author_handle || post.author_username) || fallbackHandle,
+    avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(fallbackHandle)}&background=3A125E&color=fff`,
+    badge: null,
   });
-  
-  const authorName = profile.name;
-  const authorHandle = profile.username;
-  const imageUrl = resolveMediaUrl(post.cover_image_url || post.image_url);
+
+  const authorAvatar =
+    resolveMediaUrl(profile.avatar, profile.username || profile.name) ||
+    `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.name || 'S')}&background=3A125E&color=fff`;
+  const isVideoUrl = (u) => Boolean(u && /\.(mp4|webm|mov|m4v|ogv)(\?|#|$)/i.test(String(u)));
+  const rawMedia = post.cover_image_url || post.image_url || post.video_url || post.media_url || '';
+  const resolvedMedia = resolveMediaUrl(rawMedia);
+  const videoUrl = isVideoUrl(resolvedMedia) ? resolvedMedia : (isVideoUrl(post.video_url) ? resolveMediaUrl(post.video_url) : '');
+  const imageUrl = !isVideoUrl(resolvedMedia) ? resolvedMedia : '';
+  const roots = treeData?.roots || [];
+  const totalCount = treeData?.totalCount || 0;
+  const likedIds = treeData?.likedIds || new Set();
 
   return (
-    <div className="fixed inset-0 z-[300] bg-white flex flex-col md:flex-row animate-in slide-in-from-right duration-300">
-      
-      <div className="w-full md:max-w-[600px] mx-auto h-full flex flex-col border-x border-gray-100 bg-white shadow-xl md:shadow-none">
-        
+    <div className="fixed inset-0 z-[300] bg-[#FAF7EE] flex flex-col animate-in slide-in-from-right duration-200">
+      <div className="w-full md:max-w-[620px] mx-auto h-full flex flex-col border-x border-[#2B2315]/10 bg-white shadow-xl md:shadow-none">
         {/* Header */}
-        <div className="flex items-center px-4 h-14 border-b border-gray-100 sticky top-0 bg-white/90 backdrop-blur-md z-50">
-          <button onClick={onClose} className="p-2 -ml-2 rounded-full hover:bg-gray-100 transition-colors">
-            <ArrowLeft size={20} className="text-black" />
-          </button>
-          <h2 className="ml-4 font-bold text-[17px] text-black">Atoms</h2>
+        <div className="flex items-center justify-between px-4 h-14 border-b border-[#2B2315]/10 sticky top-0 bg-[#FAF7EE]/95 backdrop-blur-md z-50 shrink-0">
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-2 -ml-2 rounded-full hover:bg-black/5 transition-colors cursor-pointer"
+              aria-label="Back"
+            >
+              <ArrowLeft size={20} className="text-[#1E180E]" />
+            </button>
+            <div className="flex items-center gap-1.5">
+              <Atom size={18} className="text-[#3A125E]" />
+              <h2 className="font-extrabold text-[16px] text-[#1E180E] tracking-tight">Atoms</h2>
+            </div>
+            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#3A125E]/10 text-[#3A125E]">
+              {totalCount}
+            </span>
+          </div>
         </div>
 
-        {/* Scrollable Feed */}
-        <div className="flex-1 overflow-y-auto hide-scrollbar pb-24">
-          
-          {/* Main Parent Post */}
-          <div className="px-4 pt-4 pb-2">
+        {/* Scrollable Thread Tree */}
+        <div className="flex-1 overflow-y-auto hide-scrollbar pb-24 bg-white">
+          {/* Parent Root Post */}
+          <div className="px-4 pt-4 pb-3 border-b border-[#2B2315]/10 bg-[#FAF7EE]/55">
             <div className="flex gap-3">
-              <div className="flex flex-col items-center">
-                <img 
-                  src={profile.avatar || `https://ui-avatars.com/api/?name=${authorHandle}&background=random`} 
-                  alt="Avatar" 
-                  className="w-10 h-10 rounded-full object-cover shrink-0 cursor-pointer border border-gray-100"
+              <div className="flex flex-col items-center shrink-0">
+                <img
+                  src={authorAvatar}
+                  alt={profile.name}
+                  className="w-10 h-10 rounded-full object-cover border border-[#2B2315]/15 bg-white"
                 />
-                <div className="w-[2px] bg-gray-200 flex-1 my-2 rounded-full min-h-[30px]"></div>
+                {roots.length > 0 && (
+                  <div className="w-[2px] bg-[#3A125E]/20 flex-1 my-1.5 rounded-full min-h-[20px]" />
+                )}
               </div>
 
-              <div className="flex-1 pb-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1 cursor-pointer">
-                    <span className="font-bold text-[15px] text-black leading-none">{authorName}</span>
-                    {profile.badge && (
-                      <VerifiedBadge 
-                        type={profile.badge}
-                        size={14} 
-                      />
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2 text-gray-500">
-                    <MoreHorizontal size={18} className="cursor-pointer hover:bg-gray-100 rounded-full" />
-                  </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="font-bold text-[15px] text-[#1E180E]">{profile.name}</span>
+                  {profile.badge && <VerifiedBadge type={profile.badge} size={14} />}
+                  <span className="text-[12px] text-[#2B2315]/55">@{profile.username}</span>
                 </div>
 
-                <div className="mt-1 text-[15px] text-black leading-[1.5] whitespace-pre-wrap font-medium">
-                  {post.content || post.title || 'Welcome to Atoms. Join the discussion!'}
+                <div className="mt-1.5 text-[14.5px] text-[#1E180E] leading-[1.5] whitespace-pre-wrap font-medium">
+                  {renderTextWithTags(post.content || post.title || 'Join the Atoms discussion!', onHashtagClick, onMentionClick)}
                 </div>
 
-                {imageUrl && (
-                  <div className="mt-3 rounded-2xl overflow-hidden border border-gray-200 bg-gray-50 max-h-[400px]">
-                    <img src={imageUrl} alt="Post media" className="w-full h-full object-contain" />
+                {videoUrl ? (
+                  <div className="mt-2.5 rounded-xl overflow-hidden border border-[#2B2315]/10 bg-black max-h-[260px]">
+                    <video
+                      src={`${videoUrl}#t=0.2`}
+                      controls
+                      playsInline
+                      preload="metadata"
+                      className="w-full max-h-[260px] object-contain"
+                    />
                   </div>
-                )}
+                ) : imageUrl ? (
+                  <div className="mt-2.5 rounded-xl overflow-hidden border border-[#2B2315]/10 bg-black/5 max-h-[280px]">
+                    <img src={imageUrl} alt="Post media" className="w-full h-full object-contain" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+                  </div>
+                ) : null}
 
-                {/* Actions */}
-                <div className="flex items-center gap-6 mt-3 text-gray-500">
-                  <button onClick={handleLike} className={`flex items-center gap-1.5 transition-colors group ${localIsLiked ? 'text-red-500' : 'hover:text-red-500'}`}>
-                    <div className="p-1.5 -ml-1.5 rounded-full group-hover:bg-red-50">
-                      <Heart size={20} strokeWidth={2} className={localIsLiked ? 'fill-current' : ''} />
-                    </div>
-                    <span className="text-[13px] font-medium">{localLikeCount > 0 ? localLikeCount : ''}</span>
+                <div className="flex items-center gap-6 mt-3 text-[#2B2315]/60">
+                  <button
+                    type="button"
+                    onClick={handlePostLike}
+                    className={`flex items-center gap-1.5 transition-colors cursor-pointer ${
+                      localIsLiked ? 'text-red-500' : 'hover:text-red-500'
+                    }`}
+                  >
+                    <Heart size={18} strokeWidth={2.2} fill={localIsLiked ? 'currentColor' : 'none'} />
+                    <span className="text-[12.5px] font-semibold">{localLikeCount > 0 ? localLikeCount : ''}</span>
                   </button>
-                  <button onClick={() => setReplyingToAtomId(null)} className={`flex items-center gap-1.5 transition-colors group ${replyingToAtomId === null ? 'text-blue-500' : 'hover:text-blue-500'}`}>
-                    <div className="p-1.5 -ml-1.5 rounded-full group-hover:bg-blue-50">
-                      <MessageSquare size={20} strokeWidth={2} />
-                    </div>
-                    <span className="text-[13px] font-medium">{atoms.length}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReplyTarget(null);
+                      inputRef.current?.focus();
+                    }}
+                    className="flex items-center gap-1.5 text-[#3A125E] font-semibold text-[12.5px] cursor-pointer"
+                  >
+                    <Atom size={17} strokeWidth={2.2} />
+                    <span>{totalCount} Atoms</span>
                   </button>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Connected Atoms (Threads) and Molecules (Replies) */}
-          <div className="border-t border-gray-100/50">
-            {atoms.map((atom, index) => {
-              const atomProfile = getUserProfile(atom.author_id, {
-                name: atom.author_name,
-                username: atom.author_handle,
-                avatar: atom.avatar_url,
-                badge: null
-              });
-              
-              const atomMolecules = molecules[atom.id] || [];
-              const isLastAtom = index === atoms.length - 1;
-              const hasMolecules = atomMolecules.length > 0;
-              
-              return (
-              <div key={atom.id} className="pt-3">
-                <div className="px-4 hover:bg-gray-50/50 transition-colors flex gap-3">
-                  <div className="flex flex-col items-center">
-                    <img 
-                      src={atomProfile.avatar || atom.avatar_url} 
-                      alt="Avatar" 
-                      className="w-10 h-10 rounded-full object-cover shrink-0 cursor-pointer border border-gray-100"
-                    />
-                    {(!isLastAtom || hasMolecules) && (
-                      <div className="w-[2px] bg-gray-200 flex-1 my-2 rounded-full min-h-[30px]"></div>
-                    )}
-                  </div>
-
-                  <div className="flex-1 pb-3">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-1 cursor-pointer">
-                        <span className="font-bold text-[15px] text-black leading-none">{atomProfile.name}</span>
-                      </div>
-                      <div className="flex items-center gap-2 text-gray-500">
-                        <MoreHorizontal size={18} className="cursor-pointer" />
-                      </div>
-                    </div>
-                    
-                    <div className="mt-0.5 text-[15px] text-black leading-[1.4] whitespace-pre-wrap">
-                      {atom.content}
-                    </div>
-
-                    <div className="flex items-center gap-6 mt-2 text-gray-500">
-                      <button className="flex items-center gap-1.5 hover:text-red-500 transition-colors">
-                        <Heart size={18} strokeWidth={2} />
-                        {atom.likes > 0 && <span className="text-[13px] font-medium">{atom.likes}</span>}
-                      </button>
-                      <button 
-                        onClick={() => setReplyingToAtomId(atom.id)}
-                        className={`flex items-center gap-1.5 transition-colors ${replyingToAtomId === atom.id ? 'text-blue-500' : 'hover:text-blue-500'}`}
-                      >
-                        <MessageSquare size={18} strokeWidth={2} />
-                        {atomMolecules.length > 0 && <span className="text-[13px] font-medium">{atomMolecules.length}</span>}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Render Molecules (Replies) for this Atom */}
-                {atomMolecules.map((molecule, mIndex) => {
-                  const mProfile = getUserProfile(molecule.author_id, {
-                    name: molecule.author_name,
-                    username: molecule.author_handle,
-                    avatar: molecule.avatar_url,
-                    badge: null
-                  });
-                  const isLastMolecule = mIndex === atomMolecules.length - 1;
-                  
-                  return (
-                    <div key={molecule.id} className="px-4 flex gap-3 ml-8 hover:bg-gray-50/50 transition-colors pt-2">
-                      <div className="flex flex-col items-center">
-                        <img 
-                          src={mProfile.avatar || molecule.avatar_url} 
-                          alt="Avatar" 
-                          className="w-8 h-8 rounded-full object-cover shrink-0 cursor-pointer border border-gray-100"
-                        />
-                        {(!isLastMolecule || !isLastAtom) && (
-                           <div className="w-[2px] bg-gray-200 flex-1 my-1 rounded-full min-h-[20px]"></div>
-                        )}
-                      </div>
-                      <div className="flex-1 pb-2">
-                         <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-1 cursor-pointer">
-                              <span className="font-bold text-[14px] text-black leading-none">{mProfile.name}</span>
-                              <span className="text-[13px] text-gray-500">@{mProfile.username}</span>
-                            </div>
-                         </div>
-                         <div className="mt-0.5 text-[14px] text-gray-800 leading-[1.4] whitespace-pre-wrap">
-                            {molecule.content}
-                         </div>
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-              );
-            })}
-          </div>
-
-        </div>
-        
-        {/* Bottom Input Area */}
-        <div className="p-3 border-t border-gray-100 bg-white shrink-0 sticky bottom-0 z-50">
-          {replyingToAtomId && (
-            <div className="flex justify-between items-center mb-2 px-2">
-              <span className="text-xs text-blue-500 font-medium">Replying to Atom...</span>
-              <button onClick={() => setReplyingToAtomId(null)} className="text-xs text-gray-400 hover:text-black">Cancel</button>
+          {/* Connected Atom Branches */}
+          {isLoading ? (
+            <div className="p-6 text-center text-xs font-medium text-[#2B2315]/50">Loading Atoms tree...</div>
+          ) : roots.length === 0 ? (
+            <div className="p-8 text-center">
+              <Atom size={28} className="mx-auto text-[#3A125E]/35 mb-2" />
+              <p className="text-sm font-bold text-[#1E180E]">No Atoms yet</p>
+              <p className="text-xs text-[#2B2315]/55 mt-0.5">Start the root discussion thread below.</p>
+            </div>
+          ) : (
+            <div>
+              {roots.map((rootNode) => (
+                <AtomBranchNode
+                  key={rootNode.id}
+                  node={rootNode}
+                  depth={0}
+                  getUserProfile={getUserProfile}
+                  currentUserId={currentUserId}
+                  likedIds={likedIds}
+                  replyTarget={replyTarget}
+                  collapsedMap={collapsedMap}
+                  onToggleCollapse={(id) =>
+                    setCollapsedMap((prev) => ({ ...prev, [id]: !prev[id] }))
+                  }
+                  onReply={(targetNode, targetDepth) => {
+                    const handle =
+                      getUserProfile(targetNode.author_id, { username: targetNode.author_handle }).username || 'user';
+                    setReplyTarget({
+                      id: targetNode.id,
+                      rootId: targetNode.root_id || targetNode.id,
+                      depth: targetDepth,
+                      handle,
+                    });
+                    inputRef.current?.focus();
+                  }}
+                  onLike={(targetNode) => {
+                    const action = () =>
+                      likeMutation.mutate({
+                        atomId: targetNode.id,
+                        wasLiked: likedIds.has(targetNode.id),
+                        likes: targetNode.likes || 0,
+                      });
+                    if (requireValidProfile) requireValidProfile(action);
+                    else action();
+                  }}
+                  onDelete={(targetNode) => deleteMutation.mutate(targetNode.id)}
+                  onHashtagClick={onHashtagClick}
+                  onMentionClick={onMentionClick}
+                />
+              ))}
             </div>
           )}
-          <form onSubmit={handleSendAtomOrMolecule} className="flex items-center gap-3">
-            <img 
-              src={adminData?.avatar_url || `https://ui-avatars.com/api/?name=${adminData?.name || 'U'}&background=random`} 
-              className="w-9 h-9 rounded-full bg-gray-100 object-cover" 
-              alt="You" 
+        </div>
+
+        {/* Sticky Bottom Composer */}
+        <div className="p-3 border-t border-[#2B2315]/10 bg-[#FAF7EE] shrink-0 sticky bottom-0 z-50">
+          {submitError && (
+            <div className="mb-2 px-3 py-1.5 rounded-lg bg-red-500/10 border border-red-500/20 text-red-600 text-xs font-medium">
+              {submitError}
+            </div>
+          )}
+          {replyTarget && (
+            <div className="flex justify-between items-center mb-2 px-2.5 py-1 rounded-lg bg-[#3A125E]/10 border border-[#3A125E]/15">
+              <span className="text-xs text-[#3A125E] font-semibold flex items-center gap-1">
+                <CornerDownRight size={13} />
+                Replying to @{replyTarget.handle}
+              </span>
+              <button
+                type="button"
+                onClick={() => setReplyTarget(null)}
+                className="text-xs text-[#2B2315]/60 hover:text-black flex items-center gap-0.5 cursor-pointer"
+              >
+                <X size={13} />
+                Cancel
+              </button>
+            </div>
+          )}
+          <form onSubmit={handleSendAtom} className="flex items-center gap-2.5">
+            <img
+              src={
+                resolveMediaUrl(adminData?.avatar_url, adminData?.username || adminData?.name) ||
+                `https://ui-avatars.com/api/?name=${encodeURIComponent(adminData?.name || 'U')}&background=3A125E&color=fff`
+              }
+              className="w-8 h-8 rounded-full bg-white border border-[#2B2315]/15 object-cover shrink-0"
+              alt="You"
             />
-            <input 
-              type="text" 
-              placeholder={replyingToAtomId ? "Add a Molecule..." : "Create an Atom..."} 
+            <input
+              ref={inputRef}
+              type="text"
+              placeholder={replyTarget ? `Reply to @${replyTarget.handle}...` : 'Start an Atom thread...'}
               value={replyText}
               onChange={(e) => setReplyText(e.target.value)}
-              className="flex-1 bg-gray-100 text-[15px] rounded-full px-4 py-2.5 outline-none text-black placeholder-gray-500 focus:bg-white focus:border-blue-500 border border-transparent transition-all"
+              className="flex-1 min-w-0 bg-white text-[14px] rounded-full px-3.5 py-2 outline-none text-[#1E180E] placeholder-[#2B2315]/45 border border-[#2B2315]/15 focus:border-[#3A125E] transition-all"
             />
-            <button 
-              type="submit" 
-              disabled={!replyText.trim()}
-              className="text-[#1d9bf0] font-bold text-[15px] px-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            <button
+              type="submit"
+              disabled={!replyText.trim() || createMutation.isPending}
+              className="px-3.5 py-2 rounded-full bg-[#3A125E] hover:bg-[#4e1a7d] text-white font-bold text-[13px] disabled:opacity-45 disabled:cursor-not-allowed flex items-center gap-1 transition-colors cursor-pointer shrink-0"
             >
-              Post
+              <Send size={13} />
+              <span>Post</span>
             </button>
           </form>
         </div>
-
       </div>
     </div>
   );

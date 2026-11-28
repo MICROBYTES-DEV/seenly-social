@@ -10,30 +10,23 @@ import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '../supabase';
 import { resolveCanonicalUser } from '../services/canonicalIdentityService';
 import { checkClientRateLimit } from '../utils/rateLimiter';
-import { triggerGoogleOneTap } from '../utils/googleOneTap';
+import { triggerGoogleOneTap, signInWithGoogleGis } from '../utils/googleOneTap';
 import { auth, GoogleAuthProvider, isConfigured } from '../firebase';
-import { getAuth, signInWithPopup, signInWithRedirect, getRedirectResult, signInWithEmailAndPassword, createUserWithEmailAndPassword, RecaptchaVerifier, signInWithPhoneNumber, browserPopupRedirectResolver } from 'firebase/auth';
-import { LogIn, UserPlus, Mail, Lock, Sparkles, Flame, Fingerprint, Phone, CheckCircle, X } from 'lucide-react';
+import { getAuth, signInWithPopup, signInWithRedirect, getRedirectResult, signInWithEmailAndPassword, createUserWithEmailAndPassword, browserPopupRedirectResolver } from 'firebase/auth';
+import { LogIn, UserPlus, Mail, Lock, Sparkles, Flame, Phone, X } from 'lucide-react';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 
 export default function FirebaseLogin({ onLoginSuccess, onClose }) {
-  const [activeTab, setActiveTab] = useState('phone'); // 'phone' or 'email'
+  const [activeTab, setActiveTab] = useState('email'); // 'email' (Phone OTP disabled / Coming Soon)
   const [isLogin, setIsLogin] = useState(true);
   
   // Email state
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  
-  // Phone state
-  const [phone, setPhone] = useState('');
-  const [otp, setOtp] = useState('');
-  const [step, setStep] = useState('request'); // 'request' or 'verify'
-  const [confirmationResult, setConfirmationResult] = useState(null);
 
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const recaptchaWrapperRef = useRef(null);
 
   useEffect(() => {
     if (!isConfigured) return;
@@ -286,20 +279,29 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
           return;
         }
       }
-      const auth = getAuth();
-      const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: 'select_account' });
-      const cred = await signInWithPopup(auth, provider, browserPopupRedirectResolver);
-      await syncWithBackend(cred.user);
+      const runFirebaseGoogleFallback = async () => {
+        const authInstance = getAuth();
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+        const cred = await signInWithPopup(authInstance, provider, browserPopupRedirectResolver);
+        await syncWithBackend(cred.user);
+      };
+
+      await signInWithGoogleGis({
+        onUserSignedIn: async (user) => {
+          await syncWithBackend(user);
+        },
+        onFallback: runFirebaseGoogleFallback
+      });
     } catch (err) {
       console.error('Google Auth Error:', err);
       const code = err?.code || '';
       if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
         try {
-          const auth = getAuth();
+          const authInstance = getAuth();
           const provider = new GoogleAuthProvider();
           provider.setCustomParameters({ prompt: 'select_account' });
-          await signInWithRedirect(auth, provider);
+          await signInWithRedirect(authInstance, provider);
           return;
         } catch (redirectErr) {
           setErrorMsg(redirectErr?.message?.replace('Firebase: ', '') || 'Google redirect login failed');
@@ -309,55 +311,6 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
       } else {
         setErrorMsg(err.message?.replace('Firebase: ', '') || 'Google login failed');
       }
-      setLoading(false);
-    }
-  };
-
-  const setupRecaptcha = () => {
-    if (!window.recaptchaVerifier) {
-      const auth = getAuth();
-      window.recaptchaVerifier = new RecaptchaVerifier(auth, recaptchaWrapperRef.current, {
-        size: 'invisible'
-      });
-    }
-  };
-
-  const handleSendOtp = async (e) => {
-    e.preventDefault();
-    setErrorMsg('');
-    if (!isConfigured) return setErrorMsg("Firebase is not configured!");
-    
-    // Auto-format phone number for India if no country code provided
-    let formattedPhone = phone.trim();
-    if (!formattedPhone.startsWith('+')) {
-      formattedPhone = '+91' + formattedPhone;
-    }
-
-    setLoading(true);
-    try {
-      setupRecaptcha();
-      const appVerifier = window.recaptchaVerifier;
-      const auth = getAuth();
-      const confirmation = await signInWithPhoneNumber(auth, formattedPhone, appVerifier);
-      setConfirmationResult(confirmation);
-      setStep('verify');
-    } catch (err) {
-      console.error(err);
-      setErrorMsg(err.message.replace('Firebase: ', ''));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleVerifyOtp = async (e) => {
-    e.preventDefault();
-    setErrorMsg('');
-    setLoading(true);
-    try {
-      const cred = await confirmationResult.confirm(otp);
-      await syncWithBackend(cred.user);
-    } catch (err) {
-      setErrorMsg("Invalid OTP Code.");
       setLoading(false);
     }
   };
@@ -423,31 +376,26 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
         {/* Animated ambient border & glow */}
         <div className="animated-border"></div>
 
-        <div className="relative p-6 sm:p-10 glass-panel rounded-[1.5rem] w-full h-full">
+        <div className="relative p-5 sm:p-7 glass-panel rounded-[1.5rem] w-full h-full">
         
-        <div className="flex justify-center mb-6">
-          <div className="flex items-center justify-center p-2 rounded-2xl bg-white shadow-[0_8px_32px_rgba(255,255,255,0.15)]">
+        <div className="flex flex-col items-center mb-5">
+          <div className="flex items-center justify-center px-3 py-1.5 rounded-xl bg-white shadow-[0_6px_24px_rgba(255,255,255,0.14)]">
             <img 
               src="/seenly-logo.png" 
-              alt="Seen.Ly Logo" 
-              className="h-[44px] object-contain" 
+              alt="Seenly" 
+              className="h-[34px] object-contain" 
               style={{ mixBlendMode: 'multiply' }} 
             />
           </div>
-        </div>
-        <div className="text-center mb-6">
-          <h1 className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white to-white/60 tracking-tight">
-            Seen.Ly
-          </h1>
-          <p className="text-gray-400 text-sm mt-2 font-medium">Verify your identity to proceed</p>
+          <p className="text-gray-400 text-xs mt-2.5 font-medium tracking-wide">Verify your identity to proceed</p>
         </div>
 
-        {/* Primary Google Login Button (Always Immediately Visible) */}
+        {/* Primary Google Login Button (Branded origin via GIS + Firebase fallback) */}
         <button 
           type="button"
           onClick={handleGoogleLogin}
           disabled={loading}
-          className="mb-5 w-full flex items-center justify-center gap-3 bg-white hover:bg-gray-100 text-black font-bold p-3.5 rounded-xl shadow-lg transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer"
+          className="mb-4 w-full flex items-center justify-center gap-2.5 bg-white hover:bg-gray-100 text-black font-bold text-sm py-3 px-4 rounded-xl shadow-lg transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer whitespace-nowrap"
         >
           <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24">
             <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -458,127 +406,72 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
           <span>Continue with Google</span>
         </button>
 
-        <div className="mb-5 flex items-center gap-3">
+        <div className="mb-4 flex items-center gap-3">
           <div className="flex-1 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent"></div>
-          <span className="text-[11px] font-bold text-gray-400 uppercase tracking-widest">Or use Phone / Email</span>
+          <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest whitespace-nowrap">Or continue with Email</span>
           <div className="flex-1 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent"></div>
         </div>
 
-        {/* Tab Selector */}
-        <div className="flex gap-2 mb-6 p-1 bg-white/5 rounded-xl border border-white/10">
+        {/* Tab Selector (Phone OTP disabled -> Coming Soon) */}
+        <div className="flex gap-2 mb-4 p-1 bg-white/5 rounded-xl border border-white/10">
           <button 
-            onClick={() => { setActiveTab('phone'); setErrorMsg(''); }}
-            className={`flex-1 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'phone' ? 'bg-white/10 text-white shadow-lg' : 'text-gray-500 hover:text-white'}`}
+            type="button"
+            disabled
+            aria-disabled="true"
+            title="Phone OTP login is coming soon"
+            className="flex-1 py-2 px-2 rounded-lg text-xs font-bold text-gray-500/80 cursor-not-allowed flex items-center justify-center gap-1.5 opacity-70"
           >
-            Phone
+            <Phone size={12} className="shrink-0" />
+            <span>Phone</span>
+            <span className="text-[9px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/25 whitespace-nowrap">
+              Coming Soon
+            </span>
           </button>
           <button 
+            type="button"
             onClick={() => { setActiveTab('email'); setErrorMsg(''); }}
-            className={`flex-1 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'email' ? 'bg-white/10 text-white shadow-lg' : 'text-gray-500 hover:text-white'}`}
+            className="flex-1 py-2 px-2 rounded-lg text-xs font-bold transition-all bg-white/12 text-white shadow-sm flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            Email
+            <Mail size={12} className="shrink-0" />
+            <span>Email</span>
           </button>
         </div>
 
         {errorMsg && (
-          <div className="mb-6 p-4 bg-red-500/10 border border-red-500/30 rounded-xl text-red-400 text-sm font-semibold flex items-center gap-3">
-            <Flame size={18} className="shrink-0" />
+          <div className="mb-4 p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-red-400 text-xs font-semibold flex items-center gap-2.5">
+            <Flame size={16} className="shrink-0" />
             <p>{errorMsg}</p>
-          </div>
-        )}
-
-        {/* PHONE AUTH FLOW */}
-        {activeTab === 'phone' && (
-          <div>
-            <div ref={recaptchaWrapperRef}></div>
-            {step === 'request' ? (
-              <form onSubmit={handleSendOtp} className="space-y-5">
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-gray-400 uppercase tracking-wider pl-1">Phone Number</label>
-                  <div className="relative input-glow transition-all rounded-xl border border-white/10 bg-black/50 flex items-center overflow-hidden">
-                    <div className="pl-4 text-gray-500"><Phone size={18} /></div>
-                    <input 
-                      type="tel" 
-                      value={phone}
-                      onChange={e => setPhone(e.target.value)}
-                      required
-                      className="w-full bg-transparent border-none text-white p-4 focus:outline-none placeholder:text-gray-600 font-medium tracking-wider"
-                      placeholder="9876543210"
-                    />
-                  </div>
-                </div>
-                <button 
-                  type="submit" disabled={loading}
-                  className="w-full relative group overflow-hidden rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-bold p-4 shadow-lg hover:shadow-violet-600/30 transition-all active:scale-[0.98] disabled:opacity-50"
-                >
-                  <div className="absolute inset-0 w-full h-full bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300"></div>
-                  <div className="relative flex items-center justify-center gap-2">
-                    {loading ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> : <span>Send OTP Code</span>}
-                  </div>
-                </button>
-              </form>
-            ) : (
-              <form onSubmit={handleVerifyOtp} className="space-y-5">
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-gray-400 uppercase tracking-wider pl-1">Enter OTP</label>
-                  <div className="relative input-glow transition-all rounded-xl border border-white/10 bg-black/50 flex items-center overflow-hidden">
-                    <div className="pl-4 text-gray-500"><CheckCircle size={18} /></div>
-                    <input 
-                      type="text" 
-                      value={otp}
-                      onChange={e => setOtp(e.target.value)}
-                      required
-                      maxLength="6"
-                      className="w-full bg-transparent border-none text-white p-4 focus:outline-none placeholder:text-gray-600 text-center text-xl tracking-[0.5em] font-bold"
-                      placeholder="••••••"
-                    />
-                  </div>
-                </div>
-                <button 
-                  type="submit" disabled={loading}
-                  className="w-full relative group overflow-hidden rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 text-white font-bold p-4 shadow-lg hover:shadow-emerald-600/30 transition-all active:scale-[0.98] disabled:opacity-50"
-                >
-                  <div className="absolute inset-0 w-full h-full bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300"></div>
-                  <div className="relative flex items-center justify-center gap-2">
-                    {loading ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> : <span>Verify Account</span>}
-                  </div>
-                </button>
-                <button type="button" onClick={() => setStep('request')} className="w-full text-center text-sm text-gray-500 hover:text-white font-medium">
-                  Use a different number
-                </button>
-              </form>
-            )}
           </div>
         )}
 
         {/* EMAIL AUTH FLOW */}
         {activeTab === 'email' && (
-          <form onSubmit={handleEmailAuth} className="space-y-5 animate-in slide-in-from-right-4">
+          <form onSubmit={handleEmailAuth} className="space-y-3.5 animate-in fade-in duration-200">
             <div className="space-y-1">
-              <label className="text-xs font-bold text-gray-400 uppercase tracking-wider pl-1">Email Address</label>
+              <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider pl-1">Email Address</label>
               <div className="relative input-glow transition-all rounded-xl border border-white/10 bg-black/50 flex items-center overflow-hidden">
-                <div className="pl-4 text-gray-500"><Mail size={18} /></div>
+                <div className="pl-3.5 text-gray-500"><Mail size={16} /></div>
                 <input 
                   type="email" 
                   value={email}
                   onChange={e => setEmail(e.target.value)}
                   required
-                  className="w-full bg-transparent border-none text-white p-4 focus:outline-none placeholder:text-gray-600 font-medium"
+                  className="w-full bg-transparent border-none text-white text-sm py-3 px-3 focus:outline-none placeholder:text-gray-600 font-medium"
                   placeholder="name@example.com"
                 />
               </div>
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-bold text-gray-400 uppercase tracking-wider pl-1">Password</label>
+              <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider pl-1">Password</label>
               <div className="relative input-glow transition-all rounded-xl border border-white/10 bg-black/50 flex items-center overflow-hidden">
-                <div className="pl-4 text-gray-500"><Lock size={18} /></div>
+                <div className="pl-3.5 text-gray-500"><Lock size={16} /></div>
                 <input 
                   type="password" 
                   value={password}
                   onChange={e => setPassword(e.target.value)}
                   required
-                  className="w-full bg-transparent border-none text-white p-4 focus:outline-none placeholder:text-gray-600 font-medium"
+                  className="w-full bg-transparent border-none text-white text-sm py-3 px-3 focus:outline-none placeholder:text-gray-600 font-medium"
                   placeholder="••••••••"
                 />
               </div>
@@ -587,7 +480,7 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
             <button 
               type="submit" 
               disabled={loading}
-              className="w-full relative group overflow-hidden rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-bold p-4 shadow-lg hover:shadow-violet-600/30 transition-all active:scale-[0.98] disabled:opacity-50"
+              className="w-full relative group overflow-hidden rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-bold text-sm py-3.5 shadow-lg hover:shadow-violet-600/30 transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer"
             >
               <div className="absolute inset-0 w-full h-full bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300"></div>
               <div className="relative flex items-center justify-center gap-2">
@@ -595,15 +488,15 @@ export default function FirebaseLogin({ onLoginSuccess, onClose }) {
                   <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
                 ) : (
                   <>
-                    {isLogin ? <LogIn size={18} /> : <UserPlus size={18} />}
+                    {isLogin ? <LogIn size={16} /> : <UserPlus size={16} />}
                     <span>{isLogin ? 'Sign In' : 'Sign Up'}</span>
                   </>
                 )}
               </div>
             </button>
-            <p className="text-center text-sm text-gray-400 font-medium">
+            <p className="text-center text-xs text-gray-400 font-medium pt-0.5">
               {isLogin ? "Don't have an account? " : "Already have an account? "}
-              <button type="button" onClick={() => setIsLogin(!isLogin)} className="text-violet-400 hover:text-violet-300 font-bold underline decoration-white/20 underline-offset-4">
+              <button type="button" onClick={() => setIsLogin(!isLogin)} className="text-violet-400 hover:text-violet-300 font-bold underline decoration-white/20 underline-offset-4 cursor-pointer">
                 {isLogin ? 'Sign up' : 'Sign in'}
               </button>
             </p>

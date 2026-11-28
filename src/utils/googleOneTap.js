@@ -69,3 +69,65 @@ export async function triggerGoogleOneTap({ onUserSignedIn, onError } = {}) {
     console.warn('Google One-Tap prompt notice:', err?.message || err);
   }
 }
+
+/**
+ * Branded Google OAuth popup via Google Identity Services (GIS) so the browser
+ * stays on the app's own origin instead of opening *.firebaseapp.com/__/auth/handler.
+ * Falls back cleanly if GIS is blocked or origin is not yet authorized in GIS.
+ */
+export async function signInWithGoogleGis({ onUserSignedIn, onFallback } = {}) {
+  if (!isConfigured || !auth || typeof window === 'undefined') {
+    if (typeof onFallback === 'function') return onFallback();
+    return;
+  }
+  const loaded = await loadGoogleGsiScript();
+  if (!loaded || !window.google?.accounts?.oauth2) {
+    if (typeof onFallback === 'function') return onFallback();
+    return;
+  }
+
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (val) => {
+      if (settled) return;
+      settled = true;
+      resolve(val);
+    };
+
+    try {
+      const client = window.google.accounts.oauth2.initTokenClient({
+        client_id: GOOGLE_CLIENT_ID,
+        scope: 'openid email profile',
+        prompt: 'select_account',
+        callback: async (tokenResponse) => {
+          if (!tokenResponse?.access_token) {
+            if (typeof onFallback === 'function') await onFallback();
+            return finish(false);
+          }
+          try {
+            const cred = GoogleAuthProvider.credential(null, tokenResponse.access_token);
+            const result = await signInWithCredential(auth, cred);
+            if (result?.user && typeof onUserSignedIn === 'function') {
+              await onUserSignedIn(result.user);
+            }
+            finish(true);
+          } catch (err) {
+            console.warn('GIS token signInWithCredential error, falling back:', err?.message || err);
+            if (typeof onFallback === 'function') await onFallback();
+            finish(false);
+          }
+        },
+        error_callback: async (err) => {
+          console.warn('GIS oauth2 popup notice, falling back:', err?.type || err);
+          if (typeof onFallback === 'function') await onFallback();
+          finish(false);
+        }
+      });
+      client.requestAccessToken();
+    } catch (err) {
+      console.warn('GIS initTokenClient error, falling back:', err?.message || err);
+      if (typeof onFallback === 'function') Promise.resolve(onFallback()).finally(() => finish(false));
+      else finish(false);
+    }
+  });
+}

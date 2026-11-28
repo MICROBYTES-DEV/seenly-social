@@ -59,16 +59,19 @@ export const renderTextWithTags = (text, onHashtagClick, onMentionClick) => {
     
     // Handle Hashtags
     if (part.startsWith('#')) {
+      const slug = part.substring(1).toLowerCase();
       return (
         <span 
           key={i} 
-          className="text-purple-600 hover:text-purple-800 font-medium cursor-pointer transition-colors"
+          role="button"
+          tabIndex={0}
+          className="text-[#3A125E] hover:text-[#6b21a8] hover:underline font-bold cursor-pointer transition-colors"
           onClick={(e) => {
             e.stopPropagation();
-            if (onHashtagClick) onHashtagClick(part.substring(1));
+            if (onHashtagClick) onHashtagClick(slug);
           }}
         >
-          {part}
+          #{part.substring(1)}
         </span>
       );
     }

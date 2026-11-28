@@ -20,6 +20,7 @@ import { mergeVideoAndAudioInBrowser } from '../utils/browserVideoAudioMuxer';
 import { buildCreatorIdentity, getPreferredCreatorMode } from '../utils/creatorIdentity';
 import { supabase } from '../supabase';
 import { generateCanonicalId, savePostCanonical, registerMediaObject } from '../services/postFramework';
+import { extractValidHashtags, syncPostHashtags } from '../services/hashtagService';
 
 const FILTERS = [
   { id: 'normal', name: 'Normal', css: 'none' },
@@ -520,10 +521,12 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
 
       // Determine Payload and Endpoint
       if (targetDestination === 'reels' && capturedMedia?.type === 'video') {
+        const extractedClipTags = extractValidHashtags(caption);
         const reelPayload = {
           caption: caption || 'New Seenly Reel #trending',
           title: caption || 'Seenly Clip',
           description: caption,
+          tags: extractedClipTags,
           video_url: uploadedMediaUrl,
           media_url: uploadedMediaUrl,
           cover_image_url: uploadedCoverUrl || '',
@@ -590,6 +593,15 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
             }
           });
           persistedInDb = true;
+          if (extractedClipTags.length > 0) {
+            syncPostHashtags({
+              postId: reelId,
+              targetType: 'clip',
+              authorId: activeAuthorId,
+              text: caption,
+              tags: extractedClipTags,
+            }).catch(() => {});
+          }
         } catch (canonErr) {
           console.warn('Canonical clip save notice:', canonErr);
         }
@@ -633,10 +645,13 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
       } else {
         // Feed Post or Thread
         const isVideoUpload = capturedMedia?.type === 'video';
+        const postBodyText = caption || textContent;
+        const extractedPostTags = extractValidHashtags(postBodyText);
         const postPayload = {
           title: caption ? caption.slice(0, 40) : 'Seenly Post',
           caption: caption,
-          content: caption || textContent,
+          content: postBodyText,
+          tags: extractedPostTags,
           video_url: isVideoUpload ? (uploadedMediaUrl || '') : '',
           image_url: isVideoUpload ? (uploadedCoverUrl || '') : (uploadedMediaUrl || ''),
           cover_image_url: isVideoUpload ? (uploadedCoverUrl || '') : (uploadedCoverUrl || uploadedMediaUrl || ''),
@@ -696,6 +711,15 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
             }
           });
           persistedInDb = true;
+          if (extractedPostTags.length > 0) {
+            syncPostHashtags({
+              postId,
+              targetType: 'post',
+              authorId: activeAuthorId,
+              text: postBodyText,
+              tags: extractedPostTags,
+            }).catch(() => {});
+          }
         } catch (canonErr) {
           console.warn('Canonical post save notice:', canonErr);
         }

@@ -18,6 +18,7 @@ import { useSocialStore } from '../store/useSocialStore';
 import CommentsSection from './CommentsSection';
 import LikeButton from './LikeButton';
 import VerifiedBadge from './VerifiedBadge';
+import { renderTextWithTags } from '../utils/textParser';
 import { CLIPS_ICON_WHITE } from './SeenlyClipsIcon';
 import { trackEvent, sendContentReport, sendDeveloperReport } from '../utils/analyticsTracker';
 import { canUserDeleteItem } from '../utils/permanentDelete';
@@ -279,7 +280,7 @@ const queueTelemetry = (url, event) => {
 };
 // ----------------------------------
 
-export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0, onClose, onDelete, adminData, allUsers = [], onNavigateToProfile, token, adminId, onRequireLogin, setActiveTab }) { 
+export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0, onClose, onDelete, adminData, allUsers = [], onNavigateToProfile, token, adminId, onRequireLogin, setActiveTab, onHashtagClick, onMentionClick }) { 
   const { recordInteraction } = useAlgorithmMemory();
 
   // Algo view track
@@ -528,14 +529,28 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                   );
                 })()}
               </div>
-              <p className="reel-caption-text">
-                {(item.caption || item.excerpt || item.title || '').slice(0, 120)}
+              <p className="reel-caption-text pointer-events-auto">
+                {renderTextWithTags((item.caption || item.excerpt || item.title || '').slice(0, 120), onHashtagClick, onMentionClick)}
               </p>
               {item.tags && item.tags.length > 0 && (
-                <div className="reel-hashtag-row">
-                  {item.tags.slice(0, 4).map((tag) => (
-                    <span key={tag}>#{tag}</span>
-                  ))}
+                <div className="reel-hashtag-row pointer-events-auto">
+                  {item.tags.slice(0, 4).map((tag) => {
+                    const clean = String(tag).replace(/^#+/, '').toLowerCase();
+                    return (
+                      <button
+                        type="button"
+                        key={clean}
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (onHashtagClick) onHashtagClick(clean);
+                        }}
+                        className="cursor-pointer hover:underline bg-transparent border-none p-0 text-inherit font-inherit"
+                      >
+                        #{clean}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>
