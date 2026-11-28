@@ -2284,10 +2284,9 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                                   poster={imagePosterSrc ? resolveMediaUrl(imagePosterSrc) : undefined}
                                   className="w-full"
                                   objectFit="contain"
-                                  autoPlay={true}
-                                  gifPreview={true}
-                                  gifDuration={6}
-                                  loop={true}
+                                  autoPlay={false}
+                                  gifPreview={false}
+                                  loop={false}
                                   muted={true}
                                 />
                               );
