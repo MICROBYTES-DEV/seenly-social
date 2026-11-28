@@ -1,6 +1,7 @@
 import { initVisitorTracking } from '../utils/visitorTracker';
 import { normalizePostId, toggleLikeCanonical, fetchPostLikesMap } from '../services/postFramework';
 import { fetchAtomCountsMap } from '../services/atomEngine';
+import { recordHashtagClick, fetchTrendingHashtags, searchContentByHashtag, normalizeHashtag } from '../services/hashtagService';
 /**
  * @project Seenly Social (Dencewance) Open Source Client
  * @license GPL-3.0
@@ -193,7 +194,7 @@ const SeenlyClipsIcon = ({ size = 24, className = '', isActive = false }) => (
 );
 
 export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMode }) {
-  const { rankFeed } = useAlgorithmMemory();
+  const { rankFeed, recordInteraction, recordTagClick } = useAlgorithmMemory();
   const isFakeOrDemoAvatar = (url) => {
     if (!url || typeof url !== 'string') return true;
     const trimmed = url.trim();
@@ -1596,21 +1597,30 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
 
   // Sync logic removed to show actual database content
 
-  // Fetch recommendations for search tab
+  // Fetch recommendations (DB hashtags + backend reels) for Discover tab
   useEffect(() => {
     if (activeTab === 'search') {
+      fetchTrendingHashtags(18, feed, allReelsFull).then((dbTags) => {
+        if (dbTags.length > 0) {
+          setRecommendations((prev) => ({
+            ...prev,
+            tags: dbTags.map((t) => t.name || t),
+          }));
+        }
+      }).catch(() => {});
+
       fetch(`${API_URL}/api/recommendations`)
         .then(r => r.json())
         .then(data => {
           if (data.success && data.data) {
-            setRecommendations({
-              tags: data.data.tags || [],
+            setRecommendations((prev) => ({
+              tags: (prev.tags && prev.tags.length > 0) ? prev.tags : (data.data.tags || []),
               reels: (data.data.reels || []).map(normalizeReelData)
-            });
+            }));
           }
-        }).catch(err => console.error('Error recommendations', err));
+        }).catch(() => {});
     }
-  }, [activeTab]);
+  }, [activeTab, feed, allReelsFull]);
 
   const openReelById = async (reelId) => {
     if (!reelId) return;
@@ -1650,25 +1660,118 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     }
   };
 
-  const handleSearch = async (e) => {
-    if (e) e.preventDefault();
-    if (!searchQuery.trim()) return;
+  const runHybridSearch = async (rawQuery) => {
+    const trimmed = String(rawQuery || '').trim();
+    if (!trimmed) {
+      setSearchResults({ users: [], posts: [], reels: [] });
+      return;
+    }
+
     setIsSearching(true);
     try {
-      const res = await fetch(`${API_URL}/api/search?q=${encodeURIComponent(searchQuery)}`);
-      const data = await res.json();
-      if (data && data.success) {
-        setSearchResults({
-          users: data.data.users || [],
-          posts: data.data.posts || [],
-          reels: (data.data.reels || []).map(normalizeReelData)
+      const lower = trimmed.toLowerCase();
+      const tagSlug = normalizeHashtag(trimmed);
+
+      let matchedPosts = [];
+      let matchedReels = [];
+
+      if (trimmed.startsWith('#') && tagSlug) {
+        const tagRes = await searchContentByHashtag(tagSlug, { feed, reels: allReelsFull });
+        matchedPosts = tagRes.posts;
+        matchedReels = tagRes.reels;
+      } else {
+        matchedPosts = (feed || []).filter((p) => {
+          const txt = `${p.title || ''} ${p.content || ''} ${p.caption || ''} ${p.author_name || ''} ${p.author_handle || ''}`.toLowerCase();
+          return txt.includes(lower) || (Array.isArray(p.tags) && p.tags.some((t) => String(t).toLowerCase().includes(tagSlug || lower)));
+        });
+        matchedReels = (allReelsFull || []).filter((r) => {
+          const txt = `${r.title || ''} ${r.caption || ''} ${r.creator_name || ''} ${r.creator_handle || ''}`.toLowerCase();
+          return txt.includes(lower) || (Array.isArray(r.tags) && r.tags.some((t) => String(t).toLowerCase().includes(tagSlug || lower)));
         });
       }
+
+      const matchedUsers = (allUsers || []).filter((u) => {
+        const uname = `${u.name || ''} ${u.username || ''} ${u.handle || ''}`.toLowerCase();
+        return uname.includes(lower.replace(/^@/, ''));
+      });
+
+      setSearchResults({
+        users: matchedUsers,
+        posts: matchedPosts,
+        reels: matchedReels.map(normalizeReelData),
+      });
+
+      // Non-blocking remote search merge
+      fetch(`${API_URL}/api/search?q=${encodeURIComponent(tagSlug && trimmed.startsWith('#') ? tagSlug : trimmed)}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!data?.success || !data?.data) return;
+          setSearchResults((prev) => {
+            const mergeUnique = (a = [], b = []) => {
+              const seen = new Set(a.map((x) => String(x?.id || x?._id || '')));
+              return [...a, ...b.filter((x) => { const k = String(x?.id || x?._id || ''); return k && !seen.has(k); })];
+            };
+            return {
+              users: mergeUnique(prev.users, data.data.users || []),
+              posts: mergeUnique(prev.posts, data.data.posts || []),
+              reels: mergeUnique(prev.reels, (data.data.reels || []).map(normalizeReelData)),
+            };
+          });
+        })
+        .catch(() => {});
     } catch (err) {
-      console.error("Search failed:", err);
+      console.error('Search failed:', err);
     } finally {
       setIsSearching(false);
     }
+  };
+
+  const handleSearch = async (e) => {
+    if (e) e.preventDefault();
+    await runHybridSearch(searchQuery);
+  };
+
+  const handleHashtagClick = async (rawTag) => {
+    const slug = normalizeHashtag(rawTag);
+    if (!slug) return;
+    recordTagClick(slug, adminId);
+    recordHashtagClick(slug).catch(() => {});
+    setFeed((prev) => rankFeed(prev || [], adminId));
+    setActiveThreadPost(null);
+    const formatted = `#${slug}`;
+    setSearchQuery(formatted);
+    setActiveTab('search');
+    await runHybridSearch(formatted);
+  };
+
+  const handleMentionClick = async (rawHandle) => {
+    const cleanHandle = String(rawHandle || '').replace(/^@/, '').trim().toLowerCase();
+    if (!cleanHandle) return;
+    setActiveThreadPost(null);
+    const localUser = (allUsers || []).find(
+      (u) => String(u.username || u.handle || '').toLowerCase() === cleanHandle
+    );
+    if (localUser?.id || localUser?._id) {
+      setSelectedProfileId(localUser.id || localUser._id);
+      setActiveTab('profile');
+      return;
+    }
+    try {
+      const { data } = await supabase
+        .from('profiles')
+        .select('id')
+        .ilike('username', cleanHandle)
+        .limit(1)
+        .maybeSingle();
+      if (data?.id) {
+        setSelectedProfileId(data.id);
+        setActiveTab('profile');
+        return;
+      }
+    } catch (_) {}
+    setSearchQuery(`@${cleanHandle}`);
+    setActiveTab('search');
+    await runHybridSearch(cleanHandle);
   };
 
   const handleDeletePost = async (postId) => {
@@ -2259,16 +2362,32 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
 
                       {/* Post Caption (Now rendered above media) */}
                       <div className="mt-2 px-1 relative z-10">
-                        <PostCaption content={post.content || post.excerpt} />
+                        <PostCaption
+                          content={post.content || post.excerpt}
+                          onHashtagClick={handleHashtagClick}
+                          onMentionClick={handleMentionClick}
+                        />
                         
                         {/* Tags */}
                         {post.tags && post.tags.length > 0 && (
                           <div className="flex flex-wrap gap-1.5 mt-1 mb-2">
-                            {post.tags.map((tag) => (
-                              <span key={tag} className="text-blue-500 font-medium cursor-pointer hover:underline text-[13px]">
-                                #{tag.replace(/^#/, '')}
-                              </span>
-                            ))}
+                            {post.tags.map((tag) => {
+                              const clean = String(tag).replace(/^#+/, '').toLowerCase();
+                              if (!clean) return null;
+                              return (
+                                <button
+                                  type="button"
+                                  key={clean}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleHashtagClick(clean);
+                                  }}
+                                  className="text-[#3A125E] hover:text-[#6b21a8] bg-[#3A125E]/[0.06] hover:bg-[#3A125E]/[0.12] px-2 py-0.5 rounded-full font-bold cursor-pointer text-[12px] transition-colors"
+                                >
+                                  #{clean}
+                                </button>
+                              );
+                            })}
                           </div>
                         )}
                       </div>
@@ -2474,6 +2593,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               setActiveTab('profile');
             }}
             setActiveTab={setActiveTab}
+            onHashtagClick={handleHashtagClick}
+            onMentionClick={handleMentionClick}
           />
         )}
 
@@ -2561,24 +2682,12 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                       <div className="flex flex-wrap gap-2">
                         {recommendations.tags.map(tag => (
                           <button 
+                            type="button"
                             key={tag}
-                            onClick={() => {
-                              setSearchQuery(tag);
-                              fetch(`${API_URL}/api/search?q=${encodeURIComponent(tag)}`)
-                                .then(res => res.json())
-                                .then(data => {
-                                  if (data.success) {
-                                    setSearchResults({
-                                      users: data.data.users || [],
-                                      posts: data.data.posts || [],
-                                      reels: (data.data.reels || []).map(normalizeReelData)
-                                    });
-                                  }
-                                });
-                            }}
-                            className="bg-[#3A125E]/5 border border-[#3A125E]/10 rounded-full px-3.5 py-1.5 text-[11px] font-bold text-[#3A125E] hover:bg-[#FFD700]/25 transition-colors cursor-pointer"
+                            onClick={() => handleHashtagClick(tag)}
+                            className="bg-[#3A125E]/5 border border-[#3A125E]/15 rounded-full px-3.5 py-1.5 text-[11px] font-bold text-[#3A125E] hover:bg-[#3A125E]/15 transition-colors cursor-pointer"
                           >
-                            #{tag.startsWith('#') ? tag.substring(1) : tag}
+                            #{String(tag).replace(/^#+/, '')}
                           </button>
                         ))}
                       </div>
@@ -2587,6 +2696,55 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                 </div>
               ) : (
                 <div className="flex flex-col gap-5">
+                  {searchQuery.trim().startsWith('#') && (
+                    <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#3A125E]/[0.06] border border-[#3A125E]/15">
+                      <div>
+                        <span className="text-sm font-black text-[#3A125E]">{searchQuery.trim().toLowerCase()}</span>
+                        <span className="ml-2 text-[11px] font-semibold text-[#2B2315]/60">
+                          {searchResults.posts.length + searchResults.reels.length} matched
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => { setSearchQuery(''); setSearchResults({ users: [], posts: [], reels: [] }); }}
+                        className="text-xs font-bold text-[#3A125E] hover:underline cursor-pointer"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  )}
+
+                  {searchResults.posts && searchResults.posts.length > 0 && (
+                    <div>
+                      <h3 className="font-extrabold text-[13px] text-[#3A125E] mb-3 uppercase tracking-wide">Matched Posts ({searchResults.posts.length})</h3>
+                      <div className="flex flex-col gap-2.5">
+                        {searchResults.posts.map((p, idx) => (
+                          <div
+                            key={`search-post-${p.id || p._id || idx}`}
+                            onClick={() => setActiveThreadPost(p)}
+                            className="bg-white p-3.5 rounded-xl border border-gray-100 shadow-xs cursor-pointer hover:border-[#3A125E]/25 transition-colors"
+                          >
+                            <div className="flex items-center gap-2 mb-1">
+                              <span className="font-bold text-xs text-[#1E180E]">{p.author_name || p.creator_name || 'Creator'}</span>
+                              <span className="text-[11px] text-gray-400">@{p.author_handle || p.creator_handle || 'user'}</span>
+                            </div>
+                            <PostCaption
+                              content={p.content || p.caption || p.excerpt || p.title}
+                              onHashtagClick={handleHashtagClick}
+                              onMentionClick={handleMentionClick}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {searchResults.posts.length === 0 && searchResults.reels.length === 0 && searchResults.users.length === 0 && !isSearching && (
+                    <div className="bg-white rounded-2xl p-6 text-center text-xs font-semibold text-gray-500 border border-dashed border-gray-200">
+                      No posts, clips, or creators matched &ldquo;{searchQuery}&rdquo;.
+                    </div>
+                  )}
+
                   {/* Results lists */}
                   {searchResults.reels.length > 0 && (
                     <div>
@@ -3312,6 +3470,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           }}
           onCommentAdded={() => {
             const postId = activeThreadPost.id || activeThreadPost._id;
+            recordInteraction(activeThreadPost, 'comment', adminId);
             setAtomCounts((prev) => ({
               ...prev,
               [postId]: (prev[postId] ?? activeThreadPost.threadsCount ?? 0) + 1,
@@ -3329,6 +3488,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           }}
           isLiked={postLikes[activeThreadPost.id || activeThreadPost._id]?.liked || false}
           initialLikesCount={postLikes[activeThreadPost.id || activeThreadPost._id]?.count || activeThreadPost.likes || 0}
+          onHashtagClick={handleHashtagClick}
+          onMentionClick={handleMentionClick}
         />
       )}
       

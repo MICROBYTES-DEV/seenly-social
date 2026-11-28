@@ -7,6 +7,7 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
+import { extractValidHashtags, normalizeHashtag } from '../services/hashtagService';
 
 const MEMORY_KEY_PREFIX = 'seenly_algo_memory_';
 
@@ -15,38 +16,51 @@ export function useAlgorithmMemory() {
 
   // Helper to get raw data
   const getMemory = useCallback((userId) => {
-    if (!userId) return { seenPosts: [], affinities: {} };
-    const key = `${MEMORY_KEY_PREFIX}${userId}`;
+    const uid = userId || 'guest';
+    const key = `${MEMORY_KEY_PREFIX}${uid}`;
     try {
       const stored = localStorage.getItem(key);
       if (stored) {
-        return JSON.parse(stored);
+        const parsed = JSON.parse(stored);
+        return {
+          seenPosts: Array.isArray(parsed.seenPosts) ? parsed.seenPosts : [],
+          affinities: parsed.affinities && typeof parsed.affinities === 'object' ? parsed.affinities : {},
+          tagAffinities: parsed.tagAffinities && typeof parsed.tagAffinities === 'object' ? parsed.tagAffinities : {},
+        };
       }
     } catch (e) {
       console.error('Failed to parse algorithm memory', e);
     }
-    return { seenPosts: [], affinities: {} };
+    return { seenPosts: [], affinities: {}, tagAffinities: {} };
   }, []);
 
   // Save raw data
   const saveMemory = useCallback((userId, data) => {
-    if (!userId) return;
-    const key = `${MEMORY_KEY_PREFIX}${userId}`;
+    const uid = userId || 'guest';
+    const key = `${MEMORY_KEY_PREFIX}${uid}`;
     localStorage.setItem(key, JSON.stringify(data));
     // Trigger event for Dev Panel tracking
-    window.dispatchEvent(new CustomEvent('algorithmMemoryUpdated', { detail: { userId, data } }));
+    window.dispatchEvent(new CustomEvent('algorithmMemoryUpdated', { detail: { userId: uid, data } }));
   }, []);
 
-  // Record an interaction
+  // Boost algorithm weight when user explicitly explores a #hashtag
+  const recordTagClick = useCallback((tag, userId) => {
+    const slug = normalizeHashtag(tag);
+    if (!slug) return;
+    const memory = getMemory(userId);
+    memory.tagAffinities[slug] = Math.min(100, (memory.tagAffinities[slug] || 0) + 10);
+    saveMemory(userId, memory);
+  }, [getMemory, saveMemory]);
+
+  // Record an interaction (updates seen history, author affinity & hashtag affinity)
   const recordInteraction = useCallback((post, type, userId) => {
-    if (!post || !userId) return;
+    if (!post) return;
     
     const postId = post.id || post._id;
-    const authorId = post.author_id;
+    const authorId = post.author_id || post.creator_id;
     if (!postId) return;
 
     const memory = getMemory(userId);
-    
     let updated = false;
 
     // Track seen posts (keep max 1000 items to avoid bloated localStorage)
@@ -54,22 +68,30 @@ export function useAlgorithmMemory() {
       if (!memory.seenPosts.includes(postId)) {
         memory.seenPosts.push(postId);
         if (memory.seenPosts.length > 1000) {
-          memory.seenPosts.shift(); // Remove oldest
+          memory.seenPosts.shift();
         }
         updated = true;
       }
     }
 
-    // Increase affinity for author
-    if (authorId && authorId !== userId) {
-      let scoreChange = 0;
-      if (type === 'view') scoreChange = 1;
-      if (type === 'like') scoreChange = 5;
-      if (type === 'comment') scoreChange = 10;
-      if (type === 'share') scoreChange = 15;
+    let scoreChange = 0;
+    if (type === 'view') scoreChange = 1.5;
+    if (type === 'like') scoreChange = 6;
+    if (type === 'comment') scoreChange = 12;
+    if (type === 'share') scoreChange = 15;
 
-      if (scoreChange > 0) {
-        memory.affinities[authorId] = (memory.affinities[authorId] || 0) + scoreChange;
+    // Increase affinity for author
+    if (authorId && authorId !== userId && scoreChange > 0) {
+      memory.affinities[authorId] = (memory.affinities[authorId] || 0) + scoreChange;
+      updated = true;
+    }
+
+    // Increase affinity for every valid hashtag on this post/clip
+    if (scoreChange > 0) {
+      const tagsText = `${post.title || ''} ${post.caption || ''} ${post.content || ''} ${post.excerpt || ''}`;
+      const tags = extractValidHashtags(tagsText, post.tags);
+      for (const slug of tags) {
+        memory.tagAffinities[slug] = Math.min(100, (memory.tagAffinities[slug] || 0) + scoreChange);
         updated = true;
       }
     }
@@ -131,6 +153,23 @@ export function useAlgorithmMemory() {
         }
       }
 
+      // 2b. Hashtag Affinity Boost (from user hashtag clicks, likes, comments & atoms; up to +85 pts)
+      const postTags = extractValidHashtags(
+        `${post.title || ''} ${post.content || ''} ${post.caption || ''} ${post.excerpt || ''}`,
+        post.tags
+      );
+      if (postTags.length > 0 && memory.tagAffinities) {
+        let tagBoost = 0;
+        for (const slug of postTags) {
+          tagBoost += Math.min(memory.tagAffinities[slug] || 0, 35);
+        }
+        score += Math.min(tagBoost, 85);
+      }
+      // Anti-spam guard: discourage excessive hashtag stuffing (>10 tags)
+      if (postTags.length > 10) {
+        score -= 15;
+      }
+
       // 3. Geo & Regional Relevance Boost (+20 pts for matching country/city tags)
       if (geo && geo.country_name && post.content) {
         const contentLower = (post.content || '').toLowerCase();
@@ -159,11 +198,11 @@ export function useAlgorithmMemory() {
   }, [getMemory]);
 
   const clearMemory = useCallback((userId) => {
-    if (!userId) return;
-    const key = `${MEMORY_KEY_PREFIX}${userId}`;
+    const uid = userId || 'guest';
+    const key = `${MEMORY_KEY_PREFIX}${uid}`;
     localStorage.removeItem(key);
-    window.dispatchEvent(new CustomEvent('algorithmMemoryUpdated', { detail: { userId, data: { seenPosts: [], affinities: {} } } }));
+    window.dispatchEvent(new CustomEvent('algorithmMemoryUpdated', { detail: { userId: uid, data: { seenPosts: [], affinities: {}, tagAffinities: {} } } }));
   }, []);
 
-  return { getMemory, recordInteraction, rankFeed, clearMemory };
+  return { getMemory, recordInteraction, recordTagClick, rankFeed, clearMemory };
 }

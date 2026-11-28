@@ -25,6 +25,8 @@ import {
   deleteAtomNode,
   subscribeToPostAtoms,
 } from '../services/atomEngine';
+import { renderTextWithTags } from '../utils/textParser';
+import { syncPostHashtags } from '../services/hashtagService';
 
 const REAL_ADMIN_AVATAR =
   'https://pub-f318f227f2464969905ca4cee570d998.r2.dev/users/avatars/1784517782444-873386971.png';
@@ -70,6 +72,8 @@ function AtomBranchNode({
   onReply,
   onLike,
   onDelete,
+  onHashtagClick,
+  onMentionClick,
 }) {
   const profile = getUserProfile(node.author_id, {
     name: node.author_name || 'Seenly User',
@@ -123,7 +127,7 @@ function AtomBranchNode({
           </div>
 
           <p className="mt-1 text-[14px] text-[#1E180E] leading-[1.45] whitespace-pre-wrap break-words">
-            {node.content}
+            {renderTextWithTags(node.content, onHashtagClick, onMentionClick)}
           </p>
 
           <div className="flex items-center gap-4 mt-2 text-[#2B2315]/60">
@@ -186,6 +190,8 @@ function AtomBranchNode({
                   onReply={onReply}
                   onLike={onLike}
                   onDelete={onDelete}
+                  onHashtagClick={onHashtagClick}
+                  onMentionClick={onMentionClick}
                 />
               ))}
             </div>
@@ -206,6 +212,8 @@ export default function ThreadsView({
   initialLikesCount,
   requireValidProfile,
   onCommentAdded,
+  onHashtagClick,
+  onMentionClick,
 }) {
   const queryClient = useQueryClient();
   const postId = String(post?.id || post?._id || '');
@@ -286,6 +294,14 @@ export default function ThreadsView({
       setSubmitError(err?.message || 'Could not post Atom. Please try again.');
     },
     onSuccess: (inserted) => {
+      if (inserted?.content) {
+        syncPostHashtags({
+          postId: inserted.id || postId,
+          targetType: 'atom',
+          authorId: inserted.author_id || currentUserId,
+          text: inserted.content,
+        }).catch(() => {});
+      }
       if (onCommentAdded) onCommentAdded(inserted);
       queryClient.invalidateQueries({ queryKey: ['atoms-tree', postId] });
     },
@@ -418,10 +434,6 @@ export default function ThreadsView({
               {totalCount}
             </span>
           </div>
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-700 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            Live Sync
-          </span>
         </div>
 
         {/* Scrollable Thread Tree */}
@@ -448,7 +460,7 @@ export default function ThreadsView({
                 </div>
 
                 <div className="mt-1.5 text-[14.5px] text-[#1E180E] leading-[1.5] whitespace-pre-wrap font-medium">
-                  {post.content || post.title || 'Join the Atoms discussion!'}
+                  {renderTextWithTags(post.content || post.title || 'Join the Atoms discussion!', onHashtagClick, onMentionClick)}
                 </div>
 
                 {videoUrl ? (
@@ -540,6 +552,8 @@ export default function ThreadsView({
                     else action();
                   }}
                   onDelete={(targetNode) => deleteMutation.mutate(targetNode.id)}
+                  onHashtagClick={onHashtagClick}
+                  onMentionClick={onMentionClick}
                 />
               ))}
             </div>
