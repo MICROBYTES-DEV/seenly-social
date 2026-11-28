@@ -387,7 +387,11 @@ export default function ThreadsView({
   const authorAvatar =
     resolveMediaUrl(profile.avatar, profile.username || profile.name) ||
     `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.name || 'S')}&background=3A125E&color=fff`;
-  const imageUrl = resolveMediaUrl(post.cover_image_url || post.image_url);
+  const isVideoUrl = (u) => Boolean(u && /\.(mp4|webm|mov|m4v|ogv)(\?|#|$)/i.test(String(u)));
+  const rawMedia = post.cover_image_url || post.image_url || post.video_url || post.media_url || '';
+  const resolvedMedia = resolveMediaUrl(rawMedia);
+  const videoUrl = isVideoUrl(resolvedMedia) ? resolvedMedia : (isVideoUrl(post.video_url) ? resolveMediaUrl(post.video_url) : '');
+  const imageUrl = !isVideoUrl(resolvedMedia) ? resolvedMedia : '';
   const roots = treeData?.roots || [];
   const totalCount = treeData?.totalCount || 0;
   const likedIds = treeData?.likedIds || new Set();
@@ -447,11 +451,21 @@ export default function ThreadsView({
                   {post.content || post.title || 'Join the Atoms discussion!'}
                 </div>
 
-                {imageUrl && (
-                  <div className="mt-2.5 rounded-xl overflow-hidden border border-[#2B2315]/10 bg-black/5 max-h-[280px]">
-                    <img src={imageUrl} alt="Post media" className="w-full h-full object-contain" />
+                {videoUrl ? (
+                  <div className="mt-2.5 rounded-xl overflow-hidden border border-[#2B2315]/10 bg-black max-h-[260px]">
+                    <video
+                      src={`${videoUrl}#t=0.2`}
+                      controls
+                      playsInline
+                      preload="metadata"
+                      className="w-full max-h-[260px] object-contain"
+                    />
                   </div>
-                )}
+                ) : imageUrl ? (
+                  <div className="mt-2.5 rounded-xl overflow-hidden border border-[#2B2315]/10 bg-black/5 max-h-[280px]">
+                    <img src={imageUrl} alt="Post media" className="w-full h-full object-contain" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+                  </div>
+                ) : null}
 
                 <div className="flex items-center gap-6 mt-3 text-[#2B2315]/60">
                   <button
@@ -570,7 +584,7 @@ export default function ThreadsView({
               placeholder={replyTarget ? `Reply to @${replyTarget.handle}...` : 'Start an Atom thread...'}
               value={replyText}
               onChange={(e) => setReplyText(e.target.value)}
-              className="flex-1 bg-white text-[14px] rounded-full px-4 py-2 outline-none text-[#1E180E] placeholder-[#2B2315]/45 border border-[#2B2315]/15 focus:border-[#3A125E] transition-all"
+              className="flex-1 min-w-0 bg-white text-[14px] rounded-full px-3.5 py-2 outline-none text-[#1E180E] placeholder-[#2B2315]/45 border border-[#2B2315]/15 focus:border-[#3A125E] transition-all"
             />
             <button
               type="submit"
