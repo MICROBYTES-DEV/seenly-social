@@ -6,15 +6,21 @@ import { z } from 'zod';
 import { ulid } from 'ulid';
 import { supabase } from '../supabase';
 import { normalizePostId, sanitizePlainText, recordTrace } from './postFramework';
+import {
+  CanonicalUserIdSchema,
+  CanonicalDisplayNameSchema,
+  assertCanonicalUserId,
+  assertProfileExistsInDb,
+} from './seenlyDataGuard';
 
 export const CreateAtomSchema = z.object({
   postId: z.string().trim().min(1).max(128),
   parentId: z.string().uuid().nullable().optional(),
   rootId: z.string().uuid().nullable().optional(),
   depth: z.number().int().min(0).max(12).default(0),
-  authorId: z.string().trim().min(1).max(128),
-  authorName: z.string().trim().min(1).max(80).default('Seenly User'),
-  authorHandle: z.string().trim().max(80).default('user'),
+  authorId: CanonicalUserIdSchema,
+  authorName: CanonicalDisplayNameSchema,
+  authorHandle: z.string().trim().min(2).max(80),
   avatarUrl: z.string().trim().max(1000).default(''),
   content: z.string().trim().min(1).max(2000),
 });
@@ -107,9 +113,10 @@ export async function createAtomNode(input) {
     ...input,
     postId: normalizePostId(input.postId),
     content: sanitizePlainText(input.content, 2000),
-    authorName: sanitizePlainText(input.authorName || 'Seenly User', 80) || 'Seenly User',
-    authorHandle: sanitizePlainText((input.authorHandle || 'user').replace(/^@/, ''), 80) || 'user',
+    authorName: sanitizePlainText(input.authorName || '', 80),
+    authorHandle: sanitizePlainText((input.authorHandle || '').replace(/^@/, ''), 80),
   });
+  await assertProfileExistsInDb(parsed.authorId);
 
   const traceId = `atm_${ulid()}`;
   const isRoot = !parsed.parentId;
@@ -171,7 +178,7 @@ export async function createAtomNode(input) {
 
 export async function toggleAtomLike({ atomId, userId, currentLiked, currentLikes = 0 }) {
   if (!atomId || !userId) return { liked: currentLiked, likes: currentLikes };
-  const cleanUser = String(userId).trim();
+  const cleanUser = assertCanonicalUserId(userId, 'atom_like_user_id');
 
   if (currentLiked) {
     await supabase.from('atom_likes').delete().eq('atom_id', atomId).eq('user_id', cleanUser);

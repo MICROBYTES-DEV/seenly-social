@@ -49,6 +49,7 @@ const ChatMessenger = lazy(() => import('./ChatMessenger'));
 const StorageManager = lazy(() => import('./StorageManager'));
 import SkeletonImage from './SkeletonImage';
 import { featureStorageService } from '../services/featureStorageService';
+import { normalizeRenderAuthor, isFakeOrSyntheticId } from '../services/seenlyDataGuard';
 import { realtimeSyncService } from '../services/realtimeSyncService';
 import { globalUsernameRegistry } from '../services/globalUsernameRegistry';
 import { ipTrackerService } from '../services/ipTrackerService';
@@ -2362,11 +2363,11 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             <div className={`grid gap-6 ${viewMode === 'desktop' ? 'grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 items-start' : 'grid-cols-1'}`}>
               {feed.length > 0 ? (
                 feed.map((post, i) => {
-                  const authorId = post.author_id || post.creator_id || 'anonymous';
-                  const fallbackHandle = typeof post.author_name === 'string' ? post.author_name.trim().toLowerCase().replace(/\s+/g, '') : 'user';
+                  const normAuthor = normalizeRenderAuthor(post);
+                  const authorId = normAuthor.authorId;
                   const profile = getUserProfile(authorId, {
-                    name: post.author_name || 'User',
-                    username: post.author_handle || post.author_username || fallbackHandle,
+                    name: normAuthor.name,
+                    username: normAuthor.username,
                     avatar: post.author_avatar || post.avatar_url || '',
                     badge: post.badge_type || null
                   });
@@ -3055,7 +3056,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           ) : (
             <div className="w-full min-h-[calc(100dvh-96px)] flex-1">
               <ProfileDashboard 
-                profileToShow={(selectedProfileId && selectedProfileId !== adminId) ? (allUsers.find(u => String(u._id || u.id) === String(selectedProfileId)) || { _id: selectedProfileId, id: selectedProfileId, username: 'Loading...', name: 'Loading...' }) : (adminData || { id: adminId, name: localStorage.getItem('userName') || 'Creator', username: localStorage.getItem('userHandle') || 'user', avatar_url: localStorage.getItem('userAvatar') || '' })}
+                profileToShow={(selectedProfileId && !isFakeOrSyntheticId(selectedProfileId) && selectedProfileId !== adminId) ? (allUsers.find(u => String(u._id || u.id) === String(selectedProfileId)) || { _id: selectedProfileId, id: selectedProfileId, username: 'member', name: 'Seenly Member' }) : (adminData || { id: adminId, name: localStorage.getItem('userName') || 'Seenly Member', username: localStorage.getItem('userHandle') || 'member', avatar_url: localStorage.getItem('userAvatar') || '' })}
                 adminId={adminId}
                 adminData={adminData}
                 allReelsFull={allReelsFull || []}

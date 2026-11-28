@@ -6,6 +6,7 @@
 
 import { supabase } from '../supabase';
 import { ipTrackerService } from './ipTrackerService';
+import { isFakeOrSyntheticId, isBannedDisplayName } from './seenlyDataGuard';
 
 const CLOUDFLARE_R2_PUBLIC_URL = 'https://pub-08619822795846bca32d9bb9bf054717.r2.dev';
 const CLOUDFLARE_R2_BUCKET = 'videostories';
@@ -26,7 +27,7 @@ export const featureStorageService = {
   // 1. USER IDENTITY & LOGIN RECORDING (ANTI-CORRUPTION)
   // ----------------------------------------------------
   async recordUserLogin({ userId, username, email = '' }) {
-    if (!userId || !username) return null;
+    if (!userId || !username || isFakeOrSyntheticId(userId)) return null;
     const cleanUid = String(userId).trim();
     const sessionKey = `seenly_login_recorded_${cleanUid}`;
     const persistKey = `seenly_last_login_ts_${cleanUid}`;
@@ -98,7 +99,7 @@ export const featureStorageService = {
   // 2. UNIFIED FEATURE ACTIVITY LOGGING
   // ----------------------------------------------------
   async logFeatureActivity({ userId, username, featureName, action, details = {} }) {
-    if (!userId) return;
+    if (!userId || isFakeOrSyntheticId(userId)) return;
     try {
       await supabase.from('feature_activity_logs').insert([{
         user_id: String(userId).trim(),
@@ -175,7 +176,7 @@ export const featureStorageService = {
   },
 
   async saveReel({ userId, username, reelId, reelData }) {
-    if (!userId || !reelId) return false;
+    if (!userId || !reelId || isFakeOrSyntheticId(userId)) return false;
     const cleanUid = String(userId).trim();
     const cleanReelId = String(reelId).trim();
     try {
@@ -253,7 +254,7 @@ export const featureStorageService = {
   },
 
   async saveMusic({ userId, username, track }) {
-    if (!userId || !track) return false;
+    if (!userId || !track || isFakeOrSyntheticId(userId)) return false;
     const cleanUid = String(userId).trim();
     const trackId = String(track.id || track._id || track.title).trim();
 
@@ -383,7 +384,7 @@ export const featureStorageService = {
   },
 
   async archivePost({ userId, username, postId, postData }) {
-    if (!userId || !postId) return false;
+    if (!userId || !postId || isFakeOrSyntheticId(userId)) return false;
     const cleanUid = String(userId).trim();
     const cleanPostId = String(postId).trim();
     try {
@@ -434,8 +435,11 @@ export const featureStorageService = {
   // 6. USER ACCOUNT FEATURE SETTINGS & TOOLS
   // ----------------------------------------------------
   async getUserSettings(userId, username = '') {
-    if (!userId) return this.getDefaultSettings();
+    if (!userId || isFakeOrSyntheticId(userId) || isBannedDisplayName(username)) {
+      return this.getDefaultSettings();
+    }
     const cleanUid = String(userId).trim();
+    const safeUsername = String(username || '').trim().toLowerCase().replace(/^@+/, '');
     try {
       const [{ data }, { data: ext }] = await Promise.all([
         supabase.from('user_account_settings').select('*').eq('user_id', cleanUid).maybeSingle(),
@@ -447,21 +451,24 @@ export const featureStorageService = {
         ...(data || {}),
         ...(ext?.document || {}),
         user_id: cleanUid,
-        username: data?.username || username || 'user'
+        username: data?.username || (safeUsername && safeUsername !== 'loading...' ? safeUsername : 'member')
       };
 
       if (!data) {
-        await supabase.from('user_account_settings').upsert([{
-          user_id: cleanUid,
-          username: merged.username,
-          privacy_mode: merged.privacy_mode,
-          save_watch_history: merged.save_watch_history,
-          auto_play_reels: merged.auto_play_reels,
-          high_quality_media: merged.high_quality_media,
-          preferred_storage: merged.preferred_storage,
-          notifications_enabled: merged.notifications_enabled,
-          updated_at: new Date().toISOString()
-        }], { onConflict: 'user_id' });
+        const { data: prof } = await supabase.from('profiles').select('id, username').eq('id', cleanUid).maybeSingle();
+        if (prof?.id) {
+          await supabase.from('user_account_settings').upsert([{
+            user_id: cleanUid,
+            username: prof.username || merged.username,
+            privacy_mode: merged.privacy_mode,
+            save_watch_history: merged.save_watch_history,
+            auto_play_reels: merged.auto_play_reels,
+            high_quality_media: merged.high_quality_media,
+            preferred_storage: merged.preferred_storage,
+            notifications_enabled: merged.notifications_enabled,
+            updated_at: new Date().toISOString()
+          }], { onConflict: 'user_id' });
+        }
       }
       return merged;
     } catch (e) {
@@ -474,7 +481,7 @@ export const featureStorageService = {
   },
 
   async updateUserSettings(userId, settings, username = '') {
-    if (!userId) return false;
+    if (!userId || isFakeOrSyntheticId(userId) || isBannedDisplayName(username)) return false;
     const cleanUid = String(userId).trim();
     const nowIso = new Date().toISOString();
     const fullSettings = { ...this.getDefaultSettings(), ...settings };

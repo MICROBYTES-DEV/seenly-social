@@ -13,6 +13,7 @@ import {
   addCommentCanonical,
   deleteCommentCanonical
 } from '../services/postFramework';
+import { isFakeOrSyntheticId, isBannedDisplayName } from '../services/seenlyDataGuard';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 
@@ -88,20 +89,18 @@ export default function CommentsSection({ reelId, userId, adminData, onNavigateT
     e.preventDefault();
     if (!newComment.trim()) return;
 
-    const activeUserId = userId || localStorage.getItem('adminId');
-    let anonId = '';
-    if (!activeUserId) {
-      anonId = localStorage.getItem('dwAnonymousCreatorId');
-      if (!anonId) {
-        anonId = 'anon_' + Math.random().toString(36).substring(2, 10);
-        localStorage.setItem('dwAnonymousCreatorId', anonId);
-      }
+    const activeUserId = String(adminData?.id || adminData?._id || userId || localStorage.getItem('adminId') || '').trim();
+    if (!activeUserId || isFakeOrSyntheticId(activeUserId)) {
+      alert('Please sign in to your Seenly account to post a comment.');
+      return;
     }
 
-    const finalUserId = activeUserId || anonId;
-    const finalName = localStorage.getItem('userName') || (activeUserId ? 'Scholarly Creator' : 'Anonymous');
-    const finalHandle = localStorage.getItem('userHandle') || (activeUserId ? 'user' : 'anon-' + finalUserId.substring(5));
-    const finalAvatar = localStorage.getItem('userAvatar') || '';
+    const rawName = String(adminData?.name || adminData?.display_name || localStorage.getItem('userName') || '').trim();
+    const rawHandle = String(adminData?.username || adminData?.handle || localStorage.getItem('userHandle') || '').trim();
+    const finalName = rawName && !isBannedDisplayName(rawName) ? rawName : (rawHandle || 'Seenly Member');
+    const finalHandle = (rawHandle || finalName.toLowerCase().replace(/[^a-z0-9_.]+/g, '') || 'member').replace(/^@+/, '');
+    const finalAvatar = adminData?.avatar_url || localStorage.getItem('userAvatar') || '';
+    const finalUserId = activeUserId;
 
     setPosting(true);
     try {
