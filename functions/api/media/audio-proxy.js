@@ -3,7 +3,9 @@
 
 const ALLOWED_AUDIO_HOSTS = [
   'saavncdn.com',
+  'jiosaavn.com',
   'itunes.apple.com',
+  'mzstatic.com',
   'audius.co',
   'archive.org',
   'r2.dev',
@@ -21,31 +23,61 @@ export async function onRequestOptions() {
     status: 204,
     headers: {
       'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, OPTIONS',
+      'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type, Range',
     },
   });
 }
 
-export async function onRequestGet(context) {
-  const { request } = context;
-  const reqUrl = new URL(request.url);
+function validateTargetUrl(requestUrl) {
+  const reqUrl = new URL(requestUrl);
   const target = reqUrl.searchParams.get('url') || '';
-
   if (!target) {
-    return Response.json({ error: 'Missing url query parameter' }, { status: 400 });
+    return { errorResponse: Response.json({ error: 'Missing url query parameter' }, { status: 400 }) };
   }
-
   let parsedTarget;
   try {
     parsedTarget = new URL(target);
   } catch {
-    return Response.json({ error: 'Invalid target URL' }, { status: 400 });
+    return { errorResponse: Response.json({ error: 'Invalid target URL' }, { status: 400 }) };
   }
-
   if (parsedTarget.protocol !== 'https:' || !isAllowedHost(parsedTarget.hostname)) {
-    return Response.json({ error: 'Audio host not in allowlist' }, { status: 403 });
+    return { errorResponse: Response.json({ error: 'Audio host not in allowlist' }, { status: 403 }) };
   }
+  return { parsedTarget };
+}
+
+export async function onRequestHead(context) {
+  const { errorResponse, parsedTarget } = validateTargetUrl(context.request.url);
+  if (errorResponse) return errorResponse;
+  try {
+    const upstream = await fetch(parsedTarget.toString(), {
+      method: 'HEAD',
+      headers: {
+        'User-Agent': 'Seenly-Media-Proxy/1.0',
+        'Accept': 'audio/*,video/mp4,*/*',
+      },
+    });
+    if (!upstream.ok) {
+      return new Response(null, { status: 502 });
+    }
+    return new Response(null, {
+      status: 200,
+      headers: {
+        'Content-Type': upstream.headers.get('content-type') || 'audio/mp4',
+        'Content-Length': upstream.headers.get('content-length') || '0',
+        'Access-Control-Allow-Origin': '*',
+        'Cache-Control': 'public, max-age=86400',
+      },
+    });
+  } catch {
+    return new Response(null, { status: 502 });
+  }
+}
+
+export async function onRequestGet(context) {
+  const { errorResponse, parsedTarget } = validateTargetUrl(context.request.url);
+  if (errorResponse) return errorResponse;
 
   try {
     const upstream = await fetch(parsedTarget.toString(), {

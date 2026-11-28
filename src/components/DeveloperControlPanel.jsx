@@ -395,6 +395,11 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
           status: 'published',
           creator_mode: uploaderType,
           custom_author_name: uploaderName,
+          user_id: creatorIdentity.creator_id,
+          author_id: creatorIdentity.creator_id,
+          author_name: creatorIdentity.creator_name,
+          author_handle: creatorIdentity.creator_handle,
+          author_avatar: creatorIdentity.creator_avatar,
           ...creatorIdentity
         })
       });
@@ -446,6 +451,11 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
           status: 'published',
           creator_mode: uploaderType,
           custom_author_name: uploaderName,
+          user_id: creatorIdentity.creator_id,
+          author_id: creatorIdentity.creator_id,
+          author_name: creatorIdentity.creator_name,
+          author_handle: creatorIdentity.creator_handle,
+          author_avatar: creatorIdentity.creator_avatar,
           ...creatorIdentity,
           is_active: true
         })

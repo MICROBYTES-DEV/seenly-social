@@ -114,13 +114,20 @@ export const ipTrackerService = {
   async getIpActivityChain(limit = 120) {
     try {
       const { data, error } = await supabase
-        .from('collections')
-        .select('*')
-        .eq('collection_name', 'ip_activity_chain')
-        .order('updated_at', { ascending: false })
+        .from('audit_traces')
+        .select('id, actor_id, entity_type, action, details, created_at')
+        .order('created_at', { ascending: false })
         .limit(limit);
       if (error) throw error;
-      return (data || []).map(row => ({ ...(row.document || {}), _rowId: row.id }));
+      return (data || []).map((row) => ({
+        ...(row.details && typeof row.details === 'object' ? row.details : {}),
+        id: row.id,
+        user_id: row.details?.user_id || row.actor_id,
+        feature: row.details?.feature || row.entity_type,
+        action: row.action,
+        timestamp: row.details?.timestamp || row.created_at,
+        _rowId: row.id,
+      }));
     } catch (e) {
       return [];
     }
@@ -130,14 +137,22 @@ export const ipTrackerService = {
     if (!userId) return [];
     try {
       const { data, error } = await supabase
-        .from('collections')
-        .select('document')
-        .eq('collection_name', 'ip_activity_chain')
-        .eq('document->>user_id', String(userId).trim())
-        .order('updated_at', { ascending: false })
+        .from('audit_traces')
+        .select('id, actor_id, entity_type, action, details, created_at')
+        .eq('actor_id', String(userId).trim())
+        .order('created_at', { ascending: false })
         .limit(limit);
       if (error) throw error;
-      return (data || []).map(r => r.document).filter(Boolean);
+      return (data || [])
+        .map((r) => ({
+          ...(r.details && typeof r.details === 'object' ? r.details : {}),
+          id: r.id,
+          user_id: r.details?.user_id || r.actor_id,
+          feature: r.details?.feature || r.entity_type,
+          action: r.action,
+          timestamp: r.details?.timestamp || r.created_at,
+        }))
+        .filter(Boolean);
     } catch (e) {
       return [];
     }

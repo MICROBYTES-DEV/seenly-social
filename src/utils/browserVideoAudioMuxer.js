@@ -53,7 +53,10 @@ async function fetchAudioArrayBufferCorsSafe(audioUrl) {
       signal: AbortSignal.timeout(7000),
     });
     if (directRes.ok) {
-      return await directRes.arrayBuffer();
+      const ct = (directRes.headers.get('content-type') || '').toLowerCase();
+      if (!ct.includes('text/html')) {
+        return await directRes.arrayBuffer();
+      }
     }
   } catch {
     // Fall back to same-origin proxy below
@@ -63,6 +66,10 @@ async function fetchAudioArrayBufferCorsSafe(audioUrl) {
   const proxyRes = await fetch(proxyUrl, { signal: AbortSignal.timeout(12000) });
   if (!proxyRes.ok) {
     throw new Error(`Audio proxy returned ${proxyRes.status}`);
+  }
+  const proxyCt = (proxyRes.headers.get('content-type') || '').toLowerCase();
+  if (proxyCt.includes('text/html')) {
+    throw new Error('Audio proxy returned non-audio response');
   }
   return await proxyRes.arrayBuffer();
 }
@@ -403,10 +410,14 @@ export async function mergeVideoAndAudioInBrowser(videoFileOrBlob, audioUrl, opt
         musicSourceNode.connect(dest);
       }
 
-      // 5. Capture Video Stream (Direct or via Canvas for filters & text overlays)
+      // 5. Capture Video Stream (Direct or via Canvas for filters, text overlays, or browsers without video.captureStream)
       let videoStream = null;
+      const supportsVideoCapture =
+        typeof videoEl.captureStream === 'function' || typeof videoEl.mozCaptureStream === 'function';
       const needsCanvasBurn =
-        (textOverlays && textOverlays.length > 0) || (filterCss && filterCss !== 'none');
+        (textOverlays && textOverlays.length > 0) ||
+        (filterCss && filterCss !== 'none') ||
+        !supportsVideoCapture;
 
       if (needsCanvasBurn) {
         const canvas = document.createElement('canvas');

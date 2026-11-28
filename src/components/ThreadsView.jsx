@@ -391,7 +391,7 @@ export default function ThreadsView({
       ? post.author_name.trim().toLowerCase().replace(/\s+/g, '')
       : 'seenly';
   const profile = getUserProfile(post.author_id, {
-    name: post.author_name || 'Seenly Creator',
+    name: post.author_name || 'Seenly User',
     username:
       (post.author_id === adminData?.id
         ? adminData?.username || adminData?.handle

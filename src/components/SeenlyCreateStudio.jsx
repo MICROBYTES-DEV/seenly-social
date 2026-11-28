@@ -18,6 +18,7 @@ import { uploadMediaToAppwrite } from '../utils/appwriteClient';
 import { compressImage, extractVideoThumbnail } from '../utils/mediaCompressor';
 import { mergeVideoAndAudioInBrowser, convertPhotoWithMusicToVideo } from '../utils/browserVideoAudioMuxer';
 import { supabase } from '../supabase';
+import { resolveCanonicalUser } from '../services/canonicalIdentityService';
 import { generateCanonicalId, savePostCanonical, registerMediaObject } from '../services/postFramework';
 import { extractValidHashtags, syncPostHashtags } from '../services/hashtagService';
 
@@ -488,49 +489,80 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
       const bucketId = import.meta.env.VITE_APPWRITE_BUCKET_ID || 'media';
       const authToken = token || localStorage.getItem('adminToken') || '';
 
-      let resolvedAuthorId =
+      const userEmail = String(currentUser?.email || localStorage.getItem('userEmail') || '').trim();
+      let resolvedAuthorId = String(
         currentUser?.id ||
         currentUser?._id ||
         currentUser?.uid ||
         localStorage.getItem('adminId') ||
-        '';
+        ''
+      ).trim();
 
-      let resolvedName =
+      let resolvedName = String(
         currentUser?.full_name ||
         currentUser?.displayName ||
         currentUser?.display_name ||
         currentUser?.name ||
         localStorage.getItem('userName') ||
-        '';
-      let resolvedHandle =
+        ''
+      ).trim();
+      let resolvedHandle = String(
         currentUser?.username ||
         currentUser?.handle ||
         localStorage.getItem('userHandle') ||
-        '';
-      let resolvedAvatar =
+        ''
+      ).trim();
+      let resolvedAvatar = String(
         currentUser?.avatar_url ||
         currentUser?.avatar ||
         currentUser?.photoURL ||
         localStorage.getItem('userAvatar') ||
-        '';
+        ''
+      ).trim();
 
-      // Authoritative Supabase profiles fallback if any field is missing or generic
-      if (resolvedAuthorId && (!resolvedName || resolvedName === 'User' || !resolvedHandle)) {
+      const needsIdentityResolve =
+        !resolvedAuthorId ||
+        !resolvedName ||
+        resolvedName === 'User' ||
+        resolvedName === 'Seenly User' ||
+        !resolvedHandle ||
+        resolvedHandle === 'user';
+
+      if ((resolvedAuthorId || userEmail) && needsIdentityResolve) {
         try {
-          const { data: prof } = await supabase
-            .from('profiles')
-            .select('id, username, display_name, avatar_url')
-            .eq('id', String(resolvedAuthorId).trim())
-            .maybeSingle();
-          if (prof) {
-            if (!resolvedName || resolvedName === 'User') resolvedName = prof.display_name || resolvedName;
-            if (!resolvedHandle) resolvedHandle = prof.username || resolvedHandle;
-            if (!resolvedAvatar) resolvedAvatar = prof.avatar_url || resolvedAvatar;
+          const canonical = await resolveCanonicalUser({
+            uid: resolvedAuthorId,
+            email: userEmail,
+            displayName: resolvedName,
+            photoURL: resolvedAvatar,
+          });
+          if (canonical?.id) {
+            resolvedAuthorId = canonical.id;
+            if (!resolvedName || resolvedName === 'User' || resolvedName === 'Seenly User') {
+              resolvedName = canonical.name || resolvedName;
+            }
+            if (!resolvedHandle || resolvedHandle === 'user') {
+              resolvedHandle = canonical.username || resolvedHandle;
+            }
+            if (!resolvedAvatar) {
+              resolvedAvatar = canonical.avatar_url || resolvedAvatar;
+            }
+            try {
+              localStorage.setItem('adminId', canonical.id);
+              if (canonical.name) localStorage.setItem('userName', canonical.name);
+              if (canonical.username) localStorage.setItem('userHandle', canonical.username);
+              if (canonical.avatar_url) localStorage.setItem('userAvatar', canonical.avatar_url);
+              localStorage.setItem('SEENLY_CURRENT_USER', JSON.stringify(canonical));
+            } catch {}
           }
         } catch {}
       }
 
-      const finalAuthorId = String(resolvedAuthorId || `usr_${Date.now()}`).trim();
+      if (!resolvedAuthorId) {
+        throw new Error('Please sign in to your Seenly account before publishing.');
+      }
+
+      const finalAuthorId = resolvedAuthorId;
       const finalAuthorName = String(resolvedName || resolvedHandle || 'Seenly User').trim();
       const finalAuthorHandle = String(
         resolvedHandle || finalAuthorName.toLowerCase().replace(/[^a-z0-9_.]+/g, '') || 'user'

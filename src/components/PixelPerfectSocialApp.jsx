@@ -48,7 +48,6 @@ const PYQAssistant = lazy(() => import('./PYQAssistant'));
 const ChatMessenger = lazy(() => import('./ChatMessenger'));
 const StorageManager = lazy(() => import('./StorageManager'));
 import SkeletonImage from './SkeletonImage';
-import { buildCreatorIdentity, getPreferredCreatorMode } from '../utils/creatorIdentity';
 import { featureStorageService } from '../services/featureStorageService';
 import { realtimeSyncService } from '../services/realtimeSyncService';
 import { globalUsernameRegistry } from '../services/globalUsernameRegistry';
@@ -2689,7 +2688,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               setSelectedProfileId(userId);
               setActiveTab('profile');
             }}
-            setActiveTab={setActiveTab}
+            setActiveTab={(tab) => (tab === 'add' ? requireValidProfile(() => setActiveTab('add')) : setActiveTab(tab))}
             onHashtagClick={handleHashtagClick}
             onMentionClick={handleMentionClick}
           />
@@ -3062,7 +3061,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                 allReelsFull={allReelsFull || []}
                 feed={feed || []}
                 allUsers={allUsers || []}
-                setActiveTab={setActiveTab}
+                setActiveTab={(tab) => (tab === 'add' ? requireValidProfile(() => setActiveTab('add')) : setActiveTab(tab))}
                 setViewingMedia={setViewingMedia}
                 setActiveStoryIndex={setActiveStoryIndex}
                 openEditProfileModal={openEditProfileModal}
