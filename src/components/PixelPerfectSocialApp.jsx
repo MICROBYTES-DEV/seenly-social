@@ -2058,13 +2058,13 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                   filter: blur(12px);
                 }
               `}</style>
-              <div className="flex items-center justify-between mb-2 px-3">
-                <h2 className="text-[#2B2315] font-sans font-extrabold text-sm tracking-wider uppercase flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
-                  Trending Clips
+              <div className="mx-2.5 mb-2 px-3 py-1 rounded-lg border border-[#2B2315]/15 bg-white/80 backdrop-blur-sm shadow-[0_1px_4px_rgba(43,35,21,0.05)] flex items-center justify-between">
+                <h2 className="text-[#2B2315] font-mono font-bold text-[11px] tracking-[0.18em] uppercase flex items-center gap-1.5 leading-none m-0">
+                  <Activity size={12} strokeWidth={2.3} className="text-[#3A125E] shrink-0" />
+                  <span>Aura Status</span>
                 </h2>
-                <span className="text-[10px] font-bold text-[#3A125E]/60 uppercase tracking-widest">
-                  24h Velocity
+                <span className="font-mono text-[9px] font-semibold text-[#3A125E]/80 uppercase tracking-[0.14em] leading-none px-1.5 py-0.5 rounded bg-[#3A125E]/10 border border-[#3A125E]/15">
+                  24H // LIVE
                 </span>
               </div>
 
