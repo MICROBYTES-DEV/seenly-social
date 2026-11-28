@@ -489,16 +489,49 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
       const bucketId = import.meta.env.VITE_APPWRITE_BUCKET_ID || 'media';
       const authToken = token || localStorage.getItem('adminToken') || '';
 
+      const resolvedName =
+        currentUser?.full_name ||
+        currentUser?.displayName ||
+        currentUser?.name ||
+        localStorage.getItem('userName') ||
+        'Seenly User';
+      const resolvedHandle =
+        currentUser?.username ||
+        currentUser?.handle ||
+        localStorage.getItem('userHandle') ||
+        '';
+      const resolvedAvatar =
+        currentUser?.avatar_url ||
+        currentUser?.avatar ||
+        currentUser?.photoURL ||
+        localStorage.getItem('userAvatar') ||
+        '';
+      const resolvedAuthorId =
+        currentUser?.id ||
+        currentUser?._id ||
+        currentUser?.uid ||
+        localStorage.getItem('adminId') ||
+        localStorage.getItem('activeUploader') ||
+        'creator';
+
       const creatorIdentity = buildCreatorIdentity({
         mode: getPreferredCreatorMode(),
-        seed: caption || currentUser?.username || 'seenly-creator',
-        name: currentUser?.name || localStorage.getItem('userName') || 'Seenly Creator',
+        seed: caption || resolvedHandle || resolvedName,
+        name: resolvedName,
+        handle: resolvedHandle,
+        avatar: resolvedAvatar,
       });
+
+      const finalAuthorName = creatorIdentity?.creator_name || resolvedName;
+      const finalAuthorHandle = creatorIdentity?.creator_handle || resolvedHandle || 'user';
+      const finalAuthorAvatar = creatorIdentity?.creator_avatar || resolvedAvatar || '';
+      const finalAuthorId = resolvedAuthorId !== 'creator' ? resolvedAuthorId : (creatorIdentity?.creator_id || 'creator');
 
       let uploadedMediaUrl = '';
       let uploadedCoverUrl = '';
       let fileToUpload = capturedMedia ? capturedMedia.file : null;
       let burnedInClient = false;
+      let musicBurnedInVideo = false;
 
       // 1. Image Filter/Text Bake + Compression OR Video Cover Extraction
       if (capturedMedia?.type === 'image' && fileToUpload) {
@@ -548,6 +581,9 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
           if (mergedFile && mergedFile.size > 0) {
             fileToUpload = mergedFile;
             burnedInClient = true;
+            if (selectedAudio?.audio_url) {
+              musicBurnedInVideo = true;
+            }
           }
         } catch (err) {
           console.warn('Client-side render fallback to original video:', err);
@@ -567,7 +603,7 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
       setStatusMessage('Publishing...');
       setUploadProgress(95);
 
-      const activeAuthorId = localStorage.getItem('adminId') || currentUser?.id || 'creator';
+      const activeAuthorId = finalAuthorId;
       const nowIso = new Date().toISOString();
 
       if (targetDestination === 'reels' && capturedMedia?.type === 'video') {
@@ -585,18 +621,18 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
           filter_id: selectedFilter,
           filter_css: burnedInClient ? 'none' : activeFilterCss,
           music_title: selectedAudio?.title || 'Original Audio',
-          music_artist: selectedAudio?.artist || creatorIdentity?.name || 'Seenly Creator',
-          music_url: selectedAudio?.audio_url || '',
+          music_artist: selectedAudio?.artist || finalAuthorName,
+          music_url: musicBurnedInVideo ? '' : (selectedAudio?.audio_url || ''),
           music_cover: selectedAudio?.cover_image_url || '',
           music_start_time: audioStartTime || 0,
-          video_volume: selectedAudio ? videoVolume : 1,
-          music_volume: selectedAudio ? musicVolume : 0,
+          video_volume: selectedAudio ? (musicBurnedInVideo ? 1 : videoVolume) : 1,
+          music_volume: selectedAudio ? (musicBurnedInVideo ? 0 : musicVolume) : 0,
           user_id: activeAuthorId,
-          author_name: creatorIdentity?.name || 'Seenly Creator',
-          author_avatar: creatorIdentity?.avatar_url || localStorage.getItem('userAvatar') || '',
-          creator_name: creatorIdentity?.name || 'Seenly Creator',
-          creator_avatar: creatorIdentity?.avatar_url || localStorage.getItem('userAvatar') || '',
-          creator_handle: currentUser?.username || localStorage.getItem('userHandle') || 'creator',
+          author_name: finalAuthorName,
+          author_avatar: finalAuthorAvatar,
+          creator_name: finalAuthorName,
+          creator_avatar: finalAuthorAvatar,
+          creator_handle: finalAuthorHandle,
           likes: 0,
           views: 0,
         };
@@ -710,15 +746,15 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
           filter_css: burnedInClient ? 'none' : activeFilterCss,
           music_title: selectedAudio?.title || '',
           music_artist: selectedAudio?.artist || '',
-          music_url: selectedAudio?.audio_url || '',
+          music_url: (isVideoUpload && musicBurnedInVideo) ? '' : (selectedAudio?.audio_url || ''),
           music_start_time: audioStartTime || 0,
-          video_volume: selectedAudio ? videoVolume : 1,
-          music_volume: selectedAudio ? musicVolume : 0,
-          author_name: creatorIdentity?.name || 'Seenly Creator',
-          author_avatar: creatorIdentity?.avatar_url || localStorage.getItem('userAvatar') || '',
-          creator_name: creatorIdentity?.name || 'Seenly Creator',
-          creator_avatar: creatorIdentity?.avatar_url || localStorage.getItem('userAvatar') || '',
-          creator_handle: currentUser?.username || localStorage.getItem('userHandle') || 'user',
+          video_volume: selectedAudio ? (musicBurnedInVideo ? 1 : videoVolume) : 1,
+          music_volume: selectedAudio ? (musicBurnedInVideo ? 0 : musicVolume) : 0,
+          author_name: finalAuthorName,
+          author_avatar: finalAuthorAvatar,
+          creator_name: finalAuthorName,
+          creator_avatar: finalAuthorAvatar,
+          creator_handle: finalAuthorHandle,
           type: recordMode === 'text' ? 'thread' : isVideoUpload ? 'video' : 'photo',
           _collection: 'news',
         };

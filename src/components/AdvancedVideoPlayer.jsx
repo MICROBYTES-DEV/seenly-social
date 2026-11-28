@@ -28,10 +28,16 @@ const AdvancedVideoPlayer = ({
   gifPreview = false,
   gifDuration = 6,
   objectFit = "cover",
-  className = ''
+  className = '',
+  filterCss = 'none',
+  musicUrl = '',
+  musicStartTime = 0,
+  musicVolume = 0.8,
+  videoVolume = 1,
 }) => {
   const playerIdRef = useRef(Math.random().toString(36).substring(2, 9));
   const videoRef = useRef(null);
+  const bgMusicRef = useRef(null);
   const containerRef = useRef(null);
   const progressContainerRef = useRef(null);
   const progressRef = useRef(null);
@@ -191,6 +197,46 @@ const AdvancedVideoPlayer = ({
     }
     window.dispatchEvent(new CustomEvent('sync-video-mute', { detail: { muted: newMutedState } }));
   };
+
+  // Sync attached post musicUrl with video play/pause & mute state
+  useEffect(() => {
+    if (!musicUrl) return;
+    if (!bgMusicRef.current) {
+      bgMusicRef.current = new Audio(musicUrl);
+      bgMusicRef.current.loop = true;
+    } else if (bgMusicRef.current.src !== musicUrl) {
+      bgMusicRef.current.src = musicUrl;
+    }
+    const audio = bgMusicRef.current;
+    audio.volume = Math.max(0, Math.min(1, Number(musicVolume) || 0.8));
+
+    if (videoRef.current) {
+      videoRef.current.volume = Math.max(0, Math.min(1, Number(videoVolume) ?? 1));
+    }
+
+    if (isPlaying && !isMuted && !isGifMode) {
+      if (audio.paused) {
+        try {
+          if (Math.abs((audio.currentTime || 0) - Number(musicStartTime || 0)) > 15) {
+            audio.currentTime = Number(musicStartTime) || 0;
+          }
+        } catch {}
+        audio.play().catch(() => {});
+      }
+    } else {
+      if (!audio.paused) audio.pause();
+    }
+  }, [musicUrl, musicStartTime, musicVolume, videoVolume, isPlaying, isMuted, isGifMode]);
+
+  useEffect(() => {
+    return () => {
+      if (bgMusicRef.current) {
+        bgMusicRef.current.pause();
+        bgMusicRef.current.removeAttribute('src');
+        bgMusicRef.current = null;
+      }
+    };
+  }, []);
 
   // Sync mute state across all video instances
   useEffect(() => {
@@ -353,6 +399,7 @@ const AdvancedVideoPlayer = ({
           ref={videoRef}
           src={effectiveSrc}
           poster={safePoster}
+          style={filterCss && filterCss !== 'none' ? { filter: filterCss } : undefined}
           className={`w-full block select-none transition-opacity duration-200 ${
             objectFit === 'contain' ? 'max-h-[62vh] min-h-[220px] object-contain mx-auto' : `h-full object-${objectFit}`
           } ${hasFirstFrame ? 'opacity-100' : 'opacity-0'}`}

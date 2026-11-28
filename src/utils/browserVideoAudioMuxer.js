@@ -26,6 +26,7 @@ export async function mergeVideoAndAudioInBrowser(videoFileOrBlob, audioUrl, opt
     let safetyTimer = null;
     let progressInterval = null;
     let videoObjectUrl = null;
+    let audioObjectUrl = null;
 
     const cleanup = () => {
       if (cleanupDone) return;
@@ -42,6 +43,9 @@ export async function mergeVideoAndAudioInBrowser(videoFileOrBlob, audioUrl, opt
         }
         if (videoObjectUrl) {
           URL.revokeObjectURL(videoObjectUrl);
+        }
+        if (audioObjectUrl) {
+          URL.revokeObjectURL(audioObjectUrl);
         }
         if (audioEl) {
           audioEl.pause();
@@ -81,11 +85,27 @@ export async function mergeVideoAndAudioInBrowser(videoFileOrBlob, audioUrl, opt
       videoEl.style.pointerEvents = 'none';
       document.body.appendChild(videoEl);
 
-      // 2. Prepare Audio Element (Optional)
+      // 2. Prepare Audio Element (Optional - fetch as CORS blob first to avoid silent tainted stream)
+      let musicLoaded = false;
       if (audioUrl) {
-        audioEl = document.createElement('audio');
-        audioEl.crossOrigin = 'anonymous';
-        audioEl.src = audioUrl;
+        try {
+          const resp = await fetch(audioUrl, { mode: 'cors', signal: AbortSignal.timeout(8000) });
+          if (resp.ok) {
+            const audioBlob = await resp.blob();
+            audioObjectUrl = URL.createObjectURL(audioBlob);
+            audioEl = document.createElement('audio');
+            audioEl.src = audioObjectUrl;
+            musicLoaded = true;
+          }
+        } catch (corsErr) {
+          console.warn('Music CORS fetch unavailable, will preserve music_url metadata:', corsErr?.message);
+        }
+      }
+
+      if (audioUrl && !musicLoaded && (!filterCss || filterCss === 'none') && (!textOverlays || textOverlays.length === 0)) {
+        cleanup();
+        reject(new Error('Audio stream does not allow CORS muxing; preserving music_url metadata'));
+        return;
       }
 
       // Wait for metadata with timeout so CORS/network stalls never hang

@@ -2412,6 +2412,11 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                                   gifPreview={false}
                                   loop={false}
                                   muted={true}
+                                  filterCss={post.filter_css || post.metadata?.filter_css || 'none'}
+                                  musicUrl={post.music_url || post.metadata?.music_url || ''}
+                                  musicStartTime={post.music_start_time ?? post.metadata?.music_start_time ?? 0}
+                                  musicVolume={post.music_volume ?? post.metadata?.music_volume ?? 0.8}
+                                  videoVolume={post.video_volume ?? post.metadata?.video_volume ?? 1}
                                 />
                               );
                             }
