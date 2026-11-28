@@ -30,7 +30,7 @@ export const CreatePostSchema = z.object({
   kind: z.enum(['clip', 'post', 'status']).default('post'),
   authorId: z.string().trim().min(1),
   authorHandle: z.string().trim().max(80).default('@user'),
-  authorName: z.string().trim().max(120).default('Seenly Creator'),
+  authorName: z.string().trim().max(120).default('Seenly User'),
   authorAvatar: z.string().trim().default(''),
   title: z.string().trim().max(240).default(''),
   caption: z.string().trim().max(4000).default(''),
@@ -135,6 +135,13 @@ export async function registerMediaObject({
   const cleanUrl = assertPersistentMediaUrl(url);
   if (!cleanUrl) return null;
   const mediaId = id || generateCanonicalId('media');
+  let derivedKey = String(objectKey || '').trim();
+  if (!derivedKey) {
+    try {
+      const u = new URL(cleanUrl, 'https://www.seenly.social');
+      derivedKey = u.searchParams.get('key') || (cleanUrl.includes('r2.dev/') ? cleanUrl.split('r2.dev/')[1].replace(/^\/+/, '') : '');
+    } catch {}
+  }
 
   try {
     await supabase.from('media_objects').upsert(
@@ -145,7 +152,7 @@ export async function registerMediaObject({
           owner_id: String(ownerId || 'system'),
           provider,
           bucket,
-          object_key: objectKey,
+          object_key: derivedKey,
           url: cleanUrl,
           mime_type: mimeType,
           size_bytes: Math.max(0, Number(sizeBytes) || 0),

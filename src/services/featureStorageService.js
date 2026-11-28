@@ -29,13 +29,18 @@ export const featureStorageService = {
     if (!userId || !username) return null;
     const cleanUid = String(userId).trim();
     const sessionKey = `seenly_login_recorded_${cleanUid}`;
+    const persistKey = `seenly_last_login_ts_${cleanUid}`;
     try {
       if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem(sessionKey) === '1') {
         return null;
       }
-      if (typeof sessionStorage !== 'undefined') {
-        sessionStorage.setItem(sessionKey, '1');
+      const lastTs = typeof localStorage !== 'undefined' ? Number(localStorage.getItem(persistKey) || 0) : 0;
+      if (lastTs && Date.now() - lastTs < 6 * 60 * 60 * 1000) {
+        if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(sessionKey, '1');
+        return null;
       }
+      if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(sessionKey, '1');
+      if (typeof localStorage !== 'undefined') localStorage.setItem(persistKey, String(Date.now()));
     } catch (_) {}
 
     const cleanUsername = String(username).trim();

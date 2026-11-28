@@ -16,8 +16,7 @@ import MusicLibrarySelector from './MusicLibrarySelector';
 import SeenlyEditorView from './SeenlyEditorView';
 import { uploadMediaToAppwrite } from '../utils/appwriteClient';
 import { compressImage, extractVideoThumbnail } from '../utils/mediaCompressor';
-import { mergeVideoAndAudioInBrowser } from '../utils/browserVideoAudioMuxer';
-import { buildCreatorIdentity, getPreferredCreatorMode } from '../utils/creatorIdentity';
+import { mergeVideoAndAudioInBrowser, convertPhotoWithMusicToVideo } from '../utils/browserVideoAudioMuxer';
 import { supabase } from '../supabase';
 import { generateCanonicalId, savePostCanonical, registerMediaObject } from '../services/postFramework';
 import { extractValidHashtags, syncPostHashtags } from '../services/hashtagService';
@@ -489,57 +488,108 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
       const bucketId = import.meta.env.VITE_APPWRITE_BUCKET_ID || 'media';
       const authToken = token || localStorage.getItem('adminToken') || '';
 
-      const resolvedName =
+      let resolvedAuthorId =
+        currentUser?.id ||
+        currentUser?._id ||
+        currentUser?.uid ||
+        localStorage.getItem('adminId') ||
+        '';
+
+      let resolvedName =
         currentUser?.full_name ||
         currentUser?.displayName ||
+        currentUser?.display_name ||
         currentUser?.name ||
         localStorage.getItem('userName') ||
-        'Seenly User';
-      const resolvedHandle =
+        '';
+      let resolvedHandle =
         currentUser?.username ||
         currentUser?.handle ||
         localStorage.getItem('userHandle') ||
         '';
-      const resolvedAvatar =
+      let resolvedAvatar =
         currentUser?.avatar_url ||
         currentUser?.avatar ||
         currentUser?.photoURL ||
         localStorage.getItem('userAvatar') ||
         '';
-      const resolvedAuthorId =
-        currentUser?.id ||
-        currentUser?._id ||
-        currentUser?.uid ||
-        localStorage.getItem('adminId') ||
-        localStorage.getItem('activeUploader') ||
-        'creator';
 
-      const creatorIdentity = buildCreatorIdentity({
-        mode: getPreferredCreatorMode(),
-        seed: caption || resolvedHandle || resolvedName,
-        name: resolvedName,
-        handle: resolvedHandle,
-        avatar: resolvedAvatar,
-      });
+      // Authoritative Supabase profiles fallback if any field is missing or generic
+      if (resolvedAuthorId && (!resolvedName || resolvedName === 'User' || !resolvedHandle)) {
+        try {
+          const { data: prof } = await supabase
+            .from('profiles')
+            .select('id, username, display_name, avatar_url')
+            .eq('id', String(resolvedAuthorId).trim())
+            .maybeSingle();
+          if (prof) {
+            if (!resolvedName || resolvedName === 'User') resolvedName = prof.display_name || resolvedName;
+            if (!resolvedHandle) resolvedHandle = prof.username || resolvedHandle;
+            if (!resolvedAvatar) resolvedAvatar = prof.avatar_url || resolvedAvatar;
+          }
+        } catch {}
+      }
 
-      const finalAuthorName = creatorIdentity?.creator_name || resolvedName;
-      const finalAuthorHandle = creatorIdentity?.creator_handle || resolvedHandle || 'user';
-      const finalAuthorAvatar = creatorIdentity?.creator_avatar || resolvedAvatar || '';
-      const finalAuthorId = resolvedAuthorId !== 'creator' ? resolvedAuthorId : (creatorIdentity?.creator_id || 'creator');
+      const finalAuthorId = String(resolvedAuthorId || `usr_${Date.now()}`).trim();
+      const finalAuthorName = String(resolvedName || resolvedHandle || 'Seenly User').trim();
+      const finalAuthorHandle = String(
+        resolvedHandle || finalAuthorName.toLowerCase().replace(/[^a-z0-9_.]+/g, '') || 'user'
+      ).trim();
+      const finalAuthorAvatar = String(resolvedAvatar || '').trim();
 
       let uploadedMediaUrl = '';
       let uploadedCoverUrl = '';
       let fileToUpload = capturedMedia ? capturedMedia.file : null;
+      let effectiveMediaType = capturedMedia?.type || 'image';
       let burnedInClient = false;
       let musicBurnedInVideo = false;
 
-      // 1. Image Filter/Text Bake + Compression OR Video Cover Extraction
+      // 1. Image handling: if posting Image+Music to Clips, convert via Mediabunny to real MP4/WebM Clip!
       if (capturedMedia?.type === 'image' && fileToUpload) {
-        setStatusMessage(activeFilterCss !== 'none' || textOverlays.length > 0 ? 'Applying filter...' : 'Compressing image...');
-        setUploadProgress(12);
-        fileToUpload = await bakeImageWithFilterAndText(fileToUpload, activeFilterCss, textOverlays);
-        fileToUpload = await compressImage(fileToUpload, { maxDimension: 1920, quality: 0.86 });
-        burnedInClient = true;
+        if (targetDestination === 'reels' && selectedAudio?.audio_url) {
+          setStatusMessage('Creating music video clip...');
+          setUploadProgress(15);
+          try {
+            const coverImg = await compressImage(fileToUpload, { maxDimension: 1080, quality: 0.82 });
+            uploadedCoverUrl = await uploadMediaToAppwrite(
+              await bakeImageWithFilterAndText(coverImg, activeFilterCss, []),
+              bucketId
+            );
+          } catch {}
+
+          try {
+            const videoClipFile = await convertPhotoWithMusicToVideo(fileToUpload, selectedAudio.audio_url, {
+              duration: 12,
+              startTime: audioStartTime || 0,
+              musicVolume,
+              filterCss: activeFilterCss,
+              textOverlays,
+              onProgress: (pct) => {
+                setStatusMessage(`Encoding Clip: ${pct}%`);
+                setUploadProgress(15 + Math.floor(pct * 0.35));
+              },
+            });
+            if (videoClipFile && videoClipFile.size > 0) {
+              fileToUpload = videoClipFile;
+              effectiveMediaType = 'video';
+              burnedInClient = true;
+              musicBurnedInVideo = true;
+            }
+          } catch (convErr) {
+            console.warn('Photo-to-clip encoding fallback to photo post:', convErr);
+            setStatusMessage(activeFilterCss !== 'none' || textOverlays.length > 0 ? 'Applying filter...' : 'Compressing image...');
+            setUploadProgress(15);
+            fileToUpload = await bakeImageWithFilterAndText(fileToUpload, activeFilterCss, textOverlays);
+            fileToUpload = await compressImage(fileToUpload, { maxDimension: 1920, quality: 0.86 });
+            burnedInClient = true;
+          }
+        } else {
+          setStatusMessage(activeFilterCss !== 'none' || textOverlays.length > 0 ? 'Applying filter...' : 'Compressing image...');
+          setUploadProgress(12);
+          fileToUpload = await bakeImageWithFilterAndText(fileToUpload, activeFilterCss, textOverlays);
+          fileToUpload = await compressImage(fileToUpload, { maxDimension: 1920, quality: 0.86 });
+          burnedInClient = true;
+        }
       } else if (capturedMedia?.type === 'video' && fileToUpload) {
         setStatusMessage('Generating HD video cover...');
         setUploadProgress(10);
@@ -554,16 +604,17 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
         }
       }
 
-      // 2. Client-Side Video Filter / Audio / Text Burn
+      // 2. Client-Side Video Filter / Audio / Text Burn (uses /api/media/audio-proxy for CORS-free music!)
       const needsVideoRender =
-        capturedMedia?.type === 'video' &&
+        effectiveMediaType === 'video' &&
+        !musicBurnedInVideo &&
         (selectedAudio?.audio_url || textOverlays.length > 0 || activeFilterCss !== 'none');
 
       if (needsVideoRender) {
         setStatusMessage('Applying filter & music...');
         setUploadProgress(20);
         try {
-          const mergedFile = await mergeVideoAndAudioInBrowser(
+          const muxResult = await mergeVideoAndAudioInBrowser(
             capturedMedia.file,
             selectedAudio?.audio_url || null,
             {
@@ -578,10 +629,11 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
               },
             }
           );
+          const mergedFile = muxResult?.file || (muxResult instanceof File ? muxResult : null);
           if (mergedFile && mergedFile.size > 0) {
             fileToUpload = mergedFile;
             burnedInClient = true;
-            if (selectedAudio?.audio_url) {
+            if (muxResult?.musicBurned) {
               musicBurnedInVideo = true;
             }
           }
@@ -606,7 +658,7 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
       const activeAuthorId = finalAuthorId;
       const nowIso = new Date().toISOString();
 
-      if (targetDestination === 'reels' && capturedMedia?.type === 'video') {
+      if (targetDestination === 'reels' && effectiveMediaType === 'video') {
         const extractedClipTags = extractValidHashtags(caption);
         const reelPayload = {
           caption: caption || 'New Seenly Clip #trending',
@@ -628,10 +680,13 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
           video_volume: selectedAudio ? (musicBurnedInVideo ? 1 : videoVolume) : 1,
           music_volume: selectedAudio ? (musicBurnedInVideo ? 0 : musicVolume) : 0,
           user_id: activeAuthorId,
+          author_id: activeAuthorId,
+          creator_id: activeAuthorId,
           author_name: finalAuthorName,
           author_avatar: finalAuthorAvatar,
           creator_name: finalAuthorName,
           creator_avatar: finalAuthorAvatar,
+          author_handle: finalAuthorHandle,
           creator_handle: finalAuthorHandle,
           likes: 0,
           views: 0,
@@ -730,7 +785,7 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
         setStatusMessage('Clip published!');
         if (onPostSuccess) onPostSuccess(savedData, 'reels');
       } else {
-        const isVideoUpload = capturedMedia?.type === 'video';
+        const isVideoUpload = effectiveMediaType === 'video';
         const postBodyText = caption || textContent;
         const extractedPostTags = extractValidHashtags(postBodyText);
         const postPayload = {
@@ -750,10 +805,14 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
           music_start_time: audioStartTime || 0,
           video_volume: selectedAudio ? (musicBurnedInVideo ? 1 : videoVolume) : 1,
           music_volume: selectedAudio ? (musicBurnedInVideo ? 0 : musicVolume) : 0,
+          user_id: activeAuthorId,
+          author_id: activeAuthorId,
+          creator_id: activeAuthorId,
           author_name: finalAuthorName,
           author_avatar: finalAuthorAvatar,
           creator_name: finalAuthorName,
           creator_avatar: finalAuthorAvatar,
+          author_handle: finalAuthorHandle,
           creator_handle: finalAuthorHandle,
           type: recordMode === 'text' ? 'thread' : isVideoUpload ? 'video' : 'photo',
           _collection: 'news',

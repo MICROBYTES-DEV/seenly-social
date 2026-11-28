@@ -65,7 +65,16 @@ export function trackError(errorMessage, stackTrace = '', extra = {}) {
   if (errorCount >= MAX_ERRORS) return;
   
   const msg = String(errorMessage || '');
-  if (msg.includes('analytics') || msg.includes('reports') || msg.includes('Failed to fetch') || msg.includes('NetworkError')) {
+  const stack = String(stackTrace || '');
+  if (
+    msg.includes('analytics') ||
+    msg.includes('reports') ||
+    msg.includes('Failed to fetch') ||
+    msg.includes('NetworkError') ||
+    msg.includes('Rejected') ||
+    stack.includes('serviceWorker') ||
+    stack.includes('registerSW')
+  ) {
     return;
   }
 
