@@ -2058,9 +2058,9 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                   filter: blur(12px);
                 }
               `}</style>
-              <div className="mx-2.5 mb-1.5 px-2.5 py-[3px] rounded-md border border-[#2B2315]/12 bg-[#2B2315]/[0.03] inline-flex items-center self-start">
-                <h2 className="text-[#2B2315] font-mono font-semibold text-[11px] tracking-[0.08em] uppercase flex items-center gap-1.5 leading-none m-0">
-                  <Sparkles size={11} strokeWidth={2.2} className="text-[#3A125E] shrink-0" />
+              <div className="mx-2.5 mb-1.5 px-2.5 py-[3.5px] rounded-md border border-[#2B2315]/20 bg-[#2B2315]/[0.04] inline-flex items-center self-start">
+                <h2 className="text-[#1E180E] font-mono font-extrabold text-[11.5px] tracking-[0.08em] uppercase flex items-center gap-1.5 leading-none m-0">
+                  <Sparkles size={11} strokeWidth={2.6} className="text-[#3A125E] shrink-0" />
                   <span>Aura Status</span>
                 </h2>
               </div>
