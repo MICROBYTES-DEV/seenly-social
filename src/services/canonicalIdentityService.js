@@ -1,6 +1,6 @@
 import { supabase } from '../supabase';
 import { isFounderEmail } from '../utils/adminAuth';
-import { isFakeOrSyntheticId, isBannedDisplayName, resolveLegacyIdAlias } from './seenlyDataGuard';
+import { isFakeOrSyntheticId, isFakeOrSyntheticHandle, isBannedDisplayName, resolveLegacyIdAlias } from './seenlyDataGuard';
 
 /**
  * Single Source of Truth for Seenly User Identity.
@@ -105,7 +105,7 @@ export async function resolveCanonicalUser({ uid = '', email = '', displayName =
       .toLowerCase()
       .replace(/[^a-z0-9_]/g, '');
 
-    if (resolvedUsername.length < 3 || isFakeOrSyntheticId(resolvedUsername)) {
+    if (resolvedUsername.length < 3 || isFakeOrSyntheticHandle(resolvedUsername)) {
       resolvedUsername = `member_${targetId.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8)}`;
     }
 

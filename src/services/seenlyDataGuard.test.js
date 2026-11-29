@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   isFakeOrSyntheticId,
+  isFakeOrSyntheticHandle,
   isBannedDisplayName,
   assertCanonicalUserId,
   CanonicalHandleSchema,
@@ -66,6 +67,8 @@ describe('Seenly Lifetime Canonical Data Guard', () => {
     expect(CanonicalHandleSchema.safeParse('@seenly').success).toBe(true);
     expect(CanonicalHandleSchema.safeParse('preetam638863').success).toBe(true);
     expect(CanonicalHandleSchema.safeParse('devansh_yadav').success).toBe(true);
+    expect(isFakeOrSyntheticHandle('seenly')).toBe(false);
+    expect(isFakeOrSyntheticHandle('anon_123')).toBe(true);
   });
 
   it('rejects ephemeral blob URLs and unsafe URIs', () => {

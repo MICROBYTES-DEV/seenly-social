@@ -96,6 +96,15 @@ export function isFakeOrSyntheticId(rawId) {
   return false;
 }
 
+export function isFakeOrSyntheticHandle(rawHandle) {
+  const handle = String(rawHandle || '').trim().replace(/^@+/, '').toLowerCase();
+  if (!handle || handle.length < 3 || handle.length > 32) return true;
+  if (!/^[a-z0-9_.]+$/.test(handle)) return true;
+  if (BANNED_EXACT_HANDLES.has(handle)) return true;
+  if (SYNTHETIC_ID_REGEX.test(handle)) return true;
+  return false;
+}
+
 export function isBannedDisplayName(rawName) {
   const name = String(rawName || '').trim().toLowerCase();
   if (!name) return false;
