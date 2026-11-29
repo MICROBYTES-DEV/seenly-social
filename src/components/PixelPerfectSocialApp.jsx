@@ -301,7 +301,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       const urlParams = new URLSearchParams(window.location.search);
       const tabParam = (urlParams.get('tab') || urlParams.get('page') || '').toLowerCase();
       const isAdmin = urlParams.get('admin') === 'true' || urlParams.get('dev') === 'true' || urlParams.get('dev') === '1' || urlParams.get('admin') === '1';
-      const path = (window.location.pathname || '').toLowerCase();
+      const path = (window.location.pathname || '').replace(/\/+$/, '').toLowerCase() || '/';
 
       if (isAdmin || tabParam === 'developer' || tabParam === 'dev' || tabParam === 'admin' || tabParam === 'panel' || path === '/admin' || path === '/dev' || path === '/developer' || tabParam === 'analytics' || urlParams.get('analytics') === 'true') {
         const hasAuth = Boolean(localStorage.getItem('adminToken') && localStorage.getItem('adminId'));
@@ -330,7 +330,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       if (['threads'].includes(tabParam) || path === '/threads') return 'threads';
       if (['add', 'create', 'studio'].includes(tabParam) || path === '/add' || path === '/create') return 'add';
       if (['profile', 'account'].includes(tabParam) || path === '/profile' || path === '/account') return 'profile';
-      if (['pyq'].includes(tabParam) || path === '/pyq' || urlParams.get('paperId') || urlParams.get('pyqId')) return 'pyq';
+      if (['pyq'].includes(tabParam) || path === '/pyq' || urlParams.get('paperId') || urlParams.get('pyqId') || urlParams.get('papers')) return 'pyq';
     } catch(e) {}
 
     return 'home';
@@ -430,7 +430,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       const path = (window.location.pathname || '').replace(/\/+$/, '').toLowerCase();
       const hasPathRoute = ['/pyq', '/clips', '/reels', '/explore', '/discover', '/threads', '/profile', '/account', '/messages', '/add', '/create'].includes(path);
       const hasDeepLink = Boolean(
-        hasPathRoute || p.get('tab') || p.get('page') || p.get('paperId') || p.get('pyqId') ||
+        hasPathRoute || p.get('tab') || p.get('page') || p.get('paperId') || p.get('pyqId') || p.get('papers') ||
         p.get('docs') || p.get('doc') || p.get('legal') || p.get('reel') || p.get('post')
       );
       if (hasDeepLink) return true;
@@ -495,7 +495,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           ? 'profile'
           : ['messages', 'chat', 'chats'].includes(tabParam) || path === '/messages'
           ? 'messages'
-          : tabParam === 'pyq' || path === '/pyq' || params.get('paperId') || params.get('pyqId')
+          : tabParam === 'pyq' || path === '/pyq' || params.get('paperId') || params.get('pyqId') || params.get('papers')
           ? 'pyq'
           : 'home';
         isPopStateNavRef.current = true;
@@ -573,10 +573,11 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       if (e?.detail) applyGlobalSettings(e.detail);
     };
     
-    // Deep link check: if URL has tab=pyq or paperId, open PYQ directly
+    // Deep link check: if URL has /pyq, tab=pyq, paperId, pyqId or papers, open PYQ directly
     try {
       const urlParams = new URLSearchParams(window.location.search);
-      if (urlParams.get('tab') === 'pyq' || urlParams.get('paperId') || urlParams.get('pyqId')) {
+      const currentPath = (window.location.pathname || '').replace(/\/+$/, '').toLowerCase() || '/';
+      if (currentPath === '/pyq' || urlParams.get('tab') === 'pyq' || urlParams.get('paperId') || urlParams.get('pyqId') || urlParams.get('papers')) {
         setActiveTab('pyq');
       }
     } catch (_) {}

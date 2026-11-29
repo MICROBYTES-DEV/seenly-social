@@ -10,7 +10,7 @@
 
 import React, { useState, useEffect, useRef, useMemo, Suspense } from 'react';
 import { 
-  FileText, Download, Share2, Copy, Check, Search, Upload, Trash2, 
+  FileText, Download, Share2, Copy, Check, Search, Upload, Trash2, Pencil,
   Sparkles, ExternalLink, GraduationCap, X, Send, Eye, ShieldCheck, RefreshCw, Bookmark, ArrowUpRight 
 } from 'lucide-react';
 import { supabase } from '../supabase';
@@ -23,7 +23,8 @@ import {
   replaceRomanSemestersInText,
   parseSemesterToken,
   buildPyqSearchIndex,
-  searchAndFilterPyqIndex
+  searchAndFilterPyqIndex,
+  getSimilarPyqPapers
 } from '../utils/pyqSearchUtils';
 import { startRenderKeepAlive } from '../utils/renderKeepAlive';
 import { checkClientRateLimit } from '../utils/rateLimiter';
@@ -65,6 +66,9 @@ export default function PYQAssistant({ adminData }) {
   const [showSavedOnly, setShowSavedOnly] = useState(false);
   const [deleteConfirmPaper, setDeleteConfirmPaper] = useState(null);
   const [deletingPyqId, setDeletingPyqId] = useState('');
+  const [editingPaper, setEditingPaper] = useState(null);
+  const [editForm, setEditForm] = useState({ dept: '', course: '', subject: '', keywords: '', file_name: '' });
+  const [savingEdit, setSavingEdit] = useState(false);
   const [fbAuthTick, setFbAuthTick] = useState(0);
 
   // Multi-select & Group Bundle Share (?papers=id1,id2,...)
@@ -85,7 +89,7 @@ export default function PYQAssistant({ adminData }) {
   const [visibleCount, setVisibleCount] = useState(initialPageSize);
 
   useEffect(() => {
-    setVisibleCount(initialPageSize);
+    setVisibleCount(searchQuery.trim() ? Math.max(initialPageSize, 60) : initialPageSize);
   }, [searchQuery, selectedDept, selectedYear, selectedSem, showSavedOnly, bundleFilterIds.length, initialPageSize]);
 
   useEffect(() => {
@@ -200,24 +204,35 @@ export default function PYQAssistant({ adminData }) {
   const fetchLibrary = async (showSpinner = true) => {
     if (showSpinner) setLoading(true);
     try {
-      // 1. Primary: Supabase PostgreSQL Database (paginated past PostgREST 1000-row cap)
+      // 1. Primary: Supabase PostgreSQL Database (parallel pagination past 1000-row cap)
       const pageSize = 1000;
-      const allRows = [];
-      let from = 0;
+      const { data: firstPage, count, error } = await supabase
+        .from('pyq_documents')
+        .select('*', { count: 'exact' })
+        .order('created_at', { ascending: false })
+        .range(0, pageSize - 1);
 
-      while (true) {
-        const { data, error } = await supabase
-          .from('pyq_documents')
-          .select('*')
-          .order('created_at', { ascending: false })
-          .range(from, from + pageSize - 1);
+      if (error) throw error;
+      const allRows = Array.isArray(firstPage) ? [...firstPage] : [];
+      const totalCount = typeof count === 'number' ? count : allRows.length;
 
-        if (error) throw error;
-        if (!Array.isArray(data) || data.length === 0) break;
-
-        allRows.push(...data);
-        if (data.length < pageSize) break;
-        from += pageSize;
+      if (totalCount > pageSize && allRows.length === pageSize) {
+        const pagePromises = [];
+        for (let from = pageSize; from < totalCount; from += pageSize) {
+          pagePromises.push(
+            supabase
+              .from('pyq_documents')
+              .select('*')
+              .order('created_at', { ascending: false })
+              .range(from, from + pageSize - 1)
+          );
+        }
+        const results = await Promise.all(pagePromises);
+        for (const res of results) {
+          if (!res.error && Array.isArray(res.data)) {
+            allRows.push(...res.data);
+          }
+        }
       }
 
       setLibraryItems(allRows.map(d => ({
@@ -259,9 +274,10 @@ export default function PYQAssistant({ adminData }) {
 
     try {
       let uploadedCount = 0;
+      const CONCURRENCY = 5;
+      const rowsToInsert = [];
 
-      for (let i = 0; i < filesToUpload.length; i++) {
-        const currentFile = filesToUpload[i];
+      const uploadSingleFile = async (currentFile, i) => {
         const fileName = currentFile.name;
         const autoMeta = extractDuMeta({ file_name: fileName });
         const finalUpc = libUpc.trim() || autoMeta.upc;
@@ -306,7 +322,7 @@ export default function PYQAssistant({ adminData }) {
         // 2. Real Upload to Supabase Storage `media` bucket
         if (!uploadedFileUrl) {
           const safeName = fileName.replace(/[^a-zA-Z0-9._-]/g, '_');
-          const storagePath = `pyq/${Date.now()}_${safeName}`;
+          const storagePath = `pyq/${Date.now()}_${i}_${safeName}`;
           const { error: uploadErr } = await supabase.storage
             .from('media')
             .upload(storagePath, currentFile, {
@@ -332,21 +348,29 @@ export default function PYQAssistant({ adminData }) {
           throw new Error(`Could not upload "${fileName}" to cloud storage.`);
         }
 
+        rowsToInsert.push({
+          dept: libDept.trim().toUpperCase(),
+          course: libCourse.trim().toUpperCase(),
+          subject: subjectTitle,
+          keywords: combinedKeywords,
+          file_name: fileName,
+          file_url: uploadedFileUrl,
+          uploaded_by: adminData?.username || adminData?.name || 'admin'
+        });
+        uploadedCount += 1;
+        setUploadProgress(Math.round((uploadedCount / filesToUpload.length) * 85) + 10);
+      };
+
+      for (let start = 0; start < filesToUpload.length; start += CONCURRENCY) {
+        const batch = filesToUpload.slice(start, start + CONCURRENCY);
+        await Promise.all(batch.map((file, idx) => uploadSingleFile(file, start + idx)));
+      }
+
+      if (rowsToInsert.length > 0) {
         const { error: insertError } = await supabase
           .from('pyq_documents')
-          .insert([{
-            dept: libDept.trim().toUpperCase(),
-            course: libCourse.trim().toUpperCase(),
-            subject: subjectTitle,
-            keywords: combinedKeywords,
-            file_name: fileName,
-            file_url: uploadedFileUrl,
-            uploaded_by: adminData?.username || adminData?.name || 'admin'
-          }]);
-
+          .insert(rowsToInsert);
         if (insertError) throw insertError;
-        uploadedCount += 1;
-        setUploadProgress(Math.round(((i + 1) / filesToUpload.length) * 90) + 10);
       }
 
       try {
@@ -369,6 +393,47 @@ export default function PYQAssistant({ adminData }) {
     } finally {
       setLibLoading(false);
       setTimeout(() => { setIsUploading(false); setUploadProgress(0); }, 1000);
+    }
+  };
+
+  const handleOpenEditPaper = (item) => {
+    setEditingPaper(item);
+    setEditForm({
+      dept: item.dept || '',
+      course: item.course || '',
+      subject: item.subject || '',
+      keywords: item.keywords || '',
+      file_name: item.file_name || item.fileName || ''
+    });
+  };
+
+  const handleSaveEditPaper = async (e) => {
+    e.preventDefault();
+    if (!canUploadPyq || !editingPaper) return;
+    setSavingEdit(true);
+    try {
+      const id = editingPaper.id || editingPaper.$id;
+      const updates = {
+        dept: editForm.dept.trim().toUpperCase(),
+        course: editForm.course.trim().toUpperCase(),
+        subject: editForm.subject.trim(),
+        keywords: editForm.keywords.trim(),
+        file_name: editForm.file_name.trim()
+      };
+      const { error } = await supabase
+        .from('pyq_documents')
+        .update(updates)
+        .eq('id', id);
+      if (error) throw error;
+
+      setLibraryItems((prev) =>
+        prev.map((p) => (String(p.id || p.$id) === String(id) ? { ...p, ...updates, fileName: updates.file_name } : p))
+      );
+      setEditingPaper(null);
+    } catch (err) {
+      alert('Update failed: ' + (err?.message || 'Error'));
+    } finally {
+      setSavingEdit(false);
     }
   };
 
@@ -795,33 +860,45 @@ export default function PYQAssistant({ adminData }) {
     setBundleSharePapers(chosen);
   };
 
+  const buildBundleShareText = (papers) => {
+    if (!papers?.length) return '';
+    const bundleUrl = getBundleShareUrl(papers);
+    const listText = papers
+      .map((p, idx) => {
+        const meta = extractDuMeta(p);
+        const info = [p.course || p.dept, meta.upc ? `#${meta.upc}` : '', meta.sem, meta.year].filter(Boolean).join(' • ');
+        const singleUrl = getShareUrl(p.id || p.$id);
+        return `${idx + 1}. *${replaceRomanSemestersInText(p.subject?.split('//SEO//')[0].trim())}*\n   _${info}_\n   🔗 ${singleUrl}`;
+      })
+      .join('\n\n');
+    return `🎓 *PYQ PARKING — ${papers.length} Papers Bundle*\n━━━━━━━━━━━━━━━━━━\n${listText}\n\n📦 *Open All ${papers.length} Papers Together:*\n${bundleUrl}\n\n✨ Shared via *PYQ PARKING* • Seenly Social`;
+  };
+
   const handleCopyBundleLink = () => {
     if (!bundleSharePapers?.length) return;
     const url = getBundleShareUrl(bundleSharePapers);
     navigator.clipboard?.writeText(url);
-    setCopiedBundleLink(true);
+    setCopiedBundleLink('link');
+    setTimeout(() => setCopiedBundleLink(false), 2500);
+  };
+
+  const handleCopyBundleMessage = () => {
+    if (!bundleSharePapers?.length) return;
+    navigator.clipboard?.writeText(buildBundleShareText(bundleSharePapers));
+    setCopiedBundleLink('msg');
     setTimeout(() => setCopiedBundleLink(false), 2500);
   };
 
   const handleWhatsAppBundleShare = () => {
     if (!bundleSharePapers?.length) return;
-    const url = getBundleShareUrl(bundleSharePapers);
-    const listText = bundleSharePapers
-      .slice(0, 15)
-      .map((p, idx) => {
-        const meta = extractDuMeta(p);
-        const info = [p.course || p.dept, meta.upc ? `#${meta.upc}` : '', meta.sem, meta.year].filter(Boolean).join(' • ');
-        return `${idx + 1}. *${p.subject?.split('//SEO//')[0].trim()}*\n   _${info}_`;
-      })
-      .join('\n');
-    const text = `🎓 *PYQ PARKING — ${bundleSharePapers.length} Papers Bundle*\n━━━━━━━━━━━━━━━━━━\n${listText}\n\n🔗 *Open All ${bundleSharePapers.length} Papers Together:*\n${url}\n\n✨ Shared via *PYQ PARKING* • Seenly Social`;
+    const text = buildBundleShareText(bundleSharePapers);
     window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
   };
 
   const handleTelegramBundleShare = () => {
     if (!bundleSharePapers?.length) return;
     const url = getBundleShareUrl(bundleSharePapers);
-    const text = `🎓 PYQ PARKING — ${bundleSharePapers.length} DU Question Papers Bundle`;
+    const text = buildBundleShareText(bundleSharePapers);
     window.open(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`, '_blank');
   };
 
@@ -880,6 +957,21 @@ export default function PYQAssistant({ adminData }) {
     const numB = parseSemesterToken(b.split(' ')[0]) || 99;
     return numA - numB;
   });
+
+  const similarSharedPapers = useMemo(() => {
+    const refs = bundleFilterIds.length > 0
+      ? libraryItems.filter((i) => bundleFilterIds.includes(String(i.id || i.$id)))
+      : highlightedPaperId
+        ? libraryItems.filter((i) => String(i.id || i.$id) === String(highlightedPaperId))
+        : [];
+    if (refs.length === 0) return [];
+    return getSimilarPyqPapers(refs, libraryItems, 6);
+  }, [bundleFilterIds, highlightedPaperId, libraryItems]);
+
+  const similarViewingPapers = useMemo(() => {
+    if (!viewingPaper) return [];
+    return getSimilarPyqPapers([viewingPaper], libraryItems, 4);
+  }, [viewingPaper, libraryItems]);
 
   return (
     <div className="w-full max-w-4xl mx-auto flex flex-col gap-4 sm:gap-5 text-[#2B2315] font-sans pb-20">
@@ -1380,17 +1472,27 @@ export default function PYQAssistant({ adminData }) {
                       <Share2 size={12} />
                     </button>
 
-                    {/* Admin-Only Deep Clean Delete Button */}
+                    {/* Admin-Only Edit & Deep Clean Delete Buttons */}
                     {canUploadPyq && (
-                      <button
-                        type="button"
-                        onClick={(e) => { e.stopPropagation(); setDeleteConfirmPaper(item); }}
-                        disabled={deletingPyqId === String(item.id || item.$id)}
-                        title="Admin: Deep Clean Delete (DB + Storage)"
-                        className="px-2 py-1.5 rounded-xl bg-black/30 hover:bg-black/50 text-red-200 border border-red-300/30 font-bold text-[11px] flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50"
-                      >
-                        <Trash2 size={12} />
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          onClick={(e) => { e.stopPropagation(); handleOpenEditPaper(item); }}
+                          title="Admin: Edit PYQ Details"
+                          className="px-2 py-1.5 rounded-xl bg-black/30 hover:bg-black/50 text-amber-200 border border-amber-300/30 font-bold text-[11px] flex items-center gap-1 cursor-pointer transition-colors"
+                        >
+                          <Pencil size={12} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => { e.stopPropagation(); setDeleteConfirmPaper(item); }}
+                          disabled={deletingPyqId === String(item.id || item.$id)}
+                          title="Admin: Deep Clean Delete (DB + Storage)"
+                          className="px-2 py-1.5 rounded-xl bg-black/30 hover:bg-black/50 text-red-200 border border-red-300/30 font-bold text-[11px] flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50"
+                        >
+                          <Trash2 size={12} />
+                        </button>
+                      </>
                     )}
                   </div>
 
@@ -1424,6 +1526,62 @@ export default function PYQAssistant({ adminData }) {
               >
                 Show All ({filteredItems.length})
               </button>
+            </div>
+          )}
+
+          {/* Similar & Same-Semester PYQs Suggestions (for Shared Papers / Bundles) */}
+          {similarSharedPapers.length > 0 && (
+            <div className="mt-4 rounded-2xl border border-[#d4af37]/40 bg-[#FAF7EE] p-4 space-y-3 shadow-sm">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h4 className="font-serif font-black text-sm text-[#142a20] flex items-center gap-1.5">
+                    <Sparkles size={14} className="text-[#d4af37]" />
+                    Similar &amp; Same-Semester PYQs
+                  </h4>
+                  <p className="text-[11px] text-[#2B2315]/70">
+                    Closest related papers matching semester, department &amp; subject
+                  </p>
+                </div>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#142a20] text-[#f3d678]">
+                  {similarSharedPapers.length} Suggested
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {similarSharedPapers.map((sim) => {
+                  const sMeta = extractDuMeta(sim);
+                  return (
+                    <div key={`sim-${sim.id || sim.$id}`} className="p-3 rounded-xl bg-white border border-[#e5d9c3] flex items-center justify-between gap-2 shadow-xs">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1 flex-wrap mb-0.5">
+                          <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-[#142a20]/10 text-[#142a20] uppercase">{sim.dept}</span>
+                          {sMeta.sem && <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-100 text-[#3A125E]">{sMeta.sem}</span>}
+                          {sMeta.year && <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">{sMeta.year}</span>}
+                        </div>
+                        <p className="text-xs font-bold text-[#2B2315] truncate">
+                          {replaceRomanSemestersInText(sim.subject?.split('//SEO//')[0].trim())}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleViewPaper(sim)}
+                          className="px-2.5 py-1.5 rounded-lg bg-[#3A125E] hover:bg-[#2b0f42] text-white text-[10px] font-bold cursor-pointer"
+                        >
+                          View
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDownload(sim)}
+                          className="px-2 py-1.5 rounded-lg bg-[#142a20] hover:bg-[#1e3d2f] text-[#f3d678] text-[10px] font-bold cursor-pointer"
+                          title="Download"
+                        >
+                          <Download size={11} />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
         </div>
@@ -1708,6 +1866,36 @@ export default function PYQAssistant({ adminData }) {
                   </div>
                 </div>
               )}
+
+              {/* Similar / Same-Semester PYQs inside Viewer */}
+              {similarViewingPapers.length > 0 && (
+                <div className="px-4 py-2.5 bg-[#FAF7EE] border-t border-[#e5d9c3] shrink-0">
+                  <p className="text-[10px] font-black uppercase tracking-wider text-[#142a20] mb-1.5 flex items-center gap-1">
+                    <Sparkles size={11} className="text-[#d4af37]" />
+                    Similar Same-Semester PYQs
+                  </p>
+                  <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                    {similarViewingPapers.map((sim) => {
+                      const sMeta = extractDuMeta(sim);
+                      return (
+                        <button
+                          key={`vsim-${sim.id || sim.$id}`}
+                          type="button"
+                          onClick={() => handleViewPaper(sim)}
+                          className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-emerald-50 border border-[#d4af37]/40 text-left shrink-0 max-w-[220px] cursor-pointer transition-colors"
+                        >
+                          <p className="text-[11px] font-bold text-[#2B2315] truncate">
+                            {replaceRomanSemestersInText(sim.subject?.split('//SEO//')[0].trim())}
+                          </p>
+                          <p className="text-[9px] text-[#3A125E] font-mono truncate">
+                            {[sim.course || sim.dept, sMeta.sem, sMeta.year].filter(Boolean).join(' • ')}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         );
@@ -1835,10 +2023,18 @@ export default function PYQAssistant({ adminData }) {
                   onClick={handleCopyBundleLink}
                   className="px-3 py-1.5 rounded-lg bg-[#3A125E] hover:bg-[#2b0f42] text-white font-bold text-xs flex items-center gap-1 shrink-0 cursor-pointer"
                 >
-                  {copiedBundleLink ? <Check size={12} className="text-emerald-300" /> : <Copy size={12} />}
-                  {copiedBundleLink ? 'Copied!' : 'Copy'}
+                  {copiedBundleLink === 'link' ? <Check size={12} className="text-emerald-300" /> : <Copy size={12} />}
+                  {copiedBundleLink === 'link' ? 'Copied!' : 'Copy'}
                 </button>
               </div>
+              <button
+                type="button"
+                onClick={handleCopyBundleMessage}
+                className="w-full py-2.5 rounded-xl bg-[#142a20] hover:bg-[#1e3d2f] text-[#f3d678] font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                {copiedBundleLink === 'msg' ? <Check size={13} /> : <Copy size={13} />}
+                {copiedBundleLink === 'msg' ? 'All Subject Links + Bundle Link Copied!' : 'Copy All Individual Links + Bundle Link'}
+              </button>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -1859,6 +2055,99 @@ export default function PYQAssistant({ adminData }) {
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Admin Edit PYQ Details Modal */}
+      {editingPaper && canUploadPyq && (
+        <div className="fixed inset-0 z-[1300] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
+          <form
+            onSubmit={handleSaveEditPaper}
+            className="w-full max-w-md bg-[#fcfaf5] border border-[#e5d9c3] rounded-3xl shadow-2xl overflow-hidden flex flex-col"
+          >
+            <div className="bg-[#142a20] px-5 py-4 flex items-center justify-between text-white">
+              <div>
+                <h4 className="font-serif font-black text-base text-white">Edit PYQ Details</h4>
+                <p className="text-[11px] text-[#b7d4c2]">Update subject, department, course, semester/UPC keywords</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingPaper(null)}
+                className="p-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <div className="p-5 space-y-3 text-xs">
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="font-bold text-[#2B2315] block mb-1">Department</label>
+                  <input
+                    type="text"
+                    required
+                    value={editForm.dept}
+                    onChange={(e) => setEditForm((f) => ({ ...f, dept: e.target.value }))}
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-gray-300 text-[#2B2315] font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-[#2B2315] block mb-1">Course</label>
+                  <input
+                    type="text"
+                    required
+                    value={editForm.course}
+                    onChange={(e) => setEditForm((f) => ({ ...f, course: e.target.value }))}
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-gray-300 text-[#2B2315] font-semibold"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="font-bold text-[#2B2315] block mb-1">Subject Title</label>
+                <input
+                  type="text"
+                  required
+                  value={editForm.subject}
+                  onChange={(e) => setEditForm((f) => ({ ...f, subject: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-gray-300 text-[#2B2315] font-semibold"
+                />
+              </div>
+              <div>
+                <label className="font-bold text-[#2B2315] block mb-1">Keywords (UPC, Semester, Year)</label>
+                <input
+                  type="text"
+                  value={editForm.keywords}
+                  onChange={(e) => setEditForm((f) => ({ ...f, keywords: e.target.value }))}
+                  placeholder="e.g. UPC:2053100026 | Sem III | 2025"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-gray-300 text-[#2B2315] font-semibold"
+                />
+              </div>
+              <div>
+                <label className="font-bold text-[#2B2315] block mb-1">File Name</label>
+                <input
+                  type="text"
+                  value={editForm.file_name}
+                  onChange={(e) => setEditForm((f) => ({ ...f, file_name: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-gray-300 text-[#2B2315] font-mono"
+                />
+              </div>
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingPaper(null)}
+                  className="px-4 py-2 rounded-xl bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingEdit}
+                  className="px-5 py-2 rounded-xl bg-[#142a20] hover:bg-[#1e3d2f] text-[#f3d678] font-black cursor-pointer disabled:opacity-50"
+                >
+                  {savingEdit ? 'Saving...' : 'Save Changes'}
+                </button>
+              </div>
+            </div>
+          </form>
         </div>
       )}
 
