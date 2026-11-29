@@ -189,17 +189,12 @@ export default function PYQAssistant({ adminData }) {
     };
   }, []);
 
-  // Scroll to deep-linked paper once items are loaded
+  // Keep shared/deep-linked paper pinned at top of list (no jarring scroll to bottom of 1350+ list)
   useEffect(() => {
-    if (highlightedPaperId && libraryItems.length > 0) {
-      const el = paperRefs.current[highlightedPaperId];
-      if (el) {
-        setTimeout(() => {
-          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }, 300);
-      }
+    if (highlightedPaperId && libraryItems.length > 0 && typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-  }, [highlightedPaperId, libraryItems]);
+  }, [highlightedPaperId, libraryItems.length]);
 
   const fetchLibrary = async (showSpinner = true) => {
     if (showSpinner) setLoading(true);
@@ -904,15 +899,25 @@ export default function PYQAssistant({ adminData }) {
 
   // Filter Items (pre-indexed smart fuzzy/similar search across all papers + Dept + Year + Semester)
   const indexedLibraryItems = useMemo(() => buildPyqSearchIndex(libraryItems), [libraryItems]);
-  const filteredItems = useMemo(() => searchAndFilterPyqIndex(indexedLibraryItems, {
-    searchQuery,
-    selectedDept,
-    selectedYear,
-    selectedSem,
-    savedPyqIds,
-    showSavedOnly,
-    bundleFilterIds
-  }), [indexedLibraryItems, searchQuery, selectedDept, selectedYear, selectedSem, savedPyqIds, showSavedOnly, bundleFilterIds]);
+  const filteredItems = useMemo(() => {
+    const base = searchAndFilterPyqIndex(indexedLibraryItems, {
+      searchQuery,
+      selectedDept,
+      selectedYear,
+      selectedSem,
+      savedPyqIds,
+      showSavedOnly,
+      bundleFilterIds
+    });
+    if (highlightedPaperId && bundleFilterIds.length === 0) {
+      const idx = base.findIndex((i) => String(i.id || i.$id) === String(highlightedPaperId));
+      if (idx > 0) {
+        const target = base[idx];
+        return [target, ...base.slice(0, idx), ...base.slice(idx + 1)];
+      }
+    }
+    return base;
+  }, [indexedLibraryItems, searchQuery, selectedDept, selectedYear, selectedSem, savedPyqIds, showSavedOnly, bundleFilterIds, highlightedPaperId]);
 
   useEffect(() => {
     const trimmed = searchQuery.trim();
@@ -1141,37 +1146,46 @@ export default function PYQAssistant({ adminData }) {
           </div>
         )}
 
-        {/* Shared Bundle Showcase Directly Below Search Bar (?papers=id1,id2,...) */}
-        {bundleFilterIds.length > 0 && (
+        {/* Shared Bundle or Shared Paper Showcase Directly Below Search Bar */}
+        {(bundleFilterIds.length > 0 || highlightedPaperId) && (
           <div className="space-y-3 rounded-2xl p-3.5 bg-purple-50/90 border border-purple-200 shadow-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-xs font-black text-[#3A125E]">
-                  Shared PYQ Bundle ({libraryItems.filter((i) => bundleFilterIds.includes(String(i.id || i.$id))).length} Papers)
+                  {bundleFilterIds.length > 0
+                    ? `Shared PYQ Bundle (${libraryItems.filter((i) => bundleFilterIds.includes(String(i.id || i.$id))).length} Papers)`
+                    : 'Shared Question Paper (Pinned at Top)'}
                 </p>
                 <p className="text-[11px] text-purple-700/80">
-                  Bundled question papers from this shared link
+                  {bundleFilterIds.length > 0
+                    ? 'Bundled question papers from this shared link'
+                    : 'Opened from shared link — pinned first with same-semester suggestions below'}
                 </p>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const bundled = libraryItems.filter((i) => bundleFilterIds.includes(String(i.id || i.$id)));
-                    if (bundled.length > 0) setBundleSharePapers(bundled);
-                  }}
-                  className="px-3 py-1.5 rounded-xl bg-[#142a20] text-[#f3d678] text-xs font-bold flex items-center gap-1 cursor-pointer"
-                >
-                  <Share2 size={12} />
-                  Share Bundle
-                </button>
+                {bundleFilterIds.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const bundled = libraryItems.filter((i) => bundleFilterIds.includes(String(i.id || i.$id)));
+                      if (bundled.length > 0) setBundleSharePapers(bundled);
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-[#142a20] text-[#f3d678] text-xs font-bold flex items-center gap-1 cursor-pointer"
+                  >
+                    <Share2 size={12} />
+                    Share Bundle
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => {
                     setBundleFilterIds([]);
+                    setHighlightedPaperId(null);
                     try {
                       const url = new URL(window.location.href);
                       url.searchParams.delete('papers');
+                      url.searchParams.delete('paperId');
+                      url.searchParams.delete('pyqId');
                       window.history.replaceState(window.history.state, '', url.pathname + (url.search || ''));
                     } catch (_) {}
                   }}
