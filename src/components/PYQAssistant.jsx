@@ -1070,6 +1070,165 @@ export default function PYQAssistant({ adminData }) {
           )}
         </div>
 
+        {/* Multi-Share Active Bundle Dock (Directly below Search Bar so always visible) */}
+        {selectMode && (
+          <div className="sticky top-2 z-[90] w-full bg-[#142a20] text-white rounded-2xl p-3 shadow-xl border border-[#d4af37]/50 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-xs font-bold flex items-center gap-2">
+                <span className="px-2 py-0.5 rounded-full bg-[#d4af37] text-[#142a20] font-black">
+                  {selectedPaperIds.length} Selected
+                </span>
+                <span className="text-[#d7ebe0] text-[11px]">Tap papers below to add/remove from bundle</span>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setSelectedPaperIds(filteredItems.map((i) => String(i.id || i.$id)))}
+                  className="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold cursor-pointer whitespace-nowrap"
+                >
+                  All ({filteredItems.length})
+                </button>
+                {selectedPaperIds.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedPaperIds([])}
+                    className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-red-200 text-[11px] font-bold cursor-pointer whitespace-nowrap"
+                  >
+                    Clear
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={selectedPaperIds.length === 0}
+                  onClick={handleOpenBundleShare}
+                  className="px-3 py-1.5 rounded-xl bg-[#d4af37] hover:bg-[#e3be46] text-[#142a20] text-xs font-black flex items-center gap-1.5 cursor-pointer disabled:opacity-40 whitespace-nowrap"
+                >
+                  <Share2 size={13} />
+                  Share Bundle ({selectedPaperIds.length})
+                </button>
+              </div>
+            </div>
+
+            {selectedPaperIds.length > 0 && (
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 hide-scrollbar">
+                {libraryItems
+                  .filter((p) => selectedPaperIds.includes(String(p.id || p.$id)))
+                  .map((p) => {
+                    const pid = String(p.id || p.$id);
+                    const pMeta = extractDuMeta(p);
+                    return (
+                      <span
+                        key={`sel-${pid}`}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/12 border border-[#d4af37]/35 text-[11px] font-semibold text-[#f5ebd8] shrink-0 max-w-[220px]"
+                      >
+                        <span className="truncate">
+                          {replaceRomanSemestersInText(p.subject?.split('//SEO//')[0].trim())}
+                          {pMeta.sem ? ` (${pMeta.sem})` : ''}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => toggleSelectPaper(pid)}
+                          className="text-[#f3d678] hover:text-white font-black cursor-pointer"
+                          title="Remove"
+                        >
+                          ×
+                        </button>
+                      </span>
+                    );
+                  })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Shared Bundle Showcase Directly Below Search Bar (?papers=id1,id2,...) */}
+        {bundleFilterIds.length > 0 && (
+          <div className="space-y-3 rounded-2xl p-3.5 bg-purple-50/90 border border-purple-200 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-xs font-black text-[#3A125E]">
+                  Shared PYQ Bundle ({libraryItems.filter((i) => bundleFilterIds.includes(String(i.id || i.$id))).length} Papers)
+                </p>
+                <p className="text-[11px] text-purple-700/80">
+                  Bundled question papers from this shared link
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const bundled = libraryItems.filter((i) => bundleFilterIds.includes(String(i.id || i.$id)));
+                    if (bundled.length > 0) setBundleSharePapers(bundled);
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-[#142a20] text-[#f3d678] text-xs font-bold flex items-center gap-1 cursor-pointer"
+                >
+                  <Share2 size={12} />
+                  Share Bundle
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBundleFilterIds([]);
+                    try {
+                      const url = new URL(window.location.href);
+                      url.searchParams.delete('papers');
+                      window.history.replaceState(window.history.state, '', url.pathname + (url.search || ''));
+                    } catch (_) {}
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-[#3A125E] text-white text-xs font-bold cursor-pointer"
+                >
+                  View All Papers
+                </button>
+              </div>
+            </div>
+
+            {similarSharedPapers.length > 0 && (
+              <div className="rounded-xl border border-[#d4af37]/40 bg-[#FAF7EE] p-3 space-y-2">
+                <p className="text-[11px] font-black text-[#142a20] flex items-center gap-1">
+                  <Sparkles size={12} className="text-[#d4af37]" />
+                  Related &amp; Same-Semester PYQs ({similarSharedPapers.length})
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {similarSharedPapers.map((sim) => {
+                    const sMeta = extractDuMeta(sim);
+                    return (
+                      <div key={`topsim-${sim.id || sim.$id}`} className="p-2.5 rounded-xl bg-white border border-[#e5d9c3] flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1 flex-wrap mb-0.5">
+                            <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-[#142a20]/10 text-[#142a20] uppercase">{sim.dept}</span>
+                            {sMeta.sem && <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-100 text-[#3A125E]">{sMeta.sem}</span>}
+                            {sMeta.year && <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">{sMeta.year}</span>}
+                          </div>
+                          <p className="text-xs font-bold text-[#2B2315] truncate">
+                            {replaceRomanSemestersInText(sim.subject?.split('//SEO//')[0].trim())}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleViewPaper(sim)}
+                            className="px-2 py-1 rounded-lg bg-[#3A125E] text-white text-[10px] font-bold cursor-pointer"
+                          >
+                            View
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDownload(sim)}
+                            className="px-2 py-1 rounded-lg bg-[#142a20] text-[#f3d678] text-[10px] font-bold cursor-pointer"
+                            title="Download"
+                          >
+                            <Download size={11} />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Dept + Year + Semester Filter Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           {allDepts.length > 1 && (
@@ -1218,34 +1377,6 @@ export default function PYQAssistant({ adminData }) {
               </div>
             )}
           </form>
-        </div>
-      )}
-
-      {/* Shared Bundle Banner when opened via ?papers=id1,id2,... */}
-      {bundleFilterIds.length > 0 && (
-        <div className="rounded-2xl px-4 py-3 bg-purple-50 border border-purple-200 flex flex-wrap items-center justify-between gap-2">
-          <div className="min-w-0">
-            <p className="text-xs font-black text-[#3A125E]">
-              Shared PYQ Bundle ({filteredItems.length} {filteredItems.length === 1 ? 'Paper' : 'Papers'})
-            </p>
-            <p className="text-[11px] text-purple-700/80">
-              Showing grouped papers from this shared link
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setBundleFilterIds([]);
-              try {
-                const url = new URL(window.location.href);
-                url.searchParams.delete('papers');
-                window.history.replaceState(window.history.state, '', url.pathname + (url.search || ''));
-              } catch (_) {}
-            }}
-            className="px-3 py-1.5 rounded-xl bg-[#3A125E] text-white text-xs font-bold cursor-pointer shrink-0"
-          >
-            View All Papers
-          </button>
         </div>
       )}
 
@@ -1950,33 +2081,6 @@ export default function PYQAssistant({ adminData }) {
                 </button>
               </div>
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* Sticky Multi-Share Bundle Bar (100% fits inside any screen width, never clipped off-screen) */}
-      {selectMode && (
-        <div className="sticky bottom-2 z-[900] w-full bg-[#142a20] text-white rounded-2xl px-3.5 py-2.5 shadow-2xl border border-[#d4af37]/40 flex items-center justify-between gap-2">
-          <div className="text-xs font-bold whitespace-nowrap">
-            <span className="text-[#d4af37] font-black">{selectedPaperIds.length}</span> Selected
-          </div>
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => setSelectedPaperIds(filteredItems.map((i) => String(i.id || i.$id)))}
-              className="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold cursor-pointer whitespace-nowrap"
-            >
-              All ({filteredItems.length})
-            </button>
-            <button
-              type="button"
-              disabled={selectedPaperIds.length === 0}
-              onClick={handleOpenBundleShare}
-              className="px-3 py-1.5 rounded-xl bg-[#d4af37] hover:bg-[#e3be46] text-[#142a20] text-xs font-black flex items-center gap-1.5 cursor-pointer disabled:opacity-40 whitespace-nowrap"
-            >
-              <Share2 size={13} />
-              Share Bundle
-            </button>
           </div>
         </div>
       )}
