@@ -208,8 +208,73 @@ export function buildPyqSearchIndex(items) {
   });
 }
 
+const INTEREST_STORAGE_KEY = 'seenly_pyq_interest_v1';
+
+export function getPyqInterestProfile() {
+  try {
+    if (typeof localStorage === 'undefined') return { depts: {}, sems: {}, terms: {} };
+    const raw = JSON.parse(localStorage.getItem(INTEREST_STORAGE_KEY) || '{}');
+    return {
+      depts: raw?.depts && typeof raw.depts === 'object' ? raw.depts : {},
+      sems: raw?.sems && typeof raw.sems === 'object' ? raw.sems : {},
+      terms: raw?.terms && typeof raw.terms === 'object' ? raw.terms : {}
+    };
+  } catch {
+    return { depts: {}, sems: {}, terms: {} };
+  }
+}
+
+export function recordPyqInterest(type, payload = {}) {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    const weight = type === 'download' ? 5 : type === 'save' ? 4 : type === 'view' ? 3 : 2;
+    const profile = getPyqInterestProfile();
+
+    const bump = (map, key, amt) => {
+      const k = String(key || '').trim().toLowerCase();
+      if (!k || k === 'all' || k.length < 2) return;
+      map[k] = Math.min(100, (Number(map[k]) || 0) + amt);
+    };
+
+    if (payload.dept) bump(profile.depts, payload.dept, weight);
+    if (payload.semNumber) bump(profile.sems, `sem_${payload.semNumber}`, weight);
+
+    const text = normalizeSearchText(`${payload.subject || ''} ${payload.query || ''}`);
+    for (const tok of text.split(' ')) {
+      if (tok.length >= 3 && !STOP_WORDS.has(tok)) {
+        bump(profile.terms, tok, Math.max(1, Math.floor(weight / 2)));
+      }
+    }
+
+    // Keep top 40 terms to stay ultra-lightweight
+    const termEntries = Object.entries(profile.terms)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 40);
+    profile.terms = Object.fromEntries(termEntries);
+
+    localStorage.setItem(INTEREST_STORAGE_KEY, JSON.stringify(profile));
+  } catch {}
+}
+
+function computeInterestScore(entry, profile) {
+  if (!profile) return 0;
+  let score = 0;
+  const deptKey = String(entry.item.dept || '').trim().toLowerCase();
+  if (deptKey && profile.depts[deptKey]) score += Math.min(30, profile.depts[deptKey] * 1.5);
+  if (entry.meta.semNumber && profile.sems[`sem_${entry.meta.semNumber}`]) {
+    score += Math.min(35, profile.sems[`sem_${entry.meta.semNumber}`] * 2);
+  }
+  for (const tok of entry.tokens) {
+    if (profile.terms[tok]) score += Math.min(15, profile.terms[tok]);
+  }
+  return score;
+}
+
 /**
- * Filters and relevance-ranks PYQ items with exact, prefix, and fuzzy ("milte julte") matching.
+ * Filters and relevance-ranks PYQ items with:
+ * 1) Pinned shared papers (#1, #2, ...) + related same-semester papers right below them
+ * 2) Logical search sequence (exact -> all-words -> fuzzy/similar)
+ * 3) Personalized user interest & popularity ordering during normal browsing
  */
 export function searchAndFilterPyqIndex(indexedItems, {
   searchQuery = '',
@@ -218,45 +283,54 @@ export function searchAndFilterPyqIndex(indexedItems, {
   selectedSem = 'ALL',
   savedPyqIds = [],
   showSavedOnly = false,
-  bundleFilterIds = []
+  sharedSessionIds = [],
+  interestProfile = null
 }) {
   const queryNorm = normalizeSearchText(searchQuery);
   const queryCompact = queryNorm.replace(/\s+/g, '');
   const rawTerms = queryNorm ? queryNorm.split(' ').filter(Boolean) : [];
   const queryTerms = expandQuerySynonyms(rawTerms);
-  const bundleSet = bundleFilterIds.length > 0 ? new Set(bundleFilterIds) : null;
   const savedSet = showSavedOnly ? new Set(savedPyqIds) : null;
+  const sharedOrderMap = new Map((sharedSessionIds || []).map((id, idx) => [String(id), idx]));
 
-  const matched = [];
+  const sharedEntries = [];
+  const otherMatched = [];
 
   for (let i = 0; i < indexedItems.length; i++) {
     const entry = indexedItems[i];
     const { item, meta, subjectNorm, fullText, compactText, tokens } = entry;
     const itemId = String(item.id || item.$id);
 
-    if (bundleSet && !bundleSet.has(itemId)) continue;
     if (savedSet && !savedSet.has(itemId)) continue;
     if (selectedDept !== 'ALL' && item.dept !== selectedDept) continue;
     if (selectedYear !== 'ALL' && meta.year !== selectedYear) continue;
     if (selectedSem !== 'ALL' && meta.sem !== selectedSem) continue;
 
     if (queryTerms.length === 0) {
-      matched.push({ item, score: 0 });
+      if (sharedOrderMap.has(itemId)) {
+        sharedEntries.push({ item, entry, order: sharedOrderMap.get(itemId) });
+      } else {
+        const popBoost = (Number(item.downloads_count) || 0) * 2 + (Number(item.shares_count) || 0) * 3;
+        const intBoost = computeInterestScore(entry, interestProfile);
+        otherMatched.push({ item, entry, score: intBoost + popBoost });
+      }
       continue;
     }
 
     let score = 0;
     let strongTermHits = 0;
 
-    // Bonus for full-phrase or compact match
-    if (subjectNorm.includes(queryNorm)) score += 120;
-    else if (fullText.includes(queryNorm)) score += 80;
-    else if (queryCompact.length >= 3 && compactText.includes(queryCompact)) score += 70;
+    // Tier 1: Exact phrase / compact match
+    if (subjectNorm === queryNorm) score += 250;
+    else if (subjectNorm.startsWith(queryNorm)) score += 170;
+    else if (subjectNorm.includes(queryNorm)) score += 130;
+    else if (fullText.includes(queryNorm)) score += 90;
+    else if (queryCompact.length >= 3 && compactText.includes(queryCompact)) score += 75;
 
     for (let t = 0; t < queryTerms.length; t++) {
       const term = queryTerms[t];
       if (subjectNorm.includes(term)) {
-        score += 35;
+        score += 38;
         strongTermHits += 1;
         continue;
       }
@@ -266,7 +340,7 @@ export function searchAndFilterPyqIndex(indexedItems, {
         continue;
       }
 
-      // Fuzzy / similar ("milte julte") token matching
+      // Tier 3: Fuzzy / similar ("halka sa idhar udhar") token matching
       if (term.length >= 3) {
         const maxDist = term.length >= 6 ? 2 : 1;
         let bestTokenScore = 0;
@@ -293,18 +367,37 @@ export function searchAndFilterPyqIndex(indexedItems, {
       }
     }
 
-    // Require all terms for short queries, or >= 50% of terms for multi-word similar queries
     const minHitsRequired = queryTerms.length <= 2 ? queryTerms.length : Math.ceil(queryTerms.length * 0.5);
     if (strongTermHits >= minHitsRequired && score > 0) {
-      matched.push({ item, score });
+      const intBoost = computeInterestScore(entry, interestProfile) * 0.25;
+      otherMatched.push({ item, entry, score: score + intBoost });
     }
   }
 
-  if (queryTerms.length > 0) {
-    matched.sort((a, b) => b.score - a.score);
+  // If shared papers are active (and no search query), place shared #1..#N first,
+  // then immediately rank related same-semester/dept papers right below them!
+  if (queryTerms.length === 0 && sharedEntries.length > 0) {
+    sharedEntries.sort((a, b) => a.order - b.order);
+    const sharedTargets = sharedEntries.map((s) => s.item);
+    const similarIds = new Map(
+      getSimilarPyqPapers(sharedTargets, otherMatched.map((m) => m.item), 12)
+        .map((p, idx) => [String(p.id || p.$id), 1000 - idx * 20])
+    );
+
+    otherMatched.sort((a, b) => {
+      const aid = String(a.item.id || a.item.$id);
+      const bid = String(b.item.id || b.item.$id);
+      const simA = similarIds.get(aid) || 0;
+      const simB = similarIds.get(bid) || 0;
+      if (simA !== simB) return simB - simA;
+      return b.score - a.score;
+    });
+
+    return [...sharedTargets, ...otherMatched.map((m) => m.item)];
   }
 
-  return matched.map((m) => m.item);
+  otherMatched.sort((a, b) => b.score - a.score);
+  return otherMatched.map((m) => m.item);
 }
 
 const STOP_WORDS = new Set([
