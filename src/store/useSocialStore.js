@@ -14,16 +14,28 @@ export const useSocialStore = create(
     (set) => ({
       followedCreators: {},
       likedTracking: {},
-      
+
+      setFollowed: (creatorId, isFollowing) => set((state) => ({
+        followedCreators: {
+          ...state.followedCreators,
+          [String(creatorId)]: Boolean(isFollowing)
+        }
+      })),
+
+      hydrateFollowed: (followedMap) => set(() => ({
+        followedCreators: { ...(followedMap || {}) }
+      })),
+
       toggleFollow: (creatorId, initialState) => set((state) => {
-        const isCurrentlyFollowing = state.followedCreators[creatorId] !== undefined 
-          ? state.followedCreators[creatorId] 
+        const key = String(creatorId);
+        const isCurrentlyFollowing = state.followedCreators[key] !== undefined 
+          ? state.followedCreators[key] 
           : initialState;
           
         return {
           followedCreators: {
             ...state.followedCreators,
-            [creatorId]: !isCurrentlyFollowing
+            [key]: !isCurrentlyFollowing
           }
         };
       }),

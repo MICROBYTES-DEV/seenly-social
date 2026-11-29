@@ -611,7 +611,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
   const [reelCreatorMode, setReelCreatorMode] = useState('auto');
   const reelUploadInputRef = useRef(null);
   const reelUploadProgress = 0;
-  const { followedCreators, toggleFollow, likedTracking, setLiked, toggleLike } = useSocialStore();
+  const { followedCreators, setFollowed, toggleFollow, likedTracking, setLiked, toggleLike } = useSocialStore();
 
   const triggerLoginPrompt = () => {
     if (onRequireLogin) {
@@ -633,10 +633,10 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
     if (activeUid === creatorId) return;
 
     const currentFollowed = !!followedCreators[creatorId];
-    toggleFollow(creatorId, currentFollowed);
+    setFollowed(creatorId, !currentFollowed);
 
     try {
-      await socialFollowService.toggleFollow({
+      const res = await socialFollowService.toggleFollow({
         followerId: activeUid,
         followerProfile: adminData || {},
         targetUserId: creatorId,
@@ -646,7 +646,11 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
           avatar_url: item.creator_avatar || ''
         }
       });
+      if (!res?.ok) {
+        setFollowed(creatorId, currentFollowed);
+      }
     } catch (e) {
+      setFollowed(creatorId, currentFollowed);
       console.error(e);
     }
   };

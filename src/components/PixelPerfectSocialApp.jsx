@@ -53,6 +53,8 @@ import { normalizeRenderAuthor, isFakeOrSyntheticId } from '../services/seenlyDa
 import { realtimeSyncService } from '../services/realtimeSyncService';
 import { globalUsernameRegistry } from '../services/globalUsernameRegistry';
 import { ipTrackerService } from '../services/ipTrackerService';
+import { socialFollowService } from '../services/socialFollowService';
+import { useSocialStore } from '../store/useSocialStore';
 import { supabase } from '../supabase';
 import { isVerifiedAdminSync } from '../utils/adminAuth';
 import { resolveCanonicalUser, syncCanonicalUserFields } from '../services/canonicalIdentityService';
@@ -1390,6 +1392,9 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       } catch (_) {}
     };
     syncInitialUnread();
+    if (token && adminId) {
+      socialFollowService.hydrateFollowedCreators(adminId);
+    }
 
     return () => {
       window.removeEventListener('open-chat-with-user', handleOpenChatWithUser);
@@ -1457,17 +1462,31 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               localStorage.setItem('SEENLY_CACHE_STATUSES', JSON.stringify(finalTrending));
             } catch (e) {}
             
-            // Store ALL reels (newest first) for unlimited vertical Clips viewer
+            // Store ALL reels merged with existing Supabase reels, ranked by recency + engagement + followed creators
             const allNormalized = data.data.map(normalizeReelData);
-            allNormalized.sort((a, b) => {
-              const dateA = new Date(a.created_at || a.timestamp || 0).getTime();
-              const dateB = new Date(b.created_at || b.timestamp || 0).getTime();
-              return dateB - dateA;
+            const followedMap = useSocialStore?.getState?.()?.followedCreators || {};
+            setAllReelsFull(prev => {
+              const map = new Map();
+              [...(prev || []), ...allNormalized].forEach(r => {
+                const k = String(r?.id || r?._id || '');
+                if (k && !map.has(k)) map.set(k, r);
+              });
+              const merged = Array.from(map.values());
+              const nowMs = Date.now();
+              merged.sort((a, b) => {
+                const ageHrsA = Math.max(0.1, (nowMs - new Date(a.created_at || a.timestamp || 0).getTime()) / 3600000);
+                const ageHrsB = Math.max(0.1, (nowMs - new Date(b.created_at || b.timestamp || 0).getTime()) / 3600000);
+                const engA = (Number(a.likes) || 0) * 3 + (Number(a.comments) || 0) * 4 + (Number(a.views) || 0) * 0.25 + (followedMap[String(a.creator_id || '')] ? 40 : 0);
+                const engB = (Number(b.likes) || 0) * 3 + (Number(b.comments) || 0) * 4 + (Number(b.views) || 0) * 0.25 + (followedMap[String(b.creator_id || '')] ? 40 : 0);
+                const rankA = (engA + 15) / Math.pow(ageHrsA + 1.5, 1.15);
+                const rankB = (engB + 15) / Math.pow(ageHrsB + 1.5, 1.15);
+                return rankB - rankA;
+              });
+              try {
+                localStorage.setItem('SEENLY_CACHE_ALL_REELS', JSON.stringify(merged));
+              } catch (e) {}
+              return merged;
             });
-            setAllReelsFull(allNormalized);
-            try {
-              localStorage.setItem('SEENLY_CACHE_ALL_REELS', JSON.stringify(allNormalized));
-            } catch (e) {}
           }
         })
         .catch(err => console.error('Failed to load reels', err));
@@ -1967,9 +1986,9 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       setAllReelsFull(prev => [norm, ...(prev || []).filter(r => (r.id || r._id) !== (norm.id || norm._id))]);
       setViewingMedia('all');
       setActiveStoryIndex(0);
-      setActiveTab('stories');
+      setActiveTab('clips');
       window.dispatchEvent(new Event('trendingSettingsUpdated'));
-      console.log('🎬 [Seenly Routing]: Redirected to newly uploaded Clip at index 0');
+      console.log('🎬 [Seenly Routing]: Redirected to newly uploaded Clip on Clips feed at index 0');
     } else {
       const normPost = { ...mediaObj, _collection: 'news', _localPending: true };
       setFeed(prev => {

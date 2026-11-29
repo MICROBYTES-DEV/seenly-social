@@ -79,11 +79,24 @@ export default function ProfileDashboard({
   const effectiveUserId = String(displayProfile?.id || displayProfile?._id || adminId || '').trim();
   const effectiveUsername = displayProfile?.username || displayProfile?.email?.split('@')[0] || 'user';
 
-  // Load user feature data from Supabase DB on mount/change
+  // Load user feature data from Supabase DB on mount/change + sync live follow updates
   useEffect(() => {
     if (effectiveUserId && !isFakeOrSyntheticId(effectiveUserId)) {
       loadUserFeatures();
     }
+    const handleFollowSync = (e) => {
+      const d = e?.detail;
+      if (!d || String(d.targetUserId) !== String(effectiveUserId)) return;
+      setFollowSummary(prev => ({
+        ...prev,
+        isFollowing: Boolean(d.isFollowing),
+        followersCount: d.isFollowing
+          ? (prev.isFollowing ? prev.followersCount : prev.followersCount + 1)
+          : (prev.isFollowing ? Math.max(0, prev.followersCount - 1) : prev.followersCount)
+      }));
+    };
+    window.addEventListener('seenlyFollowUpdated', handleFollowSync);
+    return () => window.removeEventListener('seenlyFollowUpdated', handleFollowSync);
   }, [effectiveUserId]);
 
   const loadUserFeatures = async () => {
