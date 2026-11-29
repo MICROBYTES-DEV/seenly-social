@@ -608,16 +608,34 @@ export default function ChatMessenger({
   const chatWsRef = useRef(null);
   const activeChannelRef = useRef(null);
   const globalInboxChannelRef = useRef(null);
+  const presenceChannelRef = useRef(null);
   const typingTimeoutRef = useRef(null);
+  const activeChatRef = useRef(activeChat);
+  const myChatIdsRef = useRef(new Set());
+  const fetchChatsDebounceRef = useRef(null);
+  const isFetchingChatsRef = useRef(false);
 
-// Fetch all chats for the user (Sorted by newest message activity)
+  useEffect(() => {
+    activeChatRef.current = activeChat;
+  }, [activeChat]);
+
+  const emitUnreadTotal = useCallback((chatList) => {
+    const total = (chatList || []).reduce((acc, c) => acc + (Number(c.unread) || 0), 0);
+    window.dispatchEvent(new CustomEvent('seenly-unread-sync', { detail: total }));
+  }, []);
+
+// Fetch all chats for the user in 3 batched queries (NO N+1 loop, Sorted by newest activity)
   const fetchChats = useCallback(async () => {
     if (!isAuthenticated || !authenticatedUserId) {
       setChats([]);
+      emitUnreadTotal([]);
       return;
     }
+    if (isFetchingChatsRef.current) return;
+    isFetchingChatsRef.current = true;
     const adminId = authenticatedUserId;
-    
+    const TELEMETRY_CHAT_ID = '7d376380-7e02-4cdd-aa8d-dd939342b489';
+
     try {
       const { data: partData, error: partError } = await supabase
         .from('chat_participants')
@@ -625,53 +643,73 @@ export default function ChatMessenger({
         .eq('user_id', adminId);
 
       if (partError || !partData || partData.length === 0) {
+        myChatIdsRef.current = new Set();
         setChats([]);
+        emitUnreadTotal([]);
         return;
       }
-      const chatIds = partData.map(c => c.chat_id);
+      const chatIds = Array.from(
+        new Set(partData.map(c => c.chat_id).filter(id => id && id !== TELEMETRY_CHAT_ID))
+      );
+      myChatIdsRef.current = new Set(chatIds);
 
-      const { data: chatsMeta } = await supabase
-        .from('chats')
-        .select('id, is_group, created_at')
-        .in('id', chatIds);
+      if (chatIds.length === 0) {
+        setChats([]);
+        emitUnreadTotal([]);
+        return;
+      }
+
+      const [
+        { data: chatsMeta },
+        { data: participants },
+        { data: recentMsgs }
+      ] = await Promise.all([
+        supabase.from('chats').select('id, is_group, created_at').in('id', chatIds),
+        supabase.from('chat_participants').select('chat_id, user_id, profiles(display_name, username, avatar_url)').in('chat_id', chatIds),
+        supabase
+          .from('messages')
+          .select('chat_id, content, created_at, status, sender_id')
+          .in('chat_id', chatIds)
+          .neq('sender_id', 'sys_visitor_log')
+          .order('created_at', { ascending: false })
+          .limit(Math.max(chatIds.length * 10, 60))
+      ]);
 
       if (!chatsMeta) return;
 
-      const { data: participants } = await supabase
-        .from('chat_participants')
-        .select('chat_id, user_id, profiles(display_name, username, avatar_url)')
-        .in('chat_id', chatIds);
+      const lastMsgByChat = new Map();
+      const unreadByChat = new Map();
+      for (const msg of recentMsgs || []) {
+        if (!lastMsgByChat.has(msg.chat_id)) {
+          lastMsgByChat.set(msg.chat_id, msg);
+        }
+        if (msg.sender_id !== adminId && msg.status !== 'read' && msg.chat_id !== activeChatRef.current) {
+          unreadByChat.set(msg.chat_id, (unreadByChat.get(msg.chat_id) || 0) + 1);
+        }
+      }
 
       const list = [];
       const processedChatIds = new Set();
-      
+
       for (const chat of chatsMeta) {
         if (processedChatIds.has(chat.id)) continue;
         processedChatIds.add(chat.id);
-        
+
         const others = (participants || []).filter(p => p.chat_id === chat.id && p.user_id !== adminId);
         const firstOther = others[0] || {};
         const profile = firstOther.profiles || {};
-
-        const { data: lastMsgs } = await supabase
-          .from('messages')
-          .select('content, created_at, status, sender_id')
-          .eq('chat_id', chat.id)
-          .order('created_at', { ascending: false })
-          .limit(1);
-
-        const lastMsg = lastMsgs && lastMsgs[0] ? lastMsgs[0] : null;
+        const lastMsg = lastMsgByChat.get(chat.id) || null;
 
         list.push({
           id: chat.id,
-          name: chat.is_group ? "Group Chat" : (profile.display_name || "Guest User"),
-          username: profile.username || "unknown",
-          avatar: profile.avatar_url || generateOfflineAvatar(profile.display_name || profile.username || 'Guest'),
+          name: chat.is_group ? "Group Chat" : (profile.display_name || profile.username || "Seenly User"),
+          username: profile.username || "user",
+          avatar: profile.avatar_url || generateOfflineAvatar(profile.display_name || profile.username || 'User'),
           status: "offline",
           lastMessage: formatLastMessageSnippet(lastMsg?.content),
           rawLastTimestamp: lastMsg?.created_at || chat.created_at,
           time: lastMsg ? new Date(lastMsg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "",
-          unread: 0,
+          unread: unreadByChat.get(chat.id) || 0,
           isTyping: false,
           otherUserId: firstOther.user_id
         });
@@ -680,138 +718,158 @@ export default function ChatMessenger({
       // Sort chats: Newest message at the top (WhatsApp Web style)
       list.sort((a, b) => new Date(b.rawLastTimestamp) - new Date(a.rawLastTimestamp));
       setChats(list);
+      emitUnreadTotal(list);
     } catch (e) {
       console.warn("fetchChats notice:", e);
+    } finally {
+      isFetchingChatsRef.current = false;
     }
-  }, []);
+  }, [isAuthenticated, authenticatedUserId, emitUnreadTotal]);
 
-  // Initialize Golang Chat WebSocket & Presence
+  const scheduleFetchChats = useCallback(() => {
+    clearTimeout(fetchChatsDebounceRef.current);
+    fetchChatsDebounceRef.current = setTimeout(() => {
+      fetchChats();
+    }, 500);
+  }, [fetchChats]);
+
+  // Initialize Supabase Realtime Presence + Global Inbox + Optional Go WebSocket (bounded backoff, zero spam)
   useEffect(() => {
     if (!isAuthenticated || !authenticatedUserId) return;
-    const wsUrl = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' 
-      ? 'ws://localhost:8081/ws/chat' 
+    let isUnmounted = false;
+    let wsRetries = 0;
+    let reconnectTimer = null;
+    const wsUrl = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+      ? 'ws://localhost:8081/ws/chat'
       : 'wss://seenly-go-engine.onrender.com/ws/chat';
 
-    let socket;
-    try {
-      socket = new WebSocket(wsUrl);
-      chatWsRef.current = socket;
+    let socket = null;
+    const connectWs = () => {
+      if (isUnmounted || wsRetries >= 3) return;
+      try {
+        socket = new WebSocket(wsUrl);
+        chatWsRef.current = socket;
 
-      socket.onopen = () => {
-        const adminId = authenticatedUserId;
-        socket.send(JSON.stringify({ type: 'identify', sender_id: adminId }));
-      };
+        socket.onopen = () => {
+          wsRetries = 0;
+          socket.send(JSON.stringify({ type: 'identify', sender_id: authenticatedUserId }));
+        };
 
-      socket.onmessage = (event) => {
-        try {
-          const data = JSON.parse(event.data);
-          const adminId = localStorage.getItem('adminId') || myUserId.current;
+        socket.onmessage = (event) => {
+          try {
+            const data = JSON.parse(event.data);
+            const adminId = localStorage.getItem('adminId') || myUserId.current;
 
-          if (data.type === 'new_message') {
-            const m = data.payload;
-            if (m.sender_id === adminId) return;
+            if (data.type === 'new_message') {
+              const m = data.payload;
+              if (!m || m.sender_id === adminId) return;
 
-            const formatted = {
-              id: m.id,
-              text: m.content,
-              sender: "them",
-              time: new Date(m.created_at || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-              status: m.status || 'delivered',
-              e2ee: m.is_e2ee
-            };
-
-            setMessages(prev => {
-              const currentMsgs = prev[m.chat_id] || [];
-              if (currentMsgs.some(msg => msg.id === m.id)) return prev;
-              return {
-                ...prev,
-                [m.chat_id]: [...currentMsgs, formatted]
+              const formatted = {
+                id: m.id,
+                text: m.content,
+                sender: "them",
+                rawTimestamp: m.created_at || new Date().toISOString(),
+                time: new Date(m.created_at || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                status: m.status || 'delivered',
+                e2ee: m.is_e2ee
               };
-            });
 
-            setChats(prev => prev.map(c => c.id === m.chat_id ? { 
-              ...c, 
-              lastMessage: m.content.startsWith('[VOICE_NOTE:') ? '🎙️ Voice Note' : m.content.startsWith('[IMAGE:') ? '📸 Image' : m.content.startsWith('[SHARED_POST:') ? '🎬 Shared Clip' : m.content, 
-              time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) 
-            } : c));
-          } else if (data.type === 'edit_message') {
-            const m = data.payload;
-            setMessages(prev => {
-              const chatMsgs = prev[m.chat_id] || [];
-              return {
-                ...prev,
-                [m.chat_id]: chatMsgs.map(msg => msg.id === m.id ? { ...msg, text: m.content } : msg)
-              };
-            });
-          } else if (data.type === 'delete_message') {
-            const m = data.payload;
-            setMessages(prev => {
-              const chatMsgs = prev[m.chat_id] || [];
-              return {
-                ...prev,
-                [m.chat_id]: chatMsgs.filter(msg => msg.id !== m.id)
-              };
-            });
-          } else if (data.type === 'read_receipt') {
-            const { chatId, readerId } = data.payload || {};
-            if (readerId !== adminId) {
               setMessages(prev => {
-                const chatMsgs = prev[chatId] || [];
+                const currentMsgs = prev[m.chat_id] || [];
+                if (currentMsgs.some(msg => msg.id === m.id)) return prev;
                 return {
                   ...prev,
-                  [chatId]: chatMsgs.map(msg => msg.sender === 'me' ? { ...msg, status: 'read' } : msg)
+                  [m.chat_id]: [...currentMsgs, formatted]
                 };
               });
-            }
-          } else if (data.type === 'typing') {
-            if (data.payload?.userId === adminId) return;
-            setTypingUsers(prev => ({
-              ...prev,
-              [data.payload.userId]: data.payload.typing
-            }));
-          } else if (data.type === 'presence') {
-            if (data.userId === adminId) return;
-            if (data.status === 'online') {
-              setOnlineUsers(prev => [...new Set([...prev, data.userId])]);
-            } else {
-              setOnlineUsers(prev => prev.filter(id => id !== data.userId));
-            }
-          } else if (data.type === 'presence_sync') {
-            setOnlineUsers((data.users || []).filter(id => id !== adminId));
-          } else if (['call_offer', 'call_answer', 'ice_candidate', 'call_end'].includes(data.type)) {
-            if (data.type === 'call_offer' && data.target_id === adminId) {
-              setCallType(data.call_type || 'video');
-              setIsIncomingCall(true);
-              setIncomingCallerId(data.sender_id);
-              setShowVideoCall(true);
-              setTimeout(() => {
-                window.dispatchEvent(new CustomEvent('webrtc-signal', { detail: data }));
-              }, 500);
-            } else {
-              window.dispatchEvent(new CustomEvent('webrtc-signal', { detail: data }));
-            }
-          }
-        } catch (err) {
-          console.error('Error parsing chat ws message', err);
-        }
-      };
 
-      socket.onclose = () => {
-        setTimeout(() => {
-          if (chatWsRef.current?.readyState === WebSocket.CLOSED) {
-            try {
-              const newSocket = new WebSocket(wsUrl);
-              newSocket.onopen = socket.onopen;
-              newSocket.onmessage = socket.onmessage;
-              newSocket.onclose = socket.onclose;
-              chatWsRef.current = newSocket;
-            } catch (e) {}
+              setChats(prev => {
+                const updated = prev.map(c => c.id === m.chat_id ? {
+                  ...c,
+                  lastMessage: formatLastMessageSnippet(m.content),
+                  rawLastTimestamp: formatted.rawTimestamp,
+                  time: formatted.time,
+                  unread: activeChatRef.current === m.chat_id ? 0 : (c.unread || 0) + 1
+                } : c);
+                updated.sort((a, b) => new Date(b.rawLastTimestamp) - new Date(a.rawLastTimestamp));
+                emitUnreadTotal(updated);
+                return updated;
+              });
+            } else if (data.type === 'edit_message') {
+              const m = data.payload;
+              setMessages(prev => {
+                const chatMsgs = prev[m.chat_id] || [];
+                return {
+                  ...prev,
+                  [m.chat_id]: chatMsgs.map(msg => msg.id === m.id ? { ...msg, text: m.content } : msg)
+                };
+              });
+            } else if (data.type === 'delete_message') {
+              const m = data.payload;
+              setMessages(prev => {
+                const chatMsgs = prev[m.chat_id] || [];
+                return {
+                  ...prev,
+                  [m.chat_id]: chatMsgs.filter(msg => msg.id !== m.id)
+                };
+              });
+            } else if (data.type === 'read_receipt') {
+              const { chatId, readerId } = data.payload || {};
+              if (readerId !== adminId) {
+                setMessages(prev => {
+                  const chatMsgs = prev[chatId] || [];
+                  return {
+                    ...prev,
+                    [chatId]: chatMsgs.map(msg => msg.sender === 'me' ? { ...msg, status: 'read' } : msg)
+                  };
+                });
+              }
+            } else if (data.type === 'typing') {
+              if (data.payload?.userId === adminId) return;
+              setTypingUsers(prev => ({
+                ...prev,
+                [data.payload.userId]: data.payload.typing
+              }));
+            } else if (data.type === 'presence') {
+              if (data.userId === adminId) return;
+              if (data.status === 'online') {
+                setOnlineUsers(prev => [...new Set([...prev, data.userId])]);
+              } else {
+                setOnlineUsers(prev => prev.filter(id => id !== data.userId));
+              }
+            } else if (data.type === 'presence_sync') {
+              setOnlineUsers((data.users || []).filter(id => id !== adminId));
+            } else if (['call_offer', 'call_answer', 'ice_candidate', 'call_end'].includes(data.type)) {
+              if (data.type === 'call_offer' && data.target_id === adminId) {
+                setCallType(data.call_type || 'video');
+                setIsIncomingCall(true);
+                setIncomingCallerId(data.sender_id);
+                setShowVideoCall(true);
+                setTimeout(() => {
+                  window.dispatchEvent(new CustomEvent('webrtc-signal', { detail: data }));
+                }, 500);
+              } else {
+                window.dispatchEvent(new CustomEvent('webrtc-signal', { detail: data }));
+              }
+            }
+          } catch (err) {
+            console.error('Error parsing chat ws message', err);
           }
-        }, 3000);
-      };
-    } catch (e) {
-      console.warn("Chat WebSocket initialization notice:", e);
-    }
+        };
+
+        socket.onclose = () => {
+          if (isUnmounted) return;
+          wsRetries += 1;
+          if (wsRetries <= 3) {
+            const delayMs = wsRetries * 5000;
+            reconnectTimer = setTimeout(connectWs, delayMs);
+          }
+        };
+      } catch (e) {
+        console.warn("Chat WebSocket initialization notice:", e);
+      }
+    };
+    connectWs();
 
     const handleWebrtcSend = (e) => {
       if (chatWsRef.current?.readyState === WebSocket.OPEN) {
@@ -820,29 +878,50 @@ export default function ChatMessenger({
     };
     window.addEventListener('webrtc-send', handleWebrtcSend);
 
-    // Global Realtime Inbox Listener for Instant Real-Time Chat List Sync (WhatsApp-Web-style live mesh)
-    const globalChannel = supabase
-      .channel('global_messages_feed', { config: { broadcast: { self: false } } })
-      .on('broadcast', { event: 'incoming_chat_msg' }, ({ payload }) => {
-        if (payload?.chat_id) {
-          setChats(prev => {
-            const existing = prev.find(c => c.id === payload.chat_id);
-            const others = prev.filter(c => c.id !== payload.chat_id);
-            if (existing) {
-              return [{
-                ...existing,
-                lastMessage: payload.snippet || formatLastMessageSnippet(payload.content),
-                time: payload.time || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-                rawLastTimestamp: payload.created_at || new Date().toISOString()
-              }, ...others];
-            }
-            fetchChats();
-            return prev;
-          });
+    // Native Supabase Realtime Presence for 0-cost Live Online/Offline across all devices
+    const presenceChannel = supabase
+      .channel('seenly_chat_presence', { config: { presence: { key: authenticatedUserId } } })
+      .on('presence', { event: 'sync' }, () => {
+        const state = presenceChannel.presenceState();
+        const activeIds = Object.keys(state).filter(id => id !== authenticatedUserId);
+        setOnlineUsers(activeIds);
+      })
+      .subscribe(async (status) => {
+        if (status === 'SUBSCRIBED') {
+          await presenceChannel.track({ user_id: authenticatedUserId, online_at: new Date().toISOString() }).catch(() => {});
         }
+      });
+    presenceChannelRef.current = presenceChannel;
+
+    // Scoped Global Realtime Inbox Listener (only updates chats the user belongs to — ZERO global over-fetching)
+    const globalChannel = supabase
+      .channel(`global_inbox_${authenticatedUserId}`, { config: { broadcast: { self: false } } })
+      .on('broadcast', { event: 'incoming_chat_msg' }, ({ payload }) => {
+        if (!payload?.chat_id || !myChatIdsRef.current.has(payload.chat_id)) return;
+        setChats(prev => {
+          const existing = prev.find(c => c.id === payload.chat_id);
+          if (!existing) {
+            scheduleFetchChats();
+            return prev;
+          }
+          const others = prev.filter(c => c.id !== payload.chat_id);
+          const isIncoming = payload.sender_id && payload.sender_id !== authenticatedUserId;
+          const nextUnread = isIncoming && activeChatRef.current !== payload.chat_id
+            ? (existing.unread || 0) + 1
+            : existing.unread || 0;
+          const updated = [{
+            ...existing,
+            lastMessage: payload.snippet || formatLastMessageSnippet(payload.content),
+            time: payload.time || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            rawLastTimestamp: payload.created_at || new Date().toISOString(),
+            unread: nextUnread
+          }, ...others];
+          emitUnreadTotal(updated);
+          return updated;
+        });
       })
       .on('broadcast', { event: 'chat_preview_update' }, ({ payload }) => {
-        if (payload?.chat_id) {
+        if (payload?.chat_id && myChatIdsRef.current.has(payload.chat_id)) {
           setChats(prev => prev.map(c => c.id === payload.chat_id ? {
             ...c,
             lastMessage: payload.new_last_message || "No messages yet",
@@ -850,21 +929,54 @@ export default function ChatMessenger({
           } : c));
         }
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, () => {
-        fetchChats();
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'chat_participants',
+        filter: `user_id=eq.${authenticatedUserId}`
+      }, () => {
+        scheduleFetchChats();
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'chats' }, () => {
-        fetchChats();
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
+        const m = payload.new;
+        if (!m || m.sender_id === 'sys_visitor_log' || !myChatIdsRef.current.has(m.chat_id)) return;
+        setChats(prev => {
+          const existing = prev.find(c => c.id === m.chat_id);
+          if (!existing) {
+            scheduleFetchChats();
+            return prev;
+          }
+          const others = prev.filter(c => c.id !== m.chat_id);
+          const isIncoming = m.sender_id !== authenticatedUserId;
+          const nextUnread = isIncoming && activeChatRef.current !== m.chat_id
+            ? (existing.unread || 0) + 1
+            : existing.unread || 0;
+          const updated = [{
+            ...existing,
+            lastMessage: formatLastMessageSnippet(m.content),
+            rawLastTimestamp: m.created_at || new Date().toISOString(),
+            time: new Date(m.created_at || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            unread: nextUnread
+          }, ...others];
+          emitUnreadTotal(updated);
+          return updated;
+        });
       })
       .subscribe();
     globalInboxChannelRef.current = globalChannel;
 
     return () => {
+      isUnmounted = true;
+      clearTimeout(reconnectTimer);
+      clearTimeout(fetchChatsDebounceRef.current);
+      if (presenceChannel) supabase.removeChannel(presenceChannel);
       if (globalChannel) supabase.removeChannel(globalChannel);
       window.removeEventListener('webrtc-send', handleWebrtcSend);
-      if (socket && socket.readyState === WebSocket.OPEN) socket.close();
+      if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) {
+        socket.close();
+      }
     };
-  }, []);
+  }, [isAuthenticated, authenticatedUserId, scheduleFetchChats, emitUnreadTotal]);
 
   // Lightweight visibility & initial sync (Realtime WebSocket/Supabase handles live messages)
   useEffect(() => {
@@ -1007,6 +1119,7 @@ export default function ChatMessenger({
           id: m.id,
           text: m.content,
           sender: m.sender_id === adminId ? "me" : "them",
+          rawTimestamp: m.created_at,
           time: new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           status: m.status || 'delivered',
           e2ee: m.is_e2ee
@@ -1017,9 +1130,23 @@ export default function ChatMessenger({
           [activeChat]: formatted
         }));
 
+        // Clear unread count for this active chat immediately
+        setChats(prev => {
+          const updated = prev.map(c => (c.id === activeChat && c.unread ? { ...c, unread: 0 } : c));
+          emitUnreadTotal(updated);
+          return updated;
+        });
+
         const unreadIds = data.filter(m => m.sender_id !== adminId && m.status !== 'read').map(m => m.id);
         if (unreadIds.length > 0) {
           await supabase.from('messages').update({ status: 'read' }).in('id', unreadIds);
+          if (activeChannelRef.current) {
+            activeChannelRef.current.send({
+              type: 'broadcast',
+              event: 'read_receipt',
+              payload: { chatId: activeChat, readerId: adminId }
+            }).catch(() => {});
+          }
           if (chatWsRef.current?.readyState === WebSocket.OPEN) {
             chatWsRef.current.send(JSON.stringify({
               type: 'read_receipt',
@@ -1034,24 +1161,44 @@ export default function ChatMessenger({
 
     loadMessages();
 
-    // ── Ultra Fast Realtime Message Subscription (Supabase Broadcast + Postgres Changes + 3s Sync) ──
+    // ── Aggressive Realtime Message Subscription (Supabase Broadcast + Postgres Changes — ZERO polling) ──
     const handleIncomingMessage = (m) => {
       if (!m || !m.content) return;
       const adminId = localStorage.getItem('adminId') || myUserId.current;
       if (m.sender_id === adminId) return;
 
+      const rawTs = m.created_at || new Date().toISOString();
       const formatted = {
         id: m.id || `msg_${Date.now()}_${Math.random().toString(36).substring(7)}`,
         text: m.content,
         sender: "them",
-        time: m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        rawTimestamp: rawTs,
+        time: new Date(rawTs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         status: m.status || 'delivered',
         e2ee: m.is_e2ee
       };
 
       setMessages(prev => {
         const currentMsgs = prev[activeChat] || [];
-        if (currentMsgs.some(existing => existing.id === formatted.id || (existing.text === formatted.text && existing.sender === 'them' && Math.abs(new Date(existing.time) - new Date(formatted.time)) < 5000))) {
+        const isDuplicate = currentMsgs.some(existing =>
+          existing.id === formatted.id ||
+          (existing.text === formatted.text &&
+            existing.sender === 'them' &&
+            existing.rawTimestamp &&
+            Math.abs(new Date(existing.rawTimestamp).getTime() - new Date(rawTs).getTime()) < 8000)
+        );
+        if (isDuplicate) {
+          // Upgrade temp id to real DB UUID if needed
+          if (m.id && !String(m.id).startsWith('temp_')) {
+            return {
+              ...prev,
+              [activeChat]: currentMsgs.map(existing =>
+                existing.text === formatted.text && String(existing.id).startsWith('temp_')
+                  ? { ...existing, id: m.id }
+                  : existing
+              )
+            };
+          }
           return prev;
         }
         return {
@@ -1060,19 +1207,46 @@ export default function ChatMessenger({
         };
       });
 
-      // Send read receipt back
-      if (m.id) {
+      // Send read receipt back over DB + Broadcast
+      if (m.id && !String(m.id).startsWith('temp_')) {
         supabase.from('messages').update({ status: 'read' }).eq('id', m.id).then(() => {});
+        if (activeChannelRef.current) {
+          activeChannelRef.current.send({
+            type: 'broadcast',
+            event: 'read_receipt',
+            payload: { chatId: activeChat, readerId: adminId }
+          }).catch(() => {});
+        }
       }
     };
 
-    // 1. Supabase Realtime High-Speed Channel (Broadcast + Postgres Changes)
     const channel = supabase
       .channel(`realtime_room_${activeChat}`, {
         config: { broadcast: { self: false } }
       })
       .on('broadcast', { event: 'new_message' }, ({ payload }) => {
         handleIncomingMessage(payload);
+      })
+      .on('broadcast', { event: 'typing' }, ({ payload }) => {
+        if (payload?.userId && payload.userId !== adminId) {
+          setTypingUsers(prev => ({ ...prev, [payload.userId]: Boolean(payload.typing) }));
+        }
+      })
+      .on('broadcast', { event: 'read_receipt' }, ({ payload }) => {
+        if (payload?.readerId && payload.readerId !== adminId) {
+          setMessages(prev => ({
+            ...prev,
+            [activeChat]: (prev[activeChat] || []).map(msg => msg.sender === 'me' ? { ...msg, status: 'read' } : msg)
+          }));
+        }
+      })
+      .on('broadcast', { event: 'edit_message' }, ({ payload }) => {
+        if (payload?.id) {
+          setMessages(prev => ({
+            ...prev,
+            [activeChat]: (prev[activeChat] || []).map(m => m.id === payload.id ? { ...m, text: payload.content } : m)
+          }));
+        }
       })
       .on('broadcast', { event: 'clear_chat' }, () => {
         setMessages(prev => ({ ...prev, [activeChat]: [] }));
@@ -1085,13 +1259,28 @@ export default function ChatMessenger({
           }));
         }
       })
-      .on('postgres_changes', { 
-        event: 'INSERT', 
-        schema: 'public', 
-        table: 'messages', 
-        filter: `chat_id=eq.${activeChat}` 
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'messages',
+        filter: `chat_id=eq.${activeChat}`
       }, (payload) => {
         handleIncomingMessage(payload.new);
+      })
+      .on('postgres_changes', {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'messages',
+        filter: `chat_id=eq.${activeChat}`
+      }, (payload) => {
+        const updated = payload.new;
+        if (!updated?.id) return;
+        setMessages(prev => ({
+          ...prev,
+          [activeChat]: (prev[activeChat] || []).map(m =>
+            m.id === updated.id ? { ...m, text: updated.content ?? m.text, status: updated.status || m.status } : m
+          )
+        }));
       })
       .on('postgres_changes', {
         event: 'DELETE',
@@ -1110,42 +1299,11 @@ export default function ChatMessenger({
 
     activeChannelRef.current = channel;
 
-    // 2. Fast 2.5s Sync Polling (Guarantees zero missed messages even on unstable mobile connections)
-    const syncInterval = setInterval(async () => {
-      try {
-        const { data: latestData } = await supabase
-          .from('messages')
-          .select('*')
-          .eq('chat_id', activeChat)
-          .order('created_at', { ascending: true });
-
-        if (latestData && latestData.length > 0) {
-          const formattedAll = latestData.map(m => ({
-            id: m.id,
-            text: m.content,
-            sender: m.sender_id === adminId ? "me" : "them",
-            time: new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-            status: m.status || 'delivered',
-            e2ee: m.is_e2ee
-          }));
-
-          setMessages(prev => {
-            const oldLen = (prev[activeChat] || []).length;
-            if (oldLen !== formattedAll.length) {
-              return { ...prev, [activeChat]: formattedAll };
-            }
-            return prev;
-          });
-        }
-      } catch (e) {}
-    }, 2500);
-
     return () => {
-      clearInterval(syncInterval);
       if (channel) supabase.removeChannel(channel);
       activeChannelRef.current = null;
     };
-  }, [activeChat]);
+  }, [activeChat, emitUnreadTotal]);
 
   // Search users dynamically on Supabase (Debounced 250ms for instant typing response)
   useEffect(() => {
@@ -1193,39 +1351,57 @@ export default function ChatMessenger({
     return () => window.removeEventListener('popstate', handlePopState);
   }, [activeChat, onClose]);
 
-  // Typing state broadcasting
+  // Typing state broadcasting (Supabase Realtime Broadcast + optional WS)
   const handleTyping = useCallback((text) => {
     setMessageText(text);
     const adminId = localStorage.getItem('adminId') || myUserId.current;
+    if (!activeChat) return;
 
-    if (activeChat && chatWsRef.current?.readyState === WebSocket.OPEN) {
+    if (activeChannelRef.current) {
+      activeChannelRef.current.send({
+        type: 'broadcast',
+        event: 'typing',
+        payload: { userId: adminId, chatId: activeChat, typing: true }
+      }).catch(() => {});
+    }
+    if (chatWsRef.current?.readyState === WebSocket.OPEN) {
       chatWsRef.current.send(JSON.stringify({
         type: 'typing',
         payload: { userId: adminId, chatId: activeChat, typing: true }
       }));
-
-      clearTimeout(typingTimeoutRef.current);
-      typingTimeoutRef.current = setTimeout(() => {
-        if (chatWsRef.current?.readyState === WebSocket.OPEN) {
-          chatWsRef.current.send(JSON.stringify({
-            type: 'typing',
-            payload: { userId: adminId, chatId: activeChat, typing: false }
-          }));
-        }
-      }, 1500);
     }
+
+    clearTimeout(typingTimeoutRef.current);
+    typingTimeoutRef.current = setTimeout(() => {
+      if (activeChannelRef.current) {
+        activeChannelRef.current.send({
+          type: 'broadcast',
+          event: 'typing',
+          payload: { userId: adminId, chatId: activeChat, typing: false }
+        }).catch(() => {});
+      }
+      if (chatWsRef.current?.readyState === WebSocket.OPEN) {
+        chatWsRef.current.send(JSON.stringify({
+          type: 'typing',
+          payload: { userId: adminId, chatId: activeChat, typing: false }
+        }));
+      }
+    }, 1500);
   }, [activeChat]);
 
   // Helper to send a direct message payload (Instant 0ms Broadcast + Supabase DB + WS)
   const sendDirectMessage = async (chatId, payloadText) => {
     if (!payloadText || !chatId) return;
     const adminId = localStorage.getItem('adminId') || myUserId.current;
+    myChatIdsRef.current.add(chatId);
 
-    const tempId = `temp_${Date.now()}`;
+    const tempId = `temp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const nowIso = new Date().toISOString();
     const optimisticMsg = {
       id: tempId,
       text: payloadText,
       sender: "me",
+      rawTimestamp: nowIso,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       status: 'sending',
       e2ee: false
@@ -1303,9 +1479,18 @@ export default function ChatMessenger({
             payload: newMsg
           }));
         }
+      } else {
+        setMessages(prev => ({
+          ...prev,
+          [chatId]: (prev[chatId] || []).map(m => m.id === tempId ? { ...m, status: 'failed' } : m)
+        }));
       }
     } catch (e) {
       console.warn("sendDirectMessage notice:", e);
+      setMessages(prev => ({
+        ...prev,
+        [chatId]: (prev[chatId] || []).map(m => m.id === tempId ? { ...m, status: 'failed' } : m)
+      }));
     }
   };
 

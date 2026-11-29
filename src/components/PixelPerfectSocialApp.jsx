@@ -1340,7 +1340,62 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       navigator.serviceWorker?.removeEventListener('message', handleSwMessage);
       notifSocket.close();
     };
-  }, [token, adminId, activeTab]);
+  }, [token, adminId]);
+
+  // Global Deep Integration: open-chat-with-user, real-time unread sync & initial unread count
+  useEffect(() => {
+    const handleOpenChatWithUser = (e) => {
+      const targetUser = e?.detail;
+      if (!targetUser) return;
+      requireValidProfile(() => {
+        setInitialChatUser(targetUser);
+        setActiveTab('messages');
+      });
+    };
+
+    const handleUnreadSync = (e) => {
+      setUnreadMessagesCount(Math.max(0, Number(e?.detail) || 0));
+    };
+
+    window.addEventListener('open-chat-with-user', handleOpenChatWithUser);
+    window.addEventListener('seenly-unread-sync', handleUnreadSync);
+
+    const syncInitialUnread = async () => {
+      if (!token || !adminId) {
+        setUnreadMessagesCount(0);
+        return;
+      }
+      try {
+        const { data: partData } = await supabase
+          .from('chat_participants')
+          .select('chat_id')
+          .eq('user_id', adminId);
+        const chatIds = (partData || [])
+          .map(c => c.chat_id)
+          .filter(id => id && id !== '7d376380-7e02-4cdd-aa8d-dd939342b489');
+        if (chatIds.length === 0) {
+          setUnreadMessagesCount(0);
+          return;
+        }
+        const { count } = await supabase
+          .from('messages')
+          .select('id', { count: 'exact', head: true })
+          .in('chat_id', chatIds)
+          .neq('sender_id', adminId)
+          .neq('sender_id', 'sys_visitor_log')
+          .neq('status', 'read');
+        if (typeof count === 'number') {
+          setUnreadMessagesCount(count);
+        }
+      } catch (_) {}
+    };
+    syncInitialUnread();
+
+    return () => {
+      window.removeEventListener('open-chat-with-user', handleOpenChatWithUser);
+      window.removeEventListener('seenly-unread-sync', handleUnreadSync);
+    };
+  }, [token, adminId]);
 
 
 
@@ -2177,9 +2232,11 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             {/* Messages Button */}
             <div className="relative cursor-pointer w-7 h-7 rounded-full bg-[#FAF7EE] flex items-center justify-center border border-[#2B2315]/30 hover:bg-black/5 transition-colors shrink-0" onClick={() => requireValidProfile(() => setActiveTab('messages'))}>
               <MessageSquare size={14} className="text-[#2B2315]" />
-              <span className="absolute -top-1 -right-1 bg-[#FFD700] text-[#3A125E] text-[8px] font-extrabold w-4 h-4 rounded-full flex items-center justify-center border border-[#FAF7EE]">
-                {unreadMessagesCount > 0 ? unreadMessagesCount : 1}
-              </span>
+              {unreadMessagesCount > 0 && (
+                <span className="absolute -top-1 -right-1 bg-[#FFD700] text-[#3A125E] text-[8px] font-extrabold min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center border border-[#FAF7EE]">
+                  {unreadMessagesCount > 99 ? '99+' : unreadMessagesCount}
+                </span>
+              )}
             </div>
 
             {/* PYQ Header Button directly next to Message Button (matching exact size w-7 h-7 & Seenly style) */}
