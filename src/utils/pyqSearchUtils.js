@@ -98,12 +98,42 @@ export function extractDuMeta(item) {
   };
 }
 
+const SEARCH_SYNONYMS = {
+  bcom: 'b com commerce',
+  ba: 'b a',
+  hons: 'honours',
+  honours: 'hons',
+  pol: 'political',
+  eco: 'economics',
+  hist: 'history',
+  eng: 'english',
+  comm: 'commerce',
+  prog: 'programme',
+  sem: 'semester',
+  aihc: 'archaeology ancient indian history',
+  vyavharik: 'vyavaharik',
+  bhartya: 'bhartiya',
+  bharatiya: 'bhartiya',
+  sahit: 'sahitya'
+};
+
 export function normalizeSearchText(str) {
   return String(str || '')
     .toLowerCase()
     .replace(/[._\-/|]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+function expandQuerySynonyms(terms) {
+  const expanded = [];
+  for (const t of terms) {
+    expanded.push(t);
+    if (SEARCH_SYNONYMS[t]) {
+      expanded.push(...SEARCH_SYNONYMS[t].split(' '));
+    }
+  }
+  return Array.from(new Set(expanded));
 }
 
 function boundedLevenshtein(a, b, maxDist) {
@@ -192,7 +222,8 @@ export function searchAndFilterPyqIndex(indexedItems, {
 }) {
   const queryNorm = normalizeSearchText(searchQuery);
   const queryCompact = queryNorm.replace(/\s+/g, '');
-  const queryTerms = queryNorm ? queryNorm.split(' ').filter(Boolean) : [];
+  const rawTerms = queryNorm ? queryNorm.split(' ').filter(Boolean) : [];
+  const queryTerms = expandQuerySynonyms(rawTerms);
   const bundleSet = bundleFilterIds.length > 0 ? new Set(bundleFilterIds) : null;
   const savedSet = showSavedOnly ? new Set(savedPyqIds) : null;
 
@@ -274,4 +305,63 @@ export function searchAndFilterPyqIndex(indexedItems, {
   }
 
   return matched.map((m) => m.item);
+}
+
+const STOP_WORDS = new Set([
+  'and', 'the', 'of', 'in', 'to', 'for', 'with', 'a', 'an', 'ka', 'ke', 'ki',
+  'evam', 'aur', 'paper', 'question', 'du', 'semester', 'sem', 'pdf', 'old', 'course'
+]);
+
+/**
+ * Suggests closest similar PYQ papers (prioritizing same Semester, Dept, Course & Subject overlap).
+ */
+export function getSimilarPyqPapers(targetPapers, allItems, limit = 6) {
+  const targets = Array.isArray(targetPapers) ? targetPapers.filter(Boolean) : [targetPapers].filter(Boolean);
+  if (targets.length === 0 || !Array.isArray(allItems) || allItems.length === 0) return [];
+
+  const targetIds = new Set(targets.map((p) => String(p.id || p.$id)));
+  const targetMetas = targets.map((p) => ({
+    semNumber: extractDuMeta(p).semNumber,
+    dept: String(p.dept || '').toUpperCase(),
+    course: String(p.course || '').toUpperCase(),
+    words: new Set(
+      normalizeSearchText(String(p.subject || '').split('//SEO//')[0])
+        .split(' ')
+        .filter((w) => w.length >= 3 && !STOP_WORDS.has(w))
+    )
+  }));
+
+  const scored = [];
+
+  for (let i = 0; i < allItems.length; i++) {
+    const candidate = allItems[i];
+    const cid = String(candidate.id || candidate.$id);
+    if (targetIds.has(cid)) continue;
+
+    const cMeta = extractDuMeta(candidate);
+    const cDept = String(candidate.dept || '').toUpperCase();
+    const cCourse = String(candidate.course || '').toUpperCase();
+    const cWords = normalizeSearchText(String(candidate.subject || '').split('//SEO//')[0])
+      .split(' ')
+      .filter((w) => w.length >= 3 && !STOP_WORDS.has(w));
+
+    let bestScore = 0;
+    for (const tm of targetMetas) {
+      let score = 0;
+      if (tm.semNumber && cMeta.semNumber === tm.semNumber) score += 100;
+      if (tm.dept && cDept === tm.dept) score += 45;
+      if (tm.course && cCourse === tm.course) score += 30;
+      for (const w of cWords) {
+        if (tm.words.has(w)) score += 18;
+      }
+      if (score > bestScore) bestScore = score;
+    }
+
+    if (bestScore >= 45) {
+      scored.push({ candidate, score: bestScore });
+    }
+  }
+
+  scored.sort((a, b) => b.score - a.score);
+  return scored.slice(0, limit).map((s) => s.candidate);
 }

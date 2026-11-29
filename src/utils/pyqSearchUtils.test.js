@@ -5,7 +5,8 @@ import {
   replaceRomanSemestersInText,
   extractDuMeta,
   buildPyqSearchIndex,
-  searchAndFilterPyqIndex
+  searchAndFilterPyqIndex,
+  getSimilarPyqPapers
 } from './pyqSearchUtils.js';
 
 test('converts Roman and numeric semesters to ordinal full Semester labels', () => {
@@ -90,4 +91,22 @@ test('smart search handles exact, typo/fuzzy, and Roman/numeric semester queries
   // Roman vs numeric semester cross-match ("3rd semester" finds "Sem III")
   const semRes = searchAndFilterPyqIndex(index, { searchQuery: '3rd semester' });
   assert.equal(semRes[0].id, '1');
+
+  // Abbreviation / synonym match ("bcom" finds "B.COM / COMMERCE")
+  const synRes = searchAndFilterPyqIndex(index, { searchQuery: 'bcom' });
+  assert.equal(synRes[0].id, '2');
+});
+
+test('getSimilarPyqPapers prioritizes same semester and department/course', () => {
+  const papers = [
+    { id: '1', dept: 'HINDI HONS', course: 'BA', subject: 'Bhartiya Sahitya', keywords: 'Sem III | 2025' },
+    { id: '2', dept: 'HINDI HONS', course: 'BA', subject: 'Hindi Natak Evam Ekanki', keywords: 'Sem III | 2024' },
+    { id: '3', dept: 'COMMERCE', course: 'B.COM', subject: 'Corporate Accounting', keywords: 'Sem III | 2025' },
+    { id: '4', dept: 'HINDI HONS', course: 'BA', subject: 'Raat Ka Reporter', keywords: 'Sem VIII | 2026' }
+  ];
+
+  const similar = getSimilarPyqPapers([papers[0]], papers, 3);
+  // Same semester + same dept ('2') must rank #1, ahead of same-semester different-dept ('3') and different-semester ('4')
+  assert.equal(similar[0].id, '2');
+  assert.equal(similar[1].id, '3');
 });
