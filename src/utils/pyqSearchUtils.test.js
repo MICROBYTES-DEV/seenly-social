@@ -110,3 +110,20 @@ test('getSimilarPyqPapers prioritizes same semester and department/course', () =
   assert.equal(similar[0].id, '2');
   assert.equal(similar[1].id, '3');
 });
+
+test('pins sharedSessionIds #1..#N at top of list followed by related same-semester papers', () => {
+  const papers = [
+    { id: '10', dept: 'COMMERCE', course: 'B.COM', subject: 'Other Paper', keywords: 'Sem I | 2026' },
+    { id: '20', dept: 'HINDI HONS', course: 'BA', subject: 'Shared Paper A', keywords: 'Sem III | 2025' },
+    { id: '30', dept: 'HINDI HONS', course: 'BA', subject: 'Related Sem III Paper', keywords: 'Sem III | 2024' },
+    { id: '40', dept: 'HINDI HONS', course: 'BA', subject: 'Shared Paper B', keywords: 'Sem III | 2023' }
+  ];
+
+  const index = buildPyqSearchIndex(papers);
+  const ranked = searchAndFilterPyqIndex(index, {
+    sharedSessionIds: ['40', '20']
+  });
+
+  // Exact shared order first (#1: '40', #2: '20'), then related same-sem ('30'), then rest ('10')
+  assert.deepEqual(ranked.map((p) => p.id), ['40', '20', '30', '10']);
+});
