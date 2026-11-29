@@ -36,7 +36,7 @@ import {
   GitBranch,
   Atom,
   Shield
-, PlaySquare, PlusCircle, Compass, MessageCircle , Clapperboard, Disc3, RotateCw, RefreshCw, Camera, Check, X, Sparkles } from 'lucide-react';
+, PlaySquare, PlusCircle, Compass, MessageCircle , Clapperboard, Disc3, RotateCw, RefreshCw, Camera, Check, X, Sparkles, Volume2, VolumeX } from 'lucide-react';
 
 import { useAlgorithmMemory } from '../hooks/useAlgorithmMemory';
 import { generateOfflineAvatar, fallbackFeed, fallbackReels, fallbackStatuses, fallbackUsers } from './demoData';
@@ -48,8 +48,8 @@ const PYQAssistant = lazy(() => import('./PYQAssistant'));
 const ChatMessenger = lazy(() => import('./ChatMessenger'));
 const StorageManager = lazy(() => import('./StorageManager'));
 import SkeletonImage from './SkeletonImage';
-import { buildCreatorIdentity, getPreferredCreatorMode } from '../utils/creatorIdentity';
 import { featureStorageService } from '../services/featureStorageService';
+import { normalizeRenderAuthor, isFakeOrSyntheticId } from '../services/seenlyDataGuard';
 import { realtimeSyncService } from '../services/realtimeSyncService';
 import { globalUsernameRegistry } from '../services/globalUsernameRegistry';
 import { ipTrackerService } from '../services/ipTrackerService';
@@ -114,7 +114,7 @@ const sanitizeFeedPosts = (items, reelIdsSet) => {
 };
 
 // Fast, zero-main-thread-blocking image renderer (eliminates pixel-scanning lag on low-RAM devices)
-const AutoCroppedImage = ({ src, alt, className, onError }) => {
+const AutoCroppedImage = ({ src, alt, className, style, onError }) => {
   const [isLoaded, setIsLoaded] = useState(false);
   return (
     <img 
@@ -122,10 +122,87 @@ const AutoCroppedImage = ({ src, alt, className, onError }) => {
       alt={alt} 
       loading="lazy"
       decoding="async"
+      style={style}
       onLoad={() => setIsLoaded(true)}
       className={`${className} ${isLoaded ? 'opacity-100' : 'opacity-85'} transition-opacity duration-200`}
       onError={onError}
     />
+  );
+};
+
+// Instagram-style background music bar & player for Feed photo posts
+const FeedPhotoMusicOverlay = ({ postId, musicUrl, musicTitle, musicArtist, musicStartTime = 0, musicVolume = 0.8 }) => {
+  const [isPlaying, setIsPlaying] = useState(false);
+  const audioRef = useRef(null);
+  const instanceIdRef = useRef(`fpm_${postId || Math.random().toString(36).slice(2, 8)}`);
+
+  useEffect(() => {
+    const onOtherPlay = (e) => {
+      if (e?.detail?.id !== instanceIdRef.current && audioRef.current && !audioRef.current.paused) {
+        audioRef.current.pause();
+        setIsPlaying(false);
+      }
+    };
+    const onVisibility = () => {
+      if (document.hidden && audioRef.current && !audioRef.current.paused) {
+        audioRef.current.pause();
+        setIsPlaying(false);
+      }
+    };
+    window.addEventListener('sync-video-play', onOtherPlay);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('sync-video-play', onOtherPlay);
+      document.removeEventListener('visibilitychange', onVisibility);
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+    };
+  }, []);
+
+  if (!musicUrl) return null;
+
+  const toggleMusic = (e) => {
+    e.stopPropagation();
+    if (!audioRef.current) {
+      audioRef.current = new Audio(musicUrl);
+      audioRef.current.loop = true;
+    }
+    const audio = audioRef.current;
+    audio.volume = Math.max(0, Math.min(1, Number(musicVolume) || 0.8));
+
+    if (isPlaying) {
+      audio.pause();
+      setIsPlaying(false);
+    } else {
+      window.dispatchEvent(new CustomEvent('sync-video-play', { detail: { id: instanceIdRef.current } }));
+      try {
+        if ((audio.currentTime || 0) === 0 && Number(musicStartTime) > 0) {
+          audio.currentTime = Number(musicStartTime);
+        }
+      } catch {}
+      audio.play().then(() => setIsPlaying(true)).catch(() => {});
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={toggleMusic}
+      className="absolute bottom-3 left-3 right-3 z-20 flex items-center justify-between gap-2 px-3 py-2 rounded-full bg-black/60 hover:bg-black/75 backdrop-blur-md border border-white/15 text-white text-xs transition-all cursor-pointer"
+    >
+      <span className="flex items-center gap-2 min-w-0">
+        <Music size={13} className={`shrink-0 text-pink-300 ${isPlaying ? 'animate-spin' : ''}`} />
+        <span className="truncate font-semibold">
+          {musicTitle || 'Added Track'}
+          {musicArtist ? <span className="text-white/70 font-normal"> • {musicArtist}</span> : null}
+        </span>
+      </span>
+      <span className="w-6 h-6 rounded-full bg-white/15 flex items-center justify-center shrink-0">
+        {isPlaying ? <Volume2 size={13} /> : <VolumeX size={13} />}
+      </span>
+    </button>
   );
 };
 
@@ -2286,11 +2363,11 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             <div className={`grid gap-6 ${viewMode === 'desktop' ? 'grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 items-start' : 'grid-cols-1'}`}>
               {feed.length > 0 ? (
                 feed.map((post, i) => {
-                  const authorId = post.author_id || post.creator_id || 'anonymous';
-                  const fallbackHandle = typeof post.author_name === 'string' ? post.author_name.trim().toLowerCase().replace(/\s+/g, '') : 'user';
+                  const normAuthor = normalizeRenderAuthor(post);
+                  const authorId = normAuthor.authorId;
                   const profile = getUserProfile(authorId, {
-                    name: post.author_name || 'User',
-                    username: post.author_handle || post.author_username || fallbackHandle,
+                    name: normAuthor.name,
+                    username: normAuthor.username,
                     avatar: post.author_avatar || post.avatar_url || '',
                     badge: post.badge_type || null
                   });
@@ -2412,19 +2489,39 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                                   gifPreview={false}
                                   loop={false}
                                   muted={true}
+                                  filterCss={post.filter_css || post.metadata?.filter_css || 'none'}
+                                  musicUrl={post.music_url || post.metadata?.music_url || ''}
+                                  musicStartTime={post.music_start_time ?? post.metadata?.music_start_time ?? 0}
+                                  musicVolume={post.music_volume ?? post.metadata?.music_volume ?? 0.8}
+                                  videoVolume={post.video_volume ?? post.metadata?.video_volume ?? 1}
                                 />
                               );
                             }
                             if (!imagePosterSrc) return null;
+                            const photoMusicUrl = post.music_url || post.metadata?.music_url || '';
+                            const photoFilterCss = post.filter_css || post.metadata?.filter_css || 'none';
                             return (
-                              <AutoCroppedImage 
-                                src={resolveMediaUrl(imagePosterSrc)} 
-                                alt={post.title || 'Feed Image'} 
-                                className="w-full h-auto max-h-[65vh] object-contain block"
-                                onError={(e) => {
-                                  e.target.style.display = 'none';
-                                }}
-                              />
+                              <div className="relative w-full">
+                                <AutoCroppedImage 
+                                  src={resolveMediaUrl(imagePosterSrc)} 
+                                  alt={post.title || 'Feed Image'} 
+                                  style={photoFilterCss && photoFilterCss !== 'none' ? { filter: photoFilterCss } : undefined}
+                                  className="w-full h-auto max-h-[65vh] object-contain block"
+                                  onError={(e) => {
+                                    e.target.style.display = 'none';
+                                  }}
+                                />
+                                {photoMusicUrl && (
+                                  <FeedPhotoMusicOverlay
+                                    postId={post.id || post._id}
+                                    musicUrl={photoMusicUrl}
+                                    musicTitle={post.music_title || post.metadata?.music_title || ''}
+                                    musicArtist={post.music_artist || post.metadata?.music_artist || ''}
+                                    musicStartTime={post.music_start_time ?? post.metadata?.music_start_time ?? 0}
+                                    musicVolume={post.music_volume ?? post.metadata?.music_volume ?? 0.8}
+                                  />
+                                )}
+                              </div>
                             );
                           })()}
                         </div>
@@ -2592,7 +2689,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               setSelectedProfileId(userId);
               setActiveTab('profile');
             }}
-            setActiveTab={setActiveTab}
+            setActiveTab={(tab) => (tab === 'add' ? requireValidProfile(() => setActiveTab('add')) : setActiveTab(tab))}
             onHashtagClick={handleHashtagClick}
             onMentionClick={handleMentionClick}
           />
@@ -2959,13 +3056,13 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           ) : (
             <div className="w-full min-h-[calc(100dvh-96px)] flex-1">
               <ProfileDashboard 
-                profileToShow={(selectedProfileId && selectedProfileId !== adminId) ? (allUsers.find(u => String(u._id || u.id) === String(selectedProfileId)) || { _id: selectedProfileId, id: selectedProfileId, username: 'Loading...', name: 'Loading...' }) : (adminData || { id: adminId, name: localStorage.getItem('userName') || 'Creator', username: localStorage.getItem('userHandle') || 'user', avatar_url: localStorage.getItem('userAvatar') || '' })}
+                profileToShow={(selectedProfileId && !isFakeOrSyntheticId(selectedProfileId) && selectedProfileId !== adminId) ? (allUsers.find(u => String(u._id || u.id) === String(selectedProfileId)) || { _id: selectedProfileId, id: selectedProfileId, username: 'member', name: 'Seenly Member' }) : (adminData || { id: adminId, name: localStorage.getItem('userName') || 'Seenly Member', username: localStorage.getItem('userHandle') || 'member', avatar_url: localStorage.getItem('userAvatar') || '' })}
                 adminId={adminId}
                 adminData={adminData}
                 allReelsFull={allReelsFull || []}
                 feed={feed || []}
                 allUsers={allUsers || []}
-                setActiveTab={setActiveTab}
+                setActiveTab={(tab) => (tab === 'add' ? requireValidProfile(() => setActiveTab('add')) : setActiveTab(tab))}
                 setViewingMedia={setViewingMedia}
                 setActiveStoryIndex={setActiveStoryIndex}
                 openEditProfileModal={openEditProfileModal}

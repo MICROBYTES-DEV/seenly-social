@@ -15,7 +15,6 @@ import ProfileDashboard from './ProfileDashboard';
 import SkeletonImage from './SkeletonImage';
 
 import { uploadMediaToAppwrite } from '../utils/appwriteClient';
-import { buildCreatorIdentity, getPreferredCreatorMode } from '../utils/creatorIdentity';
 import PYQAssistant from './PYQAssistant';
 import StorageManager from './StorageManager';
 import { permanentlyDeleteMediaItem } from '../utils/permanentDelete';
@@ -411,13 +410,21 @@ export default function SocialApp({ viewMode = 'desktop', setViewMode }) {
     if (!file) return;
     setIsStatusUploading(true);
     setStatusUploadProgress(0);
-    const creatorIdentity = buildCreatorIdentity({
-      mode: getPreferredCreatorMode(),
-      seed: file.name || `status-${Date.now()}`,
-      name: adminData?.name || localStorage.getItem('userName') || 'You',
-      handle: adminData?.email?.split('@')[0] || localStorage.getItem('userHandle') || '',
-      avatar: adminData?.avatar_url || localStorage.getItem('userAvatar') || '',
-    });
+    const authorId = String(adminData?.id || adminData?._id || localStorage.getItem('adminId') || '').trim();
+    const authorName = String(adminData?.name || localStorage.getItem('userName') || 'Seenly User').trim();
+    const authorHandle = String(adminData?.username || localStorage.getItem('userHandle') || authorName.toLowerCase().replace(/[^a-z0-9_.]+/g, '') || 'user').trim();
+    const authorAvatar = String(adminData?.avatar_url || localStorage.getItem('userAvatar') || '').trim();
+    const creatorIdentity = {
+      user_id: authorId,
+      author_id: authorId,
+      creator_id: authorId,
+      author_name: authorName,
+      creator_name: authorName,
+      author_handle: authorHandle,
+      creator_handle: authorHandle,
+      author_avatar: authorAvatar,
+      creator_avatar: authorAvatar,
+    };
     
     try {
       // 1. Upload Video directly via Appwrite SDK (or R2/backend)

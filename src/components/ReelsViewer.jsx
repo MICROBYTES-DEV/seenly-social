@@ -79,7 +79,7 @@ const resolveMediaUrl = (url) => {
   return `${API_URL}${url.startsWith('/') ? '' : '/'}${url}`;
 };
 
-function HardwareManagedVideo({ src, poster, isActive, isMuted, volume = 1, onLoadedMetadata, onWaiting, onPlaying, onVideoRef }) {
+function HardwareManagedVideo({ src, poster, isActive, isMuted, volume = 1, filterCss = 'none', onLoadedMetadata, onWaiting, onPlaying, onVideoRef }) {
   const videoRef = useRef(null);
   const retryCountRef = useRef(0);
   const stalledTimerRef = useRef(null);
@@ -175,7 +175,12 @@ function HardwareManagedVideo({ src, poster, isActive, isMuted, volume = 1, onLo
       ref={videoRef}
       src={src}
       className="reel-video-el select-none pointer-events-none"
-      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+      style={{
+        width: '100%',
+        height: '100%',
+        objectFit: 'cover',
+        ...(filterCss && filterCss !== 'none' ? { filter: filterCss } : {}),
+      }}
       controlsList="nodownload nofullscreen noremoteplayback"
       disablePictureInPicture
       disableRemotePlayback
@@ -291,10 +296,20 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
   }, [fallbackData, initialIndex]);
 
   const getUserProfile = (userId, fallbackObj = {}) => {
-    if (!userId) return fallbackObj;
+    const cleanUid = String(userId || '').trim();
+    const fallbackHandle = String(fallbackObj.username || '').trim().toLowerCase();
 
-    // 1. If post belongs to the currently logged-in user, prioritize adminData
-    if (adminData && (userId === adminData.id || userId === adminData._id)) {
+    // 1. If post belongs to the currently logged-in user, strictly prioritize canonical adminData
+    const isCurrentUser =
+      adminData &&
+      ((cleanUid &&
+        (cleanUid === String(adminData.id || '') ||
+          cleanUid === String(adminData._id || '') ||
+          cleanUid === String(adminData.uid || '') ||
+          cleanUid === String(adminId || ''))) ||
+        (fallbackHandle && adminData.username && fallbackHandle === String(adminData.username).trim().toLowerCase()));
+
+    if (isCurrentUser) {
       return {
         name: adminData.name || fallbackObj.name,
         username: adminData.username || fallbackObj.username,
@@ -303,8 +318,12 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
       };
     }
 
+    if (!cleanUid) return fallbackObj;
+
     // 2. Otherwise use the global allUsers list
-    const user = allUsers.find(u => u.id === userId || u._id === userId);
+    const user = allUsers.find(
+      (u) => String(u.id || '') === cleanUid || String(u._id || '') === cleanUid || String(u.uid || '') === cleanUid
+    );
     if (!user) return fallbackObj;
     return {
       name: user.name || fallbackObj.name,
@@ -448,24 +467,22 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
             </div>
           )}
           {type === 'creator' && (() => {
-            const fallbackHandle = item.creator_handle || item.creator_name || 'user';
-            const profile = getUserProfile(item.creator_id, {
-              name: item.creator_name || 'User',
+            const creatorUid = item.creator_id || item.author_id || '';
+            const fallbackHandle = item.creator_handle || item.author_handle || item.creator_name || 'user';
+            const profile = getUserProfile(creatorUid, {
+              name: item.creator_name || item.author_name || 'User',
               username: fallbackHandle,
-              avatar: getViewerAvatar(item.creator_handle, item.creator_name, item.creator_avatar),
+              avatar: getViewerAvatar(fallbackHandle, item.creator_name || item.author_name, item.creator_avatar || item.author_avatar),
               badge: null
             });
-            
-            const isSelf = item.creator_id === adminId || item.creator_id === localStorage.getItem('adminId');
-            const isFollowed = followedCreators[item.creator_id];
-            
+
             return (
               <button 
                 className="reel-creator-pill pointer-events-auto" 
                 style={{ appearance: 'none', background: 'transparent', border: 'none', padding: 0, margin: 0, position: 'relative', zIndex: 109, pointerEvents: 'auto' }}
                 onClick={(e) => { 
                   e.stopPropagation(); 
-                  const targetId = item.creator_id || profile.username;
+                  const targetId = creatorUid || profile.username;
                   if (onNavigateToProfile) onNavigateToProfile(targetId); 
                   else window.location.href = `/profile/${targetId}`; 
                 }}
@@ -478,7 +495,19 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
               </button>
             );
           })()}
-          {type === 'caption' && (
+          {type === 'caption' && (() => {
+            const creatorUid = item.creator_id || item.author_id || '';
+            const activeUid = String(adminId || adminData?.id || localStorage.getItem('adminId') || '');
+            const captionProfile = getUserProfile(creatorUid, {
+              name: item.creator_name || item.author_name || 'User',
+              username: item.creator_handle || item.author_handle || slugifyText(item.creator_name || 'user').replace(/-/g, ''),
+              avatar: item.creator_avatar || item.author_avatar || '',
+              badge: null
+            });
+            const displayHandle = captionProfile.username || slugifyText(captionProfile.name || 'user').replace(/-/g, '');
+            const isSelf = Boolean(activeUid && creatorUid && String(creatorUid) === activeUid);
+            const isFollowed = followedCreators[creatorUid];
+            return (
             <div className="reel-bottom-info pointer-events-auto" style={{ position: 'relative', padding: 0, zIndex: 10 }}>
               <div className="reel-creator-line" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <button 
@@ -486,48 +515,43 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                   style={{ cursor: 'pointer', appearance: 'none', background: 'transparent', border: 'none', padding: 0, margin: 0, fontWeight: 'bold', position: 'relative', zIndex: 109, pointerEvents: 'auto' }}
                   onClick={(e) => {
                     e.stopPropagation();
-                    const targetId = item.creator_id || item.creator_name;
+                    const targetId = creatorUid || displayHandle;
                     if (onNavigateToProfile) onNavigateToProfile(targetId);
                     else window.location.href = `/profile/${targetId}`;
                   }}
                 >
-                  @{item.creator_handle || slugifyText(item.creator_name || 'creator').replace(/-/g, '')}
+                  @{displayHandle}
                 </button>
                 {item.is_demo_creator && <span className="reel-category-badge">Demo</span>}
                 {item.category && <span className="reel-category-badge">{item.category}</span>}
-                {(() => {
-                  const isSelf = item.creator_id === adminId || item.creator_id === localStorage.getItem('adminId');
-                  const isFollowed = followedCreators[item.creator_id];
-                  if (isSelf) return null;
-                  return (
-                    <button 
-                      type="button"
-                      onPointerDown={(e) => e.stopPropagation()}
-                      onClick={(e) => { e.stopPropagation(); toggleFollowCreator(item); }}
-                      style={{
-                        pointerEvents: 'auto',
-                        position: 'relative',
-                        zIndex: 120,
-                        background: isFollowed ? 'rgba(255, 255, 255, 0.16)' : '#ffffff',
-                        color: isFollowed ? '#ffffff' : '#111111',
-                        border: '1px solid rgba(255,255,255,0.55)',
-                        borderRadius: '9999px',
-                        padding: '2px 10px',
-                        height: '24px',
-                        fontSize: '11px',
-                        fontWeight: 700,
-                        lineHeight: 1,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        cursor: 'pointer'
-                      }}
-                      title={isFollowed ? "Unfollow" : "Follow"}
-                    >
-                      {isFollowed ? 'Following' : 'Follow'}
-                    </button>
-                  );
-                })()}
+                {!isSelf && (
+                  <button 
+                    type="button"
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={(e) => { e.stopPropagation(); toggleFollowCreator(item); }}
+                    style={{
+                      pointerEvents: 'auto',
+                      position: 'relative',
+                      zIndex: 120,
+                      background: isFollowed ? 'rgba(255, 255, 255, 0.16)' : '#ffffff',
+                      color: isFollowed ? '#ffffff' : '#111111',
+                      border: '1px solid rgba(255,255,255,0.55)',
+                      borderRadius: '9999px',
+                      padding: '2px 10px',
+                      height: '24px',
+                      fontSize: '11px',
+                      fontWeight: 700,
+                      lineHeight: 1,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer'
+                    }}
+                    title={isFollowed ? "Unfollow" : "Follow"}
+                  >
+                    {isFollowed ? 'Following' : 'Follow'}
+                  </button>
+                )}
               </div>
               <p className="reel-caption-text pointer-events-auto">
                 {renderTextWithTags((item.caption || item.excerpt || item.title || '').slice(0, 120), onHashtagClick, onMentionClick)}
@@ -554,7 +578,8 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                 </div>
               )}
             </div>
-          )}
+            );
+          })()}
           {type === 'music' && (
             <div className="reel-audio-ticker pointer-events-auto" style={{ marginTop: '8px' }}>
               <span className="reel-audio-disc">🎵</span>
@@ -1553,6 +1578,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                         src={resolveMediaUrl(item.video_url)}
                         isActive={isActive}
                         isMuted={reelsMuted}
+                        filterCss={item.filter_css || item.metadata?.filter_css || 'none'}
                         volume={item.music_url ? (item.video_volume !== undefined ? Number(item.video_volume) : 0) : 1}
                         poster={item.cover_image_url ? resolveMediaUrl(item.cover_image_url) : undefined}
                         onLoadedMetadata={(event) => {

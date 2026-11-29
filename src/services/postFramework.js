@@ -5,6 +5,15 @@
 import { ulid } from 'ulid';
 import { z } from 'zod';
 import { supabase } from '../supabase';
+import {
+  CanonicalUserIdSchema,
+  CanonicalHandleSchema,
+  CanonicalDisplayNameSchema,
+  PersistentMediaUrlSchema,
+  assertCanonicalUserId,
+  assertProfileExistsInDb,
+  isFakeOrSyntheticId,
+} from './seenlyDataGuard';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 
@@ -28,14 +37,14 @@ export const CanonicalPostIdSchema = z
 export const CreatePostSchema = z.object({
   id: z.string().trim().optional(),
   kind: z.enum(['clip', 'post', 'status']).default('post'),
-  authorId: z.string().trim().min(1),
-  authorHandle: z.string().trim().max(80).default('@user'),
-  authorName: z.string().trim().max(120).default('Seenly Creator'),
-  authorAvatar: z.string().trim().default(''),
+  authorId: CanonicalUserIdSchema,
+  authorHandle: CanonicalHandleSchema,
+  authorName: CanonicalDisplayNameSchema,
+  authorAvatar: PersistentMediaUrlSchema.default(''),
   title: z.string().trim().max(240).default(''),
   caption: z.string().trim().max(4000).default(''),
-  mediaUrl: z.string().trim().default(''),
-  coverUrl: z.string().trim().default(''),
+  mediaUrl: PersistentMediaUrlSchema.default(''),
+  coverUrl: PersistentMediaUrlSchema.default(''),
   mediaObjectId: z.string().trim().default(''),
   storageProvider: z.string().trim().default('cloudflare_r2'),
   storageBucket: z.string().trim().default('videostories'),
@@ -46,10 +55,10 @@ export const CreatePostSchema = z.object({
 export const CreateCommentSchema = z.object({
   postId: CanonicalPostIdSchema,
   targetType: z.enum(['post', 'reel', 'clip', 'news']).default('post'),
-  userId: z.string().trim().min(1),
-  authorName: z.string().trim().min(1).max(120).default('Seenly User'),
-  authorHandle: z.string().trim().min(1).max(80).default('@user'),
-  authorAvatar: z.string().trim().default(''),
+  userId: CanonicalUserIdSchema,
+  authorName: CanonicalDisplayNameSchema,
+  authorHandle: z.string().trim().min(3).max(80),
+  authorAvatar: PersistentMediaUrlSchema.default(''),
   content: z.string().trim().min(1, 'Comment cannot be empty').max(2000),
   parentId: z.string().trim().optional().nullable(),
 });
@@ -123,7 +132,7 @@ export function recordTrace({ actorId = 'anonymous', entityType, entityId, actio
 export async function registerMediaObject({
   id = '',
   postId = null,
-  ownerId = 'system',
+  ownerId = '',
   provider = 'cloudflare_r2',
   bucket = 'videostories',
   objectKey = '',
@@ -134,7 +143,15 @@ export async function registerMediaObject({
 }) {
   const cleanUrl = assertPersistentMediaUrl(url);
   if (!cleanUrl) return null;
+  const cleanOwnerId = assertCanonicalUserId(ownerId, 'media_owner_id');
   const mediaId = id || generateCanonicalId('media');
+  let derivedKey = String(objectKey || '').trim();
+  if (!derivedKey) {
+    try {
+      const u = new URL(cleanUrl, 'https://www.seenly.social');
+      derivedKey = u.searchParams.get('key') || (cleanUrl.includes('r2.dev/') ? cleanUrl.split('r2.dev/')[1].replace(/^\/+/, '') : '');
+    } catch {}
+  }
 
   try {
     await supabase.from('media_objects').upsert(
@@ -142,10 +159,10 @@ export async function registerMediaObject({
         {
           id: mediaId,
           post_id: postId,
-          owner_id: String(ownerId || 'system'),
+          owner_id: cleanOwnerId,
           provider,
           bucket,
-          object_key: objectKey,
+          object_key: derivedKey,
           url: cleanUrl,
           mime_type: mimeType,
           size_bytes: Math.max(0, Number(sizeBytes) || 0),
@@ -165,6 +182,7 @@ export async function registerMediaObject({
  */
 export async function savePostCanonical(rawInput) {
   const parsed = CreatePostSchema.parse(rawInput);
+  await assertProfileExistsInDb(parsed.authorId);
   const postId = parsed.id || generateCanonicalId(parsed.kind === 'clip' ? 'clip' : 'post');
   const cleanMediaUrl = assertPersistentMediaUrl(parsed.mediaUrl);
   const cleanCoverUrl = assertPersistentMediaUrl(parsed.coverUrl);
@@ -231,7 +249,8 @@ export async function toggleLikeCanonical({
   currentCount = 0,
 }) {
   const cleanPostId = CanonicalPostIdSchema.parse(normalizePostId(postId));
-  const cleanUserId = z.string().trim().min(1).parse(String(userId || ''));
+  const cleanUserId = assertCanonicalUserId(userId, 'like_user_id');
+  await assertProfileExistsInDb(cleanUserId);
 
   try {
     let nextLiked = !currentLiked;
@@ -344,6 +363,7 @@ export async function fetchCommentsCanonical(postId) {
 
 export async function addCommentCanonical(rawInput) {
   const parsed = CreateCommentSchema.parse(rawInput);
+  await assertProfileExistsInDb(parsed.userId);
   const commentId = generateCanonicalId('comment');
   const nowIso = new Date().toISOString();
   const cleanContent = sanitizePlainText(parsed.content);

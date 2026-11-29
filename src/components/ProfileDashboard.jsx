@@ -24,6 +24,7 @@ import StorageManager from './StorageManager';
 import UserSettingsPage from './UserSettingsPage';
 import { featureStorageService } from '../services/featureStorageService';
 import { socialFollowService } from '../services/socialFollowService';
+import { isFakeOrSyntheticId } from '../services/seenlyDataGuard';
 
 const resolveMediaUrl = (url) => {
   if (!url) return '';
@@ -80,7 +81,7 @@ export default function ProfileDashboard({
 
   // Load user feature data from Supabase DB on mount/change
   useEffect(() => {
-    if (effectiveUserId) {
+    if (effectiveUserId && !isFakeOrSyntheticId(effectiveUserId)) {
       loadUserFeatures();
     }
   }, [effectiveUserId]);

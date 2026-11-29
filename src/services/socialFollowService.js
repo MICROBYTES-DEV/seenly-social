@@ -5,6 +5,7 @@
 
 import { supabase } from '../supabase';
 import { ipTrackerService } from './ipTrackerService';
+import { assertCanonicalUserId, assertProfileExistsInDb } from './seenlyDataGuard';
 
 export const socialFollowService = {
   async getFollowSummary(targetUserId, viewerId = '') {
@@ -43,9 +44,16 @@ export const socialFollowService = {
   },
 
   async toggleFollow({ followerId, followerProfile = {}, targetUserId, targetProfile = {} }) {
-    const fid = String(followerId || '').trim();
-    const tid = String(targetUserId || '').trim();
+    let fid = '';
+    let tid = '';
+    try {
+      fid = assertCanonicalUserId(followerId, 'follower_id');
+      tid = assertCanonicalUserId(targetUserId, 'following_id');
+    } catch {
+      return { ok: false, isFollowing: false };
+    }
     if (!fid || !tid || fid === tid) return { ok: false, isFollowing: false };
+    await Promise.all([assertProfileExistsInDb(fid), assertProfileExistsInDb(tid)]).catch(() => {});
 
     const relId = `follow_${fid}__${tid}`;
     const nowIso = new Date().toISOString();

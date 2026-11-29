@@ -1,5 +1,6 @@
 import { supabase } from '../supabase';
 import { isFounderEmail } from '../utils/adminAuth';
+import { isFakeOrSyntheticId, isFakeOrSyntheticHandle, isBannedDisplayName, resolveLegacyIdAlias } from './seenlyDataGuard';
 
 /**
  * Single Source of Truth for Seenly User Identity.
@@ -71,33 +72,42 @@ export async function resolveCanonicalUser({ uid = '', email = '', displayName =
     }
 
     // 4. Merge authoritative fields from profiles table for the same canonicalId
-    const targetId = canonicalId || cleanUid;
-    let profileRow = null;
-    if (targetId) {
-      const { data: pRow } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', targetId)
-        .maybeSingle();
-      if (pRow) profileRow = pRow;
+    const targetId = resolveLegacyIdAlias(canonicalId || cleanUid);
+    if (!targetId || isFakeOrSyntheticId(targetId)) {
+      return null;
     }
 
+    let profileRow = null;
+    const { data: pRow } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', targetId)
+      .maybeSingle();
+    if (pRow) profileRow = pRow;
+
     const isOwner = isFounderEmail(cleanEmail || adminDoc?.email);
-    const resolvedName =
+    const rawCandidateName =
       adminDoc?.name ||
       profileRow?.display_name ||
       mapDoc?.name ||
       displayName ||
-      (cleanEmail ? cleanEmail.split('@')[0] : 'Seenly User');
+      (cleanEmail ? cleanEmail.split('@')[0] : 'Seenly Member');
+    const resolvedName = isBannedDisplayName(rawCandidateName)
+      ? (cleanEmail ? cleanEmail.split('@')[0] : 'Seenly Member')
+      : String(rawCandidateName).trim();
 
-    const resolvedUsername = String(
+    let resolvedUsername = String(
       adminDoc?.username ||
       profileRow?.username ||
       mapDoc?.username ||
-      (cleanEmail ? cleanEmail.split('@')[0] : `user_${targetId.slice(0, 6)}`)
+      (cleanEmail ? cleanEmail.split('@')[0] : `member_${targetId.slice(0, 6)}`)
     )
       .toLowerCase()
       .replace(/[^a-z0-9_]/g, '');
+
+    if (resolvedUsername.length < 3 || isFakeOrSyntheticHandle(resolvedUsername)) {
+      resolvedUsername = `member_${targetId.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8)}`;
+    }
 
     const resolvedAvatar =
       adminDoc?.avatar_url ||
@@ -109,6 +119,26 @@ export async function resolveCanonicalUser({ uid = '', email = '', displayName =
     const resolvedRole = isOwner
       ? 'superadmin'
       : (adminDoc?.role || mapDoc?.role || 'user');
+
+    // Guarantee a canonical row exists in `public.profiles` for relational FK integrity
+    if (!profileRow) {
+      const nowIso = new Date().toISOString();
+      const { error: profErr } = await supabase
+        .from('profiles')
+        .upsert(
+          [{ id: targetId, username: resolvedUsername, display_name: resolvedName, avatar_url: resolvedAvatar, last_seen: nowIso }],
+          { onConflict: 'id' }
+        );
+      if (profErr && profErr.code === '23505') {
+        resolvedUsername = `${resolvedUsername.slice(0, 16)}_${targetId.slice(-4).toLowerCase()}`;
+        await supabase
+          .from('profiles')
+          .upsert(
+            [{ id: targetId, username: resolvedUsername, display_name: resolvedName, avatar_url: resolvedAvatar, last_seen: nowIso }],
+            { onConflict: 'id' }
+          );
+      }
+    }
 
     const finalProfile = {
       ...(adminDoc || {}),

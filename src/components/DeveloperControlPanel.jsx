@@ -18,9 +18,11 @@ import AlgorithmTracker from './AlgorithmTracker';
 import HashtagManager from './HashtagManager';
 import GlobalAnalyticsDashboard from './GlobalAnalyticsDashboard';
 import DevAuditAndStorageHub from './DevAuditAndStorageHub';
+import PyqTrafficPanel from './PyqTrafficPanel';
 import { verifyAdminWithDatabase } from '../utils/adminAuth';
 import { ipTrackerService } from '../services/ipTrackerService';
 import { permanentlyDeleteMediaItem } from '../utils/permanentDelete';
+import { isFakeOrSyntheticId } from '../services/seenlyDataGuard';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 const GO_API_URL = import.meta.env.VITE_GO_API_URL || 'https://alok-backend-qyll.onrender.com';
@@ -372,11 +374,17 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
   const handleCreatePost = async (e) => {
     if (e) e.preventDefault();
     if (!postCover) return alert("Please select an image");
+    const activeAdminId = localStorage.getItem('adminId') || '';
+    if (!activeAdminId || isFakeOrSyntheticId(activeAdminId)) {
+      return alert('Signed-in canonical account required to publish.');
+    }
     setIsUploading(true);
     const creatorIdentity = buildCreatorIdentity({
-      mode: uploaderType,
+      userId: activeAdminId,
       seed: postContent || postCover?.name || `post-${Date.now()}`,
-      name: uploaderName,
+      name: localStorage.getItem('userName') || '',
+      handle: localStorage.getItem('userHandle') || '',
+      avatar: localStorage.getItem('userAvatar') || '',
     });
     try {
       const bucketId = import.meta.env.VITE_APPWRITE_BUCKET_ID || 'media';
@@ -395,6 +403,11 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
           status: 'published',
           creator_mode: uploaderType,
           custom_author_name: uploaderName,
+          user_id: creatorIdentity.creator_id,
+          author_id: creatorIdentity.creator_id,
+          author_name: creatorIdentity.creator_name,
+          author_handle: creatorIdentity.creator_handle,
+          author_avatar: creatorIdentity.creator_avatar,
           ...creatorIdentity
         })
       });
@@ -414,11 +427,17 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
   const handleCreateReel = async (e) => {
     if (e) e.preventDefault();
     if (!reelVideoFile && !reelVideoUrlInput) return alert("Please select a video file or enter URL!");
+    const activeAdminId = localStorage.getItem('adminId') || '';
+    if (!activeAdminId || isFakeOrSyntheticId(activeAdminId)) {
+      return alert('Signed-in canonical account required to publish.');
+    }
     setIsUploading(true);
     const creatorIdentity = buildCreatorIdentity({
-      mode: uploaderType || getPreferredCreatorMode(),
+      userId: activeAdminId,
       seed: reelCaption || reelVideoUrlInput || reelVideoFile?.name || `reel-${Date.now()}`,
-      name: uploaderName,
+      name: localStorage.getItem('userName') || '',
+      handle: localStorage.getItem('userHandle') || '',
+      avatar: localStorage.getItem('userAvatar') || '',
     });
     try {
       let videoUrl = reelVideoUrlInput;
@@ -446,6 +465,11 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
           status: 'published',
           creator_mode: uploaderType,
           custom_author_name: uploaderName,
+          user_id: creatorIdentity.creator_id,
+          author_id: creatorIdentity.creator_id,
+          author_name: creatorIdentity.creator_name,
+          author_handle: creatorIdentity.creator_handle,
+          author_avatar: creatorIdentity.creator_avatar,
           ...creatorIdentity,
           is_active: true
         })
@@ -1422,38 +1446,17 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
         {activeMenu === 'reel' && (
           <div className="max-w-4xl mx-auto space-y-6 animate-in fade-in duration-300">
             
-            {/* Common Author Identity Selector */}
+            {/* Official Author Identity Notice (Synthetic / Fake IDs Blocked) */}
             <div className="bg-white p-6 rounded-2xl border-2 border-slate-300 shadow-sm">
-              <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+              <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-2">
                 <User size={16} className="text-[#3A125E]" /> Author Identity
               </h3>
-              <div className="flex flex-wrap gap-2">
-                {['official', 'developer', 'anonymous', 'male', 'female'].map((type) => (
-                  <button 
-                    key={type}
-                    onClick={() => setUploaderType(type)}
-                    className={`px-4 py-2 rounded-xl text-xs font-bold capitalize transition-all cursor-pointer ${
-                      uploaderType === type 
-                        ? 'bg-[#3A125E] text-white shadow-xs' 
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                    }`}
-                  >
-                    {type}
-                  </button>
-                ))}
-              </div>
-              {uploaderType !== 'official' && (
-                <div className="mt-4">
-                  <label className="text-xs font-bold text-slate-600 uppercase tracking-wider mb-1 block">Custom Display Name</label>
-                  <input 
-                    type="text" 
-                    placeholder="E.g., John Doe" 
-                    value={uploaderName} 
-                    onChange={(e) => setUploaderName(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-sm font-medium focus:outline-none focus:border-[#3A125E] transition-all" 
-                  />
-                </div>
-              )}
+              <p className="text-xs font-semibold text-slate-700">
+                Publishing strictly under verified canonical account:{' '}
+                <span className="font-black text-[#3A125E]">
+                  @{localStorage.getItem('userHandle') || 'seenly'} ({localStorage.getItem('adminId') || 'verified'})
+                </span>
+              </p>
             </div>
 
             {/* Reel Form */}
@@ -1545,38 +1548,17 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
         {activeMenu === 'post' && (
           <div className="max-w-4xl mx-auto space-y-6 animate-in fade-in duration-300">
             
-            {/* Common Author Identity Selector */}
+            {/* Official Author Identity Notice (Synthetic / Fake IDs Blocked) */}
             <div className="bg-white p-6 rounded-2xl border-2 border-slate-300 shadow-sm">
-              <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+              <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-2">
                 <User size={16} className="text-[#3A125E]" /> Author Identity
               </h3>
-              <div className="flex flex-wrap gap-2">
-                {['official', 'developer', 'anonymous', 'male', 'female'].map((type) => (
-                  <button 
-                    key={type}
-                    onClick={() => setUploaderType(type)}
-                    className={`px-4 py-2 rounded-xl text-xs font-bold capitalize transition-all cursor-pointer ${
-                      uploaderType === type 
-                        ? 'bg-[#3A125E] text-white shadow-xs' 
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                    }`}
-                  >
-                    {type}
-                  </button>
-                ))}
-              </div>
-              {uploaderType !== 'official' && (
-                <div className="mt-4">
-                  <label className="text-xs font-bold text-slate-600 uppercase tracking-wider mb-1 block">Custom Display Name</label>
-                  <input 
-                    type="text" 
-                    placeholder="E.g., John Doe" 
-                    value={uploaderName} 
-                    onChange={(e) => setUploaderName(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-sm font-medium focus:outline-none focus:border-[#3A125E] transition-all" 
-                  />
-                </div>
-              )}
+              <p className="text-xs font-semibold text-slate-700">
+                Publishing strictly under verified canonical account:{' '}
+                <span className="font-black text-[#3A125E]">
+                  @{localStorage.getItem('userHandle') || 'seenly'} ({localStorage.getItem('adminId') || 'verified'})
+                </span>
+              </p>
             </div>
 
             {/* Post Form */}
@@ -1981,15 +1963,15 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
         )}
 
         {activeMenu === 'pyq' && (
-          <div className="max-w-4xl mx-auto bg-white rounded-2xl border-2 border-emerald-300 shadow-sm overflow-hidden animate-in fade-in duration-300">
+          <div className="max-w-6xl mx-auto bg-white rounded-2xl border-2 border-emerald-300 shadow-sm overflow-hidden animate-in fade-in duration-300">
             <div className="p-6 border-b border-emerald-200 bg-emerald-50 flex items-center gap-3">
               <FileVideo size={24} className="text-emerald-700" />
               <div>
-                <h3 className="text-lg font-black text-slate-900 tracking-tight">PYQ Assistant</h3>
-                <p className="text-xs text-slate-600 font-semibold">Control whether the PYQ button is visible on the main app.</p>
+                <h3 className="text-lg font-black text-slate-900 tracking-tight">PYQ Assistant & Live Traffic Intelligence</h3>
+                <p className="text-xs text-slate-600 font-semibold">Control PYQ visibility and monitor real-time visits, views, downloads, shares & searches.</p>
               </div>
             </div>
-            <div className="p-6">
+            <div className="p-6 space-y-6">
               <div className="flex items-center justify-between bg-slate-50 border border-slate-300 rounded-xl p-4">
                 <div>
                   <label className="text-sm font-bold text-slate-900 block">PYQ is {showPyqBubble ? 'Enabled' : 'Disabled'}</label>
@@ -2004,6 +1986,8 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
                   <div className={`w-5 h-5 rounded-full bg-white absolute top-1 shadow-xs transition-transform ${showPyqBubble ? 'translate-x-8' : 'translate-x-1'}`} />
                 </button>
               </div>
+
+              <PyqTrafficPanel />
             </div>
           </div>
         )}

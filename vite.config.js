@@ -60,7 +60,7 @@ export default defineConfig({
     })
   ],
   build: {
-    target: ['es2015', 'chrome69', 'safari11'],
+    target: ['es2021', 'chrome94', 'safari15'],
     chunkSizeWarningLimit: 900,
     rollupOptions: {
       output: {

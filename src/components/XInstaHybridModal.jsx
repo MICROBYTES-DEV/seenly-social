@@ -77,7 +77,7 @@ export default function XInstaHybridModal({ post, onClose, adminData, allUsers =
 
   if (!post) return null;
 
-  const authorId = post.author_id || post.creator_id || 'anonymous';
+  const authorId = post.author_id || post.creator_id || '';
   const fallbackHandle = (typeof post.author_name === 'string' ? post.author_name.trim().toLowerCase().replace(/\s+/g, '') : 'preetam');
   const profile = getUserProfile(authorId, {
     name: post.author_name || 'Preetam Singh',
