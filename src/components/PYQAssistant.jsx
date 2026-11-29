@@ -189,21 +189,33 @@ export default function PYQAssistant({ adminData }) {
   const fetchLibrary = async (showSpinner = true) => {
     if (showSpinner) setLoading(true);
     try {
-      // 1. Primary: Supabase PostgreSQL Database
-      const { data, error } = await supabase
-        .from('pyq_documents')
-        .select('*')
-        .order('created_at', { ascending: false });
+      // 1. Primary: Supabase PostgreSQL Database (paginated past PostgREST 1000-row cap)
+      const pageSize = 1000;
+      const allRows = [];
+      let from = 0;
 
-      if (!error && Array.isArray(data)) {
-        setLibraryItems(data.map(d => ({
-          ...d,
-          $id: d.id,
-          fileName: d.file_name,
-          $createdAt: d.created_at
-        })));
-        return;
+      while (true) {
+        const { data, error } = await supabase
+          .from('pyq_documents')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .range(from, from + pageSize - 1);
+
+        if (error) throw error;
+        if (!Array.isArray(data) || data.length === 0) break;
+
+        allRows.push(...data);
+        if (data.length < pageSize) break;
+        from += pageSize;
       }
+
+      setLibraryItems(allRows.map(d => ({
+        ...d,
+        $id: d.id,
+        fileName: d.file_name,
+        $createdAt: d.created_at
+      })));
+      return;
     } catch (err) {
       console.error('Error fetching PYQ items:', err);
     } finally {
