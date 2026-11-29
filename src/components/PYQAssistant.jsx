@@ -41,6 +41,8 @@ export default function PYQAssistant({ adminData }) {
   const [selectedDept, setSelectedDept] = useState('ALL');
   const [selectedYear, setSelectedYear] = useState('ALL');
   const [selectedSem, setSelectedSem] = useState('ALL');
+  const visitLoggedRef = useRef(false);
+  const lastLoggedSearchRef = useRef('');
 
   // Extract UPC Code, Semester & Exam Year from keywords/filename/subject
   const extractDuMeta = (item) => {
@@ -151,6 +153,21 @@ export default function PYQAssistant({ adminData }) {
   // 1. Initial Load & Deep Link Parsing
   useEffect(() => {
     fetchLibrary();
+
+    if (!visitLoggedRef.current) {
+      visitLoggedRef.current = true;
+      try {
+        featureStorageService.logFeatureActivity({
+          userId: adminData?.id || 'guest',
+          username: adminData?.username || 'user',
+          featureName: 'pyq',
+          action: 'visit_pyq_page',
+          details: {
+            path: typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}` : '/pyq'
+          }
+        });
+      } catch (_) {}
+    }
 
     // Check for deep linked paper in URL query params
     if (typeof window !== 'undefined') {
@@ -373,12 +390,25 @@ export default function PYQAssistant({ adminData }) {
       return;
     }
 
-    // Increment download count in Supabase
+    // Increment download count in Supabase & log download activity
     try {
       await supabase
         .from('pyq_documents')
         .update({ downloads_count: (item.downloads_count || 0) + 1 })
         .eq('id', item.id || item.$id);
+
+      featureStorageService.logFeatureActivity({
+        userId: adminData?.id || 'guest',
+        username: adminData?.username || 'user',
+        featureName: 'pyq',
+        action: 'download_pyq_document',
+        details: {
+          paper_id: item.id || item.$id,
+          subject: item.subject,
+          dept: item.dept,
+          course: item.course
+        }
+      });
     } catch (_) {}
 
     const fileName = item.file_name || item.fileName || `${item.subject || 'PYQ'}.pdf`;
@@ -816,6 +846,34 @@ export default function PYQAssistant({ adminData }) {
     const compactHaystack = haystack.replace(/\s+/g, '');
     return searchTerms.every(term => haystack.includes(term) || compactHaystack.includes(term.replace(/\s+/g, '')));
   });
+
+  useEffect(() => {
+    const trimmed = searchQuery.trim();
+    if (trimmed.length < 2 || loading) return;
+    const key = `${trimmed.toLowerCase()}|${selectedDept}|${selectedYear}|${selectedSem}`;
+    if (lastLoggedSearchRef.current === key) return;
+
+    const timer = setTimeout(() => {
+      lastLoggedSearchRef.current = key;
+      try {
+        featureStorageService.logFeatureActivity({
+          userId: adminData?.id || 'guest',
+          username: adminData?.username || 'user',
+          featureName: 'pyq',
+          action: 'search_pyq_documents',
+          details: {
+            query: trimmed,
+            results_count: filteredItems.length,
+            dept: selectedDept,
+            year: selectedYear,
+            sem: selectedSem
+          }
+        });
+      } catch (_) {}
+    }, 1200);
+
+    return () => clearTimeout(timer);
+  }, [searchQuery, selectedDept, selectedYear, selectedSem, filteredItems.length, loading]);
 
   const targetIndex = highlightedPaperId
     ? filteredItems.findIndex((item) => String(item.id || item.$id) === String(highlightedPaperId))

@@ -18,6 +18,7 @@ import AlgorithmTracker from './AlgorithmTracker';
 import HashtagManager from './HashtagManager';
 import GlobalAnalyticsDashboard from './GlobalAnalyticsDashboard';
 import DevAuditAndStorageHub from './DevAuditAndStorageHub';
+import PyqTrafficPanel from './PyqTrafficPanel';
 import { verifyAdminWithDatabase } from '../utils/adminAuth';
 import { ipTrackerService } from '../services/ipTrackerService';
 import { permanentlyDeleteMediaItem } from '../utils/permanentDelete';
@@ -1962,15 +1963,15 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
         )}
 
         {activeMenu === 'pyq' && (
-          <div className="max-w-4xl mx-auto bg-white rounded-2xl border-2 border-emerald-300 shadow-sm overflow-hidden animate-in fade-in duration-300">
+          <div className="max-w-6xl mx-auto bg-white rounded-2xl border-2 border-emerald-300 shadow-sm overflow-hidden animate-in fade-in duration-300">
             <div className="p-6 border-b border-emerald-200 bg-emerald-50 flex items-center gap-3">
               <FileVideo size={24} className="text-emerald-700" />
               <div>
-                <h3 className="text-lg font-black text-slate-900 tracking-tight">PYQ Assistant</h3>
-                <p className="text-xs text-slate-600 font-semibold">Control whether the PYQ button is visible on the main app.</p>
+                <h3 className="text-lg font-black text-slate-900 tracking-tight">PYQ Assistant & Live Traffic Intelligence</h3>
+                <p className="text-xs text-slate-600 font-semibold">Control PYQ visibility and monitor real-time visits, views, downloads, shares & searches.</p>
               </div>
             </div>
-            <div className="p-6">
+            <div className="p-6 space-y-6">
               <div className="flex items-center justify-between bg-slate-50 border border-slate-300 rounded-xl p-4">
                 <div>
                   <label className="text-sm font-bold text-slate-900 block">PYQ is {showPyqBubble ? 'Enabled' : 'Disabled'}</label>
@@ -1985,6 +1986,8 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
                   <div className={`w-5 h-5 rounded-full bg-white absolute top-1 shadow-xs transition-transform ${showPyqBubble ? 'translate-x-8' : 'translate-x-1'}`} />
                 </button>
               </div>
+
+              <PyqTrafficPanel />
             </div>
           </div>
         )}
