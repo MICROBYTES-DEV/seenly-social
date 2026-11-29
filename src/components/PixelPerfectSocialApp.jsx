@@ -55,6 +55,7 @@ import { globalUsernameRegistry } from '../services/globalUsernameRegistry';
 import { ipTrackerService } from '../services/ipTrackerService';
 import { socialFollowService } from '../services/socialFollowService';
 import { useSocialStore } from '../store/useSocialStore';
+import NotificationsModal, { fetchUserNotifications, getNotifReadStorageKey } from './NotificationsModal';
 import { supabase } from '../supabase';
 import { isVerifiedAdminSync } from '../utils/adminAuth';
 import { resolveCanonicalUser, syncCanonicalUserFields } from '../services/canonicalIdentityService';
@@ -752,6 +753,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
   const [postToShare, setPostToShare] = useState(null);
   const [shareSearchQuery, setShareSearchQuery] = useState('');
   const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
+  const [unreadNotifCount, setUnreadNotifCount] = useState(0);
+  const [showNotificationsModal, setShowNotificationsModal] = useState(false);
 
   // Strict Canonical Identity & Avatar Lookup
   const getUserProfile = (userId, fallbackObj = {}) => {
@@ -1395,6 +1398,13 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     if (token && adminId) {
       socialFollowService.hydrateFollowedCreators(adminId);
     }
+    fetchUserNotifications(adminId).then((list) => {
+      try {
+        const lastRead = new Date(localStorage.getItem(getNotifReadStorageKey(adminId)) || 0).getTime();
+        const unread = list.filter((item) => new Date(item.createdAt).getTime() > lastRead).length;
+        setUnreadNotifCount(unread);
+      } catch (_) {}
+    }).catch(() => {});
 
     return () => {
       window.removeEventListener('open-chat-with-user', handleOpenChatWithUser);
@@ -2282,10 +2292,19 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             </div>
 
             {/* Notifications Bell */}
-            <div className="relative cursor-pointer w-7 h-7 rounded-full bg-[#FAF7EE] flex items-center justify-center border border-[#2B2315]/30 hover:bg-black/5 transition-colors shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowNotificationsModal(true)}
+              aria-label="Open Notifications"
+              className="relative cursor-pointer w-7 h-7 rounded-full bg-[#FAF7EE] flex items-center justify-center border border-[#2B2315]/30 hover:bg-black/5 transition-colors shrink-0"
+            >
               <Bell size={14} className="text-[#2B2315]" />
-              <span className="absolute -top-1 -right-1 bg-[#FFD700] text-[#3A125E] text-[8px] font-extrabold w-4 h-4 rounded-full flex items-center justify-center border border-[#FAF7EE]">3</span>
-            </div>
+              {unreadNotifCount > 0 && (
+                <span className="absolute -top-1 -right-1 bg-[#FFD700] text-[#3A125E] text-[8px] font-extrabold min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center border border-[#FAF7EE]">
+                  {unreadNotifCount > 99 ? '99+' : unreadNotifCount}
+                </span>
+              )}
+            </button>
           </div>
         </header>
       )}
@@ -3892,6 +3911,26 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             if (audio) {
               localStorage.setItem('pending_create_audio', JSON.stringify(audio));
               setActiveTab('add');
+            }
+          }}
+        />
+      )}
+
+      {showNotificationsModal && (
+        <NotificationsModal
+          adminId={adminId}
+          onClose={() => setShowNotificationsModal(false)}
+          onMarkAllRead={() => setUnreadNotifCount(0)}
+          onNavigate={(item) => {
+            if (item.targetTab === 'profile' && item.payload?.userId) {
+              setSelectedProfileId(item.payload.userId);
+              setActiveTab('profile');
+            } else if (item.targetTab === 'messages') {
+              requireValidProfile(() => setActiveTab('messages'));
+            } else if (item.targetTab === 'pyq') {
+              setActiveTab('pyq');
+            } else if (item.targetTab === 'clips') {
+              setActiveTab('clips');
             }
           }}
         />
