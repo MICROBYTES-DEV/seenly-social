@@ -8,7 +8,7 @@
  * - Download counter & Admin activity auditing
  */
 
-import React, { useState, useEffect, useRef, Suspense } from 'react';
+import React, { useState, useEffect, useRef, useMemo, Suspense } from 'react';
 import { 
   FileText, Download, Share2, Copy, Check, Search, Upload, Trash2, 
   Sparkles, ExternalLink, GraduationCap, X, Send, Eye, ShieldCheck, RefreshCw, Bookmark, ArrowUpRight 
@@ -18,6 +18,13 @@ import { auth } from '../firebase';
 import { featureStorageService } from '../services/featureStorageService';
 import { isVerifiedAdminSync } from '../utils/adminAuth';
 import { uploadMediaToAppwrite } from '../utils/appwriteClient';
+import {
+  extractDuMeta,
+  replaceRomanSemestersInText,
+  parseSemesterToken,
+  buildPyqSearchIndex,
+  searchAndFilterPyqIndex
+} from '../utils/pyqSearchUtils';
 import { startRenderKeepAlive } from '../utils/renderKeepAlive';
 import { checkClientRateLimit } from '../utils/rateLimiter';
 const PdfCanvasViewer = React.lazy(() => import('./PdfCanvasViewer'));
@@ -43,19 +50,6 @@ export default function PYQAssistant({ adminData }) {
   const [selectedSem, setSelectedSem] = useState('ALL');
   const visitLoggedRef = useRef(false);
   const lastLoggedSearchRef = useRef('');
-
-  // Extract UPC Code, Semester & Exam Year from keywords/filename/subject
-  const extractDuMeta = (item) => {
-    const raw = `${item?.keywords || ''} ${item?.file_name || item?.fileName || ''} ${item?.subject || ''}`;
-    const upcMatch = raw.match(/\b(\d{7,12})\b/);
-    const yearMatch = raw.match(/\b(202[0-9]|201[5-9])\b/);
-    const semMatch = raw.match(/\bSem(?:ester)?[\s._-]*(VIII|VII|VI|IV|V|III-IV|III|II|I|[1-8])\b/i);
-    return {
-      upc: upcMatch ? upcMatch[1] : '',
-      year: yearMatch ? yearMatch[1] : '',
-      sem: semMatch ? `Sem ${semMatch[1].toUpperCase()}` : ''
-    };
-  };
 
   // Deep linked paper
   const [highlightedPaperId, setHighlightedPaperId] = useState(null);
@@ -831,21 +825,17 @@ export default function PYQAssistant({ adminData }) {
     window.open(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`, '_blank');
   };
 
-  // Filter Items (supports ?papers= bundle filter + Dept + Year + Semester + forgiving UPC/Subject search)
-  const filteredItems = libraryItems.filter(item => {
-    if (bundleFilterIds.length > 0 && !bundleFilterIds.includes(String(item.id || item.$id))) return false;
-    if (showSavedOnly && !savedPyqIds.includes(String(item.id || item.$id))) return false;
-    if (selectedDept !== 'ALL' && item.dept !== selectedDept) return false;
-    const meta = extractDuMeta(item);
-    if (selectedYear !== 'ALL' && meta.year !== selectedYear) return false;
-    if (selectedSem !== 'ALL' && meta.sem !== selectedSem) return false;
-    if (!searchQuery.trim()) return true;
-    const normalize = (s) => String(s || '').toLowerCase().replace(/[._\-/]+/g, ' ');
-    const searchTerms = normalize(searchQuery).trim().split(/\s+/);
-    const haystack = normalize(`${item.course || ''} ${item.dept || ''} ${item.subject || ''} ${item.file_name || item.fileName || ''} ${item.keywords || ''} ${meta.upc} ${meta.year} ${meta.sem}`);
-    const compactHaystack = haystack.replace(/\s+/g, '');
-    return searchTerms.every(term => haystack.includes(term) || compactHaystack.includes(term.replace(/\s+/g, '')));
-  });
+  // Filter Items (pre-indexed smart fuzzy/similar search across all papers + Dept + Year + Semester)
+  const indexedLibraryItems = useMemo(() => buildPyqSearchIndex(libraryItems), [libraryItems]);
+  const filteredItems = useMemo(() => searchAndFilterPyqIndex(indexedLibraryItems, {
+    searchQuery,
+    selectedDept,
+    selectedYear,
+    selectedSem,
+    savedPyqIds,
+    showSavedOnly,
+    bundleFilterIds
+  }), [indexedLibraryItems, searchQuery, selectedDept, selectedYear, selectedSem, savedPyqIds, showSavedOnly, bundleFilterIds]);
 
   useEffect(() => {
     const trimmed = searchQuery.trim();
@@ -883,7 +873,13 @@ export default function PYQAssistant({ adminData }) {
 
   const allDepts = ['ALL', ...new Set(libraryItems.map(i => i.dept).filter(Boolean))];
   const allYears = ['ALL', ...new Set(libraryItems.map(i => extractDuMeta(i).year).filter(Boolean))].sort((a, b) => (a === 'ALL' ? -1 : b === 'ALL' ? 1 : b.localeCompare(a)));
-  const allSems = ['ALL', ...new Set(libraryItems.map(i => extractDuMeta(i).sem).filter(Boolean))];
+  const allSems = ['ALL', ...new Set(libraryItems.map(i => extractDuMeta(i).sem).filter(Boolean))].sort((a, b) => {
+    if (a === 'ALL') return -1;
+    if (b === 'ALL') return 1;
+    const numA = parseSemesterToken(a.split(' ')[0]) || 99;
+    const numB = parseSemesterToken(b.split(' ')[0]) || 99;
+    return numA - numB;
+  });
 
   return (
     <div className="w-full max-w-4xl mx-auto flex flex-col gap-4 sm:gap-5 text-[#2B2315] font-sans pb-20">
@@ -1326,13 +1322,13 @@ export default function PYQAssistant({ adminData }) {
 
                     {/* Subject Title */}
                     <h4 className="font-serif font-bold text-[15px] sm:text-base text-white leading-snug line-clamp-2">
-                      {item.subject?.split('//SEO//')[0].trim()}
+                      {replaceRomanSemestersInText(item.subject?.split('//SEO//')[0].trim())}
                     </h4>
 
                     {/* Clean File Name & Keywords */}
                     <p className="text-[11px] text-[#f5ebd8]/75 font-mono mt-0.5 truncate">
-                      {item.file_name || item.fileName || 'Question_Paper.pdf'}
-                      {item.keywords ? ` • ${item.keywords}` : ''}
+                      {replaceRomanSemestersInText(item.file_name || item.fileName || 'Question_Paper.pdf')}
+                      {item.keywords ? ` • ${replaceRomanSemestersInText(item.keywords)}` : ''}
                     </p>
                   </div>
                 </div>
