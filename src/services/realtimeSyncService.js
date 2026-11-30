@@ -1,15 +1,16 @@
 /**
- * @project Seenly Social - Realtime Live Sync Engine
+ * @project Seenly Social - Multiplexed Realtime Live Mirror Engine
  * @license GPL-3.0
- * Ultra-low latency full-screen live synchronization using Supabase Realtime WebSockets.
- * Instant live sync for: Global Feed, User Posts, Clips/Reels, Live Chat, and Feature Activities.
+ * Single-channel multiplexed live sync (Supabase Realtime + same-device BroadcastChannel).
+ * Zero over-requests: 1 shared WebSocket channel instead of 6 separate channels.
  */
 
 import { supabase } from '../supabase';
 
 class RealtimeSyncService {
   constructor() {
-    this.channels = [];
+    this.channel = null;
+    this.bc = null;
     this.isInitialized = false;
     this.listeners = new Set();
   }
@@ -17,7 +18,7 @@ class RealtimeSyncService {
   init(userId = null) {
     if (this.isInitialized) return;
     this.isInitialized = true;
-    this.setupChannels(userId);
+    this.setupChannel(userId);
   }
 
   subscribe(listener) {
@@ -29,99 +30,78 @@ class RealtimeSyncService {
     this.listeners.forEach(fn => {
       try { fn(event); } catch (e) { console.warn('Listener err', e); }
     });
-    // Global window broadcast
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('seenly-global-live-sync', { detail: event }));
     }
   }
 
-  setupChannels(userId) {
-    // 1. Global Collections Channel (Posts, Reels, Trending, News, Comments)
-    const collectionsChannel = supabase
-      .channel('public:collections:live')
+  broadcastMirror(action, payload = {}) {
+    const event = { type: 'mirror_action', action, ...payload };
+    this.notify(event);
+    try {
+      this.bc?.postMessage(event);
+    } catch (_) {}
+    try {
+      this.channel?.send({
+        type: 'broadcast',
+        event: 'mirror_action',
+        payload: { action, ...payload }
+      }).catch(() => {});
+    } catch (_) {}
+  }
+
+  setupChannel() {
+    if (typeof BroadcastChannel !== 'undefined') {
+      try {
+        this.bc = new BroadcastChannel('seenly_instant_mirror');
+        this.bc.onmessage = (e) => {
+          if (e?.data) this.notify(e.data);
+        };
+      } catch (_) {}
+    }
+
+    // Single multiplexed channel: collections + posts + profiles + instant broadcast
+    this.channel = supabase
+      .channel('seenly:live_mirror', { config: { broadcast: { self: false } } })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'collections' }, (payload) => {
-        const collectionName = payload.new?.collection_name || payload.old?.collection_name;
+        const rec = payload.new || payload.old || {};
+        const collectionName = rec.collection_name;
         this.notify({
           type: 'collection_change',
           collection: collectionName,
           eventType: payload.eventType,
-          record: payload.new || payload.old
+          record: rec
         });
       })
-      .subscribe((status) => {
-        if (status === 'SUBSCRIBED') {
-          console.log('⚡ Seenly Realtime: Global Collections channel connected');
-        }
-      });
-    this.channels.push(collectionsChannel);
-
-    // 2. Global Live Chat & Instant Messages Channel
-    const messagesChannel = supabase
-      .channel('public:messages:live')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, (payload) => {
+        const rec = payload.new || payload.old || {};
         this.notify({
-          type: 'new_message',
-          message: payload.new,
-          chatId: payload.new.chat_id
+          type: 'post_change',
+          eventType: payload.eventType,
+          record: rec
         });
       })
-      .subscribe();
-    this.channels.push(messagesChannel);
-
-    // 3. User Profiles & Follows Channel
-    const profilesChannel = supabase
-      .channel('public:profiles:live')
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles' }, (payload) => {
         this.notify({
           type: 'profile_updated',
           profile: payload.new
         });
       })
-      .subscribe();
-    this.channels.push(profilesChannel);
-
-    // 4. Feature Activity Logs & Realtime User Interactions
-    const activityChannel = supabase
-      .channel('public:feature_activity_logs:live')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'feature_activity_logs' }, (payload) => {
-        this.notify({
-          type: 'feature_activity',
-          activity: payload.new
-        });
+      .on('broadcast', { event: 'mirror_action' }, ({ payload }) => {
+        if (payload?.action) {
+          this.notify({ type: 'mirror_action', ...payload });
+        }
       })
       .subscribe();
-    this.channels.push(activityChannel);
-
-    // 5. Saved Reels & Saved Music Realtime Sync
-    const savedReelsChannel = supabase
-      .channel('public:saved_reels:live')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'saved_reels' }, (payload) => {
-        this.notify({
-          type: 'saved_reels_change',
-          eventType: payload.eventType,
-          record: payload.new || payload.old
-        });
-      })
-      .subscribe();
-    this.channels.push(savedReelsChannel);
-
-    // 6. Archived Posts Live Sync
-    const archivedChannel = supabase
-      .channel('public:archived_posts:live')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'archived_posts' }, (payload) => {
-        this.notify({
-          type: 'archived_posts_change',
-          eventType: payload.eventType,
-          record: payload.new || payload.old
-        });
-      })
-      .subscribe();
-    this.channels.push(archivedChannel);
   }
 
   destroy() {
-    this.channels.forEach(ch => supabase.removeChannel(ch));
-    this.channels = [];
+    if (this.channel) {
+      supabase.removeChannel(this.channel);
+      this.channel = null;
+    }
+    try { this.bc?.close(); } catch (_) {}
+    this.bc = null;
     this.isInitialized = false;
   }
 }

@@ -82,7 +82,7 @@ import seenlyLogoSvg from '../assets/seenly-logo.svg';
 import seenlyLogoHd from '../assets/seenly-logo-hd.png';
 import SmartMediaThumbnail from './SmartMediaThumbnail';
 import { useSEO } from '../hooks/useSEO';
-import { canUserDeleteItem, permanentlyDeleteMediaItem, getRecentlyDeletedIdsSet } from '../utils/permanentDelete';
+import { canUserDeleteItem, permanentlyDeleteMediaItem, getRecentlyDeletedIdsSet, recordRecentlyDeletedId, purgeItemFromLocalCaches } from '../utils/permanentDelete';
 
 // Detect whether a media URL points to a video stream/file (ignoring hash/query params)
 const isVideoMediaUrl = (url) => {
@@ -389,21 +389,24 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
   const [showGlobalMusicModal, setShowGlobalMusicModal] = useState(false);
   const [statuses, setStatuses] = useState(() => {
     try {
+      const deletedSet = getRecentlyDeletedIdsSet();
       const cached = JSON.parse(localStorage.getItem('SEENLY_CACHE_STATUSES') || '[]');
-      return (cached && cached.length > 0) ? cached : fallbackStatuses;
-    } catch { return fallbackStatuses; }
+      return Array.isArray(cached) ? cached.filter(r => !deletedSet.has(String(r?.id || r?._id || ''))) : [];
+    } catch { return []; }
   });
   const [reelsFeed, setReelsFeed] = useState(() => {
     try {
+      const deletedSet = getRecentlyDeletedIdsSet();
       const cached = JSON.parse(localStorage.getItem('SEENLY_CACHE_REELS') || '[]');
-      return (cached && cached.length > 0) ? cached : fallbackReels;
-    } catch { return fallbackReels; }
+      return Array.isArray(cached) ? cached.filter(r => !deletedSet.has(String(r?.id || r?._id || ''))) : [];
+    } catch { return []; }
   }); // Trending-limited for main page
   const [allReelsFull, setAllReelsFull] = useState(() => {
     try {
+      const deletedSet = getRecentlyDeletedIdsSet();
       const cached = JSON.parse(localStorage.getItem('SEENLY_CACHE_ALL_REELS') || '[]');
-      return (cached && cached.length > 0) ? cached : fallbackReels;
-    } catch { return fallbackReels; }
+      return Array.isArray(cached) ? cached.filter(r => !deletedSet.has(String(r?.id || r?._id || ''))) : [];
+    } catch { return []; }
   }); // ALL reels for Clips viewer (unlimited scroll)
   const knownReelIdsRef = useRef((() => {
     const ids = new Set();
@@ -424,9 +427,11 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       if (cleaned.length !== (Array.isArray(cached) ? cached.length : 0)) {
         try { localStorage.setItem('SEENLY_CACHE_FEED', JSON.stringify(cleaned)); } catch (_) {}
       }
-      return cleaned.length > 0 ? cleaned : fallbackFeed;
-    } catch { return fallbackFeed; }
+      return cleaned;
+    } catch { return []; }
   });
+  const sbAuthoritativeReelsRef = useRef(null);
+  const sbAuthoritativeNewsRef = useRef(null);
   const shouldSkipSplash = () => {
     try {
       const p = new URLSearchParams(window.location.search);
@@ -1135,8 +1140,20 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         fetch(`${API_URL}/api/profiles?_t=${now}`).catch(() => null)
       ]);
 
-      const sbReels = (sbReelsRes?.data || []).map(r => normalizeReelData({ ...(r.document || {}), id: r.id, _id: r.id, _collection: 'reels', created_at: r.document?.created_at || r.updated_at })).filter(Boolean);
-      const apiReels = (reelsRes && reelsRes.ok) ? (((await reelsRes.json().catch(() => ({})))?.data || []).map(r => normalizeReelData({ ...r, _collection: 'reels' })).filter(Boolean)) : [];
+      const deletedSet = getRecentlyDeletedIdsSet();
+      const sbReels = (!sbReelsRes.error && Array.isArray(sbReelsRes?.data))
+        ? sbReelsRes.data.map(r => normalizeReelData({ ...(r.document || {}), id: r.id, _id: r.id, _collection: 'reels', created_at: r.document?.created_at || r.updated_at })).filter(r => r && !deletedSet.has(String(r.id || r._id || '')))
+        : [];
+      if (!sbReelsRes.error && Array.isArray(sbReelsRes?.data)) {
+        sbAuthoritativeReelsRef.current = new Set(sbReels.map(r => String(r.id || r._id || '')).filter(Boolean));
+      }
+      const rawApiReels = (reelsRes && reelsRes.ok) ? (((await reelsRes.json().catch(() => ({})))?.data || []).map(r => normalizeReelData({ ...r, _collection: 'reels' })).filter(Boolean)) : [];
+      const apiReels = rawApiReels.filter(r => {
+        const k = String(r?.id || r?._id || '');
+        if (!k || deletedSet.has(k)) return false;
+        if (sbAuthoritativeReelsRef.current && sbAuthoritativeReelsRef.current.size > 0 && !sbAuthoritativeReelsRef.current.has(k)) return false;
+        return true;
+      });
       const mergedReelsMap = new Map();
       [...sbReels, ...apiReels].forEach(item => {
         const k = String(item?.id || item?._id || '');
@@ -1146,22 +1163,38 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         }
       });
       const mergedReels = Array.from(mergedReelsMap.values());
-      if (mergedReels.length > 0) {
+      if (mergedReels.length > 0 || sbAuthoritativeReelsRef.current) {
         setAllReelsFull(mergedReels);
         setReelsFeed(mergedReels);
+        setStatuses(mergedReels.slice(0, Number(localStorage.getItem('TRENDING_REELS_LIMIT')) || 12));
+        try {
+          localStorage.setItem('SEENLY_CACHE_ALL_REELS', JSON.stringify(mergedReels));
+          localStorage.setItem('SEENLY_CACHE_REELS', JSON.stringify(mergedReels));
+        } catch (_) {}
       }
 
-      const sbNews = (sbNewsRes?.data || []).map(r => ({ ...(r.document || {}), id: r.id, _id: r.id, _collection: 'news', created_at: r.document?.created_at || r.updated_at }));
-      const apiNews = (newsRes && newsRes.ok) ? (((await newsRes.json().catch(() => ({})))?.data || []).map(n => ({ ...n, _collection: 'news' }))) : [];
+      const sbNews = (!sbNewsRes.error && Array.isArray(sbNewsRes?.data))
+        ? sbNewsRes.data.map(r => ({ ...(r.document || {}), id: r.id, _id: r.id, _collection: 'news', created_at: r.document?.created_at || r.updated_at })).filter(p => !deletedSet.has(String(p.id || p._id || '')))
+        : [];
+      if (!sbNewsRes.error && Array.isArray(sbNewsRes?.data)) {
+        sbAuthoritativeNewsRef.current = new Set(sbNews.map(p => String(p.id || p._id || '')).filter(Boolean));
+      }
+      const rawApiNews = (newsRes && newsRes.ok) ? (((await newsRes.json().catch(() => ({})))?.data || []).map(n => ({ ...n, _collection: 'news' }))) : [];
+      const apiNews = rawApiNews.filter(n => {
+        const k = String(n?.id || n?._id || '');
+        if (!k || deletedSet.has(k)) return false;
+        if (sbAuthoritativeNewsRef.current && sbAuthoritativeNewsRef.current.size > 0 && !sbAuthoritativeNewsRef.current.has(k)) return false;
+        return true;
+      });
       const mergedNewsMap = new Map();
       [...sbNews, ...apiNews].forEach(item => {
         const k = String(item?.id || item?._id || '');
         if (k && !mergedNewsMap.has(k)) mergedNewsMap.set(k, item);
       });
       const cleanAuthoritativeNews = sanitizeFeedPosts(Array.from(mergedNewsMap.values()), knownReelIdsRef.current);
-      if (cleanAuthoritativeNews.length > 0) {
+      if (cleanAuthoritativeNews.length > 0 || sbAuthoritativeNewsRef.current) {
         setFeed(prev => {
-          const pendingLocal = (prev || []).filter(p => p?._localPending && !knownReelIdsRef.current.has(String(p.id || p._id || '')));
+          const pendingLocal = (prev || []).filter(p => p?._localPending && !deletedSet.has(String(p.id || p._id || '')) && !knownReelIdsRef.current.has(String(p.id || p._id || '')));
           const combined = sanitizeFeedPosts([...pendingLocal, ...cleanAuthoritativeNews], knownReelIdsRef.current);
           const ranked = rankFeed(combined, adminId);
           try { localStorage.setItem('SEENLY_CACHE_FEED', JSON.stringify(ranked)); } catch (_) {}
@@ -1199,19 +1232,50 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     }
   }, [adminId, rankFeed]);
 
-  // ─── Ultra-Low Latency Global Realtime Live Sync (Debounced, never reloads on visit_logs so videos never blank) ───
+  // ─── Ultra-Low Latency Global Realtime Live Mirror (Zero over-requests, instant delete/create/settings sync) ───
   useEffect(() => {
     realtimeSyncService.init(adminId);
     let refreshTimer = null;
 
+    const removeItemEverywhere = (targetId) => {
+      const clean = String(targetId || '').trim();
+      if (!clean) return;
+      recordRecentlyDeletedId(clean);
+      purgeItemFromLocalCaches(clean);
+      sbAuthoritativeReelsRef.current?.delete(clean);
+      sbAuthoritativeNewsRef.current?.delete(clean);
+      setFeed(prev => (prev || []).filter(p => String(p.id || p._id || p.$id) !== clean));
+      setReelsFeed(prev => (prev || []).filter(r => String(r.id || r._id || r.$id) !== clean));
+      setAllReelsFull(prev => (prev || []).filter(r => String(r.id || r._id || r.$id) !== clean));
+      setStatuses(prev => (prev || []).filter(s => String(s.id || s._id || s.$id) !== clean));
+    };
+
     const unsubscribe = realtimeSyncService.subscribe((event) => {
-      if (event.type === 'collection_change') {
+      if (event.type === 'mirror_action') {
+        if (event.action === 'delete_item' && event.id) {
+          removeItemEverywhere(event.id);
+        } else if (event.action === 'settings_updated' && event.settings) {
+          window.dispatchEvent(new CustomEvent('siteSettingsUpdated', { detail: event.settings }));
+        }
+      } else if (event.type === 'collection_change') {
         const col = event.collection;
+        if (event.eventType === 'DELETE' && event.record?.id) {
+          removeItemEverywhere(event.record.id);
+          return;
+        }
+        if (col === 'settings' && event.record?.document) {
+          window.dispatchEvent(new CustomEvent('siteSettingsUpdated', { detail: event.record.document }));
+          return;
+        }
         if (col === 'news' || col === 'reels') {
           if (refreshTimer) clearTimeout(refreshTimer);
           refreshTimer = setTimeout(() => {
             fetchAllData();
-          }, 2500);
+          }, 1500);
+        }
+      } else if (event.type === 'post_change') {
+        if (event.eventType === 'DELETE' && event.record?.id) {
+          removeItemEverywhere(event.record.id);
         }
       } else if (event.type === 'new_message') {
         setUnreadMessagesCount(prev => (prev || 0) + 1);
@@ -1226,7 +1290,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       if (refreshTimer) clearTimeout(refreshTimer);
       unsubscribe();
     };
-  }, [adminId]);
+  }, [adminId, fetchAllData]);
 
   // ─── Global Chat Notification System ───────────────────────────
   useEffect(() => {
@@ -1433,7 +1497,18 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         .then(res => res.ok ? res.json() : { data: [] })
         .then(data => {
           if (data && Array.isArray(data.data)) {
-            let allReels = data.data.map(normalizeReelData).filter(Boolean);
+            const deletedSet = getRecentlyDeletedIdsSet();
+            let allReels = data.data
+              .map(normalizeReelData)
+              .filter(r => {
+                if (!r) return false;
+                const k = String(r.id || r._id || '');
+                if (!k || deletedSet.has(k)) return false;
+                if (sbAuthoritativeReelsRef.current && sbAuthoritativeReelsRef.current.size > 0 && !sbAuthoritativeReelsRef.current.has(k)) {
+                  return false;
+                }
+                return true;
+              });
             allReels.forEach(r => {
               const k = String(r?.id || r?._id || '').trim();
               if (k) knownReelIdsRef.current.add(k);
@@ -1562,11 +1637,17 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           ])
             .then(([newsResSb, reelsResSb]) => {
               if (!isMounted) return;
-              const sbReelRows = newsResSb && reelsResSb?.status === 'fulfilled' ? (reelsResSb.value?.data || []) : (reelsResSb?.status === 'fulfilled' ? (reelsResSb.value?.data || []) : []);
+              const deletedSet = getRecentlyDeletedIdsSet();
+              const sbReelsOk = reelsResSb?.status === 'fulfilled' && !reelsResSb.value?.error;
+              const sbReelRows = sbReelsOk ? (reelsResSb.value?.data || []) : [];
               const sbReels = sbReelRows
-                .filter(r => r.collection_name === 'reels' && r.document)
+                .filter(r => r.collection_name === 'reels' && r.document && !deletedSet.has(String(r.id)))
                 .map(r => normalizeReelData({ ...r.document, id: r.id, _id: r.id, _collection: 'reels', created_at: r.document?.created_at || r.updated_at }))
                 .filter(Boolean);
+
+              if (sbReelsOk) {
+                sbAuthoritativeReelsRef.current = new Set(sbReels.map(r => String(r.id || r._id || '')).filter(Boolean));
+              }
 
               sbReels.forEach(r => {
                 const k = String(r?.id || r?._id || '').trim();
@@ -1574,31 +1655,34 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               });
 
               if (sbReels.length > 0) {
-                setAllReelsFull(prev => {
-                  const map = new Map();
-                  [...sbReels, ...(prev || [])].forEach(r => {
-                    const k = String(r?.id || r?._id || '');
-                    if (k && !map.has(k)) map.set(k, r);
-                  });
-                  return Array.from(map.values());
-                });
+                setAllReelsFull(sbReels);
+                setReelsFeed(sbReels);
+                setStatuses(sbReels.slice(0, Number(localStorage.getItem('TRENDING_REELS_LIMIT')) || 12));
+                try {
+                  localStorage.setItem('SEENLY_CACHE_ALL_REELS', JSON.stringify(sbReels));
+                  localStorage.setItem('SEENLY_CACHE_REELS', JSON.stringify(sbReels));
+                } catch (_) {}
               }
 
-              const sbNewsRows = newsResSb?.status === 'fulfilled' ? (newsResSb.value?.data || []) : [];
+              const sbNewsOk = newsResSb?.status === 'fulfilled' && !newsResSb.value?.error;
+              const sbNewsRows = sbNewsOk ? (newsResSb.value?.data || []) : [];
               const sbPosts = sbNewsRows
-                .filter(r => r.collection_name === 'news' && r.document)
+                .filter(r => r.collection_name === 'news' && r.document && !deletedSet.has(String(r.id)))
                 .map(r => ({ ...r.document, id: r.id, _id: r.id, _collection: 'news', created_at: r.document?.created_at || r.updated_at }));
+
+              if (sbNewsOk) {
+                sbAuthoritativeNewsRef.current = new Set(sbPosts.map(p => String(p.id || p._id || '')).filter(Boolean));
+              }
 
               if (sbPosts.length > 0) {
                 setFeed(prev => {
-                  const verifiedPrev = (prev || []).filter(p => (p?._collection === 'news' || p?._localPending) && !knownReelIdsRef.current.has(String(p.id || p._id || '')));
-                  const clean = sanitizeFeedPosts([...sbPosts, ...verifiedPrev], knownReelIdsRef.current);
+                  const verifiedPrev = (prev || []).filter(p => (p?._localPending) && !deletedSet.has(String(p.id || p._id || '')) && !knownReelIdsRef.current.has(String(p.id || p._id || '')));
+                  const clean = sanitizeFeedPosts([...verifiedPrev, ...sbPosts], knownReelIdsRef.current);
                   const ranked = rankFeed(clean, adminId);
                   try { localStorage.setItem('SEENLY_CACHE_FEED', JSON.stringify(ranked)); } catch (_) {}
                   return ranked;
                 });
               } else if (sbReels.length > 0) {
-                // Still purge any leaked reel IDs from cached feed state
                 setFeed(prev => sanitizeFeedPosts(prev, knownReelIdsRef.current));
               }
             })
@@ -1651,13 +1735,22 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                 }
               }
               
-              // Process and rank feed strictly from authoritative News posts (never re-keeping leaked Reels)
+              // Process and rank feed strictly from authoritative News posts (filtering out deleted/stale Render cache)
               if (newsData && Array.isArray(newsData.data)) {
-                const rawItems = newsData.data.length > 0
-                  ? newsData.data.map(p => ({ ...p, _collection: 'news' }))
-                  : fallbackFeed;
+                const deletedSet = getRecentlyDeletedIdsSet();
+                const rawItems = newsData.data
+                  .map(p => ({ ...p, _collection: 'news' }))
+                  .filter(p => {
+                    const k = String(p?.id || p?._id || '');
+                    if (!k || deletedSet.has(k)) return false;
+                    if (sbAuthoritativeNewsRef.current && sbAuthoritativeNewsRef.current.size > 0 && !sbAuthoritativeNewsRef.current.has(k)) {
+                      return false;
+                    }
+                    return true;
+                  });
                 setFeed(prev => {
                   const verifiedPrev = (prev || []).filter(p =>
+                    !deletedSet.has(String(p?.id || p?._id || '')) &&
                     !String(p?.id || p?._id || '').startsWith('fallback_') &&
                     (p?._collection === 'news' || p?._localPending) &&
                     !knownReelIdsRef.current.has(String(p?.id || p?._id || ''))
@@ -1685,12 +1778,6 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         } catch (err) {
           console.warn("Data load network notice:", err);
           if (isMounted) {
-            // Keep app fully intact with fallback data even when remote servers are sleeping or unreachable
-            setFeed(prev => (prev && prev.length > 0 ? prev : fallbackFeed));
-            setReelsFeed(prev => (prev && prev.length > 0 ? prev : fallbackReels));
-            setStatuses(prev => (prev && prev.length > 0 ? prev : fallbackStatuses));
-            setAllReelsFull(prev => (prev && prev.length > 0 ? prev : fallbackReels));
-            setAllUsers(prev => (prev && prev.length > 0 ? prev : fallbackUsers));
             if (attempts >= MAX_ATTEMPTS) {
               setIsFadingOutSplash(true);
               setTimeout(() => { if (isMounted) setIsLoading(false); }, 200);
