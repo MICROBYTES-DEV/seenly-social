@@ -79,7 +79,13 @@ const resolveMediaUrl = (url) => {
   return `${API_URL}${url.startsWith('/') ? '' : '/'}${url}`;
 };
 
-function HardwareManagedVideo({ src, poster, isActive, isMuted, volume = 1, filterCss = 'none', onLoadedMetadata, onWaiting, onPlaying, onVideoRef }) {
+const shouldMuteReelVideo = (item, isActive, reelsMuted, isResolvingTarget = false) => {
+  if (isResolvingTarget || !isActive || reelsMuted) return true;
+  if (item?.music_url && Number(item?.video_volume ?? 0) <= 0.01) return true;
+  return false;
+};
+
+function HardwareManagedVideo({ src, poster, isActive, isMuted, preloadAuto = false, volume = 1, filterCss = 'none', onLoadedMetadata, onLoadedData, onWaiting, onPlaying, onPause, onVideoRef }) {
   const videoRef = useRef(null);
   const retryCountRef = useRef(0);
   const stalledTimerRef = useRef(null);
@@ -102,6 +108,7 @@ function HardwareManagedVideo({ src, poster, isActive, isMuted, volume = 1, filt
     return () => {
       if (stalledTimerRef.current) clearTimeout(stalledTimerRef.current);
       if (video) {
+        video.muted = true;
         if (!video.paused) video.pause();
         video.removeAttribute('src');
         video.src = "";
@@ -112,14 +119,23 @@ function HardwareManagedVideo({ src, poster, isActive, isMuted, volume = 1, filt
   }, []);
 
   useEffect(() => {
-    if (videoRef.current) {
-      if (isActive && videoRef.current.paused) {
-        videoRef.current.play().catch(e => {
+    const video = videoRef.current;
+    if (!video) return;
+    // Imperatively sync muted because React does not always toggle live DOM .muted after mount
+    video.muted = Boolean(!isActive || isMuted);
+    if (video.readyState >= 2 && typeof onLoadedData === 'function') {
+      onLoadedData();
+    }
+    if (isActive) {
+      if (video.paused) {
+        video.play().catch(e => {
           if (e.name !== 'AbortError') console.warn('Auto-play prevented:', e);
         });
       }
+    } else {
+      if (!video.paused) video.pause();
     }
-  }, [isActive]);
+  }, [isActive, isMuted]);
 
   const handleError = (e) => {
     const video = e.target;
@@ -185,19 +201,21 @@ function HardwareManagedVideo({ src, poster, isActive, isMuted, volume = 1, filt
       disablePictureInPicture
       disableRemotePlayback
       onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); return false; }}
-      preload={isActive ? "auto" : "metadata"}
+      preload={isActive || preloadAuto ? "auto" : "metadata"}
       fetchpriority={isActive ? "high" : "low"}
       loop
       playsInline
       webkit-playsinline="true"
       x5-video-player-type="h5"
       x5-video-player-fullscreen="true"
-      muted={isMuted}
+      muted={Boolean(!isActive || isMuted)}
       poster={poster}
       autoPlay={isActive}
       onLoadedMetadata={onLoadedMetadata}
+      onLoadedData={onLoadedData}
       onWaiting={onWaiting}
       onPlaying={onPlaying}
+      onPause={onPause}
       onError={handleError}
       onStalled={handleStalled}
       onCanPlay={handleCanPlay}
@@ -285,7 +303,7 @@ const queueTelemetry = (url, event) => {
 };
 // ----------------------------------
 
-export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0, onClose, onDelete, adminData, allUsers = [], onNavigateToProfile, token, adminId, onRequireLogin, setActiveTab, onHashtagClick, onMentionClick }) { 
+export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0, pinnedClipId = '', isResolvingTarget = false, onActiveReelChange = null, onClose, onDelete, adminData, allUsers = [], onNavigateToProfile, token, adminId, onRequireLogin, setActiveTab, onHashtagClick, onMentionClick }) { 
   const { recordInteraction } = useAlgorithmMemory();
 
   // Algo view track
@@ -693,19 +711,38 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
   const currentPageKey = 'videos';
 
   const [activeReelIndex, setActiveReelIndex] = useState(() => {
-    if (initialIndex > 0) return initialIndex;
-    try {
-      const saved = sessionStorage.getItem('seen.ly_last_reel_idx');
-      if (saved !== null) return parseInt(saved, 10);
-    } catch(e) {}
-    return initialIndex || 0;
+    if (pinnedClipId && Array.isArray(fallbackData) && fallbackData.length > 0) {
+      const idx = fallbackData.findIndex(r => String(r?.id || r?._id || r?.$id || '') === String(pinnedClipId));
+      if (idx !== -1) return idx;
+    }
+    return Math.max(0, Number(initialIndex) || 0);
   });
+  const [readyVideoIds, setReadyVideoIds] = useState(() => new Set());
+  const suppressObserverUntilRef = useRef(0);
+  const hasUserInteractedRef = useRef(false);
+  const lastAppliedPinRef = useRef(String(pinnedClipId || ''));
+  const reelOrderSignature = reelItems.slice(0, 40).map(r => String(r?.id || r?._id || r?.$id || '')).join('|');
 
   useEffect(() => {
-    try {
-      sessionStorage.setItem('seen.ly_last_reel_idx', activeReelIndex.toString());
-    } catch(e) {}
-  }, [activeReelIndex]);
+    if (String(pinnedClipId || '') !== lastAppliedPinRef.current) {
+      lastAppliedPinRef.current = String(pinnedClipId || '');
+      hasUserInteractedRef.current = false;
+    }
+  }, [pinnedClipId]);
+
+  useEffect(() => {
+    if (isResolvingTarget) return;
+    const activeItem = reelItems[activeReelIndex];
+    if (!activeItem) return;
+    const activeId = String(activeItem?.id || activeItem?._id || activeItem?.$id || '');
+    // While locked to a deep-linked clip before user interaction, never emit a mismatched reel on async list reorder
+    if (!hasUserInteractedRef.current && pinnedClipId && activeId !== String(pinnedClipId)) {
+      return;
+    }
+    if (typeof onActiveReelChange === 'function') {
+      onActiveReelChange(activeReelIndex, activeItem);
+    }
+  }, [activeReelIndex, reelOrderSignature, isResolvingTarget, pinnedClipId]);
 
   const [reelsMuted, setReelsMuted] = useState(false);
   const [viewedCount, setViewedCount] = useState(0);
@@ -1116,10 +1153,42 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
     }
   }, [activeReelIndex, currentPageKey, reelItems, fallbackData]);
 
+  // Strict unmount cleanup: guarantee zero background video/audio ever leaks after leaving Clips
+  useEffect(() => {
+    return () => {
+      try {
+        Object.values(reelVideoRefs.current || {}).forEach((videoEl) => {
+          if (videoEl) {
+            videoEl.muted = true;
+            if (!videoEl.paused) videoEl.pause();
+          }
+        });
+      } catch (_) {}
+      try {
+        Object.values(reelSeenlyVideoRefs.current || {}).forEach((iframeEl) => {
+          if (iframeEl) {
+            postSeenlyVideoCommand(iframeEl, 'stopVideo');
+            syncSeenlyVideoPlaybackState(iframeEl, { shouldMute: true, shouldPlay: false });
+          }
+        });
+      } catch (_) {}
+      try {
+        if (reelMusicAudioRef.current) {
+          reelMusicAudioRef.current.muted = true;
+          reelMusicAudioRef.current.pause();
+          reelMusicAudioRef.current.removeAttribute('src');
+        }
+      } catch (_) {}
+    };
+  }, []);
+
   // Background Music Sync for Reels with attached music (with automatic edge proxy fallback)
   useEffect(() => {
-    if (currentPageKey !== 'videos') {
-      if (reelMusicAudioRef.current) reelMusicAudioRef.current.pause();
+    if (currentPageKey !== 'videos' || isResolvingTarget) {
+      if (reelMusicAudioRef.current) {
+        reelMusicAudioRef.current.pause();
+        reelMusicAudioRef.current.muted = true;
+      }
       return;
     }
 
@@ -1138,6 +1207,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
         }
       };
       if (audioEl.src !== musicUrl && !String(audioEl.src || '').includes(encodeURIComponent(musicUrl))) {
+        audioEl.pause();
         audioEl.src = musicUrl;
         audioEl.loop = true;
         try {
@@ -1148,11 +1218,13 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
       audioEl.volume = currentItem.music_volume !== undefined ? Number(currentItem.music_volume) : 1;
       audioEl.play().catch(() => {});
 
-      // Synchronize exact video time with song offset
+      // Synchronize exact video time with song offset and prevent original video audio bleed
       if (activeVideo) {
-        activeVideo.volume = currentItem.video_volume !== undefined ? Number(currentItem.video_volume) : 0;
+        const vidVol = currentItem.video_volume !== undefined ? Number(currentItem.video_volume) : 0;
+        activeVideo.volume = vidVol;
+        activeVideo.muted = vidVol <= 0.01 ? true : reelsMuted;
         const syncAudio = () => {
-          if (reelMusicAudioRef.current && !reelsMuted) {
+          if (reelMusicAudioRef.current && !reelsMuted && currentPageKey === 'videos' && !isResolvingTarget) {
             const offset = Number(currentItem.music_start_time) || 0;
             const targetTime = offset + activeVideo.currentTime;
             if (Math.abs(reelMusicAudioRef.current.currentTime - targetTime) > 0.4) {
@@ -1166,25 +1238,29 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
     } else {
       if (reelMusicAudioRef.current) {
         reelMusicAudioRef.current.pause();
+        reelMusicAudioRef.current.muted = true;
+        if (!musicUrl) {
+          try { reelMusicAudioRef.current.removeAttribute('src'); } catch (_) {}
+        }
       }
     }
-  }, [activeReelIndex, reelPaused, currentPageKey, reelsMuted, reelItems, fallbackData]);
+  }, [activeReelIndex, reelPaused, currentPageKey, reelsMuted, reelItems, fallbackData, isResolvingTarget]);
 
   useEffect(() => {
-    if (false) {
-      hasUnlockedVideoAudioRef.current = false;
-      return;
-    }
+    if (isResolvingTarget) return;
 
     const unlockAudio = () => {
       if (hasUnlockedVideoAudioRef.current) return;
       hasUnlockedVideoAudioRef.current = true;
       setReelsMuted(false);
+      if (reelPaused.has(activeReelIndex)) return;
 
+      const currentItem = (reelItems && reelItems[activeReelIndex]) || (fallbackData && fallbackData[activeReelIndex]);
       const activeVideo = reelVideoRefs.current[activeReelIndex];
       if (activeVideo) {
-        activeVideo.muted = false;
-        activeVideo.volume = 1;
+        const muteRawVideo = shouldMuteReelVideo(currentItem, true, false, isResolvingTarget);
+        activeVideo.muted = muteRawVideo;
+        activeVideo.volume = currentItem?.music_url ? (currentItem?.video_volume !== undefined ? Number(currentItem.video_volume) : 0) : 1;
         activeVideo.play().catch(() => {});
       }
 
@@ -1193,32 +1269,66 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
         syncSeenlyVideoPlaybackState(activeIframe, { shouldMute: false, shouldPlay: true });
       }
 
-      const currentItem = (reelItems && reelItems[activeReelIndex]) || (fallbackData && fallbackData[activeReelIndex]);
       if (currentItem?.music_url && reelMusicAudioRef.current) {
         reelMusicAudioRef.current.muted = false;
-        reelMusicAudioRef.current.volume = 1;
+        reelMusicAudioRef.current.volume = currentItem.music_volume !== undefined ? Number(currentItem.music_volume) : 1;
         reelMusicAudioRef.current.play().catch(() => {});
       }
     };
 
     window.addEventListener('pointerdown', unlockAudio, { passive: true });
     return () => window.removeEventListener('pointerdown', unlockAudio);
-  }, [currentPageKey, activeReelIndex, reelItems, fallbackData]);
+  }, [currentPageKey, activeReelIndex, reelItems, fallbackData, isResolvingTarget, reelPaused]);
 
   useEffect(() => {
-    if (!reelsContainerRef.current) return;
-    const targetIdx = initialIndex || 0;
-    const targetEl = reelsContainerRef.current.querySelector(`[data-reel-idx="${targetIdx}"]`);
-    if (targetEl) {
-      targetEl.scrollIntoView();
-      setActiveReelIndex(targetIdx);
+    const container = reelsContainerRef.current;
+    if (!container || !reelItems.length || isResolvingTarget) return;
+    const markUserScroll = () => {
+      if (Date.now() > suppressObserverUntilRef.current) {
+        hasUserInteractedRef.current = true;
+      }
+    };
+    const markImmediateIntent = () => {
+      suppressObserverUntilRef.current = 0;
+      hasUserInteractedRef.current = true;
+    };
+    container.addEventListener('wheel', markImmediateIntent, { passive: true });
+    container.addEventListener('touchmove', markImmediateIntent, { passive: true });
+    container.addEventListener('scroll', markUserScroll, { passive: true });
+    return () => {
+      container.removeEventListener('wheel', markImmediateIntent);
+      container.removeEventListener('touchmove', markImmediateIntent);
+      container.removeEventListener('scroll', markUserScroll);
+    };
+  }, [reelItems.length, isResolvingTarget]);
+
+  useEffect(() => {
+    const container = reelsContainerRef.current;
+    if (!container || !reelItems.length || isResolvingTarget) return;
+
+    let targetIdx = Math.min(Math.max(0, Number(initialIndex) || 0), reelItems.length - 1);
+    if (!hasUserInteractedRef.current && pinnedClipId) {
+      const pinIdx = reelItems.findIndex(r => String(r?.id || r?._id || r?.$id || '') === String(pinnedClipId));
+      if (pinIdx !== -1) targetIdx = pinIdx;
+    } else if (hasUserInteractedRef.current) {
+      return;
     }
-  }, [initialIndex, reelItems.length]);
+
+    suppressObserverUntilRef.current = Date.now() + 700;
+    setActiveReelIndex(targetIdx);
+    const frameHeight = container.clientHeight || window.innerHeight;
+    if (frameHeight > 0) {
+      container.scrollTop = targetIdx * frameHeight;
+    }
+    const targetEl = container.querySelector(`[data-reel-idx="${targetIdx}"]`);
+    if (targetEl) {
+      targetEl.scrollIntoView({ behavior: 'auto', block: 'start' });
+    }
+  }, [initialIndex, pinnedClipId, reelOrderSignature, reelItems.length, isResolvingTarget]);
 
   // Reels: IntersectionObserver for active reel detection + native video play/pause
   useEffect(() => {
-    if (currentPageKey !== 'videos') {
-      setActiveReelIndex(0);
+    if (currentPageKey !== 'videos' || isResolvingTarget) {
       return;
     }
     const container = reelsContainerRef.current;
@@ -1227,10 +1337,17 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
     if (!frames.length) return;
     const observer = new IntersectionObserver(
       (entries) => {
+        if (Date.now() < suppressObserverUntilRef.current) return;
         entries.forEach((entry) => {
           if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
             const idx = parseInt(entry.target.dataset.reelIdx, 10);
-            if (!isNaN(idx)) setActiveReelIndex(idx);
+            if (!isNaN(idx)) {
+              if (!hasUserInteractedRef.current && pinnedClipId) {
+                const entryId = String(reelItems[idx]?.id || reelItems[idx]?._id || reelItems[idx]?.$id || '');
+                if (entryId !== String(pinnedClipId)) return;
+              }
+              setActiveReelIndex(idx);
+            }
           }
         });
       },
@@ -1238,7 +1355,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
     );
     frames.forEach((f) => observer.observe(f));
     return () => observer.disconnect();
-  }, [currentPageKey, fallbackData.length]);
+  }, [currentPageKey, reelItems.length, reelOrderSignature, pinnedClipId, isResolvingTarget]);
 
   // God Mode Telemetry: Watch Time Tracker
   const watchStartTimeRef = useRef(Date.now());
@@ -1270,14 +1387,16 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
 
   // Sync play/pause strictly to activeReelIndex (using refs for performance)
   useEffect(() => {
-    if (currentPageKey !== 'videos') return;
+    const haltAll = currentPageKey !== 'videos' || isResolvingTarget;
 
-    // Pause/mute all non-active native videos via refs
+    // Pause/mute all non-active native videos via refs (or ALL when resolving/leaving)
     Object.entries(reelVideoRefs.current).forEach(([idxStr, videoEl]) => {
       const idx = Number(idxStr);
       if (!videoEl || Number.isNaN(idx)) return;
-      const isActive = idx === activeReelIndex;
-      videoEl.muted = isActive ? reelsMuted : true;
+      const item = reelItems[idx] || fallbackData[idx];
+      const isActive = !haltAll && idx === activeReelIndex;
+      videoEl.muted = shouldMuteReelVideo(item, isActive, reelsMuted, isResolvingTarget);
+      videoEl.volume = item?.music_url ? (item?.video_volume !== undefined ? Number(item.video_volume) : 0) : 1;
       if (isActive && !reelPaused.has(idx)) {
         if (videoEl.paused) {
           const playPromise = videoEl.play();
@@ -1289,9 +1408,11 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
             });
           }
         }
-      } else if (!isActive) {
+      } else {
         if (!videoEl.paused) videoEl.pause();
-        try { videoEl.currentTime = 0; } catch(e) {}
+        if (!isActive) {
+          try { videoEl.currentTime = 0; } catch(e) {}
+        }
       }
     });
 
@@ -1299,30 +1420,31 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
     Object.entries(reelSeenlyVideoRefs.current).forEach(([idxStr, iframeEl]) => {
       const idx = Number(idxStr);
       if (!iframeEl || Number.isNaN(idx)) return;
-      const isActive = idx === activeReelIndex;
+      const isActive = !haltAll && idx === activeReelIndex;
       if (isActive && !reelPaused.has(idx)) {
         syncSeenlyVideoPlaybackState(iframeEl, { shouldMute: reelsMuted, shouldPlay: true });
-      } else if (!isActive) {
+      } else {
         postSeenlyVideoCommand(iframeEl, 'stopVideo');
         syncSeenlyVideoPlaybackState(iframeEl, { shouldMute: true, shouldPlay: false });
       }
     });
-  }, [activeReelIndex, reelPaused, currentPageKey, reelsMuted]);
+  }, [activeReelIndex, reelPaused, currentPageKey, reelsMuted, isResolvingTarget, reelItems.length]);
 
   // Sync mute state to all native video elements in reels (using refs for performance)
   useEffect(() => {
-    if (currentPageKey !== 'videos') return;
+    const haltAll = currentPageKey !== 'videos' || isResolvingTarget;
     Object.entries(reelVideoRefs.current).forEach(([idxStr, videoEl]) => {
       const idx = Number(idxStr);
       if (!videoEl || Number.isNaN(idx)) return;
-      videoEl.muted = idx === activeReelIndex ? reelsMuted : true;
+      const item = reelItems[idx] || fallbackData[idx];
+      videoEl.muted = shouldMuteReelVideo(item, !haltAll && idx === activeReelIndex, reelsMuted, isResolvingTarget);
     });
     Object.entries(reelSeenlyVideoRefs.current).forEach(([idxStr, iframeEl]) => {
       const idx = Number(idxStr);
       if (!iframeEl || Number.isNaN(idx)) return;
-      syncSeenlyVideoAudioState(iframeEl, idx === activeReelIndex ? reelsMuted : true);
+      syncSeenlyVideoAudioState(iframeEl, (!haltAll && idx === activeReelIndex) ? reelsMuted : true);
     });
-  }, [reelsMuted, currentPageKey, activeReelIndex]);
+  }, [reelsMuted, currentPageKey, activeReelIndex, isResolvingTarget, reelItems.length]);
 
   const executeGesture = (action, item, videoRef, ytRef, idx, isSeenlyVideo, isPaused) => {
     if (!action || action === 'none') return;
@@ -1377,28 +1499,33 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
   };
 
   return (
-    <div style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, overflow: 'hidden', backgroundColor: '#000' }}>
-      <div className="reels-container" ref={reelsContainerRef} style={{ width: '100%', height: '100%', overflowY: isHUDEditMode ? 'hidden' : 'auto', background: '#000' }}>
-        {reelItems.length === 0 && (
-          <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100dvh', background: '#000', padding: '20px', zIndex: 999 }}>
-            <div style={{ width: '100%', height: '80%', background: '#222', borderRadius: '12px', animation: 'skeleton-pulse 1.5s infinite ease-in-out' }}></div>
+    <div style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, overflow: 'hidden', backgroundColor: '#0E0718' }}>
+      <div className="reels-container" ref={reelsContainerRef} style={{ width: '100%', height: '100%', overflowY: isHUDEditMode ? 'hidden' : 'auto', background: '#0E0718' }}>
+        {(reelItems.length === 0 || isResolvingTarget) && (
+          <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100dvh', background: 'radial-gradient(circle at top, #271042 0%, #0E0718 70%)', padding: '20px', zIndex: 999, position: 'relative' }}>
+            <div style={{ width: '100%', height: '80%', background: 'linear-gradient(135deg, rgba(58,18,94,0.55) 0%, rgba(18,7,32,0.85) 100%)', borderRadius: '18px', animation: 'skeleton-pulse 1.5s infinite ease-in-out', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: '12px' }}>
+              <div style={{ width: '44px', height: '44px', borderRadius: '9999px', border: '3px solid rgba(255,215,0,0.3)', borderTopColor: '#FFD700', animation: 'spin 0.8s linear infinite' }}></div>
+              <span style={{ color: 'rgba(255,255,255,0.85)', fontSize: '12px', fontWeight: 700, letterSpacing: '0.04em' }}>
+                {isResolvingTarget ? 'Opening shared clip...' : 'Loading clips...'}
+              </span>
+            </div>
             <div style={{ display: 'flex', marginTop: '16px', gap: '12px', alignItems: 'center' }}>
-              <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: '#222', animation: 'skeleton-pulse 1.5s infinite ease-in-out' }}></div>
+              <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'rgba(255,255,255,0.12)', animation: 'skeleton-pulse 1.5s infinite ease-in-out' }}></div>
               <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <div style={{ width: '60%', height: '14px', background: '#222', borderRadius: '4px', animation: 'skeleton-pulse 1.5s infinite ease-in-out' }}></div>
-                <div style={{ width: '40%', height: '14px', background: '#222', borderRadius: '4px', animation: 'skeleton-pulse 1.5s infinite ease-in-out' }}></div>
+                <div style={{ width: '60%', height: '14px', background: 'rgba(255,255,255,0.12)', borderRadius: '4px', animation: 'skeleton-pulse 1.5s infinite ease-in-out' }}></div>
+                <div style={{ width: '40%', height: '14px', background: 'rgba(255,255,255,0.12)', borderRadius: '4px', animation: 'skeleton-pulse 1.5s infinite ease-in-out' }}></div>
               </div>
             </div>
             <style>{`
               @keyframes skeleton-pulse {
                 0% { opacity: 1; }
-                50% { opacity: 0.4; }
+                50% { opacity: 0.5; }
                 100% { opacity: 1; }
               }
             `}</style>
           </div>
         )}
-        {reelItems.map((item, idx) => {
+        {!isResolvingTarget && reelItems.map((item, idx) => {
           const embed = getEmbedSource(item.video_url);
           const isSeenlyVideo = embed.type === 'seenly-video';
           const isSeenlySocial = embed.type === 'seenly';
@@ -1559,13 +1686,13 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                       }}
                       onLoad={(event) => {
                         const iframeEl = event.currentTarget;
-                        const shouldMute = isActive ? reelsMuted : true;
+                        const shouldMute = isActive && !isResolvingTarget ? reelsMuted : true;
                         syncSeenlyVideoPlaybackState(iframeEl, {
                           shouldMute,
-                          shouldPlay: isActive && !isPaused,
+                          shouldPlay: isActive && !isPaused && !isResolvingTarget,
                         });
                       }}
-                      src={`${embed.src}?autoplay=1&mute=${reelsMuted ? 1 : 0}&loop=1&playlist=${embed.id}&controls=0&modestbranding=1&rel=0&playsinline=1&iv_load_policy=3&fs=0&disablekb=1&vq=small&enablejsapi=1&origin=${window.location.origin}`}
+                      src={`${embed.src}?autoplay=${(isActive && !isResolvingTarget) ? 1 : 0}&mute=${(!isActive || reelsMuted || isResolvingTarget) ? 1 : 0}&loop=1&playlist=${embed.id}&controls=0&modestbranding=1&rel=0&playsinline=1&iv_load_policy=3&fs=0&disablekb=1&vq=small&enablejsapi=1&origin=${window.location.origin}`}
                       title={item.title}
                       frameBorder="0"
                       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -1585,7 +1712,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                 ) : isSeenlySocial ? (
                   (isActive || shouldWarm) ? (
                     <iframe
-                      src={`${embed.src}?autoplay=${isActive ? 1 : 0}`}
+                      src={`${embed.src}?autoplay=${isActive && !isResolvingTarget ? 1 : 0}`}
                       title={item.title}
                       frameBorder="0"
                       allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
@@ -1601,6 +1728,20 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                 ) : embed.type === 'video' && item.video_url ? (
                   (isActive || shouldWarm) ? (
                     <>
+                      {!readyVideoIds.has(String(item.id || item._id || idx)) && (
+                        <div
+                          className="reel-cover-fallback"
+                          style={{
+                            position: 'absolute',
+                            inset: 0,
+                            zIndex: 2,
+                            pointerEvents: 'none',
+                            background: item.cover_image_url
+                              ? `linear-gradient(180deg, rgba(14,7,24,0.25), rgba(14,7,24,0.75)), url(${resolveMediaUrl(item.cover_image_url)}) center/cover no-repeat`
+                              : 'radial-gradient(circle at center, #2D114A 0%, #12071F 70%)'
+                          }}
+                        />
+                      )}
                       <HardwareManagedVideo
                         onVideoRef={(el) => {
                           if (el) {
@@ -1610,8 +1751,9 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                           }
                         }}
                         src={resolveMediaUrl(item.video_url)}
-                        isActive={isActive}
-                        isMuted={reelsMuted}
+                        isActive={isActive && !isPaused && !isResolvingTarget}
+                        isMuted={shouldMuteReelVideo(item, isActive, reelsMuted, isResolvingTarget)}
+                        preloadAuto={Math.abs(idx - activeReelIndex) <= 1}
                         filterCss={item.filter_css || item.metadata?.filter_css || 'none'}
                         volume={item.music_url ? (item.video_volume !== undefined ? Number(item.video_volume) : 0) : 1}
                         poster={item.cover_image_url ? resolveMediaUrl(item.cover_image_url) : undefined}
@@ -1619,11 +1761,27 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                           const v = item.music_url ? (item.video_volume !== undefined ? Number(item.video_volume) : 0) : 1;
                           event.currentTarget.volume = v;
                         }}
+                        onLoadedData={() => {
+                          const vidKey = String(item.id || item._id || idx);
+                          setReadyVideoIds(prev => {
+                            if (prev.has(vidKey)) return prev;
+                            const next = new Set(prev);
+                            next.add(vidKey);
+                            return next;
+                          });
+                        }}
                         onWaiting={(e) => {
                           e.currentTarget.parentElement.classList.add('video-is-buffering');
                         }}
                         onPlaying={(e) => {
                           e.currentTarget.parentElement.classList.remove('video-is-buffering');
+                          const vidKey = String(item.id || item._id || idx);
+                          setReadyVideoIds(prev => {
+                            if (prev.has(vidKey)) return prev;
+                            const next = new Set(prev);
+                            next.add(vidKey);
+                            return next;
+                          });
                           setReelPaused(prev => {
                             if (!prev.has(idx)) return prev;
                             const next = new Set(prev);
@@ -2290,7 +2448,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
             <div className="grid grid-cols-2 gap-3 pt-3 border-t border-white/10">
               <button 
                 onClick={() => {
-                  const clipUrl = `${window.location.origin}?clip=${clipToShare._id || clipToShare.id}`;
+                  const clipUrl = `${window.location.origin}/clips?clip=${encodeURIComponent(clipToShare._id || clipToShare.id)}`;
                   navigator.clipboard?.writeText(clipUrl);
                   setIsCopiedLink(true);
                   if (navigator.vibrate) navigator.vibrate(30);
@@ -2311,7 +2469,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                     navigator.share({
                       title: clipToShare.title || 'Seenly Dance Clip',
                       text: clipToShare.caption || 'Watch this dance clip on Seenly!',
-                      url: `${window.location.origin}?clip=${clipToShare._id || clipToShare.id}`
+                      url: `${window.location.origin}/clips?clip=${encodeURIComponent(clipToShare._id || clipToShare.id)}`
                     }).catch(() => {});
                   }
                 }}

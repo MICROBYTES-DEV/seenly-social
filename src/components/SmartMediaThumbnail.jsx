@@ -13,6 +13,21 @@ const isVideoUrl = (url = '') => {
   return /\.(mp4|webm|mov|m4v|ogv)$/i.test(clean) || clean.includes('/video') || clean.includes('/reels/videos/');
 };
 
+const computeCanvasLuma = (ctx, width, height) => {
+  try {
+    const data = ctx.getImageData(0, 0, width, height).data;
+    let sum = 0;
+    let samples = 0;
+    for (let i = 0; i < data.length; i += 16) {
+      sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+      samples++;
+    }
+    return samples > 0 ? sum / samples : 255;
+  } catch (_) {
+    return 255;
+  }
+};
+
 const runNextExtraction = () => {
   if (isExtracting || extractQueue.length === 0) return;
   const { videoUrl, cb } = extractQueue.shift();
@@ -24,6 +39,7 @@ const runNextExtraction = () => {
   isExtracting = true;
 
   let finished = false;
+  let seekRetryDone = false;
   const video = document.createElement('video');
   video.muted = true;
   video.playsInline = true;
@@ -46,11 +62,12 @@ const runNextExtraction = () => {
     runNextExtraction();
   };
 
-  const timer = setTimeout(() => done(null), 3500);
+  const timer = setTimeout(() => done(null), 5500);
 
   video.onloadedmetadata = () => {
     try {
-      video.currentTime = Math.min(0.4, Math.max(0.1, (video.duration || 1) * 0.15));
+      const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 2.5;
+      video.currentTime = Math.min(1.4, Math.max(0.55, dur * 0.28));
     } catch (_) {
       done(null);
     }
@@ -67,7 +84,23 @@ const runNextExtraction = () => {
       canvas.height = Math.max(80, Math.round(h * scale));
       const ctx = canvas.getContext('2d', { alpha: false });
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+      const avgLuma = computeCanvasLuma(ctx, canvas.width, canvas.height);
+
+      // Avoid blank/black intro fade frames by sampling mid-clip once before falling back
+      if (avgLuma < 18 && !seekRetryDone) {
+        seekRetryDone = true;
+        const dur = Number.isFinite(video.duration) && video.duration > 1.2 ? video.duration : 4;
+        const deeperTime = Math.min(Math.max(1.8, dur * 0.55), Math.max(0.8, dur - 0.35));
+        if (Math.abs(deeperTime - video.currentTime) > 0.25) {
+          video.currentTime = deeperTime;
+          return;
+        }
+      }
+      if (avgLuma < 14) {
+        return done(null);
+      }
+
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
       done(dataUrl);
     } catch (_) {
       done(null);
@@ -84,7 +117,7 @@ const enqueueThumbnailExtraction = (videoUrl, cb) => {
     cb(extractedThumbCache.get(videoUrl));
     return;
   }
-  if (extractQueue.length < 10) {
+  if (extractQueue.length < 24) {
     extractQueue.push({ videoUrl, cb });
     runNextExtraction();
   }
@@ -114,7 +147,16 @@ export const SmartMediaThumbnail = ({
   );
 
   useEffect(() => {
-    if (rawImage || !effectiveVideo || extractedThumbCache.has(effectiveVideo)) return;
+    setLoadError(false);
+  }, [src, videoUrl]);
+
+  useEffect(() => {
+    const needsExtraction = (!rawImage || loadError) && Boolean(effectiveVideo);
+    if (!needsExtraction) return;
+    if (extractedThumbCache.has(effectiveVideo)) {
+      setCapturedThumb(extractedThumbCache.get(effectiveVideo));
+      return;
+    }
     // Skip background video decoding on low-RAM / Save-Data phones to keep UI smooth
     if (typeof navigator !== 'undefined' && ((navigator.deviceMemory && navigator.deviceMemory <= 2) || navigator.connection?.saveData)) {
       return;
@@ -124,23 +166,28 @@ export const SmartMediaThumbnail = ({
       if (active && thumb) setCapturedThumb(thumb);
     });
     return () => { active = false; };
-  }, [rawImage, effectiveVideo]);
+  }, [rawImage, effectiveVideo, loadError]);
 
-  const mediaUrl = rawImage || capturedThumb || '';
+  const mediaUrl = (!loadError && rawImage) || capturedThumb || '';
   const isVideo = Boolean(effectiveVideo);
 
   // Circle Shape Rendering (Clips / Stories)
   if (shape === 'circle') {
-    const hasValidImage = mediaUrl && !loadError;
-
-    if (hasValidImage) {
+    if (mediaUrl) {
       return (
         <img
           src={mediaUrl}
           alt={alt}
-          className="w-full h-full object-cover rounded-full block select-none"
-          loading="lazy"
-          onError={() => setLoadError(true)}
+          className="w-full h-full object-cover rounded-full block select-none bg-[#F3E8FF]"
+          loading="eager"
+          decoding="async"
+          onError={() => {
+            if (mediaUrl === rawImage) {
+              setLoadError(true);
+            } else {
+              setCapturedThumb(null);
+            }
+          }}
         />
       );
     }
@@ -150,8 +197,9 @@ export const SmartMediaThumbnail = ({
         <img 
           src={fallbackAvatar} 
           alt={creatorName || 'Avatar'} 
-          className="w-full h-full object-cover rounded-full block select-none"
-          loading="lazy"
+          className="w-full h-full object-cover rounded-full block select-none bg-[#F3E8FF]"
+          loading="eager"
+          decoding="async"
           onError={(e) => { 
             e.target.onerror = null;
             e.target.src = generateOfflineAvatar(creatorName || title || 'Clip');
