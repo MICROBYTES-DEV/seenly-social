@@ -303,7 +303,7 @@ const queueTelemetry = (url, event) => {
 };
 // ----------------------------------
 
-export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0, isResolvingTarget = false, onActiveReelChange = null, onClose, onDelete, adminData, allUsers = [], onNavigateToProfile, token, adminId, onRequireLogin, setActiveTab, onHashtagClick, onMentionClick }) { 
+export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0, pinnedClipId = '', isResolvingTarget = false, onActiveReelChange = null, onClose, onDelete, adminData, allUsers = [], onNavigateToProfile, token, adminId, onRequireLogin, setActiveTab, onHashtagClick, onMentionClick }) { 
   const { recordInteraction } = useAlgorithmMemory();
 
   // Algo view track
@@ -710,16 +710,39 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
   const reelItems = reels;
   const currentPageKey = 'videos';
 
-  const [activeReelIndex, setActiveReelIndex] = useState(() => Math.max(0, Number(initialIndex) || 0));
+  const [activeReelIndex, setActiveReelIndex] = useState(() => {
+    if (pinnedClipId && Array.isArray(fallbackData) && fallbackData.length > 0) {
+      const idx = fallbackData.findIndex(r => String(r?.id || r?._id || r?.$id || '') === String(pinnedClipId));
+      if (idx !== -1) return idx;
+    }
+    return Math.max(0, Number(initialIndex) || 0);
+  });
   const [readyVideoIds, setReadyVideoIds] = useState(() => new Set());
   const suppressObserverUntilRef = useRef(0);
+  const hasUserInteractedRef = useRef(false);
+  const lastAppliedPinRef = useRef(String(pinnedClipId || ''));
+  const reelOrderSignature = reelItems.slice(0, 40).map(r => String(r?.id || r?._id || r?.$id || '')).join('|');
+
+  useEffect(() => {
+    if (String(pinnedClipId || '') !== lastAppliedPinRef.current) {
+      lastAppliedPinRef.current = String(pinnedClipId || '');
+      hasUserInteractedRef.current = false;
+    }
+  }, [pinnedClipId]);
 
   useEffect(() => {
     if (isResolvingTarget) return;
-    if (typeof onActiveReelChange === 'function') {
-      onActiveReelChange(activeReelIndex, reelItems[activeReelIndex]);
+    const activeItem = reelItems[activeReelIndex];
+    if (!activeItem) return;
+    const activeId = String(activeItem?.id || activeItem?._id || activeItem?.$id || '');
+    // While locked to a deep-linked clip before user interaction, never emit a mismatched reel on async list reorder
+    if (!hasUserInteractedRef.current && pinnedClipId && activeId !== String(pinnedClipId)) {
+      return;
     }
-  }, [activeReelIndex, reelItems.length, isResolvingTarget]);
+    if (typeof onActiveReelChange === 'function') {
+      onActiveReelChange(activeReelIndex, activeItem);
+    }
+  }, [activeReelIndex, reelOrderSignature, isResolvingTarget, pinnedClipId]);
 
   const [reelsMuted, setReelsMuted] = useState(false);
   const [viewedCount, setViewedCount] = useState(0);
@@ -1258,15 +1281,50 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
   }, [currentPageKey, activeReelIndex, reelItems, fallbackData, isResolvingTarget, reelPaused]);
 
   useEffect(() => {
-    if (!reelsContainerRef.current || !reelItems.length || isResolvingTarget) return;
-    const targetIdx = Math.min(Math.max(0, Number(initialIndex) || 0), reelItems.length - 1);
-    suppressObserverUntilRef.current = Date.now() + 350;
+    const container = reelsContainerRef.current;
+    if (!container || !reelItems.length || isResolvingTarget) return;
+    const markUserScroll = () => {
+      if (Date.now() > suppressObserverUntilRef.current) {
+        hasUserInteractedRef.current = true;
+      }
+    };
+    const markImmediateIntent = () => {
+      suppressObserverUntilRef.current = 0;
+      hasUserInteractedRef.current = true;
+    };
+    container.addEventListener('wheel', markImmediateIntent, { passive: true });
+    container.addEventListener('touchmove', markImmediateIntent, { passive: true });
+    container.addEventListener('scroll', markUserScroll, { passive: true });
+    return () => {
+      container.removeEventListener('wheel', markImmediateIntent);
+      container.removeEventListener('touchmove', markImmediateIntent);
+      container.removeEventListener('scroll', markUserScroll);
+    };
+  }, [reelItems.length, isResolvingTarget]);
+
+  useEffect(() => {
+    const container = reelsContainerRef.current;
+    if (!container || !reelItems.length || isResolvingTarget) return;
+
+    let targetIdx = Math.min(Math.max(0, Number(initialIndex) || 0), reelItems.length - 1);
+    if (!hasUserInteractedRef.current && pinnedClipId) {
+      const pinIdx = reelItems.findIndex(r => String(r?.id || r?._id || r?.$id || '') === String(pinnedClipId));
+      if (pinIdx !== -1) targetIdx = pinIdx;
+    } else if (hasUserInteractedRef.current) {
+      return;
+    }
+
+    suppressObserverUntilRef.current = Date.now() + 700;
     setActiveReelIndex(targetIdx);
-    const targetEl = reelsContainerRef.current.querySelector(`[data-reel-idx="${targetIdx}"]`);
+    const frameHeight = container.clientHeight || window.innerHeight;
+    if (frameHeight > 0) {
+      container.scrollTop = targetIdx * frameHeight;
+    }
+    const targetEl = container.querySelector(`[data-reel-idx="${targetIdx}"]`);
     if (targetEl) {
       targetEl.scrollIntoView({ behavior: 'auto', block: 'start' });
     }
-  }, [initialIndex, reelItems.length, isResolvingTarget]);
+  }, [initialIndex, pinnedClipId, reelOrderSignature, reelItems.length, isResolvingTarget]);
 
   // Reels: IntersectionObserver for active reel detection + native video play/pause
   useEffect(() => {
@@ -1283,7 +1341,13 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
         entries.forEach((entry) => {
           if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
             const idx = parseInt(entry.target.dataset.reelIdx, 10);
-            if (!isNaN(idx)) setActiveReelIndex(idx);
+            if (!isNaN(idx)) {
+              if (!hasUserInteractedRef.current && pinnedClipId) {
+                const entryId = String(reelItems[idx]?.id || reelItems[idx]?._id || reelItems[idx]?.$id || '');
+                if (entryId !== String(pinnedClipId)) return;
+              }
+              setActiveReelIndex(idx);
+            }
           }
         });
       },
@@ -1291,7 +1355,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
     );
     frames.forEach((f) => observer.observe(f));
     return () => observer.disconnect();
-  }, [currentPageKey, reelItems.length, isResolvingTarget]);
+  }, [currentPageKey, reelItems.length, reelOrderSignature, pinnedClipId, isResolvingTarget]);
 
   // God Mode Telemetry: Watch Time Tracker
   const watchStartTimeRef = useRef(Date.now());

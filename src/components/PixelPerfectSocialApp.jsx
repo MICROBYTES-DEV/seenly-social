@@ -3097,6 +3097,11 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               allReelsFull
             } 
             initialIndex={activeStoryIndex}
+            pinnedClipId={
+              viewingMedia === 'search' || viewingMedia === 'recommendation' || viewingMedia === 'status'
+                ? ''
+                : (requestedClipId || activeClipIdRef.current || '')
+            }
             isResolvingTarget={Boolean(requestedClipId)}
             onActiveReelChange={(idx, reelObj) => {
               if (idx !== activeStoryIndex) setActiveStoryIndex(idx);
