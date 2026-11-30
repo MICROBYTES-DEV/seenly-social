@@ -212,24 +212,35 @@ export async function onRequestPost(context) {
     const sbKey = env?.SUPABASE_SERVICE_ROLE_KEY || env?.VITE_SUPABASE_ANON_KEY || '';
     const apiUrl = env?.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 
-    // 1. Load target DB row from Supabase `collections`
+    // 1. Load target DB row from Supabase `collections` or `public.posts`
     let dbDoc = null;
     let foundCollection = collectionType;
     if (sbUrl && sbKey) {
-      const fetchRes = await fetch(
-        `${sbUrl}/rest/v1/collections?select=id,collection_name,document&id=eq.${encodeURIComponent(itemId)}&limit=1`,
-        {
-          headers: {
-            apikey: sbKey,
-            Authorization: `Bearer ${sbKey}`,
-          },
-        }
-      );
-      if (fetchRes.ok) {
-        const rows = await fetchRes.json().catch(() => []);
+      const [collRes, postRes] = await Promise.all([
+        fetch(
+          `${sbUrl}/rest/v1/collections?select=id,collection_name,document&id=eq.${encodeURIComponent(itemId)}&limit=1`,
+          { headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` } }
+        ),
+        fetch(
+          `${sbUrl}/rest/v1/posts?select=id,kind,author_id,author_handle,media_url,cover_url,storage_key&id=eq.${encodeURIComponent(itemId)}&limit=1`,
+          { headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` } }
+        )
+      ]);
+      if (collRes.ok) {
+        const rows = await collRes.json().catch(() => []);
         if (Array.isArray(rows) && rows[0]?.document) {
           dbDoc = rows[0].document;
           foundCollection = rows[0].collection_name || collectionType;
+        }
+      }
+      if (postRes.ok) {
+        const pRows = await postRes.json().catch(() => []);
+        if (Array.isArray(pRows) && pRows[0]) {
+          const p = pRows[0];
+          dbDoc = dbDoc ? { ...p, ...dbDoc } : p;
+          if (!dbDoc.collection_name && (p.kind === 'clip' || p.kind === 'reel')) {
+            foundCollection = 'reels';
+          }
         }
       }
     }
@@ -302,7 +313,7 @@ export async function onRequestPost(context) {
         }
       });
     }
-    if (caller.isAdmin && Array.isArray(body?.mediaUrls)) {
+    if ((caller.isAdmin || isAuthorized) && Array.isArray(body?.mediaUrls)) {
       body.mediaUrls.forEach(u => {
         if (typeof u === 'string' && u.trim()) rawUrls.add(u.trim());
       });
@@ -377,23 +388,26 @@ export async function onRequestPost(context) {
       }
     }
 
-    // 5. Permanently delete DB row from Supabase `collections`
+    // 5. Permanently delete DB rows from Supabase `collections`, `posts`, `media_objects`, `post_hashtags` & related tables
     let supabaseDeleted = false;
     if (sbUrl && sbKey) {
-      const delRes = await fetch(
-        `${sbUrl}/rest/v1/collections?id=eq.${encodeURIComponent(itemId)}`,
-        {
-          method: 'DELETE',
-          headers: {
-            apikey: sbKey,
-            Authorization: `Bearer ${sbKey}`,
-            Prefer: 'return=representation',
-          },
-        }
-      );
-      supabaseDeleted = delRes.ok;
+      const sbHeaders = {
+        apikey: sbKey,
+        Authorization: `Bearer ${sbKey}`,
+        Prefer: 'return=representation',
+      };
+      const [delCollRes, delPostRes] = await Promise.all([
+        fetch(`${sbUrl}/rest/v1/collections?id=eq.${encodeURIComponent(itemId)}`, { method: 'DELETE', headers: sbHeaders }),
+        fetch(`${sbUrl}/rest/v1/posts?id=eq.${encodeURIComponent(itemId)}`, { method: 'DELETE', headers: sbHeaders }),
+        fetch(`${sbUrl}/rest/v1/media_objects?post_id=eq.${encodeURIComponent(itemId)}`, { method: 'DELETE', headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` } }),
+        fetch(`${sbUrl}/rest/v1/post_hashtags?post_id=eq.${encodeURIComponent(itemId)}`, { method: 'DELETE', headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` } }),
+        fetch(`${sbUrl}/rest/v1/likes?post_id=eq.${encodeURIComponent(itemId)}`, { method: 'DELETE', headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` } }),
+        fetch(`${sbUrl}/rest/v1/comments?post_id=eq.${encodeURIComponent(itemId)}`, { method: 'DELETE', headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` } }),
+        fetch(`${sbUrl}/rest/v1/saves?post_id=eq.${encodeURIComponent(itemId)}`, { method: 'DELETE', headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` } }),
+      ]);
+      supabaseDeleted = delCollRes.ok || delPostRes.ok;
 
-      // Also clean up related comments / saved entries referencing this item
+      // Also clean up related comments / saved entries / news / reels in `collections`
       await Promise.allSettled([
         fetch(`${sbUrl}/rest/v1/collections?collection_name=in.(reel_comments,saved_reels,interactions)&or=(document->>reel_id.eq.${encodeURIComponent(itemId)},document->>target_id.eq.${encodeURIComponent(itemId)})`, {
           method: 'DELETE',

@@ -1,6 +1,7 @@
 import { auth } from '../firebase';
 import { supabase } from '../supabase';
 import { isFounderEmail } from './adminAuth';
+import { realtimeSyncService } from '../services/realtimeSyncService';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 const EDGE_FALLBACK_ORIGINS = [
@@ -9,28 +10,45 @@ const EDGE_FALLBACK_ORIGINS = [
 ];
 
 const DELETED_SESSION_KEY = 'SEENLY_RECENTLY_DELETED_IDS';
+const DELETED_TOMBSTONE_KEY = 'SEENLY_DELETED_TOMBSTONES_V1';
 
 export function recordRecentlyDeletedId(id) {
   if (!id) return;
+  const cleanId = String(id);
+  const now = Date.now();
   try {
-    const now = Date.now();
     const raw = JSON.parse(sessionStorage.getItem(DELETED_SESSION_KEY) || '{}');
     const clean = {};
     for (const [k, ts] of Object.entries(raw)) {
-      if (now - Number(ts) < 3 * 60 * 1000) clean[k] = ts;
+      if (now - Number(ts) < 24 * 60 * 60 * 1000) clean[k] = ts;
     }
-    clean[String(id)] = now;
+    clean[cleanId] = now;
     sessionStorage.setItem(DELETED_SESSION_KEY, JSON.stringify(clean));
+  } catch (_) {}
+  try {
+    const rawLs = JSON.parse(localStorage.getItem(DELETED_TOMBSTONE_KEY) || '{}');
+    const cleanLs = {};
+    for (const [k, ts] of Object.entries(rawLs)) {
+      if (now - Number(ts) < 7 * 24 * 60 * 60 * 1000) cleanLs[k] = ts;
+    }
+    cleanLs[cleanId] = now;
+    localStorage.setItem(DELETED_TOMBSTONE_KEY, JSON.stringify(cleanLs));
   } catch (_) {}
 }
 
 export function getRecentlyDeletedIdsSet() {
   const set = new Set();
+  const now = Date.now();
   try {
-    const now = Date.now();
     const raw = JSON.parse(sessionStorage.getItem(DELETED_SESSION_KEY) || '{}');
     for (const [k, ts] of Object.entries(raw)) {
-      if (now - Number(ts) < 3 * 60 * 1000) set.add(String(k));
+      if (now - Number(ts) < 24 * 60 * 60 * 1000) set.add(String(k));
+    }
+  } catch (_) {}
+  try {
+    const rawLs = JSON.parse(localStorage.getItem(DELETED_TOMBSTONE_KEY) || '{}');
+    for (const [k, ts] of Object.entries(rawLs)) {
+      if (now - Number(ts) < 7 * 24 * 60 * 60 * 1000) set.add(String(k));
     }
   } catch (_) {}
   return set;
@@ -216,12 +234,27 @@ export async function permanentlyDeleteMediaItem({
     }
   } catch (_) {}
 
-  // 3. Fallback Supabase delete if Edge wasn't deployed yet on current host and caller is verified client-side
+  // 3. Authoritative Supabase cleanup (`collections` + `posts` + `media_objects` + `post_hashtags` + Supabase storage)
   let sbDeleted = edgeSucceeded;
-  if (!edgeSucceeded && canUserDeleteItem(item || { author_id: adminId }, adminId, adminData)) {
+  if (canUserDeleteItem(item || { author_id: adminId }, adminId, adminData)) {
     try {
-      const { error } = await supabase.from('collections').delete().eq('id', cleanId);
-      if (!error) sbDeleted = true;
+      const [delColl, delPost] = await Promise.all([
+        supabase.from('collections').delete().eq('id', cleanId),
+        supabase.from('posts').delete().eq('id', cleanId),
+        supabase.from('media_objects').delete().eq('post_id', cleanId),
+        supabase.from('post_hashtags').delete().eq('post_id', cleanId)
+      ]);
+      if (!delColl.error || !delPost.error) sbDeleted = true;
+
+      // Also clean Supabase Storage files if Edge didn't run
+      if (!edgeSucceeded && mediaUrls.length > 0) {
+        for (const u of mediaUrls) {
+          const m = String(u).match(/\/storage\/v1\/object\/public\/([^/]+)\/(.+?)(?:\?|#|$)/i);
+          if (m) {
+            await supabase.storage.from(m[1]).remove([decodeURIComponent(m[2])]).catch(() => {});
+          }
+        }
+      }
     } catch (_) {}
   }
 
@@ -231,6 +264,7 @@ export async function permanentlyDeleteMediaItem({
 
   recordRecentlyDeletedId(cleanId);
   purgeItemFromLocalCaches(cleanId);
+  realtimeSyncService.broadcastMirror('delete_item', { id: cleanId, itemType: type });
   return {
     success: true,
     id: cleanId,

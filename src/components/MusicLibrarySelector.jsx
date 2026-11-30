@@ -115,6 +115,8 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
   const audioRef = useRef(new Audio());
   const debounceTimerRef = useRef(null);
   const infiniteScrollSentinelRef = useRef(null);
+  const searchCacheRef = useRef(new Map());
+  const latestFetchSeqRef = useRef(0);
 
   useEffect(() => { sessionStorage.setItem('music_lib_loop', loopMode); }, [loopMode]);
 
@@ -311,8 +313,21 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
     setEditingPinTrack(null);
   };
 
-  // Multi-Engine Fetch with Robust JioSaavn, iTunes, Audius & DB
+  // Multi-Engine Fetch with Fast Caching, Seq Guard, JioSaavn, iTunes, Audius & DB
   const fetchAllMusic = useCallback(async (query = '', categoryId = 'all', append = false) => {
+    const reqSeq = ++latestFetchSeqRef.current;
+    const rawQuery = query.trim();
+    const cacheKey = `${categoryId}::${rawQuery.toLowerCase()}`;
+
+    if (!append && categoryId !== 'favorites') {
+      const cached = searchCacheRef.current.get(cacheKey);
+      if (cached && Date.now() - cached.ts < 120000 && cached.tracks.length > 0) {
+        setTracks(cached.tracks);
+        setIsLoading(false);
+        return;
+      }
+    }
+
     setIsLoading(true);
     if (!append) {
       setDisplayLimit(25); // Reset page limit only on fresh search
@@ -328,16 +343,15 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
     }
 
     const activeCat = CATEGORIES.find(c => c.id === categoryId);
-    const rawQuery = query.trim();
     // For append, optionally append a random letter/number to mix up generic queries if no raw query
     const randomize = append && !rawQuery ? ` ${Math.random().toString(36).substring(2, 4)}` : '';
     
     let baseSaavnQuery = activeCat ? activeCat.query : 'Bhojpuri Bollywood Hindi Hits 2025';
     let baseAudiusQuery = activeCat?.id === 'bhojpuri' ? 'bhojpuri' : activeCat?.id === 'edm' ? 'dance' : activeCat?.id === 'lofi' ? 'chill' : activeCat?.id === 'remix' ? 'remix' : 'trending';
-    let baseItunesQuery = 'Top Trending Hits Bollywood English Pop';
+    let baseItunesQuery = activeCat?.query || 'Bollywood Trending Hits';
 
     if (categoryId === 'all' && !rawQuery) {
-      // Diverse mix for 'All' category (Saavn + Audius)
+      // Diverse mix for 'All' category (Saavn + iTunes + Audius)
       const mixOptions = ['Bhojpuri Hits', 'Bollywood 2025', 'Punjabi Hits', 'Trending Hindi 2025', 'Haryanvi Hits'];
       baseSaavnQuery = mixOptions[Math.floor(Math.random() * mixOptions.length)];
       baseAudiusQuery = 'trending';
@@ -357,13 +371,13 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
     const itunesOffset = append ? Math.floor(Math.random() * 200) + 50 : 0;
     const audiusOffset = append ? Math.floor(Math.random() * 100) + 30 : 0;
 
-    // PARALLEL CONCURRENT FETCH ACROSS STABLE ENGINES (ULTRA FAST < 300ms)
+    // PARALLEL CONCURRENT FETCH ACROSS STABLE ENGINES (Fast 3.8s timeout per mirror so one slow engine never blocks UI)
     const [saavnResult, remixResult, audiusResult, itunesResult, dbResult] = await Promise.allSettled([
       // 1. ENGINE 1: JioSaavn Full-Length HD (Active in All categories EXCEPT 30s Songs)
       (async () => {
         if (categoryId === 'saved' || categoryId === '30s') return [];
         try {
-          const sJson = await fetchSafeJson(`https://saavn-api-eight.vercel.app/api/search/songs?query=${encodeURIComponent(saavnSearchTerm)}&page=${saavnPage}&limit=40`, 6500);
+          const sJson = await fetchSafeJson(`https://saavn-api-eight.vercel.app/api/search/songs?query=${encodeURIComponent(saavnSearchTerm)}&page=${saavnPage}&limit=35`, 3800);
           const sResults = sJson?.data?.results || sJson?.results || [];
           if (Array.isArray(sResults) && sResults.length > 0) {
             return sResults.map(s => {
@@ -395,7 +409,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
         if (categoryId === 'saved' || categoryId === '30s') return [];
         const remixQuery = rawQuery ? `${rawQuery} Remix` : (categoryId === 'remix' ? 'DJ Remix' : 'Viral Mashup Hindi');
         try {
-          const rJson = await fetchSafeJson(`https://saavn-api-eight.vercel.app/api/search/songs?query=${encodeURIComponent(remixQuery)}&page=${saavnPage}&limit=30`, 6500);
+          const rJson = await fetchSafeJson(`https://saavn-api-eight.vercel.app/api/search/songs?query=${encodeURIComponent(remixQuery)}&page=${saavnPage}&limit=25`, 3800);
           const rResults = rJson?.data?.results || rJson?.results || [];
           if (Array.isArray(rResults) && rResults.length > 0) {
             return rResults.map(s => {
@@ -422,11 +436,11 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
         return [];
       })(),
 
-      // 3. ENGINE 3: Audius Web3 Open Protocol (Active in All categories EXCEPT 30s Songs)
+      // 3. ENGINE 3: Audius Web3 Open Protocol
       (async () => {
         if (categoryId === 'saved' || categoryId === '30s') return [];
         try {
-          const aJson = await fetchSafeJson(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(audiusTerm)}&app_name=SEENLY_SOCIAL&limit=35&offset=${audiusOffset}`, 6500);
+          const aJson = await fetchSafeJson(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(audiusTerm)}&app_name=SEENLY_SOCIAL&limit=25&offset=${audiusOffset}`, 3800);
           if (Array.isArray(aJson?.data) && aJson.data.length > 0) {
             return aJson.data.map(t => {
               const tid = t.id || t.track_id;
@@ -447,11 +461,12 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
         return [];
       })(),
 
-      // 4. ENGINE 4: Apple iTunes 30s Catalog (Active ONLY in 30s Songs category)
+      // 4. ENGINE 4: Apple iTunes India Catalog (Ultra-fast CDN — active on Search & All & 30s!)
       (async () => {
-        if (categoryId !== '30s') return [];
+        if (categoryId === 'saved' || categoryId === 'favorites') return [];
+        if (!rawQuery && categoryId !== '30s' && categoryId !== 'all') return [];
         try {
-          const itJson = await fetchSafeJson(`https://itunes.apple.com/search?term=${encodeURIComponent(itunesSearchTerm)}&country=in&entity=song&limit=50&offset=${itunesOffset}`, 6500);
+          const itJson = await fetchSafeJson(`https://itunes.apple.com/search?term=${encodeURIComponent(itunesSearchTerm)}&country=in&entity=song&limit=35&offset=${itunesOffset}`, 3800);
           const rawItunes = itJson?.results || [];
 
           return rawItunes.map(t => ({
@@ -462,7 +477,7 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
             cover_image_url: (t.artworkUrl100 || '').replace('100x100', '480x480'),
             duration: 30,
             source: 'itunes',
-            source_label: '30s Preview',
+            source_label: 'Instant Preview',
             is_full_length: false
           })).filter(t => !!t.audio_url);
         } catch (e) {
@@ -470,16 +485,17 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
         }
       })(),
 
-      // 5. ENGINE 5: Supabase Curated / Saved Library & Admin Pinned Tracks (Zero 404s)
+      // 5. ENGINE 5: Supabase Curated / Saved Library & Admin Pinned Tracks (Searches title OR artist)
       (async () => {
         try {
           let sbQuery = supabase
             .from('saved_music')
             .select('id, track_id, title, artist, audio_url, cover_url')
             .order('created_at', { ascending: false })
-            .limit(30);
+            .limit(35);
           if (rawQuery) {
-            sbQuery = sbQuery.ilike('title', `%${rawQuery}%`);
+            const qClean = rawQuery.replace(/[,%()]/g, ' ').trim();
+            if (qClean) sbQuery = sbQuery.or(`title.ilike.%${qClean}%,artist.ilike.%${qClean}%`);
           }
           const { data: dbData } = await sbQuery;
           const mappedSaved = Array.isArray(dbData)
@@ -552,7 +568,16 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
       }
     });
 
-    const finalNewTracks = rankedList;
+    const finalNewTracks = rawQuery
+      ? [...rankedList].sort((a, b) => {
+          const q = rawQuery.toLowerCase();
+          const aExact = `${a.title} ${a.artist}`.toLowerCase().includes(q) ? 1 : 0;
+          const bExact = `${b.title} ${b.artist}`.toLowerCase().includes(q) ? 1 : 0;
+          return bExact - aExact;
+        })
+      : rankedList;
+
+    if (reqSeq !== latestFetchSeqRef.current) return;
 
     if (append) {
       setTracks(prev => {
@@ -561,6 +586,9 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
         return [...prev, ...filteredNew];
       });
     } else {
+      if (finalNewTracks.length > 0 && categoryId !== 'favorites') {
+        searchCacheRef.current.set(cacheKey, { ts: Date.now(), tracks: finalNewTracks });
+      }
       setTracks(finalNewTracks);
     }
     

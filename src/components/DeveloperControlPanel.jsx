@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../supabase';
 import { featureStorageService } from '../services/featureStorageService';
+import { realtimeSyncService } from '../services/realtimeSyncService';
 import { uploadMediaToAppwrite } from '../utils/appwriteClient';
 import { buildCreatorIdentity, getPreferredCreatorMode } from '../utils/creatorIdentity';
 import { 
@@ -593,6 +594,7 @@ export default function DeveloperControlPanel({ token: propToken, onComplete }) 
     window.dispatchEvent(new CustomEvent('pyqSettingsUpdated', { detail: { enabled: payload.pyq_enabled } }));
     window.dispatchEvent(new Event('smokeThemeUpdated'));
     window.dispatchEvent(new CustomEvent('siteSettingsUpdated', { detail: payload }));
+    realtimeSyncService.broadcastMirror('settings_updated', { settings: payload });
     return sbSaved;
   };
 

@@ -1093,8 +1093,30 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
   const reelSeenlyVideoRefs = useRef({});
   const hasUnlockedVideoAudioRef = useRef(false);
   const reelMusicAudioRef = useRef(new Audio());
+  const audioPreloadCacheRef = useRef(new Map());
 
-  // Background Music Sync for Reels with attached music
+  // Preload next 2 music tracks in background so music-attached clips start with zero buffer delay
+  useEffect(() => {
+    if (currentPageKey !== 'videos') return;
+    const list = (reelItems && reelItems.length > 0) ? reelItems : fallbackData;
+    for (let offset = 1; offset <= REEL_PRELOAD_AHEAD; offset++) {
+      const nextUrl = list?.[activeReelIndex + offset]?.music_url;
+      if (nextUrl && !audioPreloadCacheRef.current.has(nextUrl)) {
+        try {
+          const preAudio = new Audio();
+          preAudio.preload = 'auto';
+          preAudio.src = nextUrl;
+          audioPreloadCacheRef.current.set(nextUrl, preAudio);
+          if (audioPreloadCacheRef.current.size > 10) {
+            const firstKey = audioPreloadCacheRef.current.keys().next().value;
+            audioPreloadCacheRef.current.delete(firstKey);
+          }
+        } catch (_) {}
+      }
+    }
+  }, [activeReelIndex, currentPageKey, reelItems, fallbackData]);
+
+  // Background Music Sync for Reels with attached music (with automatic edge proxy fallback)
   useEffect(() => {
     if (currentPageKey !== 'videos') {
       if (reelMusicAudioRef.current) reelMusicAudioRef.current.pause();
@@ -1107,16 +1129,24 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
     const activeVideo = reelVideoRefs.current[activeReelIndex];
 
     if (musicUrl && !isPaused && !reelsMuted) {
-      if (reelMusicAudioRef.current.src !== musicUrl) {
-        reelMusicAudioRef.current.src = musicUrl;
-        reelMusicAudioRef.current.loop = true;
+      const audioEl = reelMusicAudioRef.current;
+      audioEl.preload = 'auto';
+      audioEl.onerror = () => {
+        if (!String(audioEl.src || '').includes('/api/media/audio-proxy') && musicUrl.startsWith('http')) {
+          audioEl.src = `/api/media/audio-proxy?url=${encodeURIComponent(musicUrl)}`;
+          audioEl.play().catch(() => {});
+        }
+      };
+      if (audioEl.src !== musicUrl && !String(audioEl.src || '').includes(encodeURIComponent(musicUrl))) {
+        audioEl.src = musicUrl;
+        audioEl.loop = true;
         try {
-          reelMusicAudioRef.current.currentTime = Number(currentItem.music_start_time) || 0;
+          audioEl.currentTime = Number(currentItem.music_start_time) || 0;
         } catch (e) {}
       }
-      reelMusicAudioRef.current.muted = false;
-      reelMusicAudioRef.current.volume = currentItem.music_volume !== undefined ? Number(currentItem.music_volume) : 1;
-      reelMusicAudioRef.current.play().catch(() => {});
+      audioEl.muted = false;
+      audioEl.volume = currentItem.music_volume !== undefined ? Number(currentItem.music_volume) : 1;
+      audioEl.play().catch(() => {});
 
       // Synchronize exact video time with song offset
       if (activeVideo) {
@@ -1183,7 +1213,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
       targetEl.scrollIntoView();
       setActiveReelIndex(targetIdx);
     }
-  }, [initialIndex]);
+  }, [initialIndex, reelItems.length]);
 
   // Reels: IntersectionObserver for active reel detection + native video play/pause
   useEffect(() => {
