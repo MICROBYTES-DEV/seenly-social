@@ -273,6 +273,18 @@ const SeenlyClipsIcon = ({ size = 24, className = '', isActive = false }) => (
   </div>
 );
 
+const extractClipIdFromLocation = () => {
+  if (typeof window === 'undefined') return '';
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const qId = params.get('clip') || params.get('reel') || params.get('clipId') || params.get('reelId');
+    if (qId && qId.trim()) return qId.trim();
+    const match = (window.location.pathname || '').match(/^\/(?:clips|reels|stories)\/([^/?#]+)/i);
+    if (match && match[1]) return decodeURIComponent(match[1]).trim();
+  } catch (_) {}
+  return '';
+};
+
 export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMode }) {
   const { rankFeed, recordInteraction, recordTagClick } = useAlgorithmMemory();
   const isFakeOrDemoAvatar = (url) => {
@@ -324,7 +336,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         });
         return 'home';
       }
-      if (['stories', 'clips', 'reels'].includes(tabParam) || path === '/clips' || path === '/reels' || path === '/stories') return 'clips';
+      if (['stories', 'clips', 'reels'].includes(tabParam) || path === '/clips' || path.startsWith('/clips/') || path === '/reels' || path.startsWith('/reels/') || path === '/stories' || Boolean(extractClipIdFromLocation())) return 'clips';
       if (['messages', 'chat', 'chats'].includes(tabParam) || path === '/messages' || path === '/chat') {
         const hasAuth = Boolean(localStorage.getItem('adminToken') && localStorage.getItem('adminId'));
         return hasAuth ? 'messages' : 'home';
@@ -352,16 +364,30 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       const url = new URL(window.location.href);
       const currentPath = url.pathname.replace(/\/+$/, '').toLowerCase() || '/';
       const targetPath = activeTab === 'home' ? '/' : `/${activeTab}`;
+      if (activeTab === 'clips') {
+        const clipFromLoc = extractClipIdFromLocation();
+        if (clipFromLoc && !url.searchParams.get('clip')) {
+          url.searchParams.set('clip', clipFromLoc);
+        }
+        url.searchParams.delete('reel');
+        url.searchParams.delete('clipId');
+        url.searchParams.delete('reelId');
+      } else {
+        url.searchParams.delete('clip');
+        url.searchParams.delete('reel');
+        url.searchParams.delete('clipId');
+        url.searchParams.delete('reelId');
+      }
       if (activeTab === 'home') {
         url.searchParams.delete('tab');
-        if (currentPath !== '/' || window.location.search.includes('tab=')) {
+        if (currentPath !== '/' || window.location.search.includes('tab=') || window.location.search.includes('clip=')) {
           window.history.pushState({ tab: 'home' }, '', '/' + (url.search || ''));
         } else if (!window.history.state?.tab) {
           window.history.replaceState({ tab: 'home' }, '', '/' + (url.search || ''));
         }
       } else {
         url.searchParams.delete('tab');
-        if (currentPath !== targetPath) {
+        if (currentPath !== targetPath || url.search !== window.location.search) {
           window.history.pushState({ tab: activeTab }, '', targetPath + (url.search || ''));
         }
       }
@@ -386,6 +412,9 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
 
   const [activeStoryIndex, setActiveStoryIndex] = useState(0);
   const [viewingMedia, setViewingMedia] = useState('reel');
+  const [requestedClipId, setRequestedClipId] = useState(() => extractClipIdFromLocation());
+  const activeClipIdRef = useRef(extractClipIdFromLocation());
+  const fetchedSingleClipIdsRef = useRef(new Set());
   const [showGlobalMusicModal, setShowGlobalMusicModal] = useState(false);
   const [statuses, setStatuses] = useState(() => {
     try {
@@ -491,7 +520,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         const path = (window.location.pathname || '').replace(/\/+$/, '').toLowerCase();
         const params = new URLSearchParams(window.location.search);
         const tabParam = (params.get('tab') || params.get('page') || '').toLowerCase();
-        const nextTab = ['clips', 'stories', 'reels'].includes(tabParam) || path === '/clips'
+        const clipIdFromLoc = extractClipIdFromLocation();
+        const nextTab = ['clips', 'stories', 'reels'].includes(tabParam) || path === '/clips' || path.startsWith('/clips/') || path === '/reels' || path.startsWith('/reels/') || Boolean(clipIdFromLoc)
           ? 'clips'
           : ['explore', 'discovery'].includes(tabParam) || path === '/explore'
           ? 'explore'
@@ -507,6 +537,11 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           ? 'pyq'
           : 'home';
         isPopStateNavRef.current = true;
+        if (nextTab === 'clips' && clipIdFromLoc) {
+          setRequestedClipId(clipIdFromLoc);
+        } else {
+          setRequestedClipId('');
+        }
         setActiveTab(nextTab);
       } catch (_) {}
     };
@@ -1036,26 +1071,114 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       const allReels = allReelsFull && allReelsFull.length > 0 ? allReelsFull : reelsFeed;
       const foundIdx = allReels.findIndex(r => String(r.id || r._id) === targetId);
 
-      if (foundIdx !== -1) {
+        if (foundIdx !== -1) {
+        activeClipIdRef.current = targetId;
+        setRequestedClipId('');
         setViewingMedia('all');
         setActiveStoryIndex(foundIdx);
-        setActiveTab('stories');
+        setActiveTab('clips');
       } else if (reel) {
         const normReel = normalizeReelData(reel);
+        activeClipIdRef.current = targetId;
+        setRequestedClipId('');
         setAllReelsFull(prev => [normReel, ...(prev || []).filter(r => String(r.id || r._id) !== targetId)]);
         setViewingMedia('all');
         setActiveStoryIndex(0);
-        setActiveTab('stories');
+        setActiveTab('clips');
       } else {
+        activeClipIdRef.current = targetId;
+        setRequestedClipId(targetId);
         setViewingMedia('all');
         setActiveStoryIndex(0);
-        setActiveTab('stories');
+        setActiveTab('clips');
       }
     };
 
     window.addEventListener('open-reel-viewer', handleOpenReelViewer);
     return () => window.removeEventListener('open-reel-viewer', handleOpenReelViewer);
   }, [allReelsFull, reelsFeed]);
+
+  // Deep-link resolver for shared Clip URLs (?clip=ID, ?reel=ID, /clips/ID):
+  // Finds the exact clip in loaded reels or fetches directly from Supabase/API so refresh/share always lands on THAT exact reel.
+  useEffect(() => {
+    const targetId = String(requestedClipId || '').trim();
+    if (!targetId) return;
+
+    const list = allReelsFull && allReelsFull.length > 0 ? allReelsFull : reelsFeed;
+    const foundIdx = (list || []).findIndex(r => String(r?.id || r?._id || r?.$id || '') === targetId);
+    if (foundIdx !== -1) {
+      if ((!allReelsFull || allReelsFull.length === 0) && reelsFeed.length > 0) {
+        setAllReelsFull(reelsFeed);
+      }
+      setViewingMedia('all');
+      setActiveStoryIndex(foundIdx);
+      setActiveTab('clips');
+      setRequestedClipId('');
+      return;
+    }
+
+    if (fetchedSingleClipIdsRef.current.has(targetId)) return;
+    fetchedSingleClipIdsRef.current.add(targetId);
+
+    let cancelled = false;
+    (async () => {
+      try {
+        let rawDoc = null;
+        const { data: sbRow } = await supabase
+          .from('collections')
+          .select('id, collection_name, document, updated_at')
+          .eq('id', targetId)
+          .eq('collection_name', 'reels')
+          .maybeSingle();
+
+        if (sbRow && sbRow.document) {
+          rawDoc = { ...sbRow.document, id: sbRow.id, _id: sbRow.id, _collection: 'reels', created_at: sbRow.document?.created_at || sbRow.updated_at };
+        } else {
+          const res = await fetch(`${API_URL}/api/reels/${encodeURIComponent(targetId)}`).catch(() => null);
+          const payload = res && res.ok ? await res.json().catch(() => null) : null;
+          const item = payload?.data || payload;
+          if (item && (item.id || item._id)) {
+            rawDoc = { ...item, _collection: 'reels' };
+          }
+        }
+
+        if (cancelled) return;
+        if (rawDoc) {
+          const norm = normalizeReelData(rawDoc);
+          const normId = String(norm?.id || norm?._id || '');
+          if (normId) {
+            knownReelIdsRef.current.add(normId);
+            sbAuthoritativeReelsRef.current?.add(normId);
+            setAllReelsFull(prev => [norm, ...(prev || []).filter(r => String(r?.id || r?._id || '') !== normId)]);
+            setReelsFeed(prev => [norm, ...(prev || []).filter(r => String(r?.id || r?._id || '') !== normId)]);
+            setViewingMedia('all');
+            setActiveStoryIndex(0);
+            setActiveTab('clips');
+          }
+        }
+      } catch (err) {
+        console.warn('Deep-link clip lookup error:', err);
+      } finally {
+        if (!cancelled) {
+          setRequestedClipId('');
+        }
+      }
+    })();
+
+    return () => { cancelled = true; };
+  }, [requestedClipId, allReelsFull, reelsFeed]);
+
+  // Keep Clips viewer pinned to the same active clip even if live feed updates reorder/prepend reels
+  useEffect(() => {
+    if (activeTab !== 'clips' || requestedClipId) return;
+    if (viewingMedia === 'search' || viewingMedia === 'recommendation' || viewingMedia === 'status') return;
+    const pinnedId = String(activeClipIdRef.current || '').trim();
+    if (!pinnedId || !Array.isArray(allReelsFull) || allReelsFull.length === 0) return;
+    const alignedIdx = allReelsFull.findIndex(r => String(r?.id || r?._id || r?.$id || '') === pinnedId);
+    if (alignedIdx !== -1 && alignedIdx !== activeStoryIndex) {
+      setActiveStoryIndex(alignedIdx);
+    }
+  }, [allReelsFull, activeTab, requestedClipId, viewingMedia]);
 
   const [adminId, setAdminId] = useState(() => localStorage.getItem('adminId'));
 
@@ -1232,6 +1355,11 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     }
   }, [adminId, rankFeed]);
 
+  const activeTabRef = useRef(activeTab);
+  const activeStoryIndexRef = useRef(activeStoryIndex);
+  useEffect(() => { activeTabRef.current = activeTab; }, [activeTab]);
+  useEffect(() => { activeStoryIndexRef.current = activeStoryIndex; }, [activeStoryIndex]);
+
   // ─── Ultra-Low Latency Global Realtime Live Mirror (Zero over-requests, instant delete/create/settings sync) ───
   useEffect(() => {
     realtimeSyncService.init(adminId);
@@ -1250,10 +1378,55 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       setStatuses(prev => (prev || []).filter(s => String(s.id || s._id || s.$id) !== clean));
     };
 
+    const upsertLiveReel = (rawReel) => {
+      if (!rawReel || typeof rawReel !== 'object') return;
+      const norm = normalizeReelData({ ...rawReel, _collection: 'reels' });
+      const cleanId = String(norm?.id || norm?._id || '').trim();
+      if (!cleanId) return;
+      if (getRecentlyDeletedIdsSet().has(cleanId)) return;
+
+      knownReelIdsRef.current.add(cleanId);
+      sbAuthoritativeReelsRef.current?.add(cleanId);
+
+      const upsertIntoList = (prev, { preserveViewerPosition = false, limit = 0 } = {}) => {
+        const arr = Array.isArray(prev) ? prev : [];
+        const existingIdx = arr.findIndex(r => String(r?.id || r?._id || r?.$id || '') === cleanId);
+        let next;
+        if (existingIdx !== -1) {
+          next = arr.map((r, i) => (i === existingIdx ? { ...r, ...norm } : r));
+        } else if (preserveViewerPosition && activeTabRef.current === 'clips' && arr.length > 0) {
+          const insertAt = Math.min(arr.length, Math.max(1, (activeStoryIndexRef.current || 0) + 1));
+          next = [...arr.slice(0, insertAt), norm, ...arr.slice(insertAt)];
+        } else {
+          next = [norm, ...arr];
+        }
+        return limit > 0 ? next.slice(0, limit) : next;
+      };
+
+      setAllReelsFull(prev => {
+        const next = upsertIntoList(prev, { preserveViewerPosition: true });
+        try { localStorage.setItem('SEENLY_CACHE_ALL_REELS', JSON.stringify(next)); } catch (_) {}
+        return next;
+      });
+      setReelsFeed(prev => {
+        const next = upsertIntoList(prev);
+        try { localStorage.setItem('SEENLY_CACHE_REELS', JSON.stringify(next)); } catch (_) {}
+        return next;
+      });
+      setStatuses(prev => {
+        const limit = Number(localStorage.getItem('TRENDING_REELS_LIMIT')) || 12;
+        const next = upsertIntoList(prev, { limit });
+        try { localStorage.setItem('SEENLY_CACHE_STATUSES', JSON.stringify(next)); } catch (_) {}
+        return next;
+      });
+    };
+
     const unsubscribe = realtimeSyncService.subscribe((event) => {
       if (event.type === 'mirror_action') {
         if (event.action === 'delete_item' && event.id) {
           removeItemEverywhere(event.id);
+        } else if (event.action === 'reel_created' && event.reel) {
+          upsertLiveReel(event.reel);
         } else if (event.action === 'settings_updated' && event.settings) {
           window.dispatchEvent(new CustomEvent('siteSettingsUpdated', { detail: event.settings }));
         }
@@ -1265,6 +1438,15 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         }
         if (col === 'settings' && event.record?.document) {
           window.dispatchEvent(new CustomEvent('siteSettingsUpdated', { detail: event.record.document }));
+          return;
+        }
+        if (col === 'reels' && event.record?.document) {
+          upsertLiveReel({
+            ...event.record.document,
+            id: event.record.id || event.record.document.id,
+            _id: event.record.id || event.record.document._id,
+            created_at: event.record.document?.created_at || event.record.updated_at
+          });
           return;
         }
         if (col === 'news' || col === 'reels') {
@@ -1540,31 +1722,55 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             const trending24h = scoredReels.filter(r => r.isWithin24h);
             const finalTrending = trending24h.length >= 4 ? trending24h.slice(0, limit) : scoredReels.slice(0, limit);
 
-            setReelsFeed(finalTrending);
-            setStatuses(finalTrending);
-            try {
-              localStorage.setItem('SEENLY_CACHE_REELS', JSON.stringify(finalTrending));
-              localStorage.setItem('SEENLY_CACHE_STATUSES', JSON.stringify(finalTrending));
-            } catch (e) {}
+            setReelsFeed(prev => {
+              const map = new Map();
+              [...(prev || []).filter(r => !deletedSet.has(String(r?.id || r?._id || ''))), ...finalTrending].forEach(r => {
+                const k = String(r?.id || r?._id || '');
+                if (k && !map.has(k)) map.set(k, r);
+              });
+              const merged = Array.from(map.values());
+              try { localStorage.setItem('SEENLY_CACHE_REELS', JSON.stringify(merged)); } catch (_) {}
+              return merged;
+            });
+            setStatuses(prev => {
+              const map = new Map();
+              const freshPrev = (prev || []).filter(r => {
+                const k = String(r?.id || r?._id || '');
+                return k && !deletedSet.has(k);
+              });
+              // Keep very recently added Supabase/local clips first so Aura Status always shows newest uploads live
+              const recentTop = freshPrev.filter(r => (now - new Date(r.created_at || r.timestamp || 0).getTime()) <= 2 * 3600000);
+              [...recentTop, ...finalTrending, ...freshPrev].forEach(r => {
+                const k = String(r?.id || r?._id || '');
+                if (k && !map.has(k)) map.set(k, r);
+              });
+              const mergedStatuses = Array.from(map.values()).slice(0, limit);
+              try { localStorage.setItem('SEENLY_CACHE_STATUSES', JSON.stringify(mergedStatuses)); } catch (_) {}
+              return mergedStatuses;
+            });
             
-            // Store ALL reels merged with existing Supabase reels, ranked by recency + engagement + followed creators
-            const allNormalized = data.data.map(normalizeReelData);
+            // Store ALL reels merged with existing Supabase reels, keeping newest clips surfaced near the top
+            const allNormalized = allReels;
             const followedMap = useSocialStore?.getState?.()?.followedCreators || {};
             setAllReelsFull(prev => {
               const map = new Map();
-              [...(prev || []), ...allNormalized].forEach(r => {
+              const verifiedPrev = (prev || []).filter(r => !deletedSet.has(String(r?.id || r?._id || '')));
+              [...verifiedPrev, ...allNormalized].forEach(r => {
                 const k = String(r?.id || r?._id || '');
                 if (k && !map.has(k)) map.set(k, r);
               });
               const merged = Array.from(map.values());
               const nowMs = Date.now();
               merged.sort((a, b) => {
-                const ageHrsA = Math.max(0.1, (nowMs - new Date(a.created_at || a.timestamp || 0).getTime()) / 3600000);
-                const ageHrsB = Math.max(0.1, (nowMs - new Date(b.created_at || b.timestamp || 0).getTime()) / 3600000);
+                const ageHrsA = Math.max(0.05, (nowMs - new Date(a.created_at || a.timestamp || 0).getTime()) / 3600000);
+                const ageHrsB = Math.max(0.05, (nowMs - new Date(b.created_at || b.timestamp || 0).getTime()) / 3600000);
+                // Keep brand-new uploads (< 3h) prioritized chronologically ahead of older engaged reels
+                const freshBoostA = ageHrsA <= 3 ? 250 / (ageHrsA + 0.1) : 0;
+                const freshBoostB = ageHrsB <= 3 ? 250 / (ageHrsB + 0.1) : 0;
                 const engA = (Number(a.likes) || 0) * 3 + (Number(a.comments) || 0) * 4 + (Number(a.views) || 0) * 0.25 + (followedMap[String(a.creator_id || '')] ? 40 : 0);
                 const engB = (Number(b.likes) || 0) * 3 + (Number(b.comments) || 0) * 4 + (Number(b.views) || 0) * 0.25 + (followedMap[String(b.creator_id || '')] ? 40 : 0);
-                const rankA = (engA + 15) / Math.pow(ageHrsA + 1.5, 1.15);
-                const rankB = (engB + 15) / Math.pow(ageHrsB + 1.5, 1.15);
+                const rankA = freshBoostA + (engA + 15) / Math.pow(ageHrsA + 1.5, 1.15);
+                const rankB = freshBoostB + (engB + 15) / Math.pow(ageHrsB + 1.5, 1.15);
                 return rankB - rankA;
               });
               try {
@@ -1655,12 +1861,22 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               });
 
               if (sbReels.length > 0) {
-                setAllReelsFull(sbReels);
+                const pinnedId = String(activeClipIdRef.current || '').trim();
+                const sbIds = new Set(sbReels.map(r => String(r?.id || r?._id || '')));
+                setAllReelsFull(prev => {
+                  const pinnedExtra = pinnedId && !sbIds.has(pinnedId)
+                    ? (prev || []).filter(r => String(r?.id || r?._id || '') === pinnedId)
+                    : [];
+                  const mergedSb = [...pinnedExtra, ...sbReels];
+                  try { localStorage.setItem('SEENLY_CACHE_ALL_REELS', JSON.stringify(mergedSb)); } catch (_) {}
+                  return mergedSb;
+                });
                 setReelsFeed(sbReels);
-                setStatuses(sbReels.slice(0, Number(localStorage.getItem('TRENDING_REELS_LIMIT')) || 12));
+                const nextStatuses = sbReels.slice(0, Number(localStorage.getItem('TRENDING_REELS_LIMIT')) || 12);
+                setStatuses(nextStatuses);
                 try {
-                  localStorage.setItem('SEENLY_CACHE_ALL_REELS', JSON.stringify(sbReels));
                   localStorage.setItem('SEENLY_CACHE_REELS', JSON.stringify(sbReels));
+                  localStorage.setItem('SEENLY_CACHE_STATUSES', JSON.stringify(nextStatuses));
                 } catch (_) {}
               }
 
@@ -2078,13 +2294,32 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     if (isClip) {
       const norm = normalizeReelData({ ...mediaObj, _collection: 'reels' });
       const rk = String(norm?.id || norm?._id || '').trim();
-      if (rk) knownReelIdsRef.current.add(rk);
-      setReelsFeed(prev => [norm, ...(prev || []).filter(r => (r.id || r._id) !== (norm.id || norm._id))]);
-      setAllReelsFull(prev => [norm, ...(prev || []).filter(r => (r.id || r._id) !== (norm.id || norm._id))]);
+      if (rk) {
+        knownReelIdsRef.current.add(rk);
+        sbAuthoritativeReelsRef.current?.add(rk);
+        activeClipIdRef.current = rk;
+      }
+      setRequestedClipId('');
+      setReelsFeed(prev => {
+        const next = [norm, ...(prev || []).filter(r => (r.id || r._id) !== (norm.id || norm._id))];
+        try { localStorage.setItem('SEENLY_CACHE_REELS', JSON.stringify(next)); } catch (_) {}
+        return next;
+      });
+      setAllReelsFull(prev => {
+        const next = [norm, ...(prev || []).filter(r => (r.id || r._id) !== (norm.id || norm._id))];
+        try { localStorage.setItem('SEENLY_CACHE_ALL_REELS', JSON.stringify(next)); } catch (_) {}
+        return next;
+      });
+      setStatuses(prev => {
+        const limit = Number(localStorage.getItem('TRENDING_REELS_LIMIT')) || 12;
+        const next = [norm, ...(prev || []).filter(r => (r.id || r._id) !== (norm.id || norm._id))].slice(0, limit);
+        try { localStorage.setItem('SEENLY_CACHE_STATUSES', JSON.stringify(next)); } catch (_) {}
+        return next;
+      });
       setViewingMedia('all');
       setActiveStoryIndex(0);
       setActiveTab('clips');
-      window.dispatchEvent(new Event('trendingSettingsUpdated'));
+      realtimeSyncService.broadcastMirror('reel_created', { reel: norm });
       console.log('🎬 [Seenly Routing]: Redirected to newly uploaded Clip on Clips feed at index 0');
     } else {
       const normPost = { ...mediaObj, _collection: 'news', _localPending: true };
@@ -2252,7 +2487,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                 <button onClick={() => { setSelectedProfileId(null); setActiveTab('home'); }} className={`flex items-center gap-4 px-4 py-3 rounded-full transition-all ${activeTab === 'home' ? 'bg-gradient-to-br from-white/80 to-white/40 border border-white/70 shadow-[0_4px_20px_rgba(30,10,60,0.05),_inset_0_2px_5px_rgba(255,255,255,0.9)] text-[#15052A] font-extrabold tracking-wide transform scale-[1.02] rounded-2xl' : 'font-semibold text-[#15052A]/60 tracking-wide hover:bg-white/40 hover:shadow-[0_4px_12px_rgba(30,10,60,0.03)] hover:text-[#15052A]/90 hover:scale-[1.01] rounded-2xl transition-all duration-300'}`}>
                   <Home size={24} strokeWidth={activeTab === 'home' ? 3 : 2.2} /> <span className="text-[17px] ml-1">Home</span>
                 </button>
-                <button onClick={() => { setViewingMedia('reel'); setActiveStoryIndex(0); setActiveTab('clips'); }} className={`flex items-center gap-3.5 px-4 py-3 rounded-2xl transition-all duration-300 ${(activeTab === 'clips' || activeTab === 'stories') ? 'bg-gradient-to-br from-white/90 to-white/60 border border-white shadow-[0_4px_20px_rgba(30,10,60,0.08),_inset_0_2px_5px_rgba(255,255,255,0.9)] text-[#15052A] font-extrabold tracking-wide transform scale-[1.02]' : 'font-semibold text-[#15052A]/70 tracking-wide hover:bg-white/50 hover:shadow-[0_4px_12px_rgba(30,10,60,0.03)] hover:text-[#15052A] hover:scale-[1.01]'}`}>
+                <button onClick={() => { activeClipIdRef.current = ''; setRequestedClipId(''); setViewingMedia('reel'); setActiveStoryIndex(0); setActiveTab('clips'); }} className={`flex items-center gap-3.5 px-4 py-3 rounded-2xl transition-all duration-300 ${(activeTab === 'clips' || activeTab === 'stories') ? 'bg-gradient-to-br from-white/90 to-white/60 border border-white shadow-[0_4px_20px_rgba(30,10,60,0.08),_inset_0_2px_5px_rgba(255,255,255,0.9)] text-[#15052A] font-extrabold tracking-wide transform scale-[1.02]' : 'font-semibold text-[#15052A]/70 tracking-wide hover:bg-white/50 hover:shadow-[0_4px_12px_rgba(30,10,60,0.03)] hover:text-[#15052A] hover:scale-[1.01]'}`}>
                   <div className={`shrink-0 w-8 h-8 rounded-xl bg-white border border-[#15052A]/10 p-1 flex items-center justify-center transition-all shadow-sm ${(activeTab === 'clips' || activeTab === 'stories') ? 'scale-105 border-purple-400' : ''}`}>
                     <img 
                       src={CLIPS_ICON_DARK} 
@@ -2457,6 +2692,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                       <div 
                         key={story.id || story._id || i}
                         onClick={() => {
+                          activeClipIdRef.current = String(story.id || story._id || '');
+                          setRequestedClipId('');
                           setViewingMedia('status');
                           setActiveStoryIndex(i);
                           setActiveTab('clips');
@@ -2859,7 +3096,25 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
               viewingMedia === 'status' ? statuses :
               allReelsFull
             } 
-            initialIndex={activeStoryIndex} 
+            initialIndex={activeStoryIndex}
+            isResolvingTarget={Boolean(requestedClipId)}
+            onActiveReelChange={(idx, reelObj) => {
+              if (idx !== activeStoryIndex) setActiveStoryIndex(idx);
+              try {
+                const cid = String(reelObj?.id || reelObj?._id || '').trim();
+                if (cid) {
+                  activeClipIdRef.current = cid;
+                }
+                if (cid && activeTab === 'clips' && typeof window !== 'undefined') {
+                  const url = new URL(window.location.href);
+                  if (url.searchParams.get('clip') !== cid) {
+                    url.searchParams.set('clip', cid);
+                    url.searchParams.delete('reel');
+                    window.history.replaceState(window.history.state || { tab: 'clips' }, '', url.pathname + url.search);
+                  }
+                }
+              } catch (_) {}
+            }}
             onClose={() => setActiveTab('home')}
             onDelete={handleDeleteReel}
             adminData={adminData}
@@ -3287,6 +3542,8 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             {/* Tab 2: Clips */}
             <button 
               onClick={() => {
+                activeClipIdRef.current = '';
+                setRequestedClipId('');
                 setViewingMedia('reel');
                 setActiveStoryIndex(0);
                 setActiveTab('clips');
