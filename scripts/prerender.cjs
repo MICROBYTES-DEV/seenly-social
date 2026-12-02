@@ -23,6 +23,20 @@ function escHtml(str = '') {
     .replace(/"/g, '&quot;');
 }
 
+async function fetchD1(apiOrigin, queryStr) {
+  if (!apiOrigin) return [];
+  try {
+    const res = await fetch(`${apiOrigin}/api/db?${queryStr}`, {
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) return [];
+    const payload = await res.json();
+    return Array.isArray(payload?.data) ? payload.data : [];
+  } catch (_) {
+    return [];
+  }
+}
+
 async function fetchSupabase(sbUrl, sbKey, pathAndQuery) {
   if (!sbUrl || !sbKey) return [];
   try {
@@ -45,7 +59,9 @@ async function generatePrerenderedPages() {
   console.log('Generating statically prerendered HTML pages for SEO...');
   try {
     const env = readEnvVars();
-    const sbUrl = env.VITE_SUPABASE_URL || 'https://bpjqyonuxemikswnakki.supabase.co';
+    const branch = String(env.CF_PAGES_BRANCH || '').toLowerCase();
+    const d1Origin = env.D1_GATEWAY_ORIGIN || (branch && branch !== 'main' ? 'https://staging.seenly-social.pages.dev' : 'https://www.seenly.social');
+    const sbUrl = env.VITE_SUPABASE_URL || '';
     const sbKey = env.SUPABASE_SERVICE_ROLE_KEY || env.VITE_SUPABASE_ANON_KEY || '';
     const SITE = 'https://www.seenly.social';
 
@@ -89,10 +105,16 @@ async function generatePrerenderedPages() {
       fs.writeFileSync(path.join(folderPath, 'index.html'), newHtml);
     };
 
-    const [pyqs, colRows] = await Promise.all([
-      fetchSupabase(sbUrl, sbKey, 'pyq_documents?select=id,subject,course,dept,keywords,file_name,created_at&order=created_at.desc&limit=400'),
-      fetchSupabase(sbUrl, sbKey, 'collections?select=id,collection_name,document,updated_at&collection_name=in.(admins,reels,news)&order=updated_at.desc&limit=300'),
+    let [pyqs, colRows] = await Promise.all([
+      fetchD1(d1Origin, 'table=pyq_documents&select=id,subject,course,dept,keywords,file_name,created_at&order=created_at.desc&limit=400'),
+      fetchD1(d1Origin, 'table=collections&select=id,collection_name,document,updated_at&collection_name_in=admins,reels,news&order=updated_at.desc&limit=300'),
     ]);
+    if (pyqs.length === 0 && sbUrl && sbKey) {
+      pyqs = await fetchSupabase(sbUrl, sbKey, 'pyq_documents?select=id,subject,course,dept,keywords,file_name,created_at&order=created_at.desc&limit=400');
+    }
+    if (colRows.length === 0 && sbUrl && sbKey) {
+      colRows = await fetchSupabase(sbUrl, sbKey, 'collections?select=id,collection_name,document,updated_at&collection_name=in.(admins,reels,news)&order=updated_at.desc&limit=300');
+    }
 
     const users = colRows.filter(r => r.collection_name === 'admins' && r.document?.username).map(r => ({ ...r.document, id: r.id }));
     const reels = colRows.filter(r => r.collection_name === 'reels' && r.document && r.document.visibility !== 'private').map(r => ({ ...r.document, id: r.id }));

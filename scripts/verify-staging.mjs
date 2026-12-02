@@ -135,51 +135,68 @@ async function main() {
     }
   }
 
-  // 4. Live Supabase PYQ Data + Edge Dynamic ?paperId= Meta Injection
-  const vars = readWranglerVars();
-  const sbUrl = process.env.VITE_SUPABASE_URL || vars.VITE_SUPABASE_URL || '';
-  const sbKey = process.env.VITE_SUPABASE_ANON_KEY || vars.VITE_SUPABASE_ANON_KEY || '';
-  if (sbUrl && sbKey) {
+  // 4. Live Cloudflare D1 Database Health + Core Schema + Edge Dynamic ?paperId= Meta Injection
+  try {
+    const health = await fetchWithTiming(`${BASE_URL}/api/db?health=1`);
+    let healthJson = {};
+    try { healthJson = JSON.parse(health.text); } catch {}
+    const healthOk =
+      health.res.status === 200 &&
+      healthJson.ok === true &&
+      healthJson.backend === 'cloudflare-d1' &&
+      Number(healthJson?.counts?.pyq_documents || 0) > 0;
+    record(
+      'Cloudflare D1 Health & Row Counts',
+      healthOk,
+      `HTTP ${health.res.status} (${health.ms}ms) | pyqs=${healthJson?.counts?.pyq_documents ?? 0}, posts=${healthJson?.counts?.posts ?? 0}, profiles=${healthJson?.counts?.profiles ?? 0}`
+    );
+
+    const queryTable = (table, cols = 'id') =>
+      fetchWithTiming(`${BASE_URL}/api/db`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'select', table, columns: cols, limit: 1 }),
+      });
+
+    const [pyqRes, likesRes, cmtRes, postsRes, mediaRes, tracesRes, presetsRes] = await Promise.all([
+      queryTable('pyq_documents', 'id, subject'),
+      queryTable('post_likes', 'id'),
+      queryTable('post_comments', 'id'),
+      queryTable('posts', 'id'),
+      queryTable('media_objects', 'id'),
+      queryTable('audit_traces', 'id'),
+      queryTable('media_filter_presets', 'id, code'),
+    ]);
+
+    let sample = null;
     try {
-      const { res, text, ms } = await fetchWithTiming(
-        `${sbUrl}/rest/v1/pyq_documents?select=id,subject&limit=1`,
-        { headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` } }
-      );
-      const rows = JSON.parse(text);
-      const sample = Array.isArray(rows) ? rows[0] : null;
-      record('Supabase PYQ Read', res.status === 200 && !!sample?.id, `HTTP ${res.status} (${ms}ms) | sample=${sample?.id || 'none'}`);
+      const pyqPayload = JSON.parse(pyqRes.text);
+      sample = Array.isArray(pyqPayload?.data) ? pyqPayload.data[0] : null;
+    } catch {}
+    record('D1 PYQ Read', pyqRes.res.status === 200 && !!sample?.id, `HTTP ${pyqRes.res.status} (${pyqRes.ms}ms) | sample=${sample?.id || 'none'}`);
 
-      const [likesRes, cmtRes, postsRes, mediaRes, tracesRes] = await Promise.all([
-        fetchWithTiming(`${sbUrl}/rest/v1/post_likes?select=id&limit=1`, { headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` } }),
-        fetchWithTiming(`${sbUrl}/rest/v1/post_comments?select=id&limit=1`, { headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` } }),
-        fetchWithTiming(`${sbUrl}/rest/v1/posts?select=id&limit=1`, { headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` } }),
-        fetchWithTiming(`${sbUrl}/rest/v1/media_objects?select=id&limit=1`, { headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` } }),
-        fetchWithTiming(`${sbUrl}/rest/v1/audit_traces?select=id&limit=1`, { headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` } }),
-      ]);
-      const tablesOk =
-        likesRes.res.status === 200 &&
-        cmtRes.res.status === 200 &&
-        postsRes.res.status === 200 &&
-        mediaRes.res.status === 200 &&
-        tracesRes.res.status === 200;
-      record(
-        'Supabase Core Schema (posts/media/likes/comments/traces)',
-        tablesOk,
-        `posts=${postsRes.res.status}, media=${mediaRes.res.status}, likes=${likesRes.res.status}, comments=${cmtRes.res.status}, traces=${tracesRes.res.status}`
-      );
+    const tablesOk =
+      likesRes.res.status === 200 &&
+      cmtRes.res.status === 200 &&
+      postsRes.res.status === 200 &&
+      mediaRes.res.status === 200 &&
+      tracesRes.res.status === 200 &&
+      presetsRes.res.status === 200;
+    record(
+      'D1 Core Schema (posts/media/likes/comments/traces/filters)',
+      tablesOk,
+      `posts=${postsRes.res.status}, media=${mediaRes.res.status}, likes=${likesRes.res.status}, comments=${cmtRes.res.status}, traces=${tracesRes.res.status}, presets=${presetsRes.res.status}`
+    );
 
-      if (sample?.id) {
-        const cleanSubj = String(sample.subject || '').split('//SEO//')[0].trim().slice(0, 24);
-        const deep = await fetchWithTiming(`${BASE_URL}/pyq?paperId=${encodeURIComponent(sample.id)}`);
-        const deepTitle = (deep.text.match(/<title>([^<]+)<\/title>/i) || [])[1] || '';
-        const deepOk = deep.res.status === 200 && (!cleanSubj || deepTitle.toLowerCase().includes(cleanSubj.toLowerCase()));
-        record('Dynamic PYQ Deep Link SEO', deepOk, `HTTP ${deep.res.status} (${deep.ms}ms) | title="${deepTitle.slice(0, 55)}"`);
-      }
-    } catch (err) {
-      record('Supabase + Deep Link Check', false, err.message);
+    if (sample?.id) {
+      const cleanSubj = String(sample.subject || '').split('//SEO//')[0].trim().slice(0, 24);
+      const deep = await fetchWithTiming(`${BASE_URL}/pyq?paperId=${encodeURIComponent(sample.id)}`);
+      const deepTitle = (deep.text.match(/<title>([^<]+)<\/title>/i) || [])[1] || '';
+      const deepOk = deep.res.status === 200 && (!cleanSubj || deepTitle.toLowerCase().includes(cleanSubj.toLowerCase()));
+      record('Dynamic PYQ Deep Link SEO', deepOk, `HTTP ${deep.res.status} (${deep.ms}ms) | title="${deepTitle.slice(0, 55)}"`);
     }
-  } else {
-    record('Supabase PYQ Read', false, 'Missing Supabase URL/Key in wrangler.jsonc');
+  } catch (err) {
+    record('Cloudflare D1 + Deep Link Check', false, err.message);
   }
 
   const passed = results.filter((r) => r.ok).length;
