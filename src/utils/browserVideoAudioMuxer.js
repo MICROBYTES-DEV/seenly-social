@@ -307,6 +307,7 @@ export async function mergeVideoAndAudioInBrowser(videoFileOrBlob, audioUrl, opt
     let videoEl = null;
     let audioCtx = null;
     let recorder = null;
+    let combinedStreamRef = null;
     let cleanupDone = false;
     let rafId = null;
     let safetyTimer = null;
@@ -323,6 +324,9 @@ export async function mergeVideoAndAudioInBrowser(videoFileOrBlob, audioUrl, opt
         if (progressInterval) clearInterval(progressInterval);
         if (musicSourceNode) {
           try { musicSourceNode.stop(); } catch {}
+        }
+        if (combinedStreamRef) {
+          try { combinedStreamRef.getTracks().forEach((t) => t.stop()); } catch {}
         }
         if (videoEl) {
           videoEl.pause();
@@ -369,7 +373,7 @@ export async function mergeVideoAndAudioInBrowser(videoFileOrBlob, audioUrl, opt
         new Promise((_, rej) => setTimeout(() => rej(new Error('Video metadata timed out')), 10000)),
       ]);
 
-      const duration = Math.min(videoEl.duration || 15, 60);
+      const duration = Math.min(videoEl.duration || 15, 15);
 
       // 2. Decode Music Track cleanly via direct CORS or same-origin proxy
       let decodedMusicBuffer = null;
@@ -420,13 +424,16 @@ export async function mergeVideoAndAudioInBrowser(videoFileOrBlob, audioUrl, opt
         !supportsVideoCapture;
 
       if (needsCanvasBurn) {
+        const srcW = videoEl.videoWidth || 720;
+        const srcH = videoEl.videoHeight || 1280;
+        const scale = Math.min(1, 720 / Math.max(srcW, 1), 1280 / Math.max(srcH, 1));
         const canvas = document.createElement('canvas');
-        canvas.width = videoEl.videoWidth || 720;
-        canvas.height = videoEl.videoHeight || 1280;
-        const ctx = canvas.getContext('2d');
+        canvas.width = Math.max(2, Math.floor((srcW * scale) / 2) * 2);
+        canvas.height = Math.max(2, Math.floor((srcH * scale) / 2) * 2);
+        const ctx = canvas.getContext('2d', { alpha: false });
 
         const drawFrame = () => {
-          if (videoEl.paused || videoEl.ended) return;
+          if (cleanupDone || videoEl.paused || videoEl.ended) return;
           ctx.filter = filterCss && filterCss !== 'none' ? filterCss : 'none';
           ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
           ctx.filter = 'none';
@@ -457,6 +464,7 @@ export async function mergeVideoAndAudioInBrowser(videoFileOrBlob, audioUrl, opt
         videoTracks[0],
         ...(mixedAudioTracks.length > 0 ? [mixedAudioTracks[0]] : []),
       ]);
+      combinedStreamRef = combinedStream;
 
       const supportedMimes = [
         'video/mp4;codecs=avc1,mp4a.40.2',

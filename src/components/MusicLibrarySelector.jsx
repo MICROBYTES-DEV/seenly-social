@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../supabase';
 import { featureStorageService } from '../services/featureStorageService';
+import { claimGlobalAudio, registerAudioController, stopGlobalAudio } from '../services/globalAudioManager';
 import { 
   getUserMusicVector, recordMusicActivity, getAdminTrendingPins, 
   fetchMasterAdminTrendingPins, saveAdminTrendingPins,
@@ -143,15 +144,35 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
     }
   }, [isOpen]);
 
-  // Smart RAM Cache & Memory Cleanup (Prevents Chrome Tab Lag / Crash)
+  // Global Audio Controller registration & cleanup (stops overlap across Studio/Library/Reels)
   useEffect(() => {
+    const unregister = registerAudioController('music-library', () => {
+      if (audioRef.current) {
+        try {
+          audioRef.current.pause();
+        } catch (_) {}
+      }
+      setIsPlaying(false);
+    });
+
     return () => {
+      unregister();
+      stopGlobalAudio('music-library');
       if (audioRef.current) {
         audioRef.current.pause();
         audioRef.current.src = '';
       }
     };
   }, []);
+
+  // Immediately stop Music Library preview if modal is closed
+  useEffect(() => {
+    if (!isOpen && audioRef.current) {
+      audioRef.current.pause();
+      setIsPlaying(false);
+      stopGlobalAudio('music-library');
+    }
+  }, [isOpen]);
 
   // Filtered tracks reference for next/prev
   const filteredTracks = useMemo(() => {
@@ -193,6 +214,11 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
           const nextIndex = (currentIndex + 1) % filteredTracks.length;
           const nextTrack = filteredTracks[nextIndex];
           setPlayingTrack(nextTrack);
+          claimGlobalAudio('music-library', () => {
+            audio.pause();
+            setIsPlaying(false);
+          });
+          audio.pause();
           audio.src = nextTrack.audio_url;
           audio.currentTime = 0;
           audio.play().then(() => setIsPlaying(true)).catch(console.error);
@@ -646,7 +672,14 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
     if (currentPlayingId === trackId && isPlaying) {
       audio.pause();
       setIsPlaying(false);
+      stopGlobalAudio('music-library');
     } else {
+      // Stop any previous background studio/library track immediately so two songs never play together
+      claimGlobalAudio('music-library', () => {
+        try { audio.pause(); } catch (_) {}
+        setIsPlaying(false);
+      });
+      audio.pause();
       setPlayingTrack(track); // Immediate UI update (zero perceived lag)
       setIsPlaying(true);
       
@@ -697,7 +730,9 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
   const handleSelect = (track) => {
     if (audioRef.current) {
       audioRef.current.pause();
+      audioRef.current.currentTime = 0;
     }
+    stopGlobalAudio('music-library');
     setIsPlaying(false);
     persistTrackToDatabase(track, 'use_in_clips');
     onSelect(track);
@@ -744,9 +779,14 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
     if (currentIndex !== -1) {
       const nextIndex = (currentIndex + 1) % filteredTracks.length;
       const nextTrack = filteredTracks[nextIndex];
+      const audio = audioRef.current;
+      claimGlobalAudio('music-library', () => {
+        try { audio.pause(); } catch (_) {}
+        setIsPlaying(false);
+      });
+      audio.pause();
       setPlayingTrack(nextTrack);
       setIsPlaying(true);
-      const audio = audioRef.current;
       audio.src = nextTrack.audio_url;
       audio.currentTime = 0;
       audio.play().catch(console.error);
@@ -759,9 +799,14 @@ export default function MusicLibrarySelector({ isOpen, onClose, onOpen, onSelect
     if (currentIndex !== -1) {
       const prevIndex = (currentIndex - 1 + filteredTracks.length) % filteredTracks.length;
       const prevTrack = filteredTracks[prevIndex];
+      const audio = audioRef.current;
+      claimGlobalAudio('music-library', () => {
+        try { audio.pause(); } catch (_) {}
+        setIsPlaying(false);
+      });
+      audio.pause();
       setPlayingTrack(prevTrack);
       setIsPlaying(true);
-      const audio = audioRef.current;
       audio.src = prevTrack.audio_url;
       audio.currentTime = 0;
       audio.play().catch(console.error);

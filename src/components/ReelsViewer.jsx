@@ -25,6 +25,7 @@ import { canUserDeleteItem } from '../utils/permanentDelete';
 import { toggleLikeCanonical, normalizePostId, fetchPostLikesMap } from '../services/postFramework';
 import { featureStorageService } from '../services/featureStorageService';
 import { socialFollowService } from '../services/socialFollowService';
+import { claimGlobalAudio, registerAudioController, stopGlobalAudio } from '../services/globalAudioManager';
 
 const REEL_KEEP_BEHIND = 1; 
 const REEL_PRELOAD_AHEAD = 2;
@@ -85,7 +86,7 @@ const shouldMuteReelVideo = (item, isActive, reelsMuted, isResolvingTarget = fal
   return false;
 };
 
-function HardwareManagedVideo({ src, poster, isActive, isMuted, preloadAuto = false, volume = 1, filterCss = 'none', onLoadedMetadata, onLoadedData, onWaiting, onPlaying, onPause, onVideoRef }) {
+function HardwareManagedVideo({ src, poster, isActive, isMuted, preloadAuto = false, volume = 1, filterCss = 'none', fitMode = 'contain', onLoadedMetadata, onLoadedData, onWaiting, onPlaying, onPause, onVideoRef }) {
   const videoRef = useRef(null);
   const retryCountRef = useRef(0);
   const stalledTimerRef = useRef(null);
@@ -194,7 +195,8 @@ function HardwareManagedVideo({ src, poster, isActive, isMuted, preloadAuto = fa
       style={{
         width: '100%',
         height: '100%',
-        objectFit: 'cover',
+        objectFit: fitMode === 'cover' ? 'cover' : 'contain',
+        objectPosition: 'center center',
         ...(filterCss && filterCss !== 'none' ? { filter: filterCss } : {}),
       }}
       controlsList="nodownload nofullscreen noremoteplayback"
@@ -718,6 +720,7 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
     return Math.max(0, Number(initialIndex) || 0);
   });
   const [readyVideoIds, setReadyVideoIds] = useState(() => new Set());
+  const [viewerFitOverrides, setViewerFitOverrides] = useState({});
   const suppressObserverUntilRef = useRef(0);
   const hasUserInteractedRef = useRef(false);
   const lastAppliedPinRef = useRef(String(pinnedClipId || ''));
@@ -1153,9 +1156,20 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
     }
   }, [activeReelIndex, currentPageKey, reelItems, fallbackData]);
 
-  // Strict unmount cleanup: guarantee zero background video/audio ever leaks after leaving Clips
+  // Strict unmount cleanup + GlobalAudioManager registration: guarantee zero background audio leaks
   useEffect(() => {
+    const unregister = registerAudioController('reels-music', () => {
+      try {
+        if (reelMusicAudioRef.current) {
+          reelMusicAudioRef.current.muted = true;
+          reelMusicAudioRef.current.pause();
+        }
+      } catch (_) {}
+    });
+
     return () => {
+      unregister();
+      stopGlobalAudio('reels-music');
       try {
         Object.values(reelVideoRefs.current || {}).forEach((videoEl) => {
           if (videoEl) {
@@ -1199,6 +1213,9 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
 
     if (musicUrl && !isPaused && !reelsMuted) {
       const audioEl = reelMusicAudioRef.current;
+      claimGlobalAudio('reels-music', () => {
+        try { audioEl.pause(); audioEl.muted = true; } catch (_) {}
+      });
       audioEl.preload = 'auto';
       audioEl.onerror = () => {
         if (!String(audioEl.src || '').includes('/api/media/audio-proxy') && musicUrl.startsWith('http')) {
@@ -1728,78 +1745,97 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                 ) : embed.type === 'video' && item.video_url ? (
                   (isActive || shouldWarm) ? (
                     <>
-                      {!readyVideoIds.has(String(item.id || item._id || idx)) && (
-                        <div
-                          className="reel-cover-fallback"
-                          style={{
-                            position: 'absolute',
-                            inset: 0,
-                            zIndex: 2,
-                            pointerEvents: 'none',
-                            background: item.cover_image_url
-                              ? `linear-gradient(180deg, rgba(14,7,24,0.25), rgba(14,7,24,0.75)), url(${resolveMediaUrl(item.cover_image_url)}) center/cover no-repeat`
-                              : 'radial-gradient(circle at center, #2D114A 0%, #12071F 70%)'
-                          }}
-                        />
-                      )}
-                      <HardwareManagedVideo
-                        onVideoRef={(el) => {
-                          if (el) {
-                            reelVideoRefs.current[idx] = el;
-                          } else {
-                            delete reelVideoRefs.current[idx];
-                          }
-                        }}
-                        src={resolveMediaUrl(item.video_url)}
-                        isActive={isActive && !isPaused && !isResolvingTarget}
-                        isMuted={shouldMuteReelVideo(item, isActive, reelsMuted, isResolvingTarget)}
-                        preloadAuto={Math.abs(idx - activeReelIndex) <= 1}
-                        filterCss={item.filter_css || item.metadata?.filter_css || 'none'}
-                        volume={item.music_url ? (item.video_volume !== undefined ? Number(item.video_volume) : 0) : 1}
-                        poster={item.cover_image_url ? resolveMediaUrl(item.cover_image_url) : undefined}
-                        onLoadedMetadata={(event) => {
-                          const v = item.music_url ? (item.video_volume !== undefined ? Number(item.video_volume) : 0) : 1;
-                          event.currentTarget.volume = v;
-                        }}
-                        onLoadedData={() => {
-                          const vidKey = String(item.id || item._id || idx);
-                          setReadyVideoIds(prev => {
-                            if (prev.has(vidKey)) return prev;
-                            const next = new Set(prev);
-                            next.add(vidKey);
-                            return next;
-                          });
-                        }}
-                        onWaiting={(e) => {
-                          e.currentTarget.parentElement.classList.add('video-is-buffering');
-                        }}
-                        onPlaying={(e) => {
-                          e.currentTarget.parentElement.classList.remove('video-is-buffering');
-                          const vidKey = String(item.id || item._id || idx);
-                          setReadyVideoIds(prev => {
-                            if (prev.has(vidKey)) return prev;
-                            const next = new Set(prev);
-                            next.add(vidKey);
-                            return next;
-                          });
-                          setReelPaused(prev => {
-                            if (!prev.has(idx)) return prev;
-                            const next = new Set(prev);
-                            next.delete(idx);
-                            return next;
-                          });
-                        }}
-                        onPause={(e) => {
-                          if (isActive && !e.currentTarget.ended) {
-                            setReelPaused(prev => {
-                              if (prev.has(idx)) return prev;
-                              const next = new Set(prev);
-                              next.add(idx);
-                              return next;
-                            });
-                          }
-                        }}
-                      />
+                      {(() => {
+                        const reelKey = String(item.id || item._id || idx);
+                        const resolvedFit =
+                          viewerFitOverrides[reelKey] ||
+                          item.fit_mode ||
+                          item.metadata?.fit_mode ||
+                          item.render_spec?.fit_mode ||
+                          'contain';
+                        const normalizedFit = resolvedFit === 'cover' ? 'cover' : 'contain';
+                        return (
+                          <>
+                            {normalizedFit === 'contain' && item.cover_image_url && (
+                              <div
+                                className="reel-video-blur-bg"
+                                style={{ backgroundImage: `url(${resolveMediaUrl(item.cover_image_url)})` }}
+                              />
+                            )}
+                            {!readyVideoIds.has(reelKey) && (
+                              <div
+                                className="reel-cover-fallback"
+                                style={{
+                                  position: 'absolute',
+                                  inset: 0,
+                                  zIndex: 2,
+                                  pointerEvents: 'none',
+                                  background: item.cover_image_url
+                                    ? `linear-gradient(180deg, rgba(14,7,24,0.25), rgba(14,7,24,0.75)), url(${resolveMediaUrl(item.cover_image_url)}) center/contain no-repeat`
+                                    : 'radial-gradient(circle at center, #2D114A 0%, #12071F 70%)'
+                                }}
+                              />
+                            )}
+                            <HardwareManagedVideo
+                              onVideoRef={(el) => {
+                                if (el) {
+                                  reelVideoRefs.current[idx] = el;
+                                } else {
+                                  delete reelVideoRefs.current[idx];
+                                }
+                              }}
+                              src={resolveMediaUrl(item.video_url)}
+                              isActive={isActive && !isPaused && !isResolvingTarget}
+                              isMuted={shouldMuteReelVideo(item, isActive, reelsMuted, isResolvingTarget)}
+                              preloadAuto={Math.abs(idx - activeReelIndex) <= 1}
+                              filterCss={item.filter_css || item.metadata?.filter_css || 'none'}
+                              fitMode={normalizedFit}
+                              volume={item.music_url ? (item.video_volume !== undefined ? Number(item.video_volume) : 0) : 1}
+                              poster={item.cover_image_url ? resolveMediaUrl(item.cover_image_url) : undefined}
+                              onLoadedMetadata={(event) => {
+                                const v = item.music_url ? (item.video_volume !== undefined ? Number(item.video_volume) : 0) : 1;
+                                event.currentTarget.volume = v;
+                              }}
+                              onLoadedData={() => {
+                                setReadyVideoIds(prev => {
+                                  if (prev.has(reelKey)) return prev;
+                                  const next = new Set(prev);
+                                  next.add(reelKey);
+                                  return next;
+                                });
+                              }}
+                              onWaiting={(e) => {
+                                e.currentTarget.parentElement.classList.add('video-is-buffering');
+                              }}
+                              onPlaying={(e) => {
+                                e.currentTarget.parentElement.classList.remove('video-is-buffering');
+                                setReadyVideoIds(prev => {
+                                  if (prev.has(reelKey)) return prev;
+                                  const next = new Set(prev);
+                                  next.add(reelKey);
+                                  return next;
+                                });
+                                setReelPaused(prev => {
+                                  if (!prev.has(idx)) return prev;
+                                  const next = new Set(prev);
+                                  next.delete(idx);
+                                  return next;
+                                });
+                              }}
+                              onPause={(e) => {
+                                if (isActive && !e.currentTarget.ended) {
+                                  setReelPaused(prev => {
+                                    if (prev.has(idx)) return prev;
+                                    const next = new Set(prev);
+                                    next.add(idx);
+                                    return next;
+                                  });
+                                }
+                              }}
+                            />
+                          </>
+                        );
+                      })()}
                       <div className="video-buffer-spinner"></div>
                     </>
                   ) : (
@@ -1813,6 +1849,31 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                     className="reel-cover-fallback"
                     style={{ backgroundImage: `url(${resolveMediaUrl(item.cover_image_url)})` }}
                   />
+                )}
+                {Array.isArray(item.text_overlays || item.metadata?.text_overlays) && (item.text_overlays || item.metadata?.text_overlays).length > 0 && (
+                  <div className="absolute inset-0 pointer-events-none" style={{ zIndex: 4 }}>
+                    {(item.text_overlays || item.metadata?.text_overlays).map((overlay, oIdx) => (
+                      <div
+                        key={overlay.id || oIdx}
+                        style={{
+                          position: 'absolute',
+                          top: `${overlay.y ?? 50}%`,
+                          left: `${overlay.x ?? 50}%`,
+                          transform: 'translate(-50%, -50%)',
+                          color: overlay.color || '#ffffff',
+                          fontFamily: overlay.font || 'Arial, sans-serif',
+                          fontSize: `${Math.max(14, Number(overlay.size || 60) / 2.5)}px`,
+                          fontWeight: 'bold',
+                          textShadow: '2px 2px 6px rgba(0,0,0,0.88)',
+                          whiteSpace: 'pre-wrap',
+                          textAlign: overlay.align || 'center',
+                          maxWidth: '90%',
+                        }}
+                      >
+                        {overlay.text}
+                      </div>
+                    ))}
+                  </div>
                 )}
                 {isPaused && (
                   <div className="reel-pause-indicator pointer-events-none transition-opacity duration-300">
@@ -1847,7 +1908,43 @@ export default function ReelsViewer({ reels: fallbackData = [], initialIndex = 0
                 </div>
                 
                 <div style={{ display: 'flex', gap: '8px', alignItems: 'center', pointerEvents: 'auto', position: 'relative' }}>
-                  {/* Top-right settings icon permanently removed */}
+                  {(() => {
+                    const reelKey = String(item.id || item._id || idx);
+                    const curFit =
+                      viewerFitOverrides[reelKey] ||
+                      item.fit_mode ||
+                      item.metadata?.fit_mode ||
+                      item.render_spec?.fit_mode ||
+                      'contain';
+                    const isCover = curFit === 'cover';
+                    return (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setViewerFitOverrides(prev => ({
+                            ...prev,
+                            [reelKey]: isCover ? 'contain' : 'cover',
+                          }));
+                        }}
+                        title={isCover ? 'Switch to Fit mode (no crop)' : 'Switch to Fill mode'}
+                        style={{
+                          padding: '5px 10px',
+                          borderRadius: '9999px',
+                          background: 'rgba(0,0,0,0.45)',
+                          backdropFilter: 'blur(8px)',
+                          border: '1px solid rgba(255,255,255,0.2)',
+                          color: '#FFFFFF',
+                          fontSize: '10px',
+                          fontWeight: 700,
+                          letterSpacing: '0.04em',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {isCover ? 'Fill' : 'Fit'}
+                      </button>
+                    );
+                  })()}
                 </div>
               </div>
 

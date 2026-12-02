@@ -16,30 +16,22 @@ import MusicLibrarySelector from './MusicLibrarySelector';
 import SeenlyEditorView from './SeenlyEditorView';
 import { uploadMediaToAppwrite } from '../utils/appwriteClient';
 import { compressImage, extractVideoThumbnail } from '../utils/mediaCompressor';
-import { mergeVideoAndAudioInBrowser, convertPhotoWithMusicToVideo } from '../utils/browserVideoAudioMuxer';
+import { convertPhotoWithMusicToVideo } from '../utils/browserVideoAudioMuxer';
 import { supabase } from '../supabase';
 import { resolveCanonicalUser } from '../services/canonicalIdentityService';
 import { generateCanonicalId, savePostCanonical, registerMediaObject } from '../services/postFramework';
 import { extractValidHashtags, syncPostHashtags } from '../services/hashtagService';
+import { MEDIA_FILTERS, buildScaledFilterCss, resolveFilterPreset } from '../config/mediaFilters';
+import { inspectMediaFile, selectMediaRenderStrategy, buildStructuredRenderRecord, persistMediaRenderRecord } from '../services/mediaRenderEngine';
+import { claimGlobalAudio, registerAudioController, stopGlobalAudio } from '../services/globalAudioManager';
 
-const FILTERS = [
-  { id: 'normal', name: 'Normal', css: 'none', swatch: 'from-stone-400 to-stone-600' },
-  { id: 'clarendon', name: 'Clarendon', css: 'contrast(1.2) saturate(1.35) brightness(1.04)', swatch: 'from-sky-400 to-indigo-600' },
-  { id: 'juno', name: 'Juno', css: 'contrast(1.15) saturate(1.45) sepia(0.08)', swatch: 'from-amber-400 to-rose-500' },
-  { id: 'lark', name: 'Lark', css: 'contrast(0.95) brightness(1.12) saturate(1.15)', swatch: 'from-emerald-300 to-teal-500' },
-  { id: 'glow', name: 'Soft Glow', css: 'brightness(1.1) contrast(1.05) saturate(1.2)', swatch: 'from-pink-300 to-rose-400' },
-  { id: 'warm', name: 'Sunset', css: 'sepia(0.22) saturate(1.35) hue-rotate(-12deg)', swatch: 'from-orange-400 to-red-500' },
-  { id: 'vintage', name: 'Vintage', css: 'sepia(0.38) contrast(1.1) brightness(0.95)', swatch: 'from-amber-600 to-stone-700' },
-  { id: 'cinematic', name: 'Cinema', css: 'contrast(1.28) saturate(1.1) brightness(0.92)', swatch: 'from-slate-600 to-zinc-900' },
-  { id: 'cyberpunk', name: 'Cyber', css: 'hue-rotate(290deg) saturate(1.45) contrast(1.15)', swatch: 'from-fuchsia-500 to-cyan-500' },
-  { id: 'bw', name: 'Noir', css: 'grayscale(1) contrast(1.3)', swatch: 'from-zinc-400 to-zinc-900' },
-];
+const FILTERS = MEDIA_FILTERS;
 
 const SPEED_OPTIONS = [0.5, 1, 2, 3];
 const TRENDING_HASHTAGS = ['#seenly', '#viral', '#trending', '#reels', '#shorts', '#explore', '#creative'];
 
 /**
- * Renders a filtered + text-burned image File on an offscreen canvas.
+ * Renders a filtered + text-burned image File on a memory-safe downscaled offscreen canvas.
  */
 async function bakeImageWithFilterAndText(file, filterCss = 'none', textOverlays = []) {
   if ((!filterCss || filterCss === 'none') && (!textOverlays || textOverlays.length === 0)) {
@@ -50,10 +42,14 @@ async function bakeImageWithFilterAndText(file, filterCss = 'none', textOverlays
     const url = URL.createObjectURL(file);
     img.onload = () => {
       try {
+        const rawW = img.naturalWidth || 1080;
+        const rawH = img.naturalHeight || 1080;
+        const maxDim = 1920;
+        const scale = Math.min(1, maxDim / Math.max(rawW, rawH));
         const canvas = document.createElement('canvas');
-        canvas.width = img.naturalWidth || 1080;
-        canvas.height = img.naturalHeight || 1080;
-        const ctx = canvas.getContext('2d');
+        canvas.width = Math.max(2, Math.round(rawW * scale));
+        canvas.height = Math.max(2, Math.round(rawH * scale));
+        const ctx = canvas.getContext('2d', { alpha: false });
         ctx.filter = filterCss && filterCss !== 'none' ? filterCss : 'none';
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         ctx.filter = 'none';
@@ -115,6 +111,7 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
   const [facingMode, setFacingMode] = useState('user');
   const [flashOn, setFlashOn] = useState(false);
   const [selectedFilter, setSelectedFilter] = useState('normal');
+  const [filterIntensity, setFilterIntensity] = useState(1);
   const [selectedSpeed, setSelectedSpeed] = useState(1);
   const [timerDelay, setTimerDelay] = useState(0);
   const [countdown, setCountdown] = useState(null);
@@ -141,6 +138,7 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
 
   // Captured / Uploaded Media State
   const [capturedMedia, setCapturedMedia] = useState(null); // { type: 'video' | 'image', blob, url, file }
+  const [mediaSpecInfo, setMediaSpecInfo] = useState(null);
   const [previewPlaying, setPreviewPlaying] = useState(true);
   const [fitMode, setFitMode] = useState('contain');
   const previewVideoRef = useRef(null);
@@ -160,8 +158,8 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
   // Deep Editor
   const [openDeepEditor, setOpenDeepEditor] = useState(false);
 
-  const activeFilterObj = FILTERS.find((f) => f.id === selectedFilter) || FILTERS[0];
-  const activeFilterCss = activeFilterObj.css || 'none';
+  const activeFilterObj = resolveFilterPreset(selectedFilter);
+  const activeFilterCss = buildScaledFilterCss(selectedFilter, filterIntensity);
 
   // Initialize Camera only when user switches to 'camera' stage
   const startCamera = useCallback(async () => {
@@ -186,6 +184,12 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
   }, [facingMode]);
 
   useEffect(() => {
+    const unregister = registerAudioController('studio-preview', () => {
+      try {
+        if (bgAudioRef.current) bgAudioRef.current.pause();
+      } catch (_) {}
+    });
+
     const pendingAudio = localStorage.getItem('pending_create_audio');
     if (pendingAudio) {
       try {
@@ -199,11 +203,27 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
       }
     }
     return () => {
+      unregister();
+      stopGlobalAudio('studio-preview');
       if (bgAudioRef.current) {
         bgAudioRef.current.pause();
+        bgAudioRef.current.removeAttribute('src');
       }
     };
   }, []);
+
+  // Immediately stop background studio audio when opening Music Library modal
+  useEffect(() => {
+    if (showMusicModal) {
+      if (bgAudioRef.current) {
+        bgAudioRef.current.pause();
+      }
+      if (previewVideoRef.current && !previewVideoRef.current.paused) {
+        previewVideoRef.current.pause();
+      }
+      stopGlobalAudio('studio-preview');
+    }
+  }, [showMusicModal]);
 
   useEffect(() => {
     if (stage === 'camera' && recordMode !== 'text') {
@@ -223,13 +243,16 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
     };
   }, [stage, recordMode, startCamera]);
 
-  // Sync background music & video playback in preview
+  // Sync background music & video playback in preview (pauses cleanly while Music Library is open)
   useEffect(() => {
     const bgAudio = bgAudioRef.current;
-    if (stage === 'preview' && selectedAudio && bgAudio.src) {
+    if (stage === 'preview' && !showMusicModal && selectedAudio && bgAudio.src) {
       bgAudio.volume = musicVolume;
       bgAudio.loop = true;
       if (previewPlaying) {
+        claimGlobalAudio('studio-preview', () => {
+          try { bgAudio.pause(); } catch (_) {}
+        });
         if (Math.abs((bgAudio.currentTime || 0) - audioStartTime) > 15) {
           bgAudio.currentTime = audioStartTime || 0;
         }
@@ -240,7 +263,7 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
     } else {
       bgAudio.pause();
     }
-  }, [stage, selectedAudio, previewPlaying, musicVolume, audioStartTime]);
+  }, [stage, showMusicModal, selectedAudio, previewPlaying, musicVolume, audioStartTime]);
 
   useEffect(() => {
     if (previewVideoRef.current) {
@@ -434,11 +457,16 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
     }
     const url = URL.createObjectURL(file);
     setCapturedMedia({ type: isVideo ? 'video' : 'image', blob: file, url, file });
+    setMediaSpecInfo(null);
     setStage('preview');
     setPreviewPlaying(true);
     setActivePreviewTool('filters');
     setTargetDestination(isVideo ? 'reels' : 'feed');
     setFitMode('contain');
+    inspectMediaFile(file).then((info) => {
+      setMediaSpecInfo(info);
+      setFitMode(info.recommendedFitMode || 'contain');
+    }).catch(() => {});
   };
 
   const handleFileSelect = (e) => {
@@ -456,13 +484,23 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
     const st = Number(track.startTime) || 0;
     setAudioStartTime(st);
     if (bgAudioRef.current) {
+      bgAudioRef.current.pause();
+      bgAudioRef.current.removeAttribute('src');
+      bgAudioRef.current.load();
+      claimGlobalAudio('studio-preview', () => {
+        try { bgAudioRef.current?.pause(); } catch (_) {}
+      });
       bgAudioRef.current.src = track.audio_url;
       bgAudioRef.current.currentTime = st;
       bgAudioRef.current.loop = true;
       bgAudioRef.current.volume = musicVolume;
       if (stage === 'preview') {
+        setPreviewPlaying(true);
         bgAudioRef.current.play().catch(() => {});
       }
+    }
+    if (capturedMedia?.type === 'video' && previewVideoRef.current && previewPlaying) {
+      previewVideoRef.current.play().catch(() => {});
     }
   };
 
@@ -636,42 +674,25 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
         }
       }
 
-      // 2. Client-Side Video Filter / Audio / Text Burn (uses /api/media/audio-proxy for CORS-free music!)
-      const needsVideoRender =
-        effectiveMediaType === 'video' &&
-        !musicBurnedInVideo &&
-        (selectedAudio?.audio_url || textOverlays.length > 0 || activeFilterCss !== 'none');
+      // 2. Smart Zero-Crash Render Strategy (30s+ HD videos use Non-Destructive Render Manifest instead of OOM MediaRecorder)
+      const inspectedMeta = mediaSpecInfo || (fileToUpload ? await inspectMediaFile(fileToUpload) : null);
+      const renderDecision = selectMediaRenderStrategy({
+        mediaType: effectiveMediaType,
+        targetDestination,
+        durationSec: inspectedMeta?.durationSec || 0,
+        sizeBytes: fileToUpload?.size || 0,
+        filterId: selectedFilter,
+        hasMusic: Boolean(selectedAudio?.audio_url),
+        textOverlays,
+      });
 
-      if (needsVideoRender) {
-        setStatusMessage('Applying filter & music...');
-        setUploadProgress(20);
-        try {
-          const muxResult = await mergeVideoAndAudioInBrowser(
-            capturedMedia.file,
-            selectedAudio?.audio_url || null,
-            {
-              startTime: audioStartTime || 0,
-              videoVolume,
-              musicVolume,
-              filterCss: activeFilterCss,
-              textOverlays,
-              onProgress: (pct) => {
-                setStatusMessage(`Rendering: ${pct}%`);
-                setUploadProgress(20 + Math.floor(pct * 0.3));
-              },
-            }
-          );
-          const mergedFile = muxResult?.file || (muxResult instanceof File ? muxResult : null);
-          if (mergedFile && mergedFile.size > 0) {
-            fileToUpload = mergedFile;
-            burnedInClient = true;
-            if (muxResult?.musicBurned) {
-              musicBurnedInVideo = true;
-            }
-          }
-        } catch (err) {
-          console.warn('Client-side render fallback to original video:', err);
-        }
+      if (effectiveMediaType === 'video' && !musicBurnedInVideo) {
+        setStatusMessage(
+          selectedAudio?.audio_url || activeFilterCss !== 'none' || textOverlays.length > 0
+            ? 'Preparing HD video & render manifest...'
+            : 'Preparing HD video...'
+        );
+        setUploadProgress(22);
       }
 
       // 3. Upload to Seenly CDN (R2 -> Supabase -> Go -> Appwrite)
@@ -679,18 +700,40 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
         setStatusMessage('Uploading...');
         uploadedMediaUrl = await uploadMediaToAppwrite(fileToUpload, bucketId, (prog) => {
           const p = Math.round(prog.progress || 0);
-          setUploadProgress(50 + Math.floor(p * 0.42));
+          setUploadProgress(28 + Math.floor(p * 0.64));
           setStatusMessage(`Uploading: ${p}%`);
         });
       }
 
-      setStatusMessage('Publishing...');
-      setUploadProgress(95);
+      setStatusMessage('Publishing & saving render data...');
+      setUploadProgress(94);
 
       const activeAuthorId = finalAuthorId;
       const nowIso = new Date().toISOString();
 
       if (targetDestination === 'reels' && effectiveMediaType === 'video') {
+        const reelId = generateCanonicalId('clip');
+        const renderRecord = buildStructuredRenderRecord({
+          postId: reelId,
+          ownerId: activeAuthorId,
+          mediaType: 'video',
+          renderStrategy: renderDecision.strategy,
+          fitMode,
+          mediaMeta: inspectedMeta || {},
+          filterId: selectedFilter,
+          filterIntensity,
+          musicTrack: selectedAudio,
+          musicStartTime: audioStartTime || 0,
+          musicVolume,
+          videoVolume,
+          textOverlays,
+          mediaUrl: uploadedMediaUrl,
+          coverUrl: uploadedCoverUrl || '',
+          sizeBytes: fileToUpload?.size || 0,
+          burnedInClient,
+          musicBurnedInVideo,
+        });
+
         const extractedClipTags = extractValidHashtags(caption);
         const reelPayload = {
           caption: caption || 'New Seenly Clip #trending',
@@ -700,17 +743,25 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
           video_url: uploadedMediaUrl,
           media_url: uploadedMediaUrl,
           cover_image_url: uploadedCoverUrl || '',
-          aspect_ratio: '9:16',
-          fit_mode: fitMode,
-          filter_id: selectedFilter,
-          filter_css: burnedInClient ? 'none' : activeFilterCss,
-          music_title: selectedAudio?.title || 'Original Audio',
-          music_artist: selectedAudio?.artist || finalAuthorName,
-          music_url: musicBurnedInVideo ? '' : (selectedAudio?.audio_url || ''),
+          aspect_ratio: renderRecord.aspect_ratio || '9:16',
+          fit_mode: renderRecord.fit_mode,
+          filter_id: renderRecord.filter_id,
+          filter_code: renderRecord.filter_code,
+          filter_css: renderRecord.filter_css,
+          filter_intensity: renderRecord.filter_intensity,
+          text_overlays: renderRecord.text_overlays,
+          duration_sec: renderRecord.duration_sec,
+          source_width: renderRecord.source_width,
+          source_height: renderRecord.source_height,
+          render_record_id: renderRecord.id,
+          render_spec: renderRecord,
+          music_title: renderRecord.music_title || 'Original Audio',
+          music_artist: renderRecord.music_artist || finalAuthorName,
+          music_url: renderRecord.music_url,
           music_cover: selectedAudio?.cover_image_url || '',
-          music_start_time: audioStartTime || 0,
-          video_volume: selectedAudio ? (musicBurnedInVideo ? 1 : videoVolume) : 1,
-          music_volume: selectedAudio ? (musicBurnedInVideo ? 0 : musicVolume) : 0,
+          music_start_time: renderRecord.music_start_time,
+          video_volume: renderRecord.video_volume,
+          music_volume: renderRecord.music_volume,
           user_id: activeAuthorId,
           author_id: activeAuthorId,
           creator_id: activeAuthorId,
@@ -724,7 +775,6 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
           views: 0,
         };
 
-        const reelId = generateCanonicalId('clip');
         let mediaObjId = '';
         if (uploadedMediaUrl) {
           mediaObjId =
@@ -734,9 +784,18 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
               url: uploadedMediaUrl,
               mimeType: fileToUpload?.type || 'video/mp4',
               sizeBytes: fileToUpload?.size || 0,
-              metadata: { kind: 'clip', cover_url: uploadedCoverUrl || '', filter_id: selectedFilter },
+              metadata: {
+                kind: 'clip',
+                cover_url: uploadedCoverUrl || '',
+                fit_mode: renderRecord.fit_mode,
+                filter_id: renderRecord.filter_id,
+                filter_code: renderRecord.filter_code,
+                render_record_id: renderRecord.id,
+              },
             })) || '';
         }
+
+        await persistMediaRenderRecord(renderRecord, finalAuthorHandle).catch(() => {});
 
         const reelDoc = { ...reelPayload, id: reelId, _id: reelId, media_object_id: mediaObjId, created_at: nowIso };
         let savedData = reelDoc;
@@ -756,13 +815,19 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
             coverUrl: uploadedCoverUrl || '',
             mediaObjectId: mediaObjId,
             metadata: {
-              aspect_ratio: '9:16',
-              fit_mode: fitMode,
-              filter_id: selectedFilter,
-              filter_css: reelPayload.filter_css,
+              aspect_ratio: renderRecord.aspect_ratio,
+              fit_mode: renderRecord.fit_mode,
+              filter_id: renderRecord.filter_id,
+              filter_code: renderRecord.filter_code,
+              filter_css: renderRecord.filter_css,
+              filter_intensity: renderRecord.filter_intensity,
+              text_overlays: renderRecord.text_overlays,
+              render_record_id: renderRecord.id,
+              render_spec: renderRecord,
               music_title: reelPayload.music_title,
               music_artist: reelPayload.music_artist,
               music_url: reelPayload.music_url,
+              music_start_time: reelPayload.music_start_time,
               video_volume: reelPayload.video_volume,
               music_volume: reelPayload.music_volume,
             },
@@ -818,6 +883,27 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
         if (onPostSuccess) onPostSuccess(savedData, 'reels');
       } else {
         const isVideoUpload = effectiveMediaType === 'video';
+        const postId = generateCanonicalId('post');
+        const renderRecord = buildStructuredRenderRecord({
+          postId,
+          ownerId: activeAuthorId,
+          mediaType: recordMode === 'text' ? 'thread' : isVideoUpload ? 'video' : 'image',
+          renderStrategy: renderDecision.strategy,
+          fitMode,
+          mediaMeta: inspectedMeta || {},
+          filterId: selectedFilter,
+          filterIntensity,
+          musicTrack: selectedAudio,
+          musicStartTime: audioStartTime || 0,
+          musicVolume,
+          videoVolume,
+          textOverlays,
+          mediaUrl: uploadedMediaUrl || '',
+          coverUrl: uploadedCoverUrl || uploadedMediaUrl || '',
+          sizeBytes: fileToUpload?.size || 0,
+          burnedInClient,
+          musicBurnedInVideo,
+        });
         const postBodyText = caption || textContent;
         const extractedPostTags = extractValidHashtags(postBodyText);
         const postPayload = {
@@ -829,14 +915,20 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
           image_url: isVideoUpload ? uploadedCoverUrl || '' : uploadedMediaUrl || '',
           cover_image_url: isVideoUpload ? uploadedCoverUrl || '' : uploadedCoverUrl || uploadedMediaUrl || '',
           media_url: uploadedMediaUrl || '',
-          filter_id: selectedFilter,
-          filter_css: burnedInClient ? 'none' : activeFilterCss,
-          music_title: selectedAudio?.title || '',
-          music_artist: selectedAudio?.artist || '',
-          music_url: (isVideoUpload && musicBurnedInVideo) ? '' : (selectedAudio?.audio_url || ''),
-          music_start_time: audioStartTime || 0,
-          video_volume: selectedAudio ? (musicBurnedInVideo ? 1 : videoVolume) : 1,
-          music_volume: selectedAudio ? (musicBurnedInVideo ? 0 : musicVolume) : 0,
+          fit_mode: renderRecord.fit_mode,
+          filter_id: renderRecord.filter_id,
+          filter_code: renderRecord.filter_code,
+          filter_css: renderRecord.filter_css,
+          filter_intensity: renderRecord.filter_intensity,
+          text_overlays: isVideoUpload ? renderRecord.text_overlays : [],
+          render_record_id: renderRecord.id,
+          render_spec: renderRecord,
+          music_title: renderRecord.music_title,
+          music_artist: renderRecord.music_artist,
+          music_url: renderRecord.music_url,
+          music_start_time: renderRecord.music_start_time,
+          video_volume: renderRecord.video_volume,
+          music_volume: renderRecord.music_volume,
           user_id: activeAuthorId,
           author_id: activeAuthorId,
           creator_id: activeAuthorId,
@@ -850,7 +942,6 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
           _collection: 'news',
         };
 
-        const postId = generateCanonicalId('post');
         let mediaObjId = '';
         if (uploadedMediaUrl) {
           mediaObjId =
@@ -860,8 +951,16 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
               url: uploadedMediaUrl,
               mimeType: fileToUpload?.type || (isVideoUpload ? 'video/mp4' : 'image/jpeg'),
               sizeBytes: fileToUpload?.size || 0,
-              metadata: { kind: 'post', type: postPayload.type, filter_id: selectedFilter },
+              metadata: {
+                kind: 'post',
+                type: postPayload.type,
+                fit_mode: renderRecord.fit_mode,
+                filter_id: renderRecord.filter_id,
+                filter_code: renderRecord.filter_code,
+                render_record_id: renderRecord.id,
+              },
             })) || '';
+          await persistMediaRenderRecord(renderRecord, finalAuthorHandle).catch(() => {});
         }
 
         const postDoc = { ...postPayload, id: postId, _id: postId, media_object_id: mediaObjId, created_at: nowIso };
@@ -883,10 +982,19 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
             mediaObjectId: mediaObjId,
             metadata: {
               type: postPayload.type,
-              filter_id: selectedFilter,
+              fit_mode: renderRecord.fit_mode,
+              filter_id: renderRecord.filter_id,
+              filter_code: renderRecord.filter_code,
               filter_css: postPayload.filter_css,
+              filter_intensity: renderRecord.filter_intensity,
+              text_overlays: postPayload.text_overlays,
+              render_record_id: renderRecord.id,
+              render_spec: renderRecord,
               music_title: postPayload.music_title,
               music_url: postPayload.music_url,
+              music_start_time: postPayload.music_start_time,
+              video_volume: postPayload.video_volume,
+              music_volume: postPayload.music_volume,
             },
           });
           persistedInDb = true;
@@ -978,7 +1086,7 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
 
   return (
     <div className="fixed inset-0 z-[100] bg-black text-white flex items-center justify-center select-none overflow-hidden font-sans">
-      <div className="relative w-full h-full md:max-w-[440px] md:h-[95vh] md:rounded-[32px] overflow-hidden bg-[#0e0b14] flex flex-col md:border md:border-white/15 md:shadow-2xl">
+      <div className="relative w-full h-full min-[501px]:max-w-[440px] min-[501px]:h-[95vh] min-[501px]:rounded-[32px] overflow-hidden bg-[#0e0b14] flex flex-col min-[501px]:border min-[501px]:border-white/15 min-[501px]:shadow-2xl">
 
         {/* ========================================================= */}
         {/* STAGE 0: INSTAGRAM / FACEBOOK STYLE UPLOAD LAUNCHER */}
@@ -1342,7 +1450,12 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
                 </button>
 
                 <button
-                  onClick={() => setShowMusicModal(true)}
+                  onClick={() => {
+                    if (bgAudioRef.current) bgAudioRef.current.pause();
+                    if (previewVideoRef.current && !previewVideoRef.current.paused) previewVideoRef.current.pause();
+                    stopGlobalAudio('studio-preview');
+                    setShowMusicModal(true);
+                  }}
                   className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full backdrop-blur-md border text-xs font-semibold max-w-[200px] ${
                     selectedAudio
                       ? 'bg-pink-600/90 border-pink-400 text-white'
@@ -1356,7 +1469,10 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
                       onClick={(e) => {
                         e.stopPropagation();
                         setSelectedAudio(null);
-                        if (bgAudioRef.current) bgAudioRef.current.pause();
+                        if (bgAudioRef.current) {
+                          bgAudioRef.current.pause();
+                          bgAudioRef.current.removeAttribute('src');
+                        }
                       }}
                       className="ml-1 text-white/85 hover:text-white font-bold"
                     >
@@ -1374,6 +1490,14 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
                 </button>
               </div>
 
+              {mediaSpecInfo && (
+                <div className="absolute bottom-2 left-3 z-20 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/10 text-[10px] font-semibold text-white/85 pointer-events-none flex items-center gap-1.5">
+                  <span>{fitMode === 'contain' ? 'Fit (Original Frame)' : 'Fill (Full Screen)'}</span>
+                  {mediaSpecInfo.durationSec > 0 && <span>• {Math.round(mediaSpecInfo.durationSec)}s</span>}
+                  {mediaSpecInfo.width > 0 && <span>• {mediaSpecInfo.width}×{mediaSpecInfo.height}</span>}
+                </div>
+              )}
+
               {/* Right Snap/Insta Quick Tool Rail */}
               <div
                 onClick={(e) => e.stopPropagation()}
@@ -1387,7 +1511,12 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
                   <span className="text-[9px] font-medium">Filters</span>
                 </button>
                 <button
-                  onClick={() => setShowMusicModal(true)}
+                  onClick={() => {
+                    if (bgAudioRef.current) bgAudioRef.current.pause();
+                    if (previewVideoRef.current && !previewVideoRef.current.paused) previewVideoRef.current.pause();
+                    stopGlobalAudio('studio-preview');
+                    setShowMusicModal(true);
+                  }}
                   className={`flex flex-col items-center gap-0.5 ${selectedAudio ? 'text-pink-400' : 'text-white/90'}`}
                 >
                   <Music size={18} />
@@ -1422,45 +1551,66 @@ export default function SeenlyCreateStudio({ onClose, onPostSuccess, currentUser
 
             {/* Bottom Studio Dock: Filter Carousel / Audio Mixer / Music Scrubber + Post Form */}
             <div className="relative z-20 bg-[#120f1a] border-t border-white/10 px-3.5 pt-2.5 pb-3.5 flex flex-col gap-2.5">
-              {/* Instagram-Style Live Filter Strip */}
+              {/* Instagram-Style Live Filter Strip + Intensity Control */}
               {activePreviewTool === 'filters' && (
-                <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-                  {FILTERS.map((f) => {
-                    const isActive = selectedFilter === f.id;
-                    return (
-                      <button
-                        key={f.id}
-                        type="button"
-                        onClick={() => setSelectedFilter(f.id)}
-                        className="flex flex-col items-center gap-1 shrink-0"
-                      >
-                        <div
-                          className={`w-12 h-12 rounded-xl overflow-hidden border-2 transition-all ${
-                            isActive ? 'border-pink-500 scale-105' : 'border-white/15 opacity-80'
-                          }`}
+                <div className="flex flex-col gap-1.5">
+                  {selectedFilter !== 'normal' && (
+                    <div className="flex items-center gap-2 px-1">
+                      <span className="text-[10px] font-semibold text-pink-300 whitespace-nowrap">
+                        {activeFilterObj.name} Strength
+                      </span>
+                      <input
+                        type="range"
+                        min="0.2"
+                        max="1"
+                        step="0.05"
+                        value={filterIntensity}
+                        onChange={(e) => setFilterIntensity(Number(e.target.value))}
+                        className="flex-1 h-1 accent-pink-500 cursor-pointer"
+                      />
+                      <span className="text-[10px] font-mono text-white/70 w-8 text-right">
+                        {Math.round(filterIntensity * 100)}%
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                    {FILTERS.map((f) => {
+                      const isActive = selectedFilter === f.id;
+                      return (
+                        <button
+                          key={f.id}
+                          type="button"
+                          onClick={() => setSelectedFilter(f.id)}
+                          className="flex flex-col items-center gap-1 shrink-0"
                         >
-                          {capturedMedia.type === 'image' ? (
-                            <img
-                              src={capturedMedia.url}
-                              alt={f.name}
-                              style={{ filter: f.css }}
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            <div
-                              style={{ filter: f.css }}
-                              className={`w-full h-full bg-gradient-to-br ${f.swatch} flex items-center justify-center text-[10px] font-bold text-white`}
-                            >
-                              {f.name.slice(0, 2).toUpperCase()}
-                            </div>
-                          )}
-                        </div>
-                        <span className={`text-[10px] font-medium ${isActive ? 'text-pink-400' : 'text-white/65'}`}>
-                          {f.name}
-                        </span>
-                      </button>
-                    );
-                  })}
+                          <div
+                            className={`w-12 h-12 rounded-xl overflow-hidden border-2 transition-all ${
+                              isActive ? 'border-pink-500 scale-105' : 'border-white/15 opacity-80'
+                            }`}
+                          >
+                            {capturedMedia.type === 'image' ? (
+                              <img
+                                src={capturedMedia.url}
+                                alt={f.name}
+                                style={{ filter: f.css }}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <div
+                                style={{ filter: f.css }}
+                                className={`w-full h-full bg-gradient-to-br ${f.swatch} flex items-center justify-center text-[10px] font-bold text-white`}
+                              >
+                                {f.name.slice(0, 2).toUpperCase()}
+                              </div>
+                            )}
+                          </div>
+                          <span className={`text-[10px] font-medium ${isActive ? 'text-pink-400' : 'text-white/65'}`}>
+                            {f.name}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
 
