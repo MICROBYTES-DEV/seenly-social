@@ -30,7 +30,7 @@ function getCorsHeaders(request) {
   return {
     'Access-Control-Allow-Origin': allowOrigin,
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Firebase-Token, X-D1-Seed-Token',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Firebase-Token',
     'Vary': 'Origin',
   };
 }
@@ -43,15 +43,6 @@ function jsonOut(request, payload, status = 200) {
       ...getCorsHeaders(request),
     },
   });
-}
-
-function constantTimeEqual(a = '', b = '') {
-  if (!a || !b || a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i += 1) {
-    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  }
-  return diff === 0;
 }
 
 async function attachEmbeddedJoins(db, tableMeta, rows, selectSpec) {
@@ -201,44 +192,6 @@ export async function onRequestPost({ request, env }) {
   }
 
   const action = String(body?.action || 'select').trim().toLowerCase();
-
-  if (action === 'seed_batch') {
-    const expectedToken = String(env?.D1_SEED_TOKEN || '');
-    const suppliedToken = String(request.headers.get('X-D1-Seed-Token') || '');
-    if (expectedToken.length < 16 || !constantTimeEqual(suppliedToken, expectedToken)) {
-      return jsonOut(request, { ok: false, error: 'Forbidden: invalid or disabled seed token' }, 403);
-    }
-
-    try {
-      const tableMeta = getTableMeta(body.table);
-      const rawRows = Array.isArray(body.rows) ? body.rows : [];
-      if (rawRows.length === 0) {
-        return jsonOut(request, { ok: true, inserted: 0 });
-      }
-      const stmts = rawRows.map((rawRow) => {
-        const clean = {};
-        for (const col of tableMeta.cols) {
-          if (Object.prototype.hasOwnProperty.call(rawRow, col) && rawRow[col] !== undefined) {
-            let v = rawRow[col];
-            if (tableMeta.boolCols.has(col)) v = v ? 1 : 0;
-            else if (typeof v === 'boolean') v = v ? 1 : 0;
-            else if (tableMeta.jsonCols.has(col) && v !== null && typeof v === 'object') v = JSON.stringify(v);
-            clean[col] = v;
-          }
-        }
-        const { sql, params } = buildInsertOrUpsertSql(tableMeta, clean, {
-          upsert: true,
-          onConflict: tableMeta.pk,
-          returning: false,
-        });
-        return env.DB.prepare(sql).bind(...params);
-      });
-      await env.DB.batch(stmts);
-      return jsonOut(request, { ok: true, inserted: rawRows.length });
-    } catch (err) {
-      return jsonOut(request, { ok: false, error: err?.message || 'Seed batch failed' }, 400);
-    }
-  }
 
   try {
     const tableMeta = getTableMeta(body.table);

@@ -115,10 +115,11 @@ export async function onRequest(context) {
     'unknown';
 
   const isApi = path.startsWith('/api/');
+  const isDbApi = path === '/api/db';
   const isWrite = request.method !== 'GET' && request.method !== 'HEAD' && request.method !== 'OPTIONS';
 
-  const tier = isApi ? (isWrite ? 'api_write' : 'api_read') : 'page';
-  const limit = isApi ? (isWrite ? 30 : 90) : 180;
+  const tier = isDbApi ? 'api_db' : (isApi ? (isWrite ? 'api_write' : 'api_read') : 'page');
+  const limit = isDbApi ? 180 : (isApi ? (isWrite ? 30 : 90) : 180);
   const windowMs = 60 * 1000;
 
   const now = Date.now();

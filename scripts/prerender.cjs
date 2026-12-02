@@ -59,7 +59,14 @@ async function generatePrerenderedPages() {
   console.log('Generating statically prerendered HTML pages for SEO...');
   try {
     const env = readEnvVars();
-    const branch = String(env.CF_PAGES_BRANCH || '').toLowerCase();
+    let branch = String(env.CF_PAGES_BRANCH || '').toLowerCase();
+    if (!branch) {
+      const headFile = path.resolve(__dirname, '../.git/HEAD');
+      if (fs.existsSync(headFile)) {
+        const m = fs.readFileSync(headFile, 'utf8').match(/ref:\s*refs\/heads\/(.+)/i);
+        if (m) branch = m[1].trim().toLowerCase();
+      }
+    }
     const d1Origin = env.D1_GATEWAY_ORIGIN || (branch && branch !== 'main' ? 'https://staging.seenly-social.pages.dev' : 'https://www.seenly.social');
     const sbUrl = env.VITE_SUPABASE_URL || '';
     const sbKey = env.SUPABASE_SERVICE_ROLE_KEY || env.VITE_SUPABASE_ANON_KEY || '';
