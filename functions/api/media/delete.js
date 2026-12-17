@@ -141,9 +141,45 @@ async function verifyCallerIdentity(request, env, body) {
     return { authenticated: false };
   }
 
-  // 3. Resolve all canonical IDs, handles & admin privileges from Supabase `admins` collection
+  // 3. Resolve all canonical IDs, handles & admin privileges from Cloudflare D1 `admins` collection (with Supabase fallback)
   let isAdmin = FOUNDER_EMAILS.includes(verifiedEmail) || ['admin', 'superadmin', 'developer'].includes(verifiedRole);
-  if (sbUrl && sbKey) {
+  if (env?.DB && (verifiedEmail || verifiedUid)) {
+    try {
+      const orClauses = [];
+      const bindParams = [];
+      if (verifiedEmail) {
+        orClauses.push("json_extract(document, '$.email') = ?");
+        bindParams.push(verifiedEmail);
+      }
+      if (verifiedUid) {
+        orClauses.push('id = ?');
+        bindParams.push(verifiedUid);
+        orClauses.push("json_extract(document, '$.firebase_uid') = ?");
+        bindParams.push(verifiedUid);
+        orClauses.push("json_extract(document, '$.uid') = ?");
+        bindParams.push(verifiedUid);
+      }
+      const sql = `SELECT id, document FROM collections WHERE collection_name = 'admins' AND (${orClauses.join(' OR ')})`;
+      const d1Res = await env.DB.prepare(sql).bind(...bindParams).all();
+      for (const row of d1Res.results || []) {
+        let d = row?.document || {};
+        if (typeof d === 'string') {
+          try { d = JSON.parse(d); } catch { d = {}; }
+        }
+        if (row?.id) callerIds.add(String(row.id));
+        if (d.id) callerIds.add(String(d.id));
+        if (d._id) callerIds.add(String(d._id));
+        if (d.firebase_uid) callerIds.add(String(d.firebase_uid));
+        if (d.uid) callerIds.add(String(d.uid));
+        const h = String(d.username || d.handle || '').trim().toLowerCase();
+        if (h) callerHandles.add(h);
+        const r = String(d.role || '').trim().toLowerCase();
+        if (['admin', 'superadmin', 'developer'].includes(r)) {
+          isAdmin = true;
+        }
+      }
+    } catch (_) {}
+  } else if (sbUrl && sbKey) {
     try {
       const filters = [];
       if (verifiedEmail) filters.push(`document->>email.eq.${encodeURIComponent(verifiedEmail)}`);
@@ -212,10 +248,31 @@ export async function onRequestPost(context) {
     const sbKey = env?.SUPABASE_SERVICE_ROLE_KEY || env?.VITE_SUPABASE_ANON_KEY || '';
     const apiUrl = env?.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 
-    // 1. Load target DB row from Supabase `collections` or `public.posts`
+    // 1. Load target DB row from Cloudflare D1 `collections` or `posts` (with Supabase fallback)
     let dbDoc = null;
     let foundCollection = collectionType;
-    if (sbUrl && sbKey) {
+    if (env?.DB) {
+      const [collRow, postRow] = await env.DB.batch([
+        env.DB.prepare('SELECT id, collection_name, document FROM collections WHERE id = ? LIMIT 1').bind(itemId),
+        env.DB.prepare('SELECT id, kind, author_id, author_handle, media_url, cover_url, storage_key FROM posts WHERE id = ? LIMIT 1').bind(itemId),
+      ]);
+      const cRow = collRow?.results?.[0];
+      if (cRow?.document) {
+        let parsedDoc = cRow.document;
+        if (typeof parsedDoc === 'string') {
+          try { parsedDoc = JSON.parse(parsedDoc); } catch { parsedDoc = {}; }
+        }
+        dbDoc = parsedDoc;
+        foundCollection = cRow.collection_name || collectionType;
+      }
+      const pRow = postRow?.results?.[0];
+      if (pRow) {
+        dbDoc = dbDoc ? { ...pRow, ...dbDoc } : pRow;
+        if (!dbDoc.collection_name && (pRow.kind === 'clip' || pRow.kind === 'reel')) {
+          foundCollection = 'reels';
+        }
+      }
+    } else if (sbUrl && sbKey) {
       const [collRes, postRes] = await Promise.all([
         fetch(
           `${sbUrl}/rest/v1/collections?select=id,collection_name,document&id=eq.${encodeURIComponent(itemId)}&limit=1`,
@@ -388,9 +445,23 @@ export async function onRequestPost(context) {
       }
     }
 
-    // 5. Permanently delete DB rows from Supabase `collections`, `posts`, `media_objects`, `post_hashtags` & related tables
+    // 5. Permanently delete DB rows from Cloudflare D1 (with Supabase fallback if DB unbound)
     let supabaseDeleted = false;
-    if (sbUrl && sbKey) {
+    if (env?.DB) {
+      await env.DB.batch([
+        env.DB.prepare('DELETE FROM collections WHERE id = ?').bind(itemId),
+        env.DB.prepare('DELETE FROM posts WHERE id = ?').bind(itemId),
+        env.DB.prepare('DELETE FROM media_objects WHERE post_id = ?').bind(itemId),
+        env.DB.prepare('DELETE FROM media_render_records WHERE post_id = ?').bind(itemId),
+        env.DB.prepare('DELETE FROM post_hashtags WHERE post_id = ?').bind(itemId),
+        env.DB.prepare('DELETE FROM post_likes WHERE post_id = ?').bind(itemId),
+        env.DB.prepare('DELETE FROM post_comments WHERE post_id = ?').bind(itemId),
+        env.DB.prepare('DELETE FROM saved_reels WHERE reel_id = ?').bind(itemId),
+        env.DB.prepare('DELETE FROM archived_posts WHERE post_id = ?').bind(itemId),
+        env.DB.prepare("DELETE FROM collections WHERE collection_name IN ('comments', 'reel_comments', 'saved_reels', 'interactions') AND (json_extract(document, '$.reel_id') = ? OR json_extract(document, '$.target_id') = ?)").bind(itemId, itemId),
+      ]);
+      supabaseDeleted = true;
+    } else if (sbUrl && sbKey) {
       const sbHeaders = {
         apikey: sbKey,
         Authorization: `Bearer ${sbKey}`,

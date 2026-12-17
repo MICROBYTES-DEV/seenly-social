@@ -2,6 +2,13 @@
   "name": "seenly-social",
   "compatibility_date": "2025-04-01",
   "pages_build_output_dir": "./dist",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "seenly-db",
+      "database_id": "c8dbe644-5bcf-4c96-859b-d745e9e27ab4"
+    }
+  ],
   "vars": {
     "NODE_VERSION": "22",
     "VITE_SUPABASE_URL": "https://bpjqyonuxemikswnakki.supabase.co",

@@ -17,27 +17,38 @@ async function resolveEdgePageMeta(url, env) {
   const tabParam = (url.searchParams.get('tab') || url.searchParams.get('page') || '').toLowerCase();
   const paperId = url.searchParams.get('paperId') || url.searchParams.get('pyqId') || '';
 
-  const sbUrl = env?.VITE_SUPABASE_URL || 'https://bpjqyonuxemikswnakki.supabase.co';
-  const sbKey = env?.VITE_SUPABASE_ANON_KEY || '';
-
-  // 1. Specific PYQ Paper Share Card / Deep Link SEO
-  if ((cleanPath === '/pyq' || tabParam === 'pyq' || paperId) && paperId && sbUrl && sbKey) {
+  // 1. Specific PYQ Paper Share Card / Deep Link SEO (Cloudflare D1 primary, Supabase fallback)
+  if ((cleanPath === '/pyq' || tabParam === 'pyq' || paperId) && paperId) {
     try {
-      const res = await fetch(
-        `${sbUrl}/rest/v1/pyq_documents?select=id,subject,course,dept,keywords,file_name&id=eq.${encodeURIComponent(paperId)}&limit=1`,
-        { headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` } }
-      );
-      if (res.ok) {
-        const rows = await res.json().catch(() => []);
-        const p = Array.isArray(rows) ? rows[0] : null;
-        if (p) {
+      let p = null;
+      if (env?.DB) {
+        p = await env.DB
+          .prepare('SELECT id, subject, course, dept, keywords, file_name FROM pyq_documents WHERE id = ? LIMIT 1')
+          .bind(paperId)
+          .first()
+          .catch(() => null);
+      }
+      if (!p) {
+        const sbUrl = env?.VITE_SUPABASE_URL || '';
+        const sbKey = env?.VITE_SUPABASE_ANON_KEY || '';
+        if (sbUrl && sbKey) {
+          const res = await fetch(
+            `${sbUrl}/rest/v1/pyq_documents?select=id,subject,course,dept,keywords,file_name&id=eq.${encodeURIComponent(paperId)}&limit=1`,
+            { headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` } }
+          ).catch(() => null);
+          if (res?.ok) {
+            const rows = await res.json().catch(() => []);
+            p = Array.isArray(rows) ? rows[0] : null;
+          }
+        }
+      }
+      if (p) {
           const cleanSubject = String(p.subject || p.file_name || 'DU Question Paper').split('//SEO//')[0].trim();
           const metaParts = [p.dept, p.course, p.keywords].filter(Boolean).join(' • ');
           const title = `${cleanSubject} (${p.course || p.dept || 'DU'}) — PYQ PARKING | Seenly`;
           const description = `View & Free Download Delhi University (DU) ${cleanSubject} Question Paper PDF (${metaParts || 'Official PYQ'}) on Seenly PYQ PARKING.`;
           const canonical = `${CANONICAL_ORIGIN}/pyq?paperId=${encodeURIComponent(paperId)}`;
           return { title, description, canonical };
-        }
       }
     } catch (_) {}
   }
@@ -104,10 +115,11 @@ export async function onRequest(context) {
     'unknown';
 
   const isApi = path.startsWith('/api/');
+  const isDbApi = path === '/api/db';
   const isWrite = request.method !== 'GET' && request.method !== 'HEAD' && request.method !== 'OPTIONS';
 
-  const tier = isApi ? (isWrite ? 'api_write' : 'api_read') : 'page';
-  const limit = isApi ? (isWrite ? 30 : 90) : 180;
+  const tier = isDbApi ? 'api_db' : (isApi ? (isWrite ? 'api_write' : 'api_read') : 'page');
+  const limit = isDbApi ? 180 : (isApi ? (isWrite ? 30 : 90) : 180);
   const windowMs = 60 * 1000;
 
   const now = Date.now();

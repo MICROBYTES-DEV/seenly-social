@@ -212,14 +212,29 @@ const FeedPhotoMusicOverlay = ({ postId, musicUrl, musicTitle, musicArtist, musi
 const API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 const SETTINGS_API_URL = import.meta.env.VITE_API_URL || 'https://alok-backend-qyll.onrender.com';
 
-// Normalize reel IDs to ensure string format for proper matching
+// Normalize reel IDs and flatten structured render_spec/metadata fields for seamless playback
 const normalizeReelData = (reel) => {
   if (!reel) return null;
   const reelId = String(reel.id || reel._id || reel.$id || '');
+  const meta = (reel.metadata && typeof reel.metadata === 'object') ? reel.metadata : {};
+  const spec = (reel.render_spec && typeof reel.render_spec === 'object') ? reel.render_spec : {};
+  const fitMode = reel.fit_mode || spec.fit_mode || meta.fit_mode || reel.video_fit || 'contain';
   return {
     ...reel,
     id: reelId,
     _id: reelId,
+    fit_mode: fitMode === 'cover' ? 'cover' : 'contain',
+    filter_id: reel.filter_id || spec.filter_id || meta.filter_id || 'normal',
+    filter_css: reel.filter_css || spec.filter_css || meta.filter_css || 'none',
+    text_overlays: Array.isArray(reel.text_overlays)
+      ? reel.text_overlays
+      : (Array.isArray(spec.text_overlays) ? spec.text_overlays : (Array.isArray(meta.text_overlays) ? meta.text_overlays : [])),
+    music_url: reel.music_url ?? spec.music_url ?? meta.music_url ?? '',
+    music_title: reel.music_title ?? spec.music_title ?? meta.music_title ?? '',
+    music_artist: reel.music_artist ?? spec.music_artist ?? meta.music_artist ?? '',
+    music_start_time: reel.music_start_time ?? spec.music_start_time ?? meta.music_start_time ?? 0,
+    music_volume: reel.music_volume ?? spec.music_volume ?? meta.music_volume ?? 0.8,
+    video_volume: reel.video_volume ?? spec.video_volume ?? meta.video_volume ?? 1,
   };
 };
 
@@ -2467,7 +2482,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       )}
       
       {(!isLoading || isFadingOutSplash) && (
-        <div className={`relative w-full mx-auto h-[100dvh] flex ${viewMode === 'desktop' ? 'flex-row w-[100dvw] bg-[#FAF7EE]' : 'flex-col w-full md:max-w-[480px] bg-[#FAF7EE] md:shadow-2xl md:border-x md:border-[#2B2315]/10'} overflow-hidden font-sans overscroll-none overscroll-y-none transition-opacity duration-500 ease-out ${isLoading ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
+        <div className={`relative w-full mx-auto h-[100dvh] flex ${viewMode === 'desktop' ? 'flex-row w-[100dvw] bg-[#FAF7EE]' : 'flex-col w-full min-[501px]:max-w-[460px] bg-[#FAF7EE] min-[501px]:shadow-2xl min-[501px]:border-x min-[501px]:border-[#2B2315]/10'} overflow-hidden font-sans overscroll-none overscroll-y-none transition-opacity duration-500 ease-out ${isLoading ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
           
           {/* DESKTOP SIDEBAR - AUTHENTIC SEENLY DESIGN */}
           {viewMode === 'desktop' && activeTab !== 'clips' && activeTab !== 'stories' && activeTab !== 'messages' && (
@@ -2899,22 +2914,49 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                             const imagePosterSrc = [post.cover_image_url, post.image_url, post.media_url]
                               .find(u => u && !isVideoMediaUrl(u)) || '';
                             if (videoSrc) {
+                              const feedFit = (post.fit_mode || post.metadata?.fit_mode || post.render_spec?.fit_mode) === 'cover' ? 'cover' : 'contain';
+                              const feedOverlays = post.text_overlays || post.metadata?.text_overlays || post.render_spec?.text_overlays || [];
                               return (
-                                <AdvancedVideoPlayer 
-                                  src={resolveMediaUrl(videoSrc)} 
-                                  poster={imagePosterSrc ? resolveMediaUrl(imagePosterSrc) : undefined}
-                                  className="w-full"
-                                  objectFit="contain"
-                                  autoPlay={false}
-                                  gifPreview={false}
-                                  loop={false}
-                                  muted={true}
-                                  filterCss={post.filter_css || post.metadata?.filter_css || 'none'}
-                                  musicUrl={post.music_url || post.metadata?.music_url || ''}
-                                  musicStartTime={post.music_start_time ?? post.metadata?.music_start_time ?? 0}
-                                  musicVolume={post.music_volume ?? post.metadata?.music_volume ?? 0.8}
-                                  videoVolume={post.video_volume ?? post.metadata?.video_volume ?? 1}
-                                />
+                                <div className="relative w-full">
+                                  <AdvancedVideoPlayer 
+                                    src={resolveMediaUrl(videoSrc)} 
+                                    poster={imagePosterSrc ? resolveMediaUrl(imagePosterSrc) : undefined}
+                                    className="w-full"
+                                    objectFit={feedFit}
+                                    autoPlay={false}
+                                    gifPreview={false}
+                                    loop={false}
+                                    muted={true}
+                                    filterCss={post.filter_css || post.metadata?.filter_css || 'none'}
+                                    musicUrl={post.music_url || post.metadata?.music_url || ''}
+                                    musicStartTime={post.music_start_time ?? post.metadata?.music_start_time ?? 0}
+                                    musicVolume={post.music_volume ?? post.metadata?.music_volume ?? 0.8}
+                                    videoVolume={post.video_volume ?? post.metadata?.video_volume ?? 1}
+                                  />
+                                  {Array.isArray(feedOverlays) && feedOverlays.length > 0 && (
+                                    <div className="absolute inset-0 pointer-events-none z-20">
+                                      {feedOverlays.map((ov, oIdx) => (
+                                        <div
+                                          key={ov.id || oIdx}
+                                          style={{
+                                            position: 'absolute',
+                                            top: `${ov.y ?? 50}%`,
+                                            left: `${ov.x ?? 50}%`,
+                                            transform: 'translate(-50%, -50%)',
+                                            color: ov.color || '#ffffff',
+                                            fontFamily: ov.font || 'Arial, sans-serif',
+                                            fontSize: `${Math.max(13, Number(ov.size || 60) / 2.8)}px`,
+                                            fontWeight: 'bold',
+                                            textShadow: '2px 2px 5px rgba(0,0,0,0.85)',
+                                            whiteSpace: 'pre-wrap',
+                                          }}
+                                        >
+                                          {ov.text}
+                                        </div>
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
                               );
                             }
                             if (!imagePosterSrc) return null;

@@ -29,6 +29,9 @@ const API_URL = import.meta.env.VITE_GO_API_URL || import.meta.env.VITE_API_URL 
 export const uploadMediaToAppwrite = async (file, bucketId = 'media', onProgress) => {
     if (!file) throw new Error('No file provided for upload');
     const token = localStorage.getItem('adminToken') || '';
+    const sizeMb = (file.size || 0) / (1024 * 1024);
+    // Adaptive timeout for 30s-120s HD clips so large videos never abort mid-transfer
+    const adaptiveTimeoutMs = Math.max(120000, Math.min(360000, Math.round(sizeMb * 8000) + 60000));
 
     // Tier 0: Same-Origin Cloudflare Pages R2 Upload (Zero CORS, Zero Render Sleep, HTTP 206 Range streaming)
     try {
@@ -61,7 +64,7 @@ export const uploadMediaToAppwrite = async (file, bucketId = 'media', onProgress
 
             xhr.open('POST', '/api/media/upload');
             if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
-            xhr.timeout = 45000;
+            xhr.timeout = adaptiveTimeoutMs;
             xhr.ontimeout = () => reject(new Error('Cloudflare R2 upload timed out'));
             xhr.send(formData);
         });
@@ -126,7 +129,7 @@ export const uploadMediaToAppwrite = async (file, bucketId = 'media', onProgress
 
             xhr.open('POST', `${API_URL}/api/upload`);
             if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
-            xhr.timeout = 30000;
+            xhr.timeout = adaptiveTimeoutMs;
             xhr.ontimeout = () => reject(new Error('Go backend upload timed out'));
             xhr.send(formData);
         });
