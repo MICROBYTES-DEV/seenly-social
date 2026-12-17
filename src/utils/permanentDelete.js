@@ -37,21 +37,12 @@ export function recordRecentlyDeletedId(id) {
 }
 
 export function getRecentlyDeletedIdsSet() {
-  const set = new Set();
-  const now = Date.now();
-  try {
-    const raw = JSON.parse(sessionStorage.getItem(DELETED_SESSION_KEY) || '{}');
-    for (const [k, ts] of Object.entries(raw)) {
-      if (now - Number(ts) < 24 * 60 * 60 * 1000) set.add(String(k));
-    }
-  } catch (_) {}
-  try {
-    const rawLs = JSON.parse(localStorage.getItem(DELETED_TOMBSTONE_KEY) || '{}');
-    for (const [k, ts] of Object.entries(rawLs)) {
-      if (now - Number(ts) < 7 * 24 * 60 * 60 * 1000) set.add(String(k));
-    }
-  } catch (_) {}
-  return set;
+  // ONE DATA FLOW (2026-12-18): the canonical D1 `posts` table is the only
+  // truth for site + app. Deletes hard-delete the canonical row (DB triggers
+  // cascade the collections mirror, likes, comments and media rows), so a
+  // browser-local tombstone list must never hide or resurrect content.
+  // Kept as a no-op for callers; local cache purge still happens on delete.
+  return new Set();
 }
 
 export function canUserDeleteItem(item, adminId, adminData) {
