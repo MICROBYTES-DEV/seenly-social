@@ -116,6 +116,27 @@ const sanitizeFeedPosts = (items, reelIdsSet) => {
   });
 };
 
+
+// Ghost-post fix: a locally-pending post is only kept while its save is
+// genuinely in flight. Once the server answers authoritatively, a pending
+// copy the server does not have is dropped (it was deleted or never saved),
+// instead of being resurrected from browser cache forever.
+const SEENLY_CACHE_VERSION = '2026-12-19-ghost1';
+const LOCAL_PENDING_TTL_MS = 10 * 60 * 1000;
+try {
+  if (localStorage.getItem('SEENLY_CACHE_VERSION') !== SEENLY_CACHE_VERSION) {
+    ['SEENLY_CACHE_FEED','SEENLY_CACHE_REELS','SEENLY_CACHE_ALL_REELS','SEENLY_CACHE_STATUSES'].forEach(k => localStorage.removeItem(k));
+    localStorage.setItem('SEENLY_CACHE_VERSION', SEENLY_CACHE_VERSION);
+  }
+} catch (_) {}
+const isFreshLocalPending = (item, serverIds) => {
+  if (!item?._localPending) return false;
+  const id = String(item.id || item._id || '');
+  if (serverIds && serverIds.has(id)) return false; // server copy wins, pending cleared
+  const at = Number(item._localPendingAt || 0);
+  return at > 0 && (Date.now() - at) < LOCAL_PENDING_TTL_MS;
+};
+
 // Fast, zero-main-thread-blocking image renderer (eliminates pixel-scanning lag on low-RAM devices)
 const AutoCroppedImage = ({ src, alt, className, style, onError }) => {
   const [isLoaded, setIsLoaded] = useState(false);
@@ -1332,8 +1353,9 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       const cleanAuthoritativeNews = sanitizeFeedPosts(Array.from(mergedNewsMap.values()), knownReelIdsRef.current);
       if (cleanAuthoritativeNews.length > 0 || sbAuthoritativeNewsRef.current) {
         setFeed(prev => {
-          const pendingLocal = (prev || []).filter(p => p?._localPending && !deletedSet.has(String(p.id || p._id || '')) && !knownReelIdsRef.current.has(String(p.id || p._id || '')));
-          const combined = sanitizeFeedPosts([...pendingLocal, ...cleanAuthoritativeNews], knownReelIdsRef.current);
+          const serverNewsIds = new Set(cleanAuthoritativeNews.map(p => String(p.id || p._id || '')));
+          const pendingLocal = (prev || []).filter(p => isFreshLocalPending(p, serverNewsIds) && !deletedSet.has(String(p.id || p._id || '')) && !knownReelIdsRef.current.has(String(p.id || p._id || '')));
+          const combined = sanitizeFeedPosts([...cleanAuthoritativeNews, ...pendingLocal], knownReelIdsRef.current);
           const ranked = rankFeed(combined, adminId);
           try { localStorage.setItem('SEENLY_CACHE_FEED', JSON.stringify(ranked)); } catch (_) {}
           return ranked;
@@ -1907,8 +1929,9 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
 
               if (sbPosts.length > 0) {
                 setFeed(prev => {
-                  const verifiedPrev = (prev || []).filter(p => (p?._localPending) && !deletedSet.has(String(p.id || p._id || '')) && !knownReelIdsRef.current.has(String(p.id || p._id || '')));
-                  const clean = sanitizeFeedPosts([...verifiedPrev, ...sbPosts], knownReelIdsRef.current);
+                  const sbServerIds = new Set(sbPosts.map(p => String(p.id || p._id || '')));
+                  const verifiedPrev = (prev || []).filter(p => isFreshLocalPending(p, sbServerIds) && !deletedSet.has(String(p.id || p._id || '')) && !knownReelIdsRef.current.has(String(p.id || p._id || '')));
+                  const clean = sanitizeFeedPosts([...sbPosts, ...verifiedPrev], knownReelIdsRef.current);
                   const ranked = rankFeed(clean, adminId);
                   try { localStorage.setItem('SEENLY_CACHE_FEED', JSON.stringify(ranked)); } catch (_) {}
                   return ranked;
@@ -1983,10 +2006,10 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                   const verifiedPrev = (prev || []).filter(p =>
                     !deletedSet.has(String(p?.id || p?._id || '')) &&
                     !String(p?.id || p?._id || '').startsWith('fallback_') &&
-                    (p?._collection === 'news' || p?._localPending) &&
+                    (isFreshLocalPending(p, sbAuthoritativeNewsRef.current) || (p?._collection === 'news' && !p?._localPending && (!sbAuthoritativeNewsRef.current || sbAuthoritativeNewsRef.current.size === 0 || sbAuthoritativeNewsRef.current.has(String(p?.id || p?._id || ''))))) &&
                     !knownReelIdsRef.current.has(String(p?.id || p?._id || ''))
                   );
-                  const clean = sanitizeFeedPosts([...verifiedPrev, ...rawItems], knownReelIdsRef.current);
+                  const clean = sanitizeFeedPosts([...rawItems, ...verifiedPrev], knownReelIdsRef.current);
                   const ranked = rankFeed(clean, adminId);
                   try { localStorage.setItem('SEENLY_CACHE_FEED', JSON.stringify(ranked)); } catch (e) {}
                   return ranked;
@@ -2337,7 +2360,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       realtimeSyncService.broadcastMirror('reel_created', { reel: norm });
       console.log('🎬 [Seenly Routing]: Redirected to newly uploaded Clip on Clips feed at index 0');
     } else {
-      const normPost = { ...mediaObj, _collection: 'news', _localPending: true };
+      const normPost = { ...mediaObj, _collection: 'news', _localPending: true, _localPendingAt: Date.now() };
       setFeed(prev => {
         const next = sanitizeFeedPosts([normPost, ...(prev || [])], knownReelIdsRef.current);
         try { localStorage.setItem('SEENLY_CACHE_FEED', JSON.stringify(next)); } catch (_) {}
