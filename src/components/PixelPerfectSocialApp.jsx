@@ -39,7 +39,7 @@ import {
 , PlaySquare, PlusCircle, Compass, MessageCircle , Clapperboard, Disc3, RotateCw, RefreshCw, Camera, Check, X, Sparkles, Volume2, VolumeX } from 'lucide-react';
 
 import { useAlgorithmMemory } from '../hooks/useAlgorithmMemory';
-import { generateOfflineAvatar, fallbackFeed, fallbackReels, fallbackStatuses, fallbackUsers } from './demoData';
+import { generateOfflineAvatar, fallbackFeed, fallbackReels, fallbackStatuses } from './demoData';
 const ReelsViewer = lazy(() => import('./ReelsViewer'));
 const FirebaseLogin = lazy(() => import('./FirebaseLogin'));
 const DeveloperControlPanel = lazy(() => import('./DeveloperControlPanel'));
@@ -49,7 +49,7 @@ const ChatMessenger = lazy(() => import('./ChatMessenger'));
 const StorageManager = lazy(() => import('./StorageManager'));
 import SkeletonImage from './SkeletonImage';
 import { featureStorageService } from '../services/featureStorageService';
-import { normalizeRenderAuthor, isFakeOrSyntheticId } from '../services/seenlyDataGuard';
+import { normalizeRenderAuthor, isFakeOrSyntheticId, resolveLegacyIdAlias } from '../services/seenlyDataGuard';
 import { realtimeSyncService } from '../services/realtimeSyncService';
 import { globalUsernameRegistry } from '../services/globalUsernameRegistry';
 import { ipTrackerService } from '../services/ipTrackerService';
@@ -319,6 +319,39 @@ const extractClipIdFromLocation = () => {
     if (match && match[1]) return decodeURIComponent(match[1]).trim();
   } catch (_) {}
   return '';
+};
+
+
+const normalizeCanonicalProfile = (profile = {}) => {
+  const id = resolveLegacyIdAlias(profile.id || profile._id || profile.uid || '');
+  if (!id || isFakeOrSyntheticId(id)) return null;
+  return {
+    ...profile,
+    id,
+    _id: id,
+    uid: id,
+    name: profile.name || profile.display_name || profile.username || '',
+    username: String(profile.username || '').trim().replace(/^@+/, '').toLowerCase(),
+    avatar_url: profile.avatar_url || ''
+  };
+};
+
+const normalizeCanonicalProfiles = (profiles = []) => {
+  const byId = new Map();
+  (Array.isArray(profiles) ? profiles : []).forEach((profile) => {
+    const normalized = normalizeCanonicalProfile(profile);
+    if (normalized) byId.set(String(normalized.id), normalized);
+  });
+  return Array.from(byId.values());
+};
+
+const fetchCanonicalProfiles = async () => {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, username, display_name, avatar_url, status, created_at')
+    .limit(500);
+  if (error) throw error;
+  return normalizeCanonicalProfiles(data || []);
 };
 
 export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMode }) {
@@ -813,10 +846,11 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
   const [allUsers, setAllUsers] = useState(() => {
     try {
       const cached = JSON.parse(localStorage.getItem('SEENLY_CACHE_USERS') || '[]');
-      return (cached && cached.length > 0) ? cached : fallbackUsers;
-    } catch { return fallbackUsers; }
+      return normalizeCanonicalProfiles(cached);
+    } catch { return []; }
   });
   const [selectedProfileId, setSelectedProfileId] = useState(null);
+  const [selectedProfileRecord, setSelectedProfileRecord] = useState(null);
   const [showStorageManager, setShowStorageManager] = useState(false);
   const [storageUsageSummary, setStorageUsageSummary] = useState(null);
   const [openMenuFor, setOpenMenuFor] = useState(null);
@@ -838,9 +872,10 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
     const fallbackHandle = String(fallbackObj.username || '').trim().toLowerCase();
 
     // 1. If item belongs to the currently logged-in user, strictly prioritize canonical adminData
+    const canonicalUserId = resolveLegacyIdAlias(userId || '');
     const isCurrentUser = adminData && (
-      (userId && (String(userId) === String(adminData.id) || String(userId) === String(adminData._id) || String(userId) === String(adminData.uid) || String(userId) === String(adminId))) ||
-      (fallbackHandle && adminData.username && fallbackHandle === String(adminData.username).trim().toLowerCase())
+      (canonicalUserId && (String(canonicalUserId) === String(adminData.id) || String(canonicalUserId) === String(adminData._id) || String(canonicalUserId) === String(adminData.uid) || String(canonicalUserId) === String(adminId))) ||
+      (!canonicalUserId && fallbackHandle && adminData.username && fallbackHandle === String(adminData.username).trim().toLowerCase())
     );
 
     if (isCurrentUser) {
@@ -854,11 +889,18 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
       };
     }
 
-    // 2. Otherwise strictly match from canonical allUsers list (by ID first, then exact username)
-    const user = (allUsers || []).find(u =>
-      (userId && (String(u.id) === String(userId) || String(u._id) === String(userId) || String(u.uid) === String(userId))) ||
-      (fallbackHandle && u.username && String(u.username).trim().toLowerCase() === fallbackHandle)
-    );
+    // 2. Canonical ID is authoritative. A stale handle in post metadata must
+    // never resolve to a different person's profile; handle lookup is only
+    // for legacy items that carry no author ID at all.
+    const user = canonicalUserId
+      ? (allUsers || []).find(u =>
+          String(u.id) === String(canonicalUserId) ||
+          String(u._id) === String(canonicalUserId) ||
+          String(u.uid) === String(canonicalUserId)
+        )
+      : (allUsers || []).find(u =>
+          fallbackHandle && u.username && String(u.username).trim().toLowerCase() === fallbackHandle
+        );
 
     if (!user) {
       const resolvedName = fallbackObj.name || fallbackObj.username || 'User';
@@ -1218,6 +1260,46 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
 
   const [adminId, setAdminId] = useState(() => localStorage.getItem('adminId'));
 
+  // A profile click carries the canonical author ID. Resolve that exact ID
+  // from D1 if the profile list has not loaded yet; never invent a member.
+  useEffect(() => {
+    const selected = String(selectedProfileId || '').trim();
+    if (!selected || selected === String(adminId || '')) {
+      setSelectedProfileRecord(null);
+      return undefined;
+    }
+    const canonicalId = resolveLegacyIdAlias(selected);
+    const known = (allUsers || []).find((u) =>
+      String(u.id) === canonicalId ||
+      String(u._id) === canonicalId ||
+      String(u.username || '').toLowerCase() === selected.replace(/^@+/, '').toLowerCase()
+    );
+    if (known) {
+      setSelectedProfileRecord(known);
+      return undefined;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        let query = supabase
+          .from('profiles')
+          .select('id, username, display_name, avatar_url, status, created_at');
+        query = isFakeOrSyntheticId(canonicalId)
+          ? query.eq('username', selected.replace(/^@+/, '').toLowerCase())
+          : query.eq('id', canonicalId);
+        const { data, error } = await query.maybeSingle();
+        if (!cancelled && !error && data) {
+          const normalized = normalizeCanonicalProfile(data);
+          if (normalized) {
+            setSelectedProfileRecord(normalized);
+            setAllUsers((prev) => normalizeCanonicalProfiles([...(prev || []), normalized]));
+          }
+        }
+      } catch (_) {}
+    })();
+    return () => { cancelled = true; };
+  }, [selectedProfileId, adminId, allUsers]);
+
   const handleToggleFeedLike = useCallback(async (rawPostId, fallbackLikes = 0) => {
     const postId = normalizePostId(rawPostId);
     if (!postId) return;
@@ -1296,7 +1378,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         supabase.from('collections').select('id, document, updated_at').eq('collection_name', 'reels').order('updated_at', { ascending: false }).limit(80),
         fetch(`${API_URL}/api/news?_t=${now}`).catch(() => null),
         fetch(`${API_URL}/api/reels?_t=${now}`).catch(() => null),
-        fetch(`${API_URL}/api/profiles?_t=${now}`).catch(() => null)
+        fetchCanonicalProfiles().catch(() => null)
       ]);
 
       const deletedSet = getRecentlyDeletedIdsSet();
@@ -1364,12 +1446,9 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
         setFeed(prev => sanitizeFeedPosts(prev, knownReelIdsRef.current));
       }
 
-      if (profilesRes && profilesRes.ok) {
-        const profData = await profilesRes.json().catch(() => ({}));
-        const list = Array.isArray(profData?.data) ? profData.data : Array.isArray(profData) ? profData : [];
-        if (list.length > 0) {
-          setAllUsers(list);
-        }
+      if (Array.isArray(profilesRes) && profilesRes.length > 0) {
+        setAllUsers(profilesRes);
+        try { localStorage.setItem('SEENLY_CACHE_USERS', JSON.stringify(profilesRes)); } catch (_) {}
       }
       // Refresh current user's identity strictly from Supabase canonical source (never overwrite from /api/profiles)
       if (adminId) {
@@ -1849,7 +1928,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           setReelsFeed(prev => (prev && prev.length > 0 ? prev : fallbackReels));
           setStatuses(prev => (prev && prev.length > 0 ? prev : fallbackStatuses));
           setAllReelsFull(prev => (prev && prev.length > 0 ? prev : fallbackReels));
-          setAllUsers(prev => (prev && prev.length > 0 ? prev : fallbackUsers));
+          setAllUsers(prev => normalizeCanonicalProfiles(prev));
           setLoadingProgress(100);
           setLoadingStatus("Offline Cache Ready");
           setIsFadingOutSplash(true);
@@ -1954,7 +2033,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           const [_, newsRes, profilesRes] = await Promise.all([
             reelsPromise,
             fetch(`${API_URL}/api/news`, { signal: controller.signal }),
-            fetch(`${API_URL}/api/profiles`, { signal: controller.signal })
+            fetchCanonicalProfiles().catch(() => [])
           ]);
           clearTimeout(timeoutId);
 
@@ -1963,15 +2042,17 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
             setLoadingProgress(85);
           }
 
-          if (newsRes.ok && profilesRes.ok) {
-            const [newsData, profilesData] = await Promise.all([newsRes.json(), profilesRes.json()]);
+          if (newsRes.ok) {
+            const newsData = await newsRes.json();
+            const profilesData = profilesRes;
             
             if (isMounted) {
               // Process profiles first so identity is ready
-              const list = Array.isArray(profilesData.data) ? profilesData.data : Array.isArray(profilesData) ? profilesData : [];
-              const finalUsers = list.length > 0 ? list : fallbackUsers;
-              setAllUsers(finalUsers);
-              try { localStorage.setItem('SEENLY_CACHE_USERS', JSON.stringify(finalUsers)); } catch (e) {}
+              const finalUsers = normalizeCanonicalProfiles(profilesData);
+              if (finalUsers.length > 0) {
+                setAllUsers(finalUsers);
+                try { localStorage.setItem('SEENLY_CACHE_USERS', JSON.stringify(finalUsers)); } catch (e) {}
+              }
 
               if (adminId) {
                 const canonicalMe = await resolveCanonicalUser({
@@ -2797,7 +2878,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
                               {/* Handle label (pinned to bottom) */}
                               <div className="absolute bottom-2 left-1 right-1 flex flex-col items-center justify-center leading-[1.1] text-center z-10">
                                 <span className="text-[9px] font-extrabold text-gray-800 tracking-wide text-center lowercase break-words max-w-full px-0.5 line-clamp-1">
-                                  @{story.creator_handle || story.creator_name || 'admin'}
+                                  @{creatorProfile.username || story.creator_handle || 'user'}
                                 </span>
                               </div>
 
@@ -3564,7 +3645,7 @@ export default function PixelPerfectSocialApp({ viewMode = 'desktop', setViewMod
           ) : (
             <div className="w-full min-h-[calc(100dvh-96px)] flex-1">
               <ProfileDashboard 
-                profileToShow={(selectedProfileId && !isFakeOrSyntheticId(selectedProfileId) && selectedProfileId !== adminId) ? (allUsers.find(u => String(u._id || u.id) === String(selectedProfileId)) || { _id: selectedProfileId, id: selectedProfileId, username: 'member', name: 'Seenly Member' }) : (adminData || { id: adminId, name: localStorage.getItem('userName') || 'Seenly Member', username: localStorage.getItem('userHandle') || 'member', avatar_url: localStorage.getItem('userAvatar') || '' })}
+                profileToShow={(selectedProfileId && String(selectedProfileId) !== String(adminId || '')) ? (selectedProfileRecord || allUsers.find(u => String(u._id || u.id) === String(resolveLegacyIdAlias(selectedProfileId)) || String(u.username || '').toLowerCase() === String(selectedProfileId).replace(/^@+/, '').toLowerCase()) || { _id: resolveLegacyIdAlias(selectedProfileId), id: resolveLegacyIdAlias(selectedProfileId), username: '', name: '', avatar_url: '' }) : (adminData || { id: adminId, name: localStorage.getItem('userName') || '', username: localStorage.getItem('userHandle') || '', avatar_url: localStorage.getItem('userAvatar') || '' })}
                 adminId={adminId}
                 adminData={adminData}
                 allReelsFull={allReelsFull || []}
