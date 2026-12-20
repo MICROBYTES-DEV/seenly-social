@@ -32,6 +32,69 @@ import { startRenderKeepAlive } from '../utils/renderKeepAlive';
 import { checkClientRateLimit } from '../utils/rateLimiter';
 const PdfCanvasViewer = React.lazy(() => import('./PdfCanvasViewer'));
 
+
+// Thin app-download banner for the PYQ page. Metadata (version, size,
+// SHA-256) comes from /api/app/latest.json so what is shown is exactly
+// what downloads from /download/seenly.apk (our own R2 via gateway).
+function AppDownloadBanner() {
+  const [meta, setMeta] = useState(null);
+  const [hidden, setHidden] = useState(() => {
+    try { return sessionStorage.getItem('seenly_app_banner_hidden') === '1'; }
+    catch { return false; }
+  });
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/app/latest.json')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (alive && j?.ok) setMeta(j); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
+  if (hidden) return null;
+  const sizeMb = meta?.size_bytes
+    ? `${(meta.size_bytes / 1048576).toFixed(1)} MB` : '';
+  const sha = meta?.sha256 ? meta.sha256.slice(0, 12) : '';
+  return (
+    <div className="relative overflow-hidden rounded-2xl border border-[#d4af37]/40 bg-gradient-to-r from-[#142a20] via-[#1c412f] to-[#3a125e] text-white shadow-md">
+      <div className="flex items-center gap-3 px-4 py-3 sm:px-5">
+        <div className="hidden sm:flex w-10 h-10 rounded-xl bg-[#d4af37] text-[#142a20] items-center justify-center shrink-0">
+          <Sparkles size={19} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px] sm:text-sm font-black leading-tight">
+            Seenly app me PYQ aur smooth chalega
+          </p>
+          <p className="text-[11px] sm:text-xs text-white/75 font-medium leading-snug mt-0.5">
+            Better experience ke liye Android app download karo
+            {meta?.version ? ` · v${meta.version}` : ''}
+            {sizeMb ? ` · ${sizeMb}` : ''}
+            {sha ? ` · SHA-256 ${sha}…` : ''}
+          </p>
+        </div>
+        <a
+          href="/download/seenly.apk"
+          download
+          className="shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-[#d4af37] hover:bg-[#e3be46] text-[#142a20] text-xs sm:text-[13px] font-black px-3.5 py-2.5 transition-colors"
+        >
+          <Download size={15} />
+          <span>Get the app</span>
+        </a>
+        <button
+          type="button"
+          aria-label="Dismiss app banner"
+          onClick={() => {
+            setHidden(true);
+            try { sessionStorage.setItem('seenly_app_banner_hidden', '1'); } catch {}
+          }}
+          className="shrink-0 p-1.5 rounded-lg text-white/60 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+        >
+          <X size={15} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function PYQAssistant({ adminData }) {
   // Rewrite legacy mismatched videostories r2.dev/pyq/... URLs to our live /api/pyq/file?key=pyq/... endpoint
   const resolvePyqFileUrl = (itemOrUrl) => {
@@ -1079,6 +1142,8 @@ export default function PYQAssistant({ adminData }) {
           </div>
         </div>
       </div>
+
+      <AppDownloadBanner />
 
       {/* 2. Search & Department Filter */}
       <div className="flex flex-col gap-2.5">
