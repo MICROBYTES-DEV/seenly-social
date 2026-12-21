@@ -29,52 +29,94 @@ import {
   recordPyqInterest
 } from '../utils/pyqSearchUtils';
 import { startRenderKeepAlive } from '../utils/renderKeepAlive';
+import seenlyAppIcon from '../assets/seenly-app-icon.png';
 import { checkClientRateLimit } from '../utils/rateLimiter';
 const PdfCanvasViewer = React.lazy(() => import('./PdfCanvasViewer'));
 
 
-// Thin app-download banner for the PYQ page. Metadata (version, size,
-// SHA-256) comes from /api/app/latest.json so what is shown is exactly
-// what downloads from /download/seenly.apk (our own R2 via gateway).
-function AppDownloadBanner() {
+// ── Seenly app-download strip + popup (PYQ page) ──────────────────────────
+// Metadata (version, size) comes from /api/app/latest.json so what is shown
+// is exactly what downloads from /download/seenly.apk (our own R2 via
+// gateway). The strip sits on the page; the bottom popup appears (once per
+// session, non-blocking) when a PDF download starts. Dismissals are
+// remembered with a localStorage timestamp so neither nags: strip 7 days,
+// popup 3 days.
+const APP_APK_URL = '/download/seenly.apk';
+const APP_BANNER_DISMISSED_KEY = 'seenly_app_banner_dismissed_at';
+const APP_POPUP_DISMISSED_KEY = 'seenly_app_popup_dismissed_at';
+const APP_POPUP_SESSION_KEY = 'seenly_app_popup_shown_session';
+const APP_BANNER_SNOOZE_MS = 7 * 24 * 60 * 60 * 1000;
+const APP_POPUP_SNOOZE_MS = 3 * 24 * 60 * 60 * 1000;
+
+function appDismissedRecently(key, snoozeMs) {
+  try {
+    const at = Number(localStorage.getItem(key) || 0);
+    return at > 0 && Date.now() - at < snoozeMs;
+  } catch { return false; }
+}
+function rememberAppDismiss(key) {
+  try { localStorage.setItem(key, String(Date.now())); } catch {}
+}
+
+// One shared fetch for strip + popup (module-level promise, fetched once).
+let appMetaPromise = null;
+function useAppMeta() {
   const [meta, setMeta] = useState(null);
-  const [hidden, setHidden] = useState(() => {
-    try { return sessionStorage.getItem('seenly_app_banner_hidden') === '1'; }
-    catch { return false; }
-  });
   useEffect(() => {
     let alive = true;
-    fetch('/api/app/latest.json')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j) => { if (alive && j?.ok) setMeta(j); })
-      .catch(() => {});
+    if (!appMetaPromise) {
+      appMetaPromise = fetch('/api/app/latest.json')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => (j?.ok ? j : null))
+        .catch(() => null);
+    }
+    appMetaPromise.then((j) => { if (alive && j) setMeta(j); });
     return () => { alive = false; };
   }, []);
+  return meta;
+}
+function appMetaLine(meta) {
+  const parts = ['Android app'];
+  if (meta?.version) parts.push(`v${meta.version}`);
+  if (meta?.size_bytes) parts.push(`${(meta.size_bytes / 1048576).toFixed(1)} MB`);
+  return parts.join(' · ');
+}
+
+// Slim strip on the PYQ page (below the header card).
+function AppDownloadBanner() {
+  const meta = useAppMeta();
+  const [hidden, setHidden] = useState(() =>
+    appDismissedRecently(APP_BANNER_DISMISSED_KEY, APP_BANNER_SNOOZE_MS));
   if (hidden) return null;
-  const sizeMb = meta?.size_bytes
-    ? `${(meta.size_bytes / 1048576).toFixed(1)} MB` : '';
-  const sha = meta?.sha256 ? meta.sha256.slice(0, 12) : '';
+  const dismiss = () => {
+    setHidden(true);
+    rememberAppDismiss(APP_BANNER_DISMISSED_KEY);
+  };
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-[#d4af37]/40 bg-gradient-to-r from-[#142a20] via-[#1c412f] to-[#3a125e] text-white shadow-md">
-      <div className="flex items-center gap-3 px-4 py-3 sm:px-5">
-        <div className="hidden sm:flex w-10 h-10 rounded-xl bg-[#d4af37] text-[#142a20] items-center justify-center shrink-0">
-          <Sparkles size={19} />
-        </div>
+    <div className="relative overflow-hidden rounded-2xl border border-[#d4af37]/35 bg-gradient-to-r from-[#142a20] via-[#1c412f] to-[#3a125e] text-white shadow-md">
+      <div aria-hidden="true" className="pointer-events-none absolute -top-10 -right-6 w-28 h-28 rounded-full bg-[#d4af37]/20 blur-2xl" />
+      <div className="relative flex items-center gap-2.5 sm:gap-3 px-3 py-2.5 sm:px-4">
+        <img
+          src={seenlyAppIcon}
+          alt="Seenly app icon"
+          width="40"
+          height="40"
+          loading="lazy"
+          className="w-9 h-9 sm:w-10 sm:h-10 rounded-[10px] object-cover shrink-0 ring-1 ring-white/25 shadow"
+        />
         <div className="min-w-0 flex-1">
           <p className="text-[13px] sm:text-sm font-black leading-tight">
             Seenly app me PYQ aur smooth chalega
           </p>
-          <p className="text-[11px] sm:text-xs text-white/75 font-medium leading-snug mt-0.5">
-            Better experience ke liye Android app download karo
-            {meta?.version ? ` · v${meta.version}` : ''}
-            {sizeMb ? ` · ${sizeMb}` : ''}
-            {sha ? ` · SHA-256 ${sha}…` : ''}
+          <p className="text-[11px] sm:text-xs text-white/75 font-medium leading-snug truncate">
+            {appMetaLine(meta)} · Papers fast khulenge, download asaan
           </p>
         </div>
         <a
-          href="/download/seenly.apk"
+          href={APP_APK_URL}
           download
-          className="shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-[#d4af37] hover:bg-[#e3be46] text-[#142a20] text-xs sm:text-[13px] font-black px-3.5 py-2.5 transition-colors"
+          onClick={dismiss}
+          className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-[#d4af37] hover:bg-[#e3be46] active:scale-[0.98] text-[#142a20] text-xs sm:text-[13px] font-black px-3.5 py-2 transition"
         >
           <Download size={15} />
           <span>Get the app</span>
@@ -82,14 +124,99 @@ function AppDownloadBanner() {
         <button
           type="button"
           aria-label="Dismiss app banner"
-          onClick={() => {
-            setHidden(true);
-            try { sessionStorage.setItem('seenly_app_banner_hidden', '1'); } catch {}
-          }}
-          className="shrink-0 p-1.5 rounded-lg text-white/60 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+          onClick={dismiss}
+          className="shrink-0 -mr-1 p-1.5 rounded-full text-white/60 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
         >
           <X size={15} />
         </button>
+      </div>
+    </div>
+  );
+}
+
+// Slim Instagram-style bottom sheet. No backdrop and pointer-events only on
+// the sheet itself, so it never blocks the page or the PDF download behind
+// it. z-index sits above the paper viewer (z-[1200]) because downloads also
+// start from inside the viewer. Auto-hides after 15s (without snoozing —
+// the once-per-session guard already stops repeats this session).
+function AppDownloadPopup({ open, onDismiss, onAutoClose }) {
+  const meta = useAppMeta();
+  const onAutoCloseRef = useRef(onAutoClose);
+  onAutoCloseRef.current = onAutoClose;
+  useEffect(() => {
+    if (!open) return undefined;
+    const timer = setTimeout(() => onAutoCloseRef.current(), 15000);
+    return () => clearTimeout(timer);
+  }, [open]);
+  if (!open) return null;
+  return (
+    <div
+      role="dialog"
+      aria-label="Download the Seenly app"
+      className="seenly-app-popup fixed inset-x-3 bottom-3 sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-[380px] z-[1400] pointer-events-none"
+      style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
+    >
+      <style>{`
+        @keyframes seenlyAppPopupIn {
+          from { opacity: 0; transform: translateY(24px) scale(0.98); }
+          to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .seenly-app-popup { animation: seenlyAppPopupIn 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+        @media (prefers-reduced-motion: reduce) {
+          .seenly-app-popup { animation: none; }
+        }
+      `}</style>
+      <div className="pointer-events-auto relative overflow-hidden rounded-[24px] border border-[#d4af37]/40 bg-gradient-to-br from-[#142a20] via-[#1c412f] to-[#3a125e] text-white shadow-2xl">
+        <div aria-hidden="true" className="pointer-events-none absolute -top-12 -right-8 w-32 h-32 rounded-full bg-[#d4af37]/20 blur-2xl" />
+        <div className="relative px-4 pt-2.5 pb-4">
+          <div aria-hidden="true" className="mx-auto mb-3 h-1 w-9 rounded-full bg-white/25" />
+          <button
+            type="button"
+            aria-label="Dismiss app popup"
+            onClick={onDismiss}
+            className="absolute top-2.5 right-2.5 p-1.5 rounded-full text-white/60 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+          >
+            <X size={16} />
+          </button>
+          <div className="flex items-center gap-3 pr-6">
+            <img
+              src={seenlyAppIcon}
+              alt="Seenly app icon"
+              width="52"
+              height="52"
+              className="w-[52px] h-[52px] rounded-[14px] object-cover shrink-0 ring-1 ring-white/25 shadow"
+            />
+            <div className="min-w-0">
+              <p className="text-[15px] font-black leading-tight">
+                Seenly app me PYQ aur smooth chalega
+              </p>
+              <p className="text-xs text-white/75 font-medium leading-snug mt-1">
+                PDF download ho raha hai — app me papers aur fast khulenge.
+              </p>
+              <p className="text-[11px] text-[#f3d678] font-bold mt-1">
+                {appMetaLine(meta)}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 mt-3.5">
+            <a
+              href={APP_APK_URL}
+              download
+              onClick={onDismiss}
+              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-[#d4af37] hover:bg-[#e3be46] active:scale-[0.98] text-[#142a20] text-[13px] font-black px-4 py-2.5 transition"
+            >
+              <Download size={15} />
+              <span>Get the app</span>
+            </a>
+            <button
+              type="button"
+              onClick={onDismiss}
+              className="shrink-0 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-white/85 text-[13px] font-bold px-4 py-2.5 transition-colors cursor-pointer"
+            >
+              Abhi nahi
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -115,6 +242,24 @@ export default function PYQAssistant({ adminData }) {
   const [selectedYear, setSelectedYear] = useState('ALL');
   const [selectedSem, setSelectedSem] = useState('ALL');
   const visitLoggedRef = useRef(false);
+  const [showAppPopup, setShowAppPopup] = useState(false);
+  const appPopupShownRef = useRef(false);
+  // Show the app popup at most once per session, and not for 3 days after a
+  // dismiss. Synchronous + non-blocking: the PDF download proceeds as-is.
+  const maybeShowAppPopup = () => {
+    if (appPopupShownRef.current) return;
+    if (appDismissedRecently(APP_POPUP_DISMISSED_KEY, APP_POPUP_SNOOZE_MS)) return;
+    try {
+      if (sessionStorage.getItem(APP_POPUP_SESSION_KEY) === '1') return;
+      sessionStorage.setItem(APP_POPUP_SESSION_KEY, '1');
+    } catch {}
+    appPopupShownRef.current = true;
+    setShowAppPopup(true);
+  };
+  const dismissAppPopup = () => {
+    setShowAppPopup(false);
+    rememberAppDismiss(APP_POPUP_DISMISSED_KEY);
+  };
   const lastLoggedSearchRef = useRef('');
 
   // Deep linked paper
@@ -524,6 +669,9 @@ export default function PYQAssistant({ adminData }) {
       alert('Download link is not available for this paper.');
       return;
     }
+
+    // App popup: show immediately, never awaited — download continues below.
+    maybeShowAppPopup();
 
     // Increment download count in Supabase & log download activity
     try {
@@ -1144,6 +1292,11 @@ export default function PYQAssistant({ adminData }) {
       </div>
 
       <AppDownloadBanner />
+      <AppDownloadPopup
+        open={showAppPopup}
+        onDismiss={dismissAppPopup}
+        onAutoClose={() => setShowAppPopup(false)}
+      />
 
       {/* 2. Search & Department Filter */}
       <div className="flex flex-col gap-2.5">
