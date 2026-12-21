@@ -223,6 +223,7 @@ export default function PYQAssistant({ adminData }) {
   };
   const [libraryItems, setLibraryItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDept, setSelectedDept] = useState('ALL');
   const [selectedYear, setSelectedYear] = useState('ALL');
@@ -402,47 +403,62 @@ export default function PYQAssistant({ adminData }) {
 
   const fetchLibrary = async (showSpinner = true) => {
     if (showSpinner) setLoading(true);
-    try {
-      // 1. Primary: Supabase PostgreSQL Database (parallel pagination past 1000-row cap)
-      const pageSize = 1000;
-      const { data: firstPage, count, error } = await supabase
-        .from('pyq_documents')
-        .select('*', { count: 'exact' })
-        .order('created_at', { ascending: false })
-        .range(0, pageSize - 1);
-
-      if (error) throw error;
-      const allRows = Array.isArray(firstPage) ? [...firstPage] : [];
-      const totalCount = typeof count === 'number' ? count : allRows.length;
-
-      if (totalCount > pageSize && allRows.length === pageSize) {
-        const pagePromises = [];
-        for (let from = pageSize; from < totalCount; from += pageSize) {
-          pagePromises.push(
-            supabase
-              .from('pyq_documents')
-              .select('*')
-              .order('created_at', { ascending: false })
-              .range(from, from + pageSize - 1)
-          );
-        }
-        const results = await Promise.all(pagePromises);
-        for (const res of results) {
-          if (!res.error && Array.isArray(res.data)) {
-            allRows.push(...res.data);
-          }
+    setLoadError(false);
+    const mapRows = (rows) => rows.map(d => ({ ...d, $id: d.id, fileName: d.file_name, $createdAt: d.created_at }));
+    // Small pages + retry: one 1000-row (~540KB) response failing on a
+    // mobile connection used to leave the page at "0 Papers" with no retry.
+    const pageSize = 250;
+    const fetchPage = async (from) => {
+      let lastErr = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const res = await supabase
+            .from('pyq_documents')
+            .select('*', from === 0 ? { count: 'exact' } : {})
+            .order('created_at', { ascending: false })
+            .range(from, from + pageSize - 1);
+          if (res.error) throw res.error;
+          return res;
+        } catch (err) {
+          lastErr = err;
+          await new Promise(r => setTimeout(r, 600 * (attempt + 1)));
         }
       }
-
-      setLibraryItems(allRows.map(d => ({
-        ...d,
-        $id: d.id,
-        fileName: d.file_name,
-        $createdAt: d.created_at
-      })));
+      throw lastErr;
+    };
+    try {
+      const first = await fetchPage(0);
+      const allRows = Array.isArray(first.data) ? [...first.data] : [];
+      const totalCount = typeof first.count === 'number' ? first.count : allRows.length;
+      setLibraryItems(mapRows(allRows));
+      const offsets = [];
+      for (let from = pageSize; from < totalCount; from += pageSize) offsets.push(from);
+      const pages = await Promise.all(offsets.map(async (from) => {
+        try { const r = await fetchPage(from); return Array.isArray(r.data) ? r.data : []; }
+        catch (_) { return []; }
+      }));
+      pages.forEach(rows => allRows.push(...rows));
+      if (allRows.length) setLibraryItems(mapRows(allRows));
+      if (!allRows.length && totalCount > 0) setLoadError(true);
       return;
     } catch (err) {
       console.error('Error fetching PYQ items:', err);
+      // Fallback: app gateway (same D1), 100-row pages.
+      try {
+        const rows = [];
+        for (let offset = 0; offset < 3000; offset += 100) {
+          const r = await fetch(`https://seenly-app-api.vipno1official.workers.dev/pyq?limit=100&offset=${offset}`);
+          if (!r.ok) break;
+          const j = await r.json();
+          const batch = Array.isArray(j.data) ? j.data : [];
+          rows.push(...batch);
+          if (rows.length) setLibraryItems(mapRows(rows));
+          if (batch.length < 100) break;
+        }
+        if (!rows.length) setLoadError(true);
+      } catch (_) {
+        setLoadError(true);
+      }
     } finally {
       if (showSpinner) setLoading(false);
     }
@@ -1604,8 +1620,11 @@ export default function PYQAssistant({ adminData }) {
       ) : filteredItems.length === 0 ? (
         <div className="text-center py-16 bg-white rounded-2xl border border-dashed border-gray-300 p-8">
           <div className="text-4xl mb-2">📂</div>
-          <h4 className="font-bold text-gray-800">No question papers found</h4>
-          <p className="text-xs text-gray-500 mt-1">Try searching another subject or clear filter</p>
+          <h4 className="font-bold text-gray-800">{loadError ? 'Papers could not load' : 'No question papers found'}</h4>
+          <p className="text-xs text-gray-500 mt-1">{loadError ? 'Network issue — papers are safe. Tap retry.' : 'Try searching another subject or clear filter'}</p>
+          {loadError && (
+            <button onClick={() => fetchLibrary()} className="mt-4 px-5 py-2 rounded-full bg-[#0a2b21] text-white text-sm font-bold">Retry</button>
+          )}
         </div>
       ) : (
         <div className="flex flex-col gap-3.5">
