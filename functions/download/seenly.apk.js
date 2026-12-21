@@ -9,7 +9,15 @@ async function proxy(context) {
   const headers = new Headers();
   const range = request.headers.get('range');
   if (range) headers.set('range', range);
-  const upstream = await fetch(GATEWAY, {
+  // Forward attribution + client info so analytics can tell strip vs
+  // popup vs direct and the real device/browser (hashed server-side).
+  const referer = request.headers.get('referer');
+  if (referer) headers.set('referer', referer);
+  const ua = request.headers.get('user-agent');
+  if (ua) headers.set('user-agent', ua);
+  const src = new URL(request.url).searchParams.get('src');
+  const gatewayUrl = src ? `${GATEWAY}?src=${encodeURIComponent(src)}` : GATEWAY;
+  const upstream = await fetch(gatewayUrl, {
     method: request.method === 'HEAD' ? 'HEAD' : 'GET',
     headers,
   });
