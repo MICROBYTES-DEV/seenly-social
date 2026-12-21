@@ -37,23 +37,13 @@ const PdfCanvasViewer = React.lazy(() => import('./PdfCanvasViewer'));
 // ── Seenly app-download strip + popup (PYQ page) ──────────────────────────
 // Metadata (version, size) comes from /api/app/latest.json so what is shown
 // is exactly what downloads from /download/seenly.apk (our own R2 via
-// gateway). The strip sits on the page (dismiss snoozes it 7 days); the
+// gateway). The strip sits on the page (cutting it hides it only for the
+// current view — it returns on reload/navigation and on the next PDF
+// download, never permanently suppressed); the
 // bottom popup appears on EVERY PDF download click, even after it was
 // dismissed before — dismissing only closes it for that moment, it never
 // suppresses the next download's popup. Non-blocking either way.
 const APP_APK_URL = '/download/seenly.apk';
-const APP_BANNER_DISMISSED_KEY = 'seenly_app_banner_dismissed_at';
-const APP_BANNER_SNOOZE_MS = 7 * 24 * 60 * 60 * 1000;
-
-function appDismissedRecently(key, snoozeMs) {
-  try {
-    const at = Number(localStorage.getItem(key) || 0);
-    return at > 0 && Date.now() - at < snoozeMs;
-  } catch { return false; }
-}
-function rememberAppDismiss(key) {
-  try { localStorage.setItem(key, String(Date.now())); } catch {}
-}
 
 // One shared fetch for strip + popup (module-level promise, fetched once).
 let appMetaPromise = null;
@@ -80,15 +70,14 @@ function appMetaLine(meta) {
 }
 
 // Slim strip on the PYQ page (below the header card).
-function AppDownloadBanner() {
+function AppDownloadBanner({ resetSignal = 0 }) {
   const meta = useAppMeta();
-  const [hidden, setHidden] = useState(() =>
-    appDismissedRecently(APP_BANNER_DISMISSED_KEY, APP_BANNER_SNOOZE_MS));
+  // Cut hides the strip only for this view. No localStorage snooze: reload,
+  // navigation back to PYQ, or the next PDF download brings it back.
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => { if (resetSignal > 0) setHidden(false); }, [resetSignal]);
   if (hidden) return null;
-  const dismiss = () => {
-    setHidden(true);
-    rememberAppDismiss(APP_BANNER_DISMISSED_KEY);
-  };
+  const dismiss = () => setHidden(true);
   return (
     <div className="relative overflow-hidden rounded-2xl border border-[#d4af37]/35 bg-gradient-to-r from-[#142a20] via-[#1c412f] to-[#3a125e] text-white shadow-md">
       <div aria-hidden="true" className="pointer-events-none absolute -top-10 -right-6 w-28 h-28 rounded-full bg-[#d4af37]/20 blur-2xl" />
@@ -243,7 +232,11 @@ export default function PYQAssistant({ adminData }) {
   // Show the app popup on every PDF download click — no session guard, no
   // dismiss snooze. Synchronous + non-blocking: the PDF download proceeds
   // as-is, and cutting the popup never stops it coming back next download.
-  const showAppPopupOnDownload = () => setShowAppPopup(true);
+  const [appStripResetSignal, setAppStripResetSignal] = useState(0);
+  const showAppPopupOnDownload = () => {
+    setShowAppPopup(true);
+    setAppStripResetSignal((n) => n + 1); // strip returns with the popup
+  };
   const dismissAppPopup = () => setShowAppPopup(false);
   const lastLoggedSearchRef = useRef('');
 
@@ -1276,7 +1269,7 @@ export default function PYQAssistant({ adminData }) {
         </div>
       </div>
 
-      <AppDownloadBanner />
+      <AppDownloadBanner resetSignal={appStripResetSignal} />
       <AppDownloadPopup
         open={showAppPopup}
         onDismiss={dismissAppPopup}
