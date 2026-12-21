@@ -11,7 +11,8 @@ import {
   Send, Paperclip, Smile, Search, MoreVertical, Phone, Video, 
   Check, CheckCheck, ArrowLeft, Mic, Menu, Lock, Unlock, Plus, Camera,
   Play, Pause, Square, Trash2, Image as ImageIcon, Film, X, ExternalLink,
-  Copy, Edit3, ShieldCheck, RefreshCw, AlertTriangle
+  Copy, Edit3, ShieldCheck, RefreshCw, AlertTriangle,
+  Pin, BadgeCheck, Download, FileText
 } from 'lucide-react';
 import GlobalEmojiPicker from './GlobalEmojiPicker';
 import { generateKeyPair, exportPublicKey, importPublicKey, deriveSharedSecret, encryptMessage, decryptMessage } from './cryptoHelper';
@@ -528,6 +529,324 @@ const MessageList = React.memo(({
   return prevProps.messages === nextProps.messages && prevProps.activeContextMenu === nextProps.activeContextMenu;
 });
 
+// ── Seenly Assistant (official pinned chat) ──────────────────────────────────
+// Pinned at the top of the Messages list only. Ask for any previous year
+// question paper in plain words; the assistant replies in the user's own
+// language with paper cards (View / Download) and suggestion chips.
+const SEENLY_ASSISTANT_API = 'https://seenly-app-api.vipno1official.workers.dev/assistant';
+const ASSISTANT_DEFAULT_SUGGESTIONS = ['Hindi Natak Sem 3 2025', 'GE Python Sem 1 PYQ', 'SEC Sem 3 paper'];
+const ASSISTANT_WELCOME = {
+  id: 'assistant-welcome',
+  role: 'assistant',
+  text: 'Hello, I am Seenly Assistant, the official Seenly account. Tell me the subject, semester and year, and I will find the previous year question paper for you.',
+  papers: [],
+  suggestions: ASSISTANT_DEFAULT_SUGGESTIONS,
+};
+
+const assistantAuthHeaders = (token) => ({
+  'Content-Type': 'application/json',
+  ...(token ? { Authorization: `Bearer ${token}` } : {}),
+});
+
+// History rows may arrive in a few shapes; normalise defensively and ignore
+// anything unrecognised (the endpoint may not exist yet for every account).
+const normaliseAssistantHistory = (data) => {
+  const rows = Array.isArray(data) ? data : (data?.history || data?.messages || data?.items || []);
+  if (!Array.isArray(rows)) return [];
+  return rows.map((row, i) => {
+    const role = (row?.role === 'user' || row?.sender === 'user' || row?.sender === 'me') ? 'user' : 'assistant';
+    return {
+      id: row?.id || `assistant-history-${i}`,
+      role,
+      text: String(row?.text || row?.message || row?.content || row?.reply || ''),
+      papers: Array.isArray(row?.papers) ? row.papers : [],
+      suggestions: Array.isArray(row?.suggestions) ? row.suggestions : [],
+    };
+  }).filter(m => m.text || m.papers.length);
+};
+
+const AssistantPaperCard = React.memo(({ paper }) => {
+  if (!paper) return null;
+  const meta = [
+    paper.subject,
+    paper.course,
+    paper.dept,
+    paper.semester ? `Sem ${paper.semester}` : null,
+    paper.year || null,
+    paper.upc ? `UPC ${paper.upc}` : null,
+    paper.sr ? `Sr ${paper.sr}` : null,
+  ].filter(Boolean).join(' • ');
+  const viewUrl = paper.url || paper.download_url;
+  const downloadUrl = paper.download_url || paper.url;
+  return (
+    <div className="mt-2 rounded-[20px] bg-white border border-indigo-100 shadow-sm p-3.5 max-w-[300px]">
+      <div className="flex items-start gap-2.5">
+        <div className="w-9 h-9 rounded-xl bg-indigo-50 flex items-center justify-center shrink-0">
+          <FileText size={17} className="text-indigo-500" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-[12.5px] font-bold text-gray-800 leading-snug">{paper.title || paper.subject || 'Previous Year Question Paper'}</p>
+          {meta && <p className="text-[10.5px] font-medium text-gray-500 leading-snug mt-0.5">{meta}</p>}
+        </div>
+      </div>
+      {(viewUrl || downloadUrl) && (
+        <div className="flex gap-2 mt-3">
+          {viewUrl && (
+            <a
+              href={viewUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="flex-1 py-2 px-3 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95"
+            >
+              <FileText size={13} />
+              <span>View Paper</span>
+            </a>
+          )}
+          {downloadUrl && (
+            <a
+              href={downloadUrl}
+              target="_blank"
+              rel="noreferrer"
+              download
+              className="flex-1 py-2 px-3 rounded-xl bg-[#E8EBF2] shadow-[3px_3px_8px_#d1d4d9,_-3px_-3px_8px_#ffffff] text-gray-700 hover:text-indigo-600 text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95"
+            >
+              <Download size={13} />
+              <span>Download</span>
+            </a>
+          )}
+        </div>
+      )}
+    </div>
+  );
+});
+
+const SeenlyAssistantThread = ({ token, onBack, onClose }) => {
+  const [assistantMessages, setAssistantMessages] = useState([ASSISTANT_WELCOME]);
+  const [assistantInput, setAssistantInput] = useState('');
+  const [isAssistantTyping, setIsAssistantTyping] = useState(false);
+  const assistantEndRef = useRef(null);
+  const assistantInputRef = useRef(null);
+  const historyTriedRef = useRef(false);
+
+  useEffect(() => {
+    assistantEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [assistantMessages, isAssistantTyping]);
+
+  // On open, signed-in users get their earlier assistant conversation back.
+  // Guests (and any history failure) simply start from the welcome message.
+  useEffect(() => {
+    if (!token || historyTriedRef.current) return;
+    historyTriedRef.current = true;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(`${SEENLY_ASSISTANT_API}/history`, {
+          method: 'GET',
+          headers: assistantAuthHeaders(token),
+        });
+        if (!res.ok) return;
+        const history = normaliseAssistantHistory(await res.json().catch(() => null));
+        if (!cancelled && history.length) setAssistantMessages(history);
+      } catch (e) {
+        // History is best-effort; the chat itself works without it.
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [token]);
+
+  const sendAssistantMessage = useCallback(async (rawText) => {
+    const text = String(rawText || '').trim();
+    if (!text || isAssistantTyping) return;
+    setAssistantInput('');
+    setAssistantMessages(prev => [...prev, { id: `assistant-user-${Date.now()}`, role: 'user', text, papers: [], suggestions: [] }]);
+    setIsAssistantTyping(true);
+    try {
+      const res = await fetch(`${SEENLY_ASSISTANT_API}/pyq-chat`, {
+        method: 'POST',
+        headers: assistantAuthHeaders(token),
+        body: JSON.stringify({ message: text }),
+      });
+      const data = await res.json().catch(() => null);
+      const reply = data?.reply || 'Sorry, I could not complete that request. Please try again in a moment.';
+      setAssistantMessages(prev => [...prev, {
+        id: `assistant-reply-${Date.now()}`,
+        role: 'assistant',
+        text: reply,
+        papers: Array.isArray(data?.papers) ? data.papers : [],
+        suggestions: Array.isArray(data?.suggestions) && data.suggestions.length
+          ? data.suggestions
+          : ASSISTANT_DEFAULT_SUGGESTIONS,
+      }]);
+    } catch (e) {
+      setAssistantMessages(prev => [...prev, {
+        id: `assistant-error-${Date.now()}`,
+        role: 'assistant',
+        text: 'Sorry, the connection failed. Please check your internet connection and try again.',
+        papers: [],
+        suggestions: ASSISTANT_DEFAULT_SUGGESTIONS,
+      }]);
+    } finally {
+      setIsAssistantTyping(false);
+      assistantInputRef.current?.focus();
+    }
+  }, [token, isAssistantTyping]);
+
+  const lastAssistantIndex = (() => {
+    for (let i = assistantMessages.length - 1; i >= 0; i--) {
+      if (assistantMessages[i].role === 'assistant') return i;
+    }
+    return -1;
+  })();
+
+  return (
+    <div className="flex flex-col h-full w-full bg-[#E8EBF2] relative animate-in slide-in-from-right-2 duration-150">
+      <div
+        className="absolute inset-0 z-0 opacity-20 pointer-events-none"
+        style={{
+          backgroundImage: `url('/custom-doodle.jpg')`,
+          backgroundRepeat: 'repeat',
+          backgroundSize: '450px',
+          mixBlendMode: 'multiply'
+        }}
+      ></div>
+
+      {/* Assistant Header */}
+      <div className="px-4 py-3 bg-white/80 backdrop-blur-md border-b border-gray-200/50 shadow-xs flex items-center justify-between z-20 sticky top-0">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={onBack}
+            className="p-1.5 rounded-full hover:bg-black/5 text-gray-600 active:scale-95 transition-all shrink-0 cursor-pointer"
+            title="Back to Messages"
+          >
+            <ArrowLeft size={18} />
+          </button>
+          <div className="w-10 h-10 rounded-full p-0.5 bg-gradient-to-tr from-teal-400 to-indigo-500 shadow-md shrink-0">
+            <img src="/seenly-logo.png" alt="Seenly Assistant" className="w-full h-full rounded-full border-2 border-white object-cover bg-white" />
+          </div>
+          <div className="flex flex-col min-w-0">
+            <span className="text-[14px] font-bold text-gray-800 leading-tight flex items-center gap-1">
+              Seenly Assistant
+              <BadgeCheck size={15} className="text-indigo-500 shrink-0" />
+            </span>
+            <span className="text-[10.5px] font-medium leading-tight">
+              {isAssistantTyping
+                ? <span className="text-indigo-500 font-semibold">Typing...</span>
+                : <span className="text-gray-500">Official account • Ask for any PYQ paper</span>}
+            </span>
+          </div>
+        </div>
+        <button
+          onClick={onClose}
+          className="text-gray-400 hover:text-gray-600 transition-colors p-1.5 active:scale-95 cursor-pointer"
+          title="Close"
+        >
+          <X size={18} />
+        </button>
+      </div>
+
+      {/* Assistant Messages */}
+      <div className="flex-1 overflow-y-auto px-4 py-6 space-y-4 custom-scrollbar bg-transparent relative z-10 overscroll-contain">
+        {assistantMessages.map((msg, idx) => {
+          const isMe = msg.role === 'user';
+          return (
+            <div key={msg.id || idx} className={`flex ${isMe ? 'justify-end' : 'justify-start'} animate-in fade-in slide-in-from-bottom-1 duration-150`}>
+              <div className={`max-w-[85%] sm:max-w-[75%] ${isMe ? '' : 'flex items-end gap-2'}`}>
+                {!isMe && (
+                  <img src="/seenly-logo.png" alt="Seenly Assistant" className="w-7 h-7 rounded-full object-cover border border-white shadow-xs shrink-0 bg-white" />
+                )}
+                <div>
+                  <div className={`px-4 py-2.5 text-[13px] leading-relaxed font-medium shadow-sm whitespace-pre-wrap break-words ${
+                    isMe
+                      ? 'bg-indigo-500 text-white rounded-[20px] rounded-br-md'
+                      : 'bg-white text-gray-800 rounded-[20px] rounded-bl-md'
+                  }`}>
+                    {msg.text}
+                  </div>
+                  {!isMe && (msg.papers || []).map((paper, paperIdx) => (
+                    <AssistantPaperCard key={paper.id || paperIdx} paper={paper} />
+                  ))}
+                  {!isMe && idx === lastAssistantIndex && !isAssistantTyping && (msg.suggestions || []).length > 0 && (
+                    <div className="flex flex-wrap gap-2 mt-3">
+                      {msg.suggestions.map((suggestion) => (
+                        <button
+                          key={suggestion}
+                          type="button"
+                          onClick={() => sendAssistantMessage(suggestion)}
+                          className="px-3 py-1.5 rounded-full bg-white border border-indigo-200 text-indigo-600 text-[11px] font-bold shadow-xs hover:bg-indigo-50 transition-all active:scale-95 cursor-pointer"
+                        >
+                          {suggestion}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+
+        {isAssistantTyping && (
+          <div className="flex justify-start animate-in fade-in duration-150">
+            <div className="flex items-end gap-2">
+              <img src="/seenly-logo.png" alt="Seenly Assistant" className="w-7 h-7 rounded-full object-cover border border-white shadow-xs shrink-0 bg-white" />
+              <div className="px-4 py-3 bg-white rounded-[20px] rounded-bl-md shadow-sm flex items-center gap-1.5" aria-label="Seenly Assistant is typing">
+                {[0, 1, 2].map(i => (
+                  <span
+                    key={i}
+                    className="w-2 h-2 rounded-full bg-indigo-400 animate-bounce"
+                    style={{ animationDelay: `${i * 160}ms` }}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+        <div ref={assistantEndRef}></div>
+      </div>
+
+      {/* Assistant Composer */}
+      <div className="w-full shrink-0 p-3.5 bg-[#F8F9FB] border-t border-gray-200 z-20 relative">
+        <form
+          onSubmit={(e) => { e.preventDefault(); sendAssistantMessage(assistantInput); }}
+          autoComplete="off"
+          noValidate
+          className="flex items-center gap-2.5"
+        >
+          <div
+            className="flex-1 relative flex items-center h-11 rounded-full bg-[#E8EBF2] shadow-[inset_3px_3px_6px_#d1d4d9,_inset_-3px_-3px_6px_#ffffff] px-3.5 cursor-text"
+            onClick={() => assistantInputRef.current?.focus()}
+          >
+            <input
+              ref={assistantInputRef}
+              value={assistantInput}
+              onChange={(e) => setAssistantInput(e.target.value)}
+              type="text"
+              name="seenly_assistant_msg"
+              id="seenly_assistant_msg"
+              autoComplete="off"
+              autoCapitalize="sentences"
+              spellCheck={false}
+              enterKeyHint="send"
+              inputMode="text"
+              maxLength={500}
+              placeholder="Ask for a paper, e.g. Hindi Natak Sem 3 2025"
+              className="w-full bg-transparent border-none focus:outline-none text-xs font-semibold text-gray-700 placeholder-gray-400 cursor-text"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={!assistantInput.trim() || isAssistantTyping}
+            className="w-11 h-11 rounded-full bg-indigo-500 flex items-center justify-center text-white shadow-[0_6px_12px_rgba(99,102,241,0.3)] hover:bg-indigo-600 transition-all shrink-0 active:scale-95 disabled:opacity-40 cursor-pointer"
+            title="Send Message"
+          >
+            <Send size={16} className="ml-0.5" />
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+};
+
 // ── Main Chat Messenger Component ────────────────────────────────────────────
 export default function ChatMessenger({ 
   onClose, 
@@ -547,6 +866,7 @@ export default function ChatMessenger({
   }, [authenticatedUserId]);
 
   const [activeChat, setActiveChat] = useState(null); 
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const [messageText, setMessageText] = useState('');
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -1913,7 +2233,7 @@ export default function ChatMessenger({
           </div>
         )}
 
-        {!activeChat ? (
+        {!activeChat && !assistantOpen ? (
           /* ── CHAT LIST VIEW (Fast 60fps, Inset / Dba Huwa Neumorphic Cards) ── */
           <div className="flex flex-col h-full w-full bg-white/30 backdrop-blur-sm animate-in slide-in-from-left-2 duration-150">
             {/* Header */}
@@ -1978,6 +2298,36 @@ export default function ChatMessenger({
             {/* Chats & Search Results List */}
             <div className="flex-1 overflow-y-auto px-4 pb-20 space-y-3 custom-scrollbar relative z-10 overscroll-contain">
               
+              {/* Seenly Assistant — official chat, pinned at the top */}
+              {(!searchQuery || 'seenly assistant'.includes(searchQuery.toLowerCase())) && (
+                <div
+                  className="flex items-center gap-3.5 p-3.5 rounded-[24px] bg-[#E8EBF2] shadow-[inset_4px_4px_8px_#d1d4d9,_inset_-4px_-4px_8px_#ffffff] cursor-pointer hover:shadow-[6px_6px_12px_#d1d4d9,_-6px_-6px_12px_#ffffff] transition-all duration-150 active:scale-[0.99] group select-none relative ring-1 ring-indigo-200/70"
+                  onClick={() => setAssistantOpen(true)}
+                >
+                  <div className="relative shrink-0">
+                    <div className="w-12 h-12 rounded-full p-0.5 bg-gradient-to-tr from-teal-400 to-indigo-500 shadow-md">
+                      <img src="/seenly-logo.png" alt="Seenly Assistant" className="w-full h-full rounded-full object-cover border border-white bg-white" />
+                    </div>
+                    <div className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-[#E8EBF2] rounded-full"></div>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex justify-between items-center mb-0.5">
+                      <h3 className="text-[14px] font-bold text-gray-800 truncate pr-2 group-hover:text-indigo-600 transition-colors flex items-center gap-1">
+                        Seenly Assistant
+                        <BadgeCheck size={15} className="text-indigo-500 shrink-0" />
+                      </h3>
+                      <span className="text-[9px] font-black uppercase tracking-wider text-indigo-500 bg-indigo-500/10 px-1.5 py-0.5 rounded border border-indigo-400/25 flex items-center gap-1 whitespace-nowrap">
+                        <Pin size={9} />
+                        Pinned
+                      </span>
+                    </div>
+                    <p className="text-[12.5px] font-medium text-gray-500 truncate pr-2">
+                      Official account • Ask for any previous year question paper
+                    </p>
+                  </div>
+                </div>
+              )}
+
               {/* Dynamic Search Results */}
               {searchQuery && searchResults.length > 0 && (
                 <div className="space-y-2.5">
@@ -2061,6 +2411,12 @@ export default function ChatMessenger({
               )}
             </div>
           </div>
+        ) : assistantOpen ? (
+          <SeenlyAssistantThread
+            token={authenticatedToken}
+            onBack={() => setAssistantOpen(false)}
+            onClose={onClose}
+          />
         ) : (
           /* ── ACTIVE CHAT VIEW (Inside UI 100% Preserved) ── */
           <div className="flex flex-col h-full w-full bg-[#E8EBF2] relative animate-in slide-in-from-right-2 duration-150">
