@@ -29,7 +29,7 @@ import {
   recordPyqInterest
 } from '../utils/pyqSearchUtils';
 import { startRenderKeepAlive } from '../utils/renderKeepAlive';
-import seenlyAppIcon from '../assets/seenly-app-icon.png';
+import seenlyAppIcon from '../assets/seenlyAppIconLatest.js';
 import { checkClientRateLimit } from '../utils/rateLimiter';
 const PdfCanvasViewer = React.lazy(() => import('./PdfCanvasViewer'));
 
@@ -37,16 +37,13 @@ const PdfCanvasViewer = React.lazy(() => import('./PdfCanvasViewer'));
 // ── Seenly app-download strip + popup (PYQ page) ──────────────────────────
 // Metadata (version, size) comes from /api/app/latest.json so what is shown
 // is exactly what downloads from /download/seenly.apk (our own R2 via
-// gateway). The strip sits on the page; the bottom popup appears (once per
-// session, non-blocking) when a PDF download starts. Dismissals are
-// remembered with a localStorage timestamp so neither nags: strip 7 days,
-// popup 3 days.
+// gateway). The strip sits on the page (dismiss snoozes it 7 days); the
+// bottom popup appears on EVERY PDF download click, even after it was
+// dismissed before — dismissing only closes it for that moment, it never
+// suppresses the next download's popup. Non-blocking either way.
 const APP_APK_URL = '/download/seenly.apk';
 const APP_BANNER_DISMISSED_KEY = 'seenly_app_banner_dismissed_at';
-const APP_POPUP_DISMISSED_KEY = 'seenly_app_popup_dismissed_at';
-const APP_POPUP_SESSION_KEY = 'seenly_app_popup_shown_session';
 const APP_BANNER_SNOOZE_MS = 7 * 24 * 60 * 60 * 1000;
-const APP_POPUP_SNOOZE_MS = 3 * 24 * 60 * 60 * 1000;
 
 function appDismissedRecently(key, snoozeMs) {
   try {
@@ -137,8 +134,8 @@ function AppDownloadBanner() {
 // Slim Instagram-style bottom sheet. No backdrop and pointer-events only on
 // the sheet itself, so it never blocks the page or the PDF download behind
 // it. z-index sits above the paper viewer (z-[1200]) because downloads also
-// start from inside the viewer. Auto-hides after 15s (without snoozing —
-// the once-per-session guard already stops repeats this session).
+// start from inside the viewer. Auto-hides after 15s; the next PDF download
+// shows it again regardless.
 function AppDownloadPopup({ open, onDismiss, onAutoClose }) {
   const meta = useAppMeta();
   const onAutoCloseRef = useRef(onAutoClose);
@@ -243,23 +240,11 @@ export default function PYQAssistant({ adminData }) {
   const [selectedSem, setSelectedSem] = useState('ALL');
   const visitLoggedRef = useRef(false);
   const [showAppPopup, setShowAppPopup] = useState(false);
-  const appPopupShownRef = useRef(false);
-  // Show the app popup at most once per session, and not for 3 days after a
-  // dismiss. Synchronous + non-blocking: the PDF download proceeds as-is.
-  const maybeShowAppPopup = () => {
-    if (appPopupShownRef.current) return;
-    if (appDismissedRecently(APP_POPUP_DISMISSED_KEY, APP_POPUP_SNOOZE_MS)) return;
-    try {
-      if (sessionStorage.getItem(APP_POPUP_SESSION_KEY) === '1') return;
-      sessionStorage.setItem(APP_POPUP_SESSION_KEY, '1');
-    } catch {}
-    appPopupShownRef.current = true;
-    setShowAppPopup(true);
-  };
-  const dismissAppPopup = () => {
-    setShowAppPopup(false);
-    rememberAppDismiss(APP_POPUP_DISMISSED_KEY);
-  };
+  // Show the app popup on every PDF download click — no session guard, no
+  // dismiss snooze. Synchronous + non-blocking: the PDF download proceeds
+  // as-is, and cutting the popup never stops it coming back next download.
+  const showAppPopupOnDownload = () => setShowAppPopup(true);
+  const dismissAppPopup = () => setShowAppPopup(false);
   const lastLoggedSearchRef = useRef('');
 
   // Deep linked paper
@@ -671,7 +656,7 @@ export default function PYQAssistant({ adminData }) {
     }
 
     // App popup: show immediately, never awaited — download continues below.
-    maybeShowAppPopup();
+    showAppPopupOnDownload();
 
     // Increment download count in Supabase & log download activity
     try {
