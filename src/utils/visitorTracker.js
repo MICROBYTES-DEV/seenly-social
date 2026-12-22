@@ -233,19 +233,23 @@ export const initVisitorTracking = async (landingTab = 'home') => {
       }, 25000);
     }
 
-    // Attempt persistent Supabase DB storage
-    const lastDbLog = sessionStorage.getItem('seenly_db_visitor_logged');
-    if (!lastDbLog) {
-      sessionStorage.setItem('seenly_db_visitor_logged', 'true');
-      supabase
-        .from('messages')
-        .insert([{
-          chat_id: TELEMETRY_CHAT_ID,
-          sender_id: TELEMETRY_SENDER_ID,
-          content: 'SEENLY_VISITOR_HIT:' + JSON.stringify(payload),
-          created_at: new Date().toISOString()
-        }])
-        .then(() => {})
+    // Aggregate analytics only. Never write visitor telemetry into chat:
+    // one deduped daily counter on the gateway, bots excluded server-side.
+    const day = new Date().toISOString().slice(0, 10);
+    const aggregateKey = `seenly_visitor_aggregate_${day}`;
+    if (!localStorage.getItem(aggregateKey) &&
+        !/bot|crawler|spider|facebookexternalhit|meta-external|headless|preview/i.test(navigator.userAgent || '')) {
+      fetch('https://seenly-app-api.vipno1official.workers.dev/tracking/visitor', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          session_id: payload.session_id,
+          country_code: payload.country_code,
+          landing_tab: payload.landing_tab,
+          device: payload.device
+        }),
+        keepalive: true
+      }).then((r) => { if (r.ok) localStorage.setItem(aggregateKey, 'true'); })
         .catch(() => {});
     }
 

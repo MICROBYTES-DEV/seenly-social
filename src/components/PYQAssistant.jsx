@@ -31,6 +31,7 @@ import {
 import { startRenderKeepAlive } from '../utils/renderKeepAlive';
 import seenlyAppIcon from '../assets/seenlyAppIconLatest.js';
 import { checkClientRateLimit } from '../utils/rateLimiter';
+import { trackEvent } from '../utils/seenlyTracker';
 const PdfCanvasViewer = React.lazy(() => import('./PdfCanvasViewer'));
 
 
@@ -43,8 +44,7 @@ const PdfCanvasViewer = React.lazy(() => import('./PdfCanvasViewer'));
 // bottom popup appears on EVERY PDF download click, even after it was
 // dismissed before — dismissing only closes it for that moment, it never
 // suppresses the next download's popup. Non-blocking either way.
-const APP_APK_URL = '/download/seenly.apk?src=strip';
-const APP_APK_POPUP_URL = '/download/seenly.apk?src=popup';
+const APP_APK_URL = '/download/seenly.apk';
 
 // One shared fetch for strip + popup (module-level promise, fetched once).
 let appMetaPromise = null;
@@ -187,7 +187,7 @@ function AppDownloadPopup({ open, onDismiss, onAutoClose }) {
           </div>
           <div className="flex items-center gap-2 mt-3.5">
             <a
-              href={APP_APK_POPUP_URL}
+              href={APP_APK_URL}
               download
               onClick={onDismiss}
               className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-[#d4af37] hover:bg-[#e3be46] active:scale-[0.98] text-[#142a20] text-[13px] font-black px-4 py-2.5 transition"
@@ -664,6 +664,9 @@ export default function PYQAssistant({ adminData }) {
       alert('Download link is not available for this paper.');
       return;
     }
+    trackEvent('pyq_download', { contentId: item.id || item.$id, contentKind: 'pyq',
+      screen: 'pyq', meta: { subject: String(item.subject || '').slice(0, 80),
+        upc: String(item.upc || item.upc_code || '').slice(0, 20) } });
 
     // App popup: show immediately, never awaited — download continues below.
     showAppPopupOnDownload();
@@ -1041,6 +1044,9 @@ export default function PYQAssistant({ adminData }) {
 
   // In-app View Handler (with live availability check so 404 HTML never shows raw inside iframe)
   const handleViewPaper = (item) => {
+    trackEvent('pyq_open', { contentId: item.id || item.$id, contentKind: 'pyq',
+      screen: 'pyq', meta: { subject: String(item.subject || '').slice(0, 80),
+        upc: String(item.upc || item.upc_code || '').slice(0, 20) } });
     setUseGoogleViewer(false);
     setViewerFileError('');
     setViewingPaper(item);
