@@ -6,6 +6,7 @@ import { useNativeSetup } from './hooks/useNativeSetup';
 import GlobalNetworkMonitor from './components/GlobalNetworkMonitor';
 import SeenlyGlobalNotifier from './components/SeenlyGlobalNotifier';
 import { initVisitorTracking } from './utils/visitorTracker';
+import { initSeenlyTracking } from './utils/seenlyTracker';
 
 const DeveloperControlPanel = lazy(() => import('./components/DeveloperControlPanel'));
 const FirebaseLogin = lazy(() => import('./components/FirebaseLogin'));
@@ -99,6 +100,7 @@ function App() {
   useEffect(() => {
     // 100% Real Live Visitor Tracking Engine
     initVisitorTracking(window.location.pathname.replace('/', '') || 'home');
+    initSeenlyTracking();
 
     // Fire analytics track on first load
     fetch('/api/analytics/track', {
