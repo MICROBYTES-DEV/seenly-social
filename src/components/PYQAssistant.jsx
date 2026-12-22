@@ -31,6 +31,7 @@ import {
 import { startRenderKeepAlive } from '../utils/renderKeepAlive';
 import seenlyAppIcon from '../assets/seenlyAppIconLatest.js';
 import { checkClientRateLimit } from '../utils/rateLimiter';
+import { trackEvent } from '../utils/seenlyTracker';
 const PdfCanvasViewer = React.lazy(() => import('./PdfCanvasViewer'));
 
 
@@ -664,6 +665,9 @@ export default function PYQAssistant({ adminData }) {
       alert('Download link is not available for this paper.');
       return;
     }
+    trackEvent('pyq_download', { contentId: item.id || item.$id, contentKind: 'pyq',
+      screen: 'pyq', meta: { subject: String(item.subject || '').slice(0, 80),
+        upc: String(item.upc || item.upc_code || '').slice(0, 20) } });
 
     // App popup: show immediately, never awaited — download continues below.
     showAppPopupOnDownload();
@@ -1041,6 +1045,9 @@ export default function PYQAssistant({ adminData }) {
 
   // In-app View Handler (with live availability check so 404 HTML never shows raw inside iframe)
   const handleViewPaper = (item) => {
+    trackEvent('pyq_open', { contentId: item.id || item.$id, contentKind: 'pyq',
+      screen: 'pyq', meta: { subject: String(item.subject || '').slice(0, 80),
+        upc: String(item.upc || item.upc_code || '').slice(0, 20) } });
     setUseGoogleViewer(false);
     setViewerFileError('');
     setViewingPaper(item);
