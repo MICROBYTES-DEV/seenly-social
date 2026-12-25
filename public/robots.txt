@@ -1,13 +1,9 @@
 # Seenly Social - Search & AI Crawler Directives
 # https://www.seenly.social
+# One group for every crawler (search + AI search bots allowed on public pages).
 
 User-agent: *
 Allow: /
-Allow: /pyq
-Allow: /clips
-Allow: /discover
-Allow: /explore
-Allow: /threads
 Disallow: /api/
 Disallow: /admin/
 Disallow: /developer/
@@ -16,27 +12,5 @@ Disallow: /settings/
 Disallow: /chat/
 Disallow: /drafts/
 Disallow: /analytics/
-
-# Major Search & AI Crawlers
-User-agent: Googlebot
-Allow: /
-User-agent: Googlebot-Image
-Allow: /
-User-agent: Googlebot-Video
-Allow: /
-User-agent: Bingbot
-Allow: /
-User-agent: OAI-SearchBot
-Allow: /
-User-agent: GPTBot
-Allow: /
-User-agent: ClaudeBot
-Allow: /
-User-agent: PerplexityBot
-Allow: /
-User-agent: Applebot
-Allow: /
-User-agent: DuckDuckBot
-Allow: /
 
 Sitemap: https://www.seenly.social/sitemap.xml

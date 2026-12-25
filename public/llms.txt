@@ -1,14 +1,16 @@
 # Seenly Social
-> Privacy-first social platform combining short-form Clips, Community Feed, WebCrypto End-to-End Encrypted Messaging, and PYQ PARKING for Delhi University (DU) Question Papers.
+> Privacy-first social platform: short-form Clips, community Posts, Creators, Music and end-to-end encrypted Messages. A study-papers (PYQ) section for Delhi University students is available inside as an extra facility; it is not the main purpose of Seenly.
 
 Canonical Website: https://www.seenly.social
 
 ## Public Sections
-- [Home Feed](https://www.seenly.social/): Latest community posts, trending clips carousel, and creator updates.
-- [PYQ PARKING](https://www.seenly.social/pyq): Searchable Delhi University (DU) Previous Year Question Papers organized by Subject, Department, Course, UPC Code, Year, and Semester with instant PDF viewing & free download.
+- [Home Feed](https://www.seenly.social/): Latest community posts, trending clips and creator updates.
 - [Clips](https://www.seenly.social/clips): Short-form vertical creator videos and 24h trending clips.
-- [Discover](https://www.seenly.social/discover): Explore trending creators, hashtags, and routines.
-- [Community Threads](https://www.seenly.social/threads): Public community discussions and replies.
+- [Discover](https://www.seenly.social/discover): Explore creators, hashtags and routines.
+- [Community Threads](https://www.seenly.social/threads): Public community posts and discussions.
+- [Get the App](https://www.seenly.social/app): Download the Seenly Social Android app (APK) and install steps.
+- [FAQ](https://www.seenly.social/faq): What Seenly Social is, how the app install works, privacy and messaging.
+- [Study Papers (PYQ)](https://www.seenly.social/pyq): Secondary in-app facility - Delhi University previous year question papers by subject, UPC code, year and semester.
 
 ## Documentation & Trust
 - [Privacy Policy](https://www.seenly.social/privacy)
