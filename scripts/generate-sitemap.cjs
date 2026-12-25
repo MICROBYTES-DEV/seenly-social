@@ -1,6 +1,6 @@
 /**
  * @project Seenly Social
- * Live Database Sitemap Generator (Static Routes + DU PYQ Papers + Creators + Clips + Posts)
+ * Live Database Sitemap Generator (social routes first; study papers secondary)
  */
 
 const fs = require('fs');
@@ -64,6 +64,10 @@ async function fetchSupabaseJson(sbUrl, sbKey, pathAndQuery) {
   }
 }
 
+function slugify(str = '') {
+  return String(str).toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'subject';
+}
+
 async function generateSitemap() {
   const env = readEnvVars();
   let branch = String(env.CF_PAGES_BRANCH || '').toLowerCase();
@@ -80,10 +84,12 @@ async function generateSitemap() {
 
   const routes = [
     { path: '/', changefreq: 'daily', priority: '1.0', lastmod: today },
-    { path: '/pyq', changefreq: 'daily', priority: '0.95', lastmod: today },
-    { path: '/clips', changefreq: 'hourly', priority: '0.9', lastmod: today },
-    { path: '/discover', changefreq: 'daily', priority: '0.85', lastmod: today },
-    { path: '/threads', changefreq: 'daily', priority: '0.8', lastmod: today },
+    { path: '/clips', changefreq: 'hourly', priority: '0.95', lastmod: today },
+    { path: '/app', changefreq: 'weekly', priority: '0.9', lastmod: today },
+    { path: '/discover', changefreq: 'daily', priority: '0.9', lastmod: today },
+    { path: '/threads', changefreq: 'daily', priority: '0.85', lastmod: today },
+    { path: '/faq', changefreq: 'monthly', priority: '0.7', lastmod: today },
+    { path: '/pyq', changefreq: 'daily', priority: '0.6', lastmod: today },
     { path: '/privacy', changefreq: 'monthly', priority: '0.5', lastmod: today },
     { path: '/terms', changefreq: 'monthly', priority: '0.5', lastmod: today },
     { path: '/e2ee', changefreq: 'monthly', priority: '0.6', lastmod: today },
@@ -92,12 +98,12 @@ async function generateSitemap() {
   ];
 
   let [pyqRows, colRows] = await Promise.all([
-    fetchD1Json(d1Origin, 'table=pyq_documents&select=id,created_at&order=created_at.desc&limit=500'),
+    fetchD1Json(d1Origin, 'table=pyq_documents&select=id,subject,file_name,created_at&order=created_at.desc&limit=2000'),
     fetchD1Json(d1Origin, 'table=collections&select=id,collection_name,document,updated_at&collection_name_in=admins,reels,news&order=updated_at.desc&limit=400'),
   ]);
 
   if (pyqRows.length === 0 && sbUrl && sbKey) {
-    pyqRows = await fetchSupabaseJson(sbUrl, sbKey, 'pyq_documents?select=id,created_at&order=created_at.desc&limit=500');
+    pyqRows = await fetchSupabaseJson(sbUrl, sbKey, 'pyq_documents?select=id,subject,file_name,created_at&order=created_at.desc&limit=2000');
   }
   if (colRows.length === 0 && sbUrl && sbKey) {
     colRows = await fetchSupabaseJson(sbUrl, sbKey, 'collections?select=id,collection_name,document,updated_at&collection_name=in.(admins,reels,news)&order=updated_at.desc&limit=400');
@@ -113,15 +119,21 @@ async function generateSitemap() {
     }
   }
 
+  const subjectSlugs = new Set();
   for (const p of pyqRows) {
     if (!p?.id) continue;
     const mod = (p.created_at || today).split('T')[0];
     routes.push({
       path: `/pyq?paperId=${encodeURIComponent(p.id)}`,
       changefreq: 'weekly',
-      priority: '0.85',
+      priority: '0.5',
       lastmod: mod,
     });
+    const subjectName = String(p.subject || p.file_name || '').split('//SEO//')[0].trim();
+    if (subjectName) subjectSlugs.add(slugify(subjectName));
+  }
+  for (const slug of subjectSlugs) {
+    routes.push({ path: `/pyq/subject/${slug}`, changefreq: 'weekly', priority: '0.55', lastmod: today });
   }
 
   const seenUsernames = new Set();
