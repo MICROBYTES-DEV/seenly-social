@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.microbyte.seenly",
+      "sha256_cert_fingerprints": [
+        "5F:4C:A7:2F:4D:54:DC:4F:CF:F2:DF:DF:EC:CC:55:C1:1F:BE:66:2E:7D:2B:78:BF:50:B8:45:99:AA:3A:64:6B"
+      ]
+    }
+  }
+]
