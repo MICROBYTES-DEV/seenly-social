@@ -40,6 +40,7 @@ export function trackEvent(eventType, opts = {}) {
       client_event_id: rid('ce_'),
       tracking_id: deviceId,
       device_id: deviceId,
+      guest_id: deviceId,
       session_id: sessionId,
       event_type: String(eventType).slice(0, 60),
       content_id: opts.contentId ? String(opts.contentId).slice(0, 120) : '',
@@ -67,7 +68,7 @@ function authHeader() {
 export function flush(useBeacon = false) {
   if (!queue.length || flushing) return;
   const batch = queue.slice(0, 50);
-  const body = JSON.stringify({ events: batch });
+  const body = JSON.stringify({ guest_id: deviceId, device_id: deviceId, events: batch });
   if (useBeacon && navigator.sendBeacon) {
     const ok = navigator.sendBeacon(ENDPOINT,
       new Blob([body], { type: 'application/json' }));
@@ -205,6 +206,49 @@ export function initSeenlyTracking() {
   window.addEventListener('online', () => flush());
 
   // JS errors face kiye to record (message kata hua, koi personal data nahi)
+  // Identity link (2026-12-25): har API request pehchan ke saath jaye —
+  // guest pehchan header me, login ho to token ke saath. Login milte hi
+  // purani guest activity usi login ID me merge (server backfill).
+  try {
+    const origFetch = window.fetch;
+    window.fetch = function (input, init = {}) {
+      try {
+        const url = typeof input === 'string' ? input : (input && input.url) || '';
+        if (/seenly-app-api|seenly\.social\/api/.test(url)) {
+          const headers = new Headers(init.headers || (typeof input !== 'string' && input.headers) || {});
+          if (deviceId) headers.set('X-Seenly-Guest-Id', deviceId);
+          init = { ...init, headers };
+        }
+      } catch {}
+      return origFetch.call(this, input, init);
+    };
+  } catch {}
+  let linkedFor = '';
+  const tryLink = () => {
+    try {
+      const t = localStorage.getItem('seenly_session_token') ||
+        localStorage.getItem('session_token') || '';
+      if (!t || !deviceId || linkedFor === t) return;
+      linkedFor = t;
+      fetch('https://seenly-app-api.vipno1official.workers.dev/tracking/identity-link', {
+        method: 'POST', keepalive: true,
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t },
+        body: JSON.stringify({ guest_id: deviceId, device_id: deviceId, source: 'site' }),
+      }).then(() => flush()).catch(() => { linkedFor = ''; });
+    } catch {}
+  };
+  tryLink();
+  setInterval(tryLink, 5000);
+  window.addEventListener('storage', tryLink);
+  // APK download link par guest pehchan jodo taaki download bhi jude.
+  document.addEventListener('click', (e) => {
+    try {
+      const a = e.target.closest && e.target.closest('a[href*="seenly.apk"],a[href*="/app/download"]');
+      if (a && deviceId && !/[?&]gid=/.test(a.href))
+        a.href += (a.href.includes('?') ? '&' : '?') + 'gid=' + encodeURIComponent(deviceId);
+    } catch {}
+  }, { capture: true, passive: true });
+
   window.addEventListener('error', (e) => {
     trackEvent('client_error', { meta: {
       message: String(e.message || '').slice(0, 160) } });
