@@ -84,17 +84,17 @@ async function generateSitemap() {
 
   const routes = [
     { path: '/', changefreq: 'daily', priority: '1.0', lastmod: today },
-    { path: '/clips', changefreq: 'hourly', priority: '0.95', lastmod: today },
-    { path: '/app', changefreq: 'weekly', priority: '0.9', lastmod: today },
-    { path: '/discover', changefreq: 'daily', priority: '0.9', lastmod: today },
-    { path: '/threads', changefreq: 'daily', priority: '0.85', lastmod: today },
-    { path: '/faq', changefreq: 'monthly', priority: '0.7', lastmod: today },
-    { path: '/pyq', changefreq: 'daily', priority: '0.6', lastmod: today },
-    { path: '/privacy', changefreq: 'monthly', priority: '0.5', lastmod: today },
-    { path: '/terms', changefreq: 'monthly', priority: '0.5', lastmod: today },
-    { path: '/e2ee', changefreq: 'monthly', priority: '0.6', lastmod: today },
-    { path: '/security', changefreq: 'monthly', priority: '0.6', lastmod: today },
-    { path: '/architecture', changefreq: 'monthly', priority: '0.6', lastmod: today },
+    { path: '/clips/', changefreq: 'hourly', priority: '0.95', lastmod: today },
+    { path: '/app/', changefreq: 'weekly', priority: '0.9', lastmod: today },
+    { path: '/discover/', changefreq: 'daily', priority: '0.9', lastmod: today },
+    { path: '/threads/', changefreq: 'daily', priority: '0.85', lastmod: today },
+    { path: '/faq/', changefreq: 'monthly', priority: '0.7', lastmod: today },
+    { path: '/pyq/', changefreq: 'daily', priority: '0.6', lastmod: today },
+    { path: '/privacy/', changefreq: 'monthly', priority: '0.5', lastmod: today },
+    { path: '/terms/', changefreq: 'monthly', priority: '0.5', lastmod: today },
+    { path: '/e2ee/', changefreq: 'monthly', priority: '0.6', lastmod: today },
+    { path: '/security/', changefreq: 'monthly', priority: '0.6', lastmod: today },
+    { path: '/architecture/', changefreq: 'monthly', priority: '0.6', lastmod: today },
   ];
 
   let [pyqRows, colRows] = await Promise.all([
@@ -133,7 +133,7 @@ async function generateSitemap() {
     if (subjectName) subjectSlugs.add(slugify(subjectName));
   }
   for (const slug of subjectSlugs) {
-    routes.push({ path: `/pyq/subject/${slug}`, changefreq: 'weekly', priority: '0.55', lastmod: today });
+    routes.push({ path: `/pyq/subject/${slug}/`, changefreq: 'weekly', priority: '0.55', lastmod: today });
   }
 
   const seenUsernames = new Set();
