@@ -1,6 +1,6 @@
 {
-  "short_name": "Seen.Ly",
-  "name": "Seen.Ly News",
+  "short_name": "Seenly",
+  "name": "Seenly Social",
   "icons": [
     {
       "src": "favicon.ico",
@@ -20,17 +20,21 @@
   ],
   "start_url": "/",
   "scope": "/",
-  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "display_override": [
+    "window-controls-overlay",
+    "standalone",
+    "minimal-ui"
+  ],
   "display": "standalone",
   "orientation": "portrait",
-  "theme_color": "#0C5324",
-  "background_color": "#0C5324",
-  "description": "Seen.Ly short video stories and news",
+  "theme_color": "#FAF7EE",
+  "background_color": "#FAF7EE",
+  "description": "Seenly Social - Clips, Posts, Creators, Music and private Messages",
   "shortcuts": [
     {
-      "name": "Video Stories",
-      "short_name": "Stories",
-      "url": "/videos",
+      "name": "Clips",
+      "short_name": "Clips",
+      "url": "/clips/",
       "icons": [
         {
           "src": "logo192.png",
@@ -40,9 +44,9 @@
       ]
     },
     {
-      "name": "Trending",
-      "short_name": "Trending",
-      "url": "/trending",
+      "name": "Discover",
+      "short_name": "Discover",
+      "url": "/discover/",
       "icons": [
         {
           "src": "logo192.png",

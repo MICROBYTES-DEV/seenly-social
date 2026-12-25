@@ -167,13 +167,13 @@ async function generatePrerenderedPages() {
       'pyq',
       'PYQ PARKING — Delhi University (DU) Question Papers PDF | Seenly',
       `Browse ${pyqs.length || 'all'} Delhi University (DU) Previous Year Question Papers by Subject, UPC Code, Year & Semester with free PDF view & download on Seenly PYQ PARKING.`,
-      `${SITE}/pyq`,
+      `${SITE}/pyq/`,
       pyqHtml,
       {
         "@context": "https://schema.org",
         "@type": "CollectionPage",
         "name": "PYQ PARKING — Delhi University Question Papers",
-        "url": `${SITE}/pyq`,
+        "url": `${SITE}/pyq/`,
         "description": "Free Delhi University (DU) previous year question papers archive with UPC, Year and Semester filters.",
         "numberOfItems": pyqs.length
       }
@@ -187,11 +187,11 @@ async function generatePrerenderedPages() {
         ${reels.slice(0, 60).map(r => `<li><a href="/clips/${encodeURIComponent(r.id)}">${escHtml(r.title || r.caption || 'Seenly Clip')}</a> — @${escHtml(r.creator_handle || r.creator_name || 'creator')}</li>`).join('')}
       </ul>
     `);
-    createPage('clips', 'Trending Short Clips & Videos | Seenly Social', 'Watch 24h trending short-form videos and creator clips on Seenly Social.', `${SITE}/clips`, clipsHtml, {
+    createPage('clips', 'Trending Short Clips & Videos | Seenly Social', 'Watch 24h trending short-form videos and creator clips on Seenly Social.', `${SITE}/clips/`, clipsHtml, {
       "@context": "https://schema.org",
       "@type": "CollectionPage",
       "name": "Trending Short Clips | Seenly",
-      "url": `${SITE}/clips`
+      "url": `${SITE}/clips/`
     });
 
     const discoverHtml = generateAppShell(`
@@ -202,7 +202,7 @@ async function generatePrerenderedPages() {
         ${users.slice(0, 50).map(u => `<li><a href="/@${encodeURIComponent(u.username)}">${escHtml(u.name || u.username)} (@${escHtml(u.username)})</a></li>`).join('')}
       </ul>
     `);
-    createPage('discover', 'Discover Creators & Trending Clips | Seenly Social', 'Discover popular creators, trending tags, and viral videos on Seenly Social.', `${SITE}/discover`, discoverHtml, null);
+    createPage('discover', 'Discover Creators & Trending Clips | Seenly Social', 'Discover popular creators, trending tags, and viral videos on Seenly Social.', `${SITE}/discover/`, discoverHtml, null);
 
     const threadsHtml = generateAppShell(`
       <h1>Community Posts &amp; Threads | Seenly Social</h1>
@@ -210,7 +210,7 @@ async function generatePrerenderedPages() {
         ${posts.slice(0, 40).map(p => `<li><strong>${escHtml(p.author_name || 'Creator')}</strong>: ${escHtml((p.content || p.caption || p.title || '').slice(0, 180))}</li>`).join('')}
       </ul>
     `);
-    createPage('threads', 'Community Discussions & Threads | Seenly Social', 'Read community posts, student discussions, and updates on Seenly Social.', `${SITE}/threads`, threadsHtml, null);
+    createPage('threads', 'Community Discussions & Threads | Seenly Social', 'Read community posts, student discussions, and updates on Seenly Social.', `${SITE}/threads/`, threadsHtml, null);
 
 
     // 2b. App download landing (/app + /download) — social-first
@@ -230,16 +230,16 @@ async function generatePrerenderedPages() {
       "@context": "https://schema.org",
       "@graph": [
         { "@type": "SoftwareApplication", "name": "Seenly Social", "operatingSystem": "Android", "applicationCategory": "SocialNetworkingApplication",
-          "url": `${SITE}/app`, "downloadUrl": `${SITE}/download/seenly.apk`,
+          "url": `${SITE}/app/`, "downloadUrl": `${SITE}/download/seenly.apk`,
           "description": "Privacy-first social app for Clips, Posts, Creators, Music and private Messages, with a study-papers section inside for students.",
           "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" } },
         { "@type": "BreadcrumbList", "itemListElement": [
           { "@type": "ListItem", "position": 1, "name": "Seenly Social", "item": `${SITE}/` },
-          { "@type": "ListItem", "position": 2, "name": "Get the App", "item": `${SITE}/app` } ] }
+          { "@type": "ListItem", "position": 2, "name": "Get the App", "item": `${SITE}/app/` } ] }
       ]
     };
-    createPage('app', 'Seenly Social App Download — Clips, Posts, Creators & Messages', 'Download the Seenly Social Android app: Clips, Posts, Creators, Music and private Messages in one privacy-first social app.', `${SITE}/app`, appHtml, appSchema);
-    createPage('download', 'Seenly Social App Download — Clips, Posts, Creators & Messages', 'Download the Seenly Social Android app: Clips, Posts, Creators, Music and private Messages in one privacy-first social app.', `${SITE}/app`, appHtml, appSchema);
+    createPage('app', 'Seenly Social App Download — Clips, Posts, Creators & Messages', 'Download the Seenly Social Android app: Clips, Posts, Creators, Music and private Messages in one privacy-first social app.', `${SITE}/app/`, appHtml, appSchema);
+    createPage('download', 'Seenly Social App Download — Clips, Posts, Creators & Messages', 'Download the Seenly Social Android app: Clips, Posts, Creators, Music and private Messages in one privacy-first social app.', `${SITE}/app/`, appHtml, appSchema);
 
     // 2c. FAQ (answer-first, real facts only)
     const faqItems = [
@@ -254,13 +254,13 @@ async function generatePrerenderedPages() {
       <h1>Seenly Social — Frequently Asked Questions</h1>
       ${faqItems.map(([q, a]) => `<h2>${escHtml(q)}</h2><p>${escHtml(a)}</p>`).join('')}
     `);
-    createPage('faq', 'Seenly Social FAQ — App, Clips, Posts, Messages & Privacy', 'Answers about Seenly Social: what it is, how to download the Android app, one account for app and website, encrypted messages, and the study-papers section inside.', `${SITE}/faq`, faqHtml, {
+    createPage('faq', 'Seenly Social FAQ — App, Clips, Posts, Messages & Privacy', 'Answers about Seenly Social: what it is, how to download the Android app, one account for app and website, encrypted messages, and the study-papers section inside.', `${SITE}/faq/`, faqHtml, {
       "@context": "https://schema.org",
       "@graph": [
         { "@type": "FAQPage", "mainEntity": faqItems.map(([q, a]) => ({ "@type": "Question", "name": q, "acceptedAnswer": { "@type": "Answer", "text": a } })) },
         { "@type": "BreadcrumbList", "itemListElement": [
           { "@type": "ListItem", "position": 1, "name": "Seenly Social", "item": `${SITE}/` },
-          { "@type": "ListItem", "position": 2, "name": "FAQ", "item": `${SITE}/faq` } ] }
+          { "@type": "ListItem", "position": 2, "name": "FAQ", "item": `${SITE}/faq/` } ] }
       ]
     });
 
@@ -280,14 +280,14 @@ async function generatePrerenderedPages() {
         <ul>${group.papers.map(p => `<li><a href="/pyq?paperId=${encodeURIComponent(p.id)}">${escHtml(String(p.subject || p.file_name || 'Question Paper').split('//SEO//')[0])}</a> <span>— ${escHtml(p.dept || '')} ${escHtml(p.course || '')} ${escHtml(p.keywords || '')}</span></li>`).join('')}</ul>
         <p><a href="/pyq">All study papers</a> · <a href="/">Seenly Social home</a></p>
       `);
-      createPage(`pyq/subject/${slug}`, `${group.name} PYQ — Previous Year Question Papers | Seenly`, `${group.papers.length} ${group.name} previous year question papers with free PDF view and download in Seenly's study-papers section.`, `${SITE}/pyq/subject/${slug}`, hubHtml, {
+      createPage(`pyq/subject/${slug}`, `${group.name} PYQ — Previous Year Question Papers | Seenly`, `${group.papers.length} ${group.name} previous year question papers with free PDF view and download in Seenly's study-papers section.`, `${SITE}/pyq/subject/${slug}/`, hubHtml, {
         "@context": "https://schema.org",
         "@graph": [
-          { "@type": "CollectionPage", "name": `${group.name} — Study Papers`, "url": `${SITE}/pyq/subject/${slug}`, "numberOfItems": group.papers.length },
+          { "@type": "CollectionPage", "name": `${group.name} — Study Papers`, "url": `${SITE}/pyq/subject/${slug}/`, "numberOfItems": group.papers.length },
           { "@type": "BreadcrumbList", "itemListElement": [
             { "@type": "ListItem", "position": 1, "name": "Seenly Social", "item": `${SITE}/` },
-            { "@type": "ListItem", "position": 2, "name": "Study Papers (PYQ)", "item": `${SITE}/pyq` },
-            { "@type": "ListItem", "position": 3, "name": group.name, "item": `${SITE}/pyq/subject/${slug}` } ] }
+            { "@type": "ListItem", "position": 2, "name": "Study Papers (PYQ)", "item": `${SITE}/pyq/` },
+            { "@type": "ListItem", "position": 3, "name": group.name, "item": `${SITE}/pyq/subject/${slug}/` } ] }
         ]
       });
     }
@@ -316,7 +316,7 @@ async function generatePrerenderedPages() {
           .replace(/\n$/gim, '<br />');
         const rawHTML = `<article id="${doc.route}">${htmlContent}</article>`;
         content = generateAppShell(rawHTML);
-        aggregatedDocs += rawHTML;
+        aggregatedDocs += rawHTML.replace(/<h1>/g, '<h2>').replace(/<\/h1>/g, '</h2>');
       } else {
         content = generateAppShell(`<article><h1>${doc.title}</h1></article>`);
       }
