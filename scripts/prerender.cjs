@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { LOCALES } = require('./locales.cjs');
 
 function readEnvVars() {
   const env = { ...process.env };
@@ -88,7 +89,7 @@ async function generatePrerenderedPages() {
     baseHtml = baseHtml.replace(/<noscript>.*?<\/noscript>/s, '');
     baseHtml = baseHtml.replace(/<div class="seo-content" id="seo-fallback">.*?<\/div>/s, '');
 
-    const createPage = (routePath, title, description, canonicalUrl, contentHtml, jsonLd) => {
+    const createPage = (routePath, title, description, canonicalUrl, contentHtml, jsonLd, opts = {}) => {
       const folderPath = path.join(distPath, routePath);
       if (!fs.existsSync(folderPath)) {
         fs.mkdirSync(folderPath, { recursive: true });
@@ -102,6 +103,20 @@ async function generatePrerenderedPages() {
       newHtml = newHtml.replace(/<meta property="og:title" content=".*?"\s*\/>/, `<meta property="og:title" content="${escHtml(title)}" />`);
       newHtml = newHtml.replace(/<meta property="og:description" content=".*?"\s*\/>/, `<meta property="og:description" content="${escHtml(description)}" />`);
       newHtml = newHtml.replace(/<meta property="og:url" content=".*?"\s*\/>/, `<meta property="og:url" content="${escHtml(canonicalUrl)}" />`);
+      newHtml = newHtml.replace(/<meta name="twitter:title" content=".*?"\s*\/>/, `<meta name="twitter:title" content="${escHtml(title)}" />`);
+      newHtml = newHtml.replace(/<meta name="twitter:description" content=".*?"\s*\/>/, `<meta name="twitter:description" content="${escHtml(description)}" />`);
+      newHtml = newHtml.replace(/<meta name="twitter:url" content=".*?"\s*\/>/, `<meta name="twitter:url" content="${escHtml(canonicalUrl)}" />`);
+      if (opts.lang) {
+        newHtml = newHtml.replace(/<html lang="[^"]*"( dir="[^"]*")?>/, `<html lang="${opts.lang}"${opts.dir ? ` dir="${opts.dir}"` : ''}>`);
+      }
+      if (opts.ogLocale) {
+        newHtml = newHtml.replace(/<meta property="og:locale" content=".*?"\s*\/>/, `<meta property="og:locale" content="${opts.ogLocale}" />`);
+      }
+      if (!opts.keepHreflang) {
+        // hreflang alternates in index.html describe the home page and its
+        // localized versions only; other routes must not inherit them.
+        newHtml = newHtml.replace(/\s*<link rel="alternate" hreflang="[^"]*" href="[^"]*" \/>/g, '');
+      }
 
       if (jsonLd) {
         newHtml = newHtml.replace(
@@ -143,9 +158,23 @@ async function generatePrerenderedPages() {
             <a href="/app">Get the App</a>
             <a href="/faq">FAQ</a>
             <a href="/pyq">Study Papers (PYQ)</a>
+            <a href="/privacy">Privacy Policy</a>
+            <a href="/terms">Terms</a>
+            <a href="/security">Security</a>
           </nav>
         </header>
         ${content}
+        <footer style="border-top:1px solid #e5d9c3;padding-top:12px;margin-top:24px;font-size:13px;">
+          <nav aria-label="Languages" style="display:flex;gap:12px;flex-wrap:wrap;">
+            ${LOCALES.map(l => `<a href="${l.path}" hreflang="${l.code}" lang="${l.code}">${escHtml(l.name)}</a>`).join('')}
+          </nav>
+          <nav style="margin-top:8px;display:flex;gap:14px;flex-wrap:wrap;">
+            <a href="/privacy">Privacy Policy</a>
+            <a href="/terms">Terms of Service</a>
+            <a href="/security">Security</a>
+            <a href="/e2ee">End-to-End Encryption</a>
+          </nav>
+        </footer>
       </main>
     `;
 
@@ -254,7 +283,7 @@ async function generatePrerenderedPages() {
       <h1>Seenly Social — Frequently Asked Questions</h1>
       ${faqItems.map(([q, a]) => `<h2>${escHtml(q)}</h2><p>${escHtml(a)}</p>`).join('')}
     `);
-    createPage('faq', 'Seenly Social FAQ — App, Clips, Posts, Messages & Privacy', 'Answers about Seenly Social: what it is, how to download the Android app, one account for app and website, encrypted messages, and the study-papers section inside.', `${SITE}/faq/`, faqHtml, {
+    createPage('faq', 'Seenly Social FAQ — App, Clips, Posts, Messages & Privacy', 'Seenly Social FAQ: app download, one account for app and website, private messages, privacy and the study-papers section inside.', `${SITE}/faq/`, faqHtml, {
       "@context": "https://schema.org",
       "@graph": [
         { "@type": "FAQPage", "mainEntity": faqItems.map(([q, a]) => ({ "@type": "Question", "name": q, "acceptedAnswer": { "@type": "Answer", "text": a } })) },
@@ -263,6 +292,44 @@ async function generatePrerenderedPages() {
           { "@type": "ListItem", "position": 2, "name": "FAQ", "item": `${SITE}/faq/` } ] }
       ]
     });
+
+    // 2c-i18n. Localized social-first landing pages (one per market;
+    // English stays at the root). Reciprocal hreflang comes from
+    // index.html; canonical is self; no geo/local-presence claims.
+    for (const loc of LOCALES) {
+      if (loc.code === 'en') continue;
+      const L = loc.labels;
+      const localeHtml = generateAppShell(`
+        <h1>${escHtml(loc.h1)}</h1>
+        <p>${escHtml(loc.intro)}</p>
+        <p><a href="/app/"><strong>${escHtml(loc.cta)}</strong></a></p>
+        <nav style="display:flex;gap:14px;flex-wrap:wrap;font-size:14px;">
+          <a href="/">${escHtml(L.home)}</a>
+          <a href="/clips/">${escHtml(L.clips)}</a>
+          <a href="/app/">${escHtml(L.app)}</a>
+          <a href="/faq/">${escHtml(L.faq)}</a>
+          <a href="/privacy/">${escHtml(L.privacy)}</a>
+          <a href="/terms/">${escHtml(L.terms)}</a>
+          <a href="/security/">${escHtml(L.security)}</a>
+        </nav>
+        <h2>${escHtml(loc.faqTitle)}</h2>
+        ${loc.faqs.map(([q, a]) => `<h3>${escHtml(q)}</h3><p>${escHtml(a)}</p>`).join('')}
+      `);
+      createPage(loc.code, loc.title, loc.description, `${SITE}${loc.path}`, localeHtml, {
+        "@context": "https://schema.org",
+        "@graph": [
+          { "@type": "WebPage", "name": loc.title, "url": `${SITE}${loc.path}`,
+            "description": loc.description, "inLanguage": loc.code,
+            "isPartOf": { "@id": `${SITE}/#website` } },
+          { "@type": "FAQPage", "inLanguage": loc.code,
+            "mainEntity": loc.faqs.map(([q, a]) => ({ "@type": "Question", "name": q, "acceptedAnswer": { "@type": "Answer", "text": a } })) },
+          { "@type": "BreadcrumbList", "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "Seenly Social", "item": `${SITE}/` },
+            { "@type": "ListItem", "position": 2, "name": loc.name, "item": `${SITE}${loc.path}` } ] }
+        ]
+      }, { lang: loc.code, dir: loc.dir, ogLocale: loc.ogLocale, keepHreflang: true });
+    }
+    console.log(`Prerendered ${LOCALES.length - 1} localized landing pages.`);
 
     // 2d. Subject hub pages for the study-papers section (secondary)
     const bySubject = new Map();

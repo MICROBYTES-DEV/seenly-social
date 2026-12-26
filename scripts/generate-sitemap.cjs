@@ -5,6 +5,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { LOCALES } = require('./locales.cjs');
 
 const DOMAIN = 'https://www.seenly.social';
 const today = new Date().toISOString().split('T')[0];
@@ -97,6 +98,15 @@ async function generateSitemap() {
     { path: '/architecture/', changefreq: 'monthly', priority: '0.6', lastmod: today },
   ];
 
+  // Localized landing pages with reciprocal hreflang alternates.
+  const localeAlternates = LOCALES.map(l => ({ hreflang: l.code, href: DOMAIN + l.path }));
+  localeAlternates.push({ hreflang: 'x-default', href: DOMAIN + '/' });
+  routes[0].alternates = localeAlternates;
+  for (const loc of LOCALES) {
+    if (loc.code === 'en') continue;
+    routes.push({ path: loc.path, changefreq: 'weekly', priority: '0.85', lastmod: today, alternates: localeAlternates });
+  }
+
   let [pyqRows, colRows] = await Promise.all([
     fetchD1Json(d1Origin, 'table=pyq_documents&select=id,subject,file_name,created_at&order=created_at.desc&limit=2000'),
     fetchD1Json(d1Origin, 'table=collections&select=id,collection_name,document,updated_at&collection_name_in=admins,reels,news&order=updated_at.desc&limit=400'),
@@ -115,6 +125,19 @@ async function generateSitemap() {
     const existingXml = fs.readFileSync(existingSitemapPath, 'utf8');
     if ((existingXml.match(/<url>/g) || []).length > 20) {
       console.warn('⚠️ D1/Supabase returned 0 PYQs during build; preserving existing public/sitemap.xml cleanly.');
+      const missing = LOCALES.filter(l => l.code !== 'en' && !existingXml.includes(`<loc>${DOMAIN}${l.path}</loc>`));
+      if (missing.length) {
+        const alt = LOCALES.map(l => `    <xhtml:link rel="alternate" hreflang="${l.code}" href="${DOMAIN}${l.path}"/>`).join('\n')
+          + `\n    <xhtml:link rel="alternate" hreflang="x-default" href="${DOMAIN}/"/>`;
+        const entries = missing.map(l => `  <url>\n    <loc>${DOMAIN}${l.path}</loc>\n${alt}\n    <lastmod>${today}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.85</priority>\n  </url>`).join('\n');
+        let xml = existingXml.replace('</urlset>', entries + '\n</urlset>');
+        if (!xml.includes('xmlns:xhtml')) {
+          xml = xml.replace('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">');
+        }
+        fs.writeFileSync(existingSitemapPath, xml, 'utf-8');
+        console.log(`Added ${missing.length} localized URLs to preserved sitemap.`);
+      }
       return;
     }
   }
@@ -169,9 +192,10 @@ async function generateSitemap() {
   }
 
   const sitemapContent = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${routes.map(r => `  <url>
-    <loc>${xmlEscape(DOMAIN + r.path)}</loc>
+    <loc>${xmlEscape(DOMAIN + r.path)}</loc>${(r.alternates || []).map(a => `
+    <xhtml:link rel="alternate" hreflang="${xmlEscape(a.hreflang)}" href="${xmlEscape(a.href)}"/>`).join('')}
     <lastmod>${xmlEscape(r.lastmod || today)}</lastmod>
     <changefreq>${r.changefreq}</changefreq>
     <priority>${r.priority}</priority>
