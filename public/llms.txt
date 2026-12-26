@@ -1,5 +1,5 @@
 # Seenly Social
-> Privacy-first social platform: short-form Clips, community Posts, Creators, Music and end-to-end encrypted Messages. A study-papers (PYQ) section for Delhi University students is available inside as an extra facility; it is not the main purpose of Seenly.
+> Privacy-first social platform: short-form Clips, community Posts, Creators, Music and private Messages. A study-papers (PYQ) section for Delhi University students is available inside as an extra facility; it is not the main purpose of Seenly.
 
 Canonical Website: https://www.seenly.social
 
@@ -11,6 +11,26 @@ Canonical Website: https://www.seenly.social
 - [Get the App](https://www.seenly.social/app): Download the Seenly Social Android app (APK) and install steps.
 - [FAQ](https://www.seenly.social/faq): What Seenly Social is, how the app install works, privacy and messaging.
 - [Study Papers (PYQ)](https://www.seenly.social/pyq): Secondary in-app facility - Delhi University previous year question papers by subject, UPC code, year and semester.
+
+## Languages
+- [English](https://www.seenly.social/): Seenly Social home (Clips, Posts, Creators, Music, Messages).
+- [हिन्दी](https://www.seenly.social/hi/)
+- [中文](https://www.seenly.social/zh/)
+- [Español](https://www.seenly.social/es/)
+- [Português](https://www.seenly.social/pt/)
+- [العربية](https://www.seenly.social/ar/)
+- [Français](https://www.seenly.social/fr/)
+- [Deutsch](https://www.seenly.social/de/)
+- [Bahasa Indonesia](https://www.seenly.social/id/)
+- [Русский](https://www.seenly.social/ru/)
+- [日本語](https://www.seenly.social/ja/)
+- [한국어](https://www.seenly.social/ko/)
+- [Italiano](https://www.seenly.social/it/)
+- [Türkçe](https://www.seenly.social/tr/)
+- [Tiếng Việt](https://www.seenly.social/vi/)
+- [ไทย](https://www.seenly.social/th/)
+- [Polski](https://www.seenly.social/pl/)
+- [Nederlands](https://www.seenly.social/nl/)
 
 ## Documentation & Trust
 - [Privacy Policy](https://www.seenly.social/privacy)

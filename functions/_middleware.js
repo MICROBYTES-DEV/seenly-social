@@ -162,10 +162,11 @@ export async function onRequest(context) {
   resHeaders.set('X-RateLimit-Reset', String(Math.ceil(record.resetAt / 1000)));
 
   const host = url.hostname.toLowerCase();
+  // Any branch/hash preview subdomain of the Pages project is staging;
+  // only the bare seenly-social.pages.dev and the custom domain are production.
   const isStagingOrPreview =
     host.startsWith('staging.') ||
-    host.includes('-staging') ||
-    /^[a-f0-9]{8}\.seenly-social\.pages\.dev$/.test(host);
+    host.endsWith('.seenly-social.pages.dev');
 
   resHeaders.set('X-Seenly-Environment', isStagingOrPreview ? 'staging' : 'production');
   if (isStagingOrPreview) {
@@ -173,6 +174,26 @@ export async function onRequest(context) {
   }
 
   const contentType = resHeaders.get('Content-Type') || '';
+
+  if (!isApi && (request.method === 'GET' || request.method === 'HEAD') && contentType.includes('text/html')) {
+    const clean = path.replace(/\/+$/, '') || '/';
+    const LOCALES = ['zh', 'ru', 'ko', 'ja', 'es', 'pt', 'ar', 'fr', 'de', 'id', 'hi', 'it', 'tr', 'vi', 'th', 'pl', 'nl'];
+    const KNOWN = new Set(['/', '/index.html', '/demo.html', '/app', '/download', '/faq', '/pyq', '/clips',
+      '/discover', '/explore', '/threads', '/reels', '/stories', '/privacy', '/terms', '/e2ee', '/security',
+      '/architecture', '/admin', '/dev', '/developer', '/messages', '/chat', '/profile', '/account',
+      '/create', '/add', '/settings', '/notifications', '/search', '/login', '/signup', '/seenly-editor',
+      ...LOCALES.map(c => '/' + c)]);
+    const KNOWN_PREFIX = ['/@', '/clips/', '/reels/', '/stories/', '/pyq/', '/seenly-editor/', '/download/',
+      '/.well-known/', '/profile/', '/messages/', '/chat/', '/settings/'];
+    const isKnown = KNOWN.has(clean) || KNOWN_PREFIX.some(pfx => clean.startsWith(pfx));
+    if (!isKnown) {
+      resHeaders.set('Content-Type', 'text/html; charset=utf-8');
+      resHeaders.set('X-Robots-Tag', 'noindex, nofollow');
+      const body = request.method === 'HEAD' ? null : `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>Page not found | Seenly Social</title></head><body style="font-family:sans-serif;max-width:640px;margin:40px auto;padding:24px;line-height:1.6"><h1>Page not found</h1><p>This page does not exist on Seenly Social.</p><nav><a href="/">Home</a> · <a href="/clips/">Clips</a> · <a href="/app/">Get the App</a> · <a href="/faq/">FAQ</a> · <a href="/hi/">हिन्दी</a></nav></body></html>`;
+      return new Response(body, { status: 404, headers: resHeaders });
+    }
+  }
+
   if (!isApi && request.method === 'GET' && contentType.includes('text/html') && typeof HTMLRewriter !== 'undefined') {
     const pageMeta = await resolveEdgePageMeta(url, env);
     if (pageMeta) {
